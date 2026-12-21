@@ -286,8 +286,9 @@ router.get('/robots.txt', (_req: Request, res: Response) => {
     'User-agent: *',
     'Allow: /',
     'Allow: /core',
+    'Allow: /schedule',
     'Allow: /desktop',
-    'Allow: /mobile',
+    'Allow: /m_schedule',
     'Allow: /calendar',
     'Allow: /cards',
     'Allow: /shows',
@@ -328,8 +329,9 @@ router.get('/sitemap.xml', (_req: Request, res: Response) => {
   const urls: Array<{ path: string; changefreq: string; priority: string }> = [
     { path: '/', changefreq: 'daily', priority: '1.0' },
     { path: '/core', changefreq: 'daily', priority: '1.0' },
+    { path: '/schedule', changefreq: 'hourly', priority: '0.9' },
     { path: '/desktop', changefreq: 'hourly', priority: '0.9' },
-    { path: '/mobile', changefreq: 'hourly', priority: '0.9' },
+    { path: '/m_schedule', changefreq: 'hourly', priority: '0.9' },
     { path: '/calendar', changefreq: 'daily', priority: '0.8' },
     { path: '/cards', changefreq: 'daily', priority: '0.8' },
     { path: '/shows', changefreq: 'hourly', priority: '0.8' },
@@ -358,9 +360,9 @@ router.get(['/', '/index', '/index.php'], (req: Request, res: Response) => {
   });
 });
 
-// Desktop public view
-router.get(['/desktop', '/index_desktop.php'], enforceLoggedInPermission('page_home'), async (req: Request, res: Response) => {
-  if (redirectIfWrongDevice(req, res, 'desktop', '/mobile')) return;
+// Desktop public schedule view (supports both /schedule and /desktop identically)
+router.get(['/schedule', '/desktop', '/index_desktop.php'], enforceLoggedInPermission('page_home'), async (req: Request, res: Response) => {
+  if (redirectIfWrongDevice(req, res, 'desktop', '/m_schedule')) return;
   await store.ensureSynced();
   const startMs = Date.now();
   const now = getBangkokNow();
@@ -557,8 +559,8 @@ router.get(['/report', '/report.php'], requireAnyPermission('view_report', 'view
     const fallback = hasPermission(currentUser?.role, 'view_dashboard')
       ? appendDeviceQuery(req, isEffectiveMobile(req) ? '/m_dashboard' : '/dashboard')
       : isEffectiveMobile(req)
-        ? '/mobile'
-        : '/desktop';
+        ? '/m_schedule'
+        : '/schedule';
     res.redirect(fallback);
     return;
   }
@@ -831,9 +833,17 @@ router.get(['/report', '/report.php'], requireAnyPermission('view_report', 'view
   });
 });
 
-// Mobile public view (matching index_mobile.php Enterprise Mobile Command Center)
-router.get(['/mobile', '/index_mobile.php'], enforceLoggedInPermission('page_home'), async (req: Request, res: Response) => {
-  if (redirectIfWrongDevice(req, res, 'mobile', '/desktop')) return;
+// Legacy /mobile redirect -> /m_schedule (preserves query string)
+router.get('/mobile', (req: Request, res: Response) => {
+  const qsIndex = req.originalUrl.indexOf('?');
+  const qs = qsIndex !== -1 ? req.originalUrl.slice(qsIndex) : '';
+  const targetBase = isEffectiveMobile(req) ? '/m_schedule' : '/schedule';
+  res.redirect(301, `${targetBase}${qs}`);
+});
+
+// Mobile public schedule view
+router.get(['/m_schedule', '/index_mobile.php'], enforceLoggedInPermission('page_home'), async (req: Request, res: Response) => {
+  if (redirectIfWrongDevice(req, res, 'mobile', '/schedule')) return;
   await store.ensureSynced();
   const startMs = Date.now();
   const now = getBangkokNow();

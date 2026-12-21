@@ -17,7 +17,7 @@
   const _editHref = ((typeof isMobile !== 'undefined' && isMobile)
     ? '/m_system_settings'
     : '/system-settings') + '?doc=' + _editDocType + '#tab-legal';
-  const _homeHref = (typeof isMobile !== 'undefined' && isMobile) ? '/mobile' : '/desktop';
+  const _homeHref = (typeof isMobile !== 'undefined' && isMobile) ? '/m_schedule' : '/schedule';
 %>
 <title><%= _pageTitle %> — <%= _brand.title %></title>
 <%- include('partials/seo_meta', {

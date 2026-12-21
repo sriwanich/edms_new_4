@@ -22,6 +22,7 @@ import {
 import { getUploadUrl, getUploadDisplayName } from '../utils/uploads.ts';
 import { appCache, CACHE_TAGS } from '../cache/index.ts';
 import { getTotpSystemConfig, isTotpEnforcedForRole } from '../services/totpService.ts';
+import { isModuleInstalled, listAllModules, listInstalledModules } from '../services/edmsModuleManager.ts';
 
 export const REMEMBER_COOKIE_TOKEN = 'schedule_remember_token';
 export const REMEMBER_COOKIE_USER = 'schedule_remember_user';
@@ -56,10 +57,10 @@ const PAIRED_ROUTE_MAP: Array<{ desktop: string[]; mobile: string[]; dPath: stri
     mPath: '/m_core',
   },
   {
-    desktop: ['/desktop', '/index_desktop.php'],
-    mobile: ['/mobile', '/index_mobile.php'],
-    dPath: '/desktop',
-    mPath: '/mobile',
+    desktop: ['/schedule', '/desktop', '/index_desktop.php'],
+    mobile: ['/m_schedule', '/mobile', '/index_mobile.php'],
+    dPath: '/schedule',
+    mPath: '/m_schedule',
   },
   {
     desktop: ['/dashboard', '/dashboard.php'],
@@ -108,6 +109,12 @@ const PAIRED_ROUTE_MAP: Array<{ desktop: string[]; mobile: string[]; dPath: stri
     mobile: ['/m_edms'],
     dPath: '/edms',
     mPath: '/m_edms',
+  },
+  {
+    desktop: ['/modules'],
+    mobile: ['/m_modules'],
+    dPath: '/modules',
+    mPath: '/m_modules',
   },
 ];
 
@@ -395,6 +402,15 @@ export function attachAuthUser(req: Request, res: Response, next: NextFunction):
   const sysSettings = store.getSystemSettings();
   res.locals.cacheConsentText = sysSettings.cache_consent_text || 'เว็บไซต์นี้มีการจัดเก็บแคชและคุกกี้เพื่อเพิ่มประสิทธิภาพการใช้งานและความรวดเร็วในการแสดงผล คุณสามารถเลือกกด ยอมรับ เพื่อเปิดใช้งานแคช หรือ ไม่ยอมรับ เพื่อปิดการจัดเก็บแคชได้';
 
+  const installedModules = listInstalledModules();
+  res.locals.edmsModules = {
+    sarabanInstalled: isModuleInstalled('saraban'),
+    scheduleInstalled: isModuleInstalled('schedule'),
+    installedList: installedModules,
+    customInstalledList: installedModules.filter((m) => m.sourceType === 'zip'),
+    allModules: listAllModules(),
+  };
+
   // JSON/API endpoints don't render EJS templates — skip costly template helper setup and preserve session flashes
   if (req.path.startsWith('/api/') || req.path.startsWith('/saraban/api/')) {
     next();
@@ -646,7 +662,7 @@ export function getFirstAllowedRouteForRole(
 ): string | null {
   const candidates: Array<{ key: PermissionKey; path: string; extraCheck?: () => boolean }> = [
     { key: 'view_dashboard', path: mobile ? '/m_dashboard' : '/dashboard' },
-    { key: 'page_home', path: mobile ? '/mobile' : '/desktop' },
+    { key: 'page_home', path: mobile ? '/m_schedule' : '/schedule' },
     { key: 'view_manage_events', path: mobile ? '/m_manage' : '/manage' },
     { key: 'page_calendar', path: '/calendar' },
     { key: 'page_cards', path: '/cards' },
@@ -686,12 +702,30 @@ export function getFirstAllowedRouteForRole(
     { key: 'manage_smart_updates', path: mobile ? '/m_smart_updates' : '/smart-updates' },
   ];
 
+  const scheduleActive = isModuleInstalled('schedule');
   for (const item of candidates) {
+    const isScheduleItem =
+      item.key === 'view_dashboard' ||
+      item.key === 'page_home' ||
+      item.key === 'view_manage_events' ||
+      item.key === 'page_calendar' ||
+      item.key === 'page_cards' ||
+      item.key === 'page_shows' ||
+      item.key === 'view_old_events' ||
+      item.key === 'view_report' ||
+      item.key === 'view_report_compact' ||
+      item.key === 'create_event' ||
+      item.key === 'page_duty_status' ||
+      item.key === 'page_ceremonial_teams' ||
+      item.key === 'page_chairman' ||
+      item.key === 'page_dress' ||
+      item.key === 'page_categories';
+    if (isScheduleItem && !scheduleActive) continue;
     if (hasPermission(role, item.key) && (!item.extraCheck || item.extraCheck())) {
       return item.path;
     }
   }
-  return null;
+  return mobile ? '/m_core' : '/core';
 }
 
 function escapeHtmlBasic(str: string): string {

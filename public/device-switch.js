@@ -7,7 +7,7 @@
 
   var PAIRS = [
     { d: '/core', m: '/m_core', aliases: ['/core', '/edms-core', '/m_core'] },
-    { d: '/desktop', m: '/mobile', aliases: ['/desktop', '/index_desktop.php', '/mobile', '/index_mobile.php'] },
+    { d: '/schedule', m: '/m_schedule', aliases: ['/schedule', '/desktop', '/index_desktop.php', '/m_schedule', '/mobile', '/index_mobile.php'] },
     { d: '/dashboard', m: '/m_dashboard', aliases: ['/dashboard', '/dashboard.php', '/m_dashboard', '/dashboard_mobile.php'] },
     { d: '/manage', m: '/m_manage', aliases: ['/manage', '/manage.php', '/m_manage', '/manage_mobile.php'] },
     { d: '/old_events', m: '/m_old_events', aliases: ['/old_events', '/old_events.php', '/m_old_events', '/m_old_events.php'] },

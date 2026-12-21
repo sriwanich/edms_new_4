@@ -35,8 +35,8 @@ export const PERMISSION_DEFINITIONS: PermissionDefinition[] = [
     categoryIcon: 'bi-calendar2-week-fill',
     label: 'เข้าใช้งานหน้าแรก (ตารางวาระงานประจำวัน)',
     description: 'เปิดดูหน้าแรกตารางวาระงาน Desktop / Mobile, ตัวกรองวัน, สรุปแจ้งเตือน และรายละเอียดนัดหมาย',
-    routes: ['/desktop', '/mobile'],
-    scope: '/desktop, /mobile',
+    routes: ['/schedule', '/desktop', '/m_schedule'],
+    scope: '/schedule, /desktop, /m_schedule',
     riskLevel: 'standard',
   },
   {

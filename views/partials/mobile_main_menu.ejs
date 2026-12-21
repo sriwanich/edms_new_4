@@ -24,6 +24,10 @@
     const _uRoleLabel = _uRoleKey === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : (_uRoleKey === 'editor' ? 'ผู้แก้ไขข้อมูล (Editor)' : 'ผู้ใช้งานทั่วไป (User)');
     const _uAvatar = _u ? ((typeof getAvatarForUsername === 'function' ? getAvatarForUsername(_u.username) : '') || _u.profile_image || _u.avatar || '') : '';
     const _uInitial = _uName.charAt(0).toUpperCase() || 'U';
+    const _mEdmsMods = (typeof edmsModules !== 'undefined' && edmsModules) ? edmsModules : {};
+    const _mSarabanOn = _mEdmsMods.sarabanInstalled !== false;
+    const _mScheduleOn = _mEdmsMods.scheduleInstalled !== false;
+    const _mCustomMods = Array.isArray(_mEdmsMods.customInstalledList) ? _mEdmsMods.customInstalledList : [];
 %>
 <style>
 /* ── Floating Edge Pull Tab (เลื่อนขึ้น-ลง และลากย้ายฝั่งซ้าย-ขวาพร้อม Snap อัตโนมัติ) ── */
@@ -524,10 +528,11 @@ body.mobile-drawer-open .mobile-drawer-panel {
       </a>
     </div>
 
-    <!-- Group 1: ระบบย่อยที่ 1 — ระบบสารบรรณอิเล็กทรอนิกส์ -->
+    <% if (_mSarabanOn) { %>
+    <!-- Group 1: โมดูล 1 — ระบบสารบรรณอิเล็กทรอนิกส์ -->
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>ระบบย่อย 1 · สารบรรณอิเล็กทรอนิกส์</span>
+        <span>โมดูล 1 · สารบรรณอิเล็กทรอนิกส์</span>
         <i class="bi bi-journal-text"></i>
       </div>
       <a href="/m_edms" class="m-menu-item <%= _active === 'edms' ? 'active-menu' : '' %>">
@@ -556,22 +561,25 @@ body.mobile-drawer-open .mobile-drawer-panel {
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
     </div>
+    <% } %>
 
-    <!-- Group 2: ระบบย่อยที่ 2 — ระบบปฏิทินและนัดหมาย -->
+    <!-- Group 2: โมดูล 2 — ระบบปฏิทินและนัดหมาย -->
     <%
       const _mHasScheduleGroup =
-        _canPage('page_home') || _can('view_dashboard') || _can('view_manage_events') ||
-        _can('view_old_events') || _canPage('page_duty_status') || _can('manage_trash') ||
-        _canPage('page_shows') || _canPage('page_calendar') || _canPage('page_cards') || _canViewAnyReport;
+        _mScheduleOn && (
+          _canPage('page_home') || _can('view_dashboard') || _can('view_manage_events') ||
+          _can('view_old_events') || _canPage('page_duty_status') || _can('manage_trash') ||
+          _canPage('page_shows') || _canPage('page_calendar') || _canPage('page_cards') || _canViewAnyReport
+        );
     %>
     <% if (_mHasScheduleGroup) { %>
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>ระบบย่อย 2 · ปฏิทินและนัดหมาย</span>
+        <span>โมดูล 2 · ปฏิทินและนัดหมาย</span>
         <i class="bi bi-calendar3"></i>
       </div>
       <% if (_canPage('page_home')) { %>
-      <a href="/mobile" class="m-menu-item <%= _active === 'home' ? 'active-menu' : '' %>">
+      <a href="/m_schedule" class="m-menu-item <%= _active === 'home' ? 'active-menu' : '' %>">
         <span class="m-menu-icon blue"><i class="bi bi-calendar-week"></i></span>
         <span class="m-menu-text">ตารางวาระงานปัจจุบัน</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
@@ -650,8 +658,8 @@ body.mobile-drawer-open .mobile-drawer-panel {
     </div>
     <% } %>
 
-    <!-- Group 3: ตัวเลือกข้อมูลระบบย่อยปฏิทิน -->
-    <% const _mHasScheduleMaster = _canPage('page_chairman') || _canPage('page_dress') || _canPage('page_ceremonial_teams') || _canPage('page_categories'); %>
+    <!-- Group 3: ตัวเลือกข้อมูลโมดูลปฏิทิน -->
+    <% const _mHasScheduleMaster = _mScheduleOn && (_canPage('page_chairman') || _canPage('page_dress') || _canPage('page_ceremonial_teams') || _canPage('page_categories')); %>
     <% if (_mHasScheduleMaster) { %>
     <div class="m-menu-group">
       <div class="m-menu-group-title">
@@ -686,6 +694,23 @@ body.mobile-drawer-open .mobile-drawer-panel {
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
+    </div>
+    <% } %>
+
+    <% if (_mCustomMods.length > 0) { %>
+    <!-- Group 3B: โมดูลเสริม (.zip) -->
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>โมดูลเสริม (.zip)</span>
+        <i class="bi bi-puzzle"></i>
+      </div>
+      <% _mCustomMods.forEach(function(mod) { %>
+      <a href="<%= mod.mobileEntryUrl || mod.entryUrl %>" class="m-menu-item <%= _active === 'module_' + mod.id ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi <%= mod.icon || 'bi-puzzle' %>"></i></span>
+        <span class="m-menu-text"><%= mod.name %></span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% }); %>
     </div>
     <% } %>
 
@@ -745,7 +770,7 @@ body.mobile-drawer-open .mobile-drawer-panel {
     <!-- Group 5: ระบบกลาง & ความปลอดภัย (EDMS Core) -->
     <%
       const _mCanSysSettings = _canPage('page_system_settings') && (_can('manage_system_settings') || _can('manage_legal_documents') || _can('manage_fail2ban') || _can('manage_system_totp'));
-      const _mHasSystemGroup = _mCanSysSettings || _can('manage_integrations') || _can('manage_api_keys') || _can('view_audit_log') || _can('inspect_duplicate_files') || _can('backup_system') || (_isAdmin && _can('manage_smart_updates')) || _can('manage_changelog') || _canPage('page_changelogs') || _canPage('page_manual');
+      const _mHasSystemGroup = _isAdmin || _mCanSysSettings || _can('manage_integrations') || _can('manage_api_keys') || _can('view_audit_log') || _can('inspect_duplicate_files') || _can('backup_system') || _can('manage_changelog') || _canPage('page_changelogs') || _canPage('page_manual');
     %>
     <% if (_mHasSystemGroup) { %>
     <div class="m-menu-group">
@@ -753,6 +778,13 @@ body.mobile-drawer-open .mobile-drawer-panel {
         <span>ระบบกลาง &amp; ความปลอดภัย (Core)</span>
         <i class="bi bi-sliders"></i>
       </div>
+      <% if (_isAdmin) { %>
+      <a href="/m_modules" class="m-menu-item <%= _active === 'modules' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-puzzle-fill"></i></span>
+        <span class="m-menu-text">จัดการโมดูล (.zip)</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
       <% if (_mCanSysSettings) { %>
       <a href="/m_system_settings" class="m-menu-item <%= _active === 'system_settings' ? 'active-menu' : '' %>">
         <span class="m-menu-icon indigo"><i class="bi bi-gear-fill"></i></span>
@@ -860,7 +892,7 @@ body.mobile-drawer-open .mobile-drawer-panel {
     <!-- Public / Guest Menu -->
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>EDMS Core &amp; ปฏิทินสาธารณะ</span>
+        <span>EDMS Core &amp; โมดูลสาธารณะ</span>
         <i class="bi bi-grid-1x2-fill"></i>
       </div>
       <a href="/m_core" class="m-menu-item <%= _active === 'core' ? 'active-menu' : '' %>">
@@ -868,9 +900,10 @@ body.mobile-drawer-open .mobile-drawer-panel {
         <span class="m-menu-text">ศูนย์กลางระบบ EDMS</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
-      <a href="/mobile" class="m-menu-item <%= _active === 'home' ? 'active-menu' : '' %>">
+      <% if (_mScheduleOn) { %>
+      <a href="/m_schedule" class="m-menu-item <%= _active === 'home' ? 'active-menu' : '' %>">
         <span class="m-menu-icon blue"><i class="bi bi-calendar-week"></i></span>
-        <span class="m-menu-text">ระบบย่อย: ปฏิทินนัดหมาย</span>
+        <span class="m-menu-text">โมดูล: ปฏิทินนัดหมาย</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <a href="/calendar" class="m-menu-item <%= _active === 'calendar' ? 'active-menu' : '' %>">
@@ -888,6 +921,14 @@ body.mobile-drawer-open .mobile-drawer-panel {
         <span class="m-menu-text">หน้าจอแสดงผล</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
+      <% } %>
+      <% _mCustomMods.filter((m) => !m.requiresAuth).forEach(function(mod) { %>
+      <a href="<%= mod.mobileEntryUrl || mod.entryUrl %>" class="m-menu-item">
+        <span class="m-menu-icon teal"><i class="bi <%= mod.icon || 'bi-puzzle' %>"></i></span>
+        <span class="m-menu-text"><%= mod.name %></span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% }); %>
       <a href="/manual" class="m-menu-item <%= _active === 'manual' ? 'active-menu' : '' %>">
         <span class="m-menu-icon blue"><i class="bi bi-book-half"></i></span>
         <span class="m-menu-text">คู่มือการใช้งาน</span>

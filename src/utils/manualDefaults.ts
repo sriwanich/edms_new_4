@@ -69,8 +69,9 @@ const VALID_AUDIENCES = new Set<ManualAudience>(['public', 'authenticated', 'per
 const VALID_PERMISSION_KEYS = new Set<PermissionKey>(PERMISSION_DEFINITIONS.map((p) => p.key));
 
 export const CAPTURABLE_APP_ROUTES: Array<{ route: string; label: string; defaultViewport: 'desktop' | 'mobile' }> = [
-  { route: '/desktop', label: 'หน้าแรกหลัก (คอมพิวเตอร์)', defaultViewport: 'desktop' },
-  { route: '/mobile', label: 'หน้าแรกมือถือ (สมาร์ตโฟน)', defaultViewport: 'mobile' },
+  { route: '/schedule', label: 'หน้าแรกตารางวาระงาน (คอมพิวเตอร์)', defaultViewport: 'desktop' },
+  { route: '/desktop', label: 'หน้าแรกตารางวาระงาน (/desktop)', defaultViewport: 'desktop' },
+  { route: '/m_schedule', label: 'หน้าแรกตารางวาระงาน (มือถือ)', defaultViewport: 'mobile' },
   { route: '/calendar', label: 'ปฏิทินรายเดือน', defaultViewport: 'desktop' },
   { route: '/cards', label: 'มุมมองการ์ดภารกิจ (คอมพิวเตอร์)', defaultViewport: 'desktop' },
   { route: '/cards', label: 'มุมมองการ์ดภารกิจ (มือถือ)', defaultViewport: 'mobile' },
@@ -3600,7 +3601,8 @@ export type ManualPreviewScope = 'actual' | 'public' | 'user' | 'editor' | 'admi
 export type ManualDeviceMode = 'desktop' | 'mobile';
 
 const DESKTOP_TO_MOBILE_ROUTE: Record<string, string> = {
-  '/desktop': '/mobile',
+  '/schedule': '/m_schedule',
+  '/desktop': '/m_schedule',
   '/dashboard': '/m_dashboard',
   '/manage': '/m_manage',
   '/old_events': '/m_old_events',
@@ -3613,7 +3615,8 @@ const DESKTOP_TO_MOBILE_ROUTE: Record<string, string> = {
 };
 
 const MOBILE_TO_DESKTOP_ROUTE: Record<string, string> = {
-  '/mobile': '/desktop',
+  '/m_schedule': '/schedule',
+  '/mobile': '/schedule',
   '/m_dashboard': '/dashboard',
   '/m_manage': '/manage',
   '/m_old_events': '/old_events',
@@ -3643,7 +3646,7 @@ export function resolveChapterRouteForDevice(
   const mapped = MOBILE_TO_DESKTOP_ROUTE[lower] || pathname;
   const nextUrl = queryPart ? `${mapped}?${queryPart}` : mapped;
   const nextLabel =
-    lower === '/mobile' && routeLabel === 'เปิดมุมมองมือถือ' ? 'เปิดหน้าแรกระบบ' : routeLabel;
+    (lower === '/m_schedule' || lower === '/mobile') && routeLabel === 'เปิดมุมมองมือถือ' ? 'เปิดหน้าแรกระบบ' : routeLabel;
   return { route_link: nextUrl, route_label: nextLabel };
 }
 

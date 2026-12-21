@@ -21,9 +21,17 @@ import integrationsRouter from './src/routes/integrations.ts';
 import maintenanceRouter from './src/routes/maintenance.ts';
 import smartUpdateRouter from './src/routes/smartUpdate.ts';
 import adminRouter from './src/routes/admin.ts';
+import modulesRouter from './src/routes/modules.ts';
 import { createEdmsRouter } from './src/routes/edms.ts';
 
 import { getSarabanDbStatus } from './src/saraban/server.ts';
+import {
+  initEdmsModuleManager,
+  isModuleInstalled,
+  listAllModules,
+} from './src/services/edmsModuleManager.ts';
+import { isEffectiveMobile } from './src/middleware/auth.ts';
+import { getOrCreateUpdateCsrfToken } from './src/smartUpdate/security.ts';
 
 // Global crash-prevention listeners for uptime & stability
 process.on('uncaughtException', (err: any) => {
@@ -93,10 +101,14 @@ async function bootstrapServer() {
     app.use('/saraban', express.static(publicDir, { maxAge: isProd ? '7d' : 0 }));
   }
 
-  // Health & unified database status endpoint (exposes zero secrets/passwords)
+  // ── Initialize Modular Registry & Built-in/ZIP Modules ──
+  await initEdmsModuleManager();
+
+  // Health & unified database + module status endpoint (exposes zero secrets/passwords)
   app.get('/api/platform/status', (_req: Request, res: Response) => {
     const sarabanDb = getSarabanDbStatus();
     const scheduleMysql = store.getMysqlStatus();
+    const allModules = listAllModules();
     res.json({
       ok: true,
       platform: {
@@ -104,6 +116,7 @@ async function bootstrapServer() {
         nameThai: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)',
         role: 'core',
         mountedAt: '/core',
+        modulesManagerAt: '/modules',
         coreServices: [
           'unified-sso-auth',
           'rbac-permissions',
@@ -112,6 +125,7 @@ async function bootstrapServer() {
           'backup-restore',
           'api-management',
           'smart-update-engine',
+          'modular-zip-registry',
         ],
         databaseEnvPrefix: 'MYSQL_*',
         database: scheduleMysql.database || sarabanDb.database,
@@ -121,10 +135,23 @@ async function bootstrapServer() {
         online: scheduleMysql.connected || sarabanDb.online,
         mode: sarabanDb.online || scheduleMysql.connected ? 'unified_mysql' : 'local_json',
       },
+      modules: allModules.map((m) => ({
+        id: m.id,
+        name: m.name,
+        shortName: m.shortName,
+        version: m.version,
+        sourceType: m.sourceType,
+        installed: m.installed,
+        entryUrl: m.entryUrl,
+        mobileEntryUrl: m.mobileEntryUrl,
+        apiPrefix: m.apiPrefix,
+        runtimeStatus: m.runtimeStatus,
+      })),
       subsystems: {
         saraban: {
           name: 'ระบบสารบรรณอิเล็กทรอนิกส์',
-          role: 'subsystem',
+          role: 'module',
+          installed: isModuleInstalled('saraban'),
           mountedAt: '/edms',
           mobileMountedAt: '/m_edms',
           apiPrefix: '/saraban/api/*',
@@ -139,9 +166,11 @@ async function bootstrapServer() {
         },
         schedule: {
           name: 'ระบบปฏิทินและนัดหมาย',
-          role: 'subsystem',
-          mountedAt: '/desktop',
-          mobileMountedAt: '/mobile',
+          role: 'module',
+          installed: isModuleInstalled('schedule'),
+          mountedAt: '/schedule',
+          desktopAlias: '/desktop',
+          mobileMountedAt: '/m_schedule',
           apiPrefix: '/api/*',
           databaseEnvPrefix: 'MYSQL_*',
           database: scheduleMysql.database || sarabanDb.database,
@@ -151,11 +180,112 @@ async function bootstrapServer() {
     });
   });
 
-  // ── Unified Session & Auth Middleware (single login across Schedule + Saraban) ──
+  // ── Unified Session & Auth Middleware (single login across Core & Modules) ──
   attachModulePreloadMiddleware(app, appRoot);
   app.use(sessionMiddleware);
   app.use(attachAuthUser);
   app.use(verifyRequestOrigin);
+
+  // Mount EDMS Module Manager & Installed .zip Module Routers (always active in Core)
+  app.use('/', modulesRouter);
+
+  // ── Dynamic Module Availability Gate (Saraban & Schedule) ──
+  const SARABAN_EXACT_ROUTES = new Set(['/edms', '/m_edms', '/saraban-system', '/saraban']);
+  const SCHEDULE_UI_EXACT_ROUTES = new Set([
+    '/schedule', '/m_schedule',
+    '/desktop', '/index_desktop.php',
+    '/mobile', '/index_mobile.php',
+    '/dashboard', '/dashboard.php',
+    '/m_dashboard', '/dashboard_mobile.php',
+    '/manage', '/manage.php',
+    '/m_manage', '/manage_mobile.php',
+    '/old_events', '/old_events.php',
+    '/m_old_events', '/m_old_events.php',
+    '/calendar', '/calendar.php',
+    '/cards', '/cardview.php',
+    '/shows', '/previews', '/preview.php',
+    '/report', '/report.php',
+    '/trash', '/trash.php',
+    '/trash/restore', '/trash/restore.php',
+    '/trash/delete', '/trash/delete.php',
+    '/trash/empty', '/trash/empty.php',
+    '/addEvent', '/form.php',
+    '/editEvent', '/edit.php',
+    '/duty-status', '/duty_status', '/leaves',
+    '/chairman', '/chairman.php',
+    '/dress', '/dress.php',
+    '/ceremonial-teams', '/ceremonial_teams', '/ceremonial-teams.php',
+    '/categories', '/categories.php',
+  ].map((p) => p.toLowerCase()));
+  const SCHEDULE_API_EXACT_OR_PREFIX = [
+    '/api/events',
+    '/api/dashboard/',
+    '/api/compact-tasks/',
+    '/api/compact-event-additions/',
+    '/api/leaves',
+    '/api/check-conflict',
+    '/api/check-location-province',
+    '/api/calendar-feed.ics',
+    '/api/export-events',
+    '/api/export-csv',
+  ];
+
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const pLower = String(req.path || '/').toLowerCase();
+
+    if (!isModuleInstalled('saraban')) {
+      if (pLower.startsWith('/saraban/api/')) {
+        res.status(503).json({
+          ok: false,
+          success: false,
+          code: 'MODULE_NOT_INSTALLED',
+          module: 'saraban',
+          error: 'โมดูลระบบสารบรรณถูกถอดการติดตั้งออกจาก EDMS Core ชั่วคราว',
+        });
+        return;
+      }
+      if (SARABAN_EXACT_ROUTES.has(pLower) || pLower.startsWith('/saraban/')) {
+        res.status(404).render('module_uninstalled', {
+          isMobile: isEffectiveMobile(req),
+          moduleId: 'saraban',
+          moduleName: 'ระบบสารบรรณอิเล็กทรอนิกส์',
+          moduleDescription: 'โมดูลสารบรรณถูกถอดการติดตั้งออกจากระบบ EDMS Core ข้อมูลในฐานข้อมูลยังคงปลอดภัยและสามารถติดตั้งกลับได้ทันที',
+          canReinstall: res.locals.currentUser?.role === 'admin',
+          csrfToken: res.locals.currentUser?.role === 'admin' ? getOrCreateUpdateCsrfToken(req) : '',
+        });
+        return;
+      }
+    }
+
+    if (!isModuleInstalled('schedule')) {
+      const isScheduleApi = SCHEDULE_API_EXACT_OR_PREFIX.some((prefix) =>
+        prefix.endsWith('/') ? pLower.startsWith(prefix) : pLower === prefix || pLower.startsWith(prefix + '/')
+      );
+      if (isScheduleApi) {
+        res.status(503).json({
+          ok: false,
+          success: false,
+          code: 'MODULE_NOT_INSTALLED',
+          module: 'schedule',
+          error: 'โมดูลระบบปฏิทินและนัดหมายงานถูกถอดการติดตั้งออกจาก EDMS Core ชั่วคราว',
+        });
+        return;
+      }
+      if (SCHEDULE_UI_EXACT_ROUTES.has(pLower)) {
+        res.status(404).render('module_uninstalled', {
+          isMobile: isEffectiveMobile(req),
+          moduleId: 'schedule',
+          moduleName: 'ระบบปฏิทินและนัดหมายงาน',
+          moduleDescription: 'โมดูลปฏิทินและนัดหมายงานถูกถอดการติดตั้งออกจากระบบ EDMS Core ข้อมูลในฐานข้อมูลยังคงปลอดภัยและสามารถติดตั้งกลับได้ทันที',
+          canReinstall: res.locals.currentUser?.role === 'admin',
+          csrfToken: res.locals.currentUser?.role === 'admin' ? getOrCreateUpdateCsrfToken(req) : '',
+        });
+        return;
+      }
+    }
+
+    next();
+  });
 
   // ── Mount Unified Schedule & Saraban EDMS Routers ──
   const distIndexPath = path.join(appRoot, 'dist', 'index.html');
@@ -205,7 +335,7 @@ async function bootstrapServer() {
     console.log(`   ├─ Database (Unified MySQL)   : ${process.env.MYSQL_DATABASE || 'local_store'} (${process.env.MYSQL_HOST || 'not configured'})`);
     console.log(`   ├─ EDMS Core Portal           : http://${HOST}:${PORT}/core`);
     console.log(`   ├─ Subsystem: Saraban         : http://${HOST}:${PORT}/edms`);
-    console.log(`   └─ Subsystem: Schedule        : http://${HOST}:${PORT}/desktop`);
+    console.log(`   └─ Module: Schedule           : http://${HOST}:${PORT}/schedule (also /desktop, /m_schedule)`);
   });
 
   const gracefulShutdown = () => {

@@ -298,7 +298,7 @@ export interface OnlineUserSessionInfo {
 
 export function describeRouteActivity(rawPath: string): { label: string; action: string; icon: string } {
   const p = String(rawPath || '/').toLowerCase();
-  if (p === '/' || p === '/desktop' || p === '/mobile' || p.startsWith('/index')) {
+  if (p === '/' || p === '/schedule' || p === '/m_schedule' || p === '/desktop' || p === '/mobile' || p.startsWith('/index')) {
     return { label: 'หน้าแรก / ตารางงาน', action: 'ดูตารางวาระงานประจำวัน', icon: 'bi-house-door-fill' };
   }
   if (p.includes('online-users') || p.includes('online_users')) {

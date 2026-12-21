@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1<%= (typeof isMobile !== 'undefined' && isMobile) ? ', viewport-fit=cover' : '' %>">
+<title>จัดการโมดูล (.zip) — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'EDMS Core' %></title>
+<link rel="icon" href="/favicon.ico">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261221" data-page-mode="<%= (typeof isMobile !== 'undefined' && isMobile) ? 'mobile' : 'desktop' %>" crossorigin="anonymous"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<%- include('partials/dashboard_styles') %>
+<style>
+  .mod-mgr-wrap {
+    max-width: 1320px;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+  }
+  .mod-panel {
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-border);
+    border-radius: var(--vc-radius-xl);
+    overflow: hidden;
+  }
+  .mod-head {
+    padding: 1.35rem 1.55rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--vc-border);
+  }
+  .mod-title {
+    margin: 0 0 0.35rem;
+    font-size: clamp(1.2rem, 2vw, 1.55rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--vc-text);
+  }
+  .mod-sub {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--vc-text-muted);
+    max-width: 68ch;
+  }
+  .mod-upload-zone {
+    padding: 1.35rem 1.55rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: stretch;
+  }
+  .mod-dropzone {
+    border: 1px dashed var(--vc-border-hover);
+    background: var(--vc-surface-subtle);
+    border-radius: var(--vc-radius-lg);
+    padding: 1.35rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 0.55rem;
+    cursor: pointer;
+    transition: border-color var(--vc-dur-fast), background-color var(--vc-dur-fast);
+  }
+  .mod-dropzone:hover,
+  .mod-dropzone.is-dragover {
+    border-color: var(--vc-text);
+    background: var(--vc-surface-hover);
+  }
+  .mod-drop-ic {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--vc-radius-md);
+    border: 1px solid var(--vc-border);
+    background: var(--vc-surface);
+    color: var(--vc-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+  }
+  .mod-spec-box {
+    border: 1px solid var(--vc-border);
+    background: var(--vc-surface-subtle);
+    border-radius: var(--vc-radius-lg);
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .mod-spec-code {
+    font-family: var(--vc-font-mono);
+    font-size: 0.74rem;
+    line-height: 1.5;
+    color: var(--vc-text-secondary);
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-border);
+    border-radius: var(--vc-radius-sm);
+    padding: 0.7rem 0.85rem;
+    margin: 0;
+    overflow-x: auto;
+  }
+  .mod-toolbar {
+    padding: 0.9rem 1.35rem;
+    border-bottom: 1px solid var(--vc-border);
+    background: var(--vc-surface-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    flex-wrap: wrap;
+  }
+  .mod-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .mod-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+  .mod-table th {
+    padding: 0.65rem 1rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--vc-text-muted);
+    text-align: left;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--vc-border);
+  }
+  .mod-table td {
+    padding: 0.9rem 1rem;
+    font-size: 0.84rem;
+    color: var(--vc-text);
+    border-bottom: 1px solid var(--vc-border);
+    vertical-align: middle;
+  }
+  .mod-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .mod-cell-name {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-width: 240px;
+  }
+  .mod-cell-ic {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--vc-radius-sm);
+    border: 1px solid var(--vc-border);
+    background: var(--vc-surface-subtle);
+    color: var(--vc-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .mod-mono {
+    font-family: var(--vc-font-mono);
+    font-size: 0.76rem;
+    color: var(--vc-text-secondary);
+  }
+  .mod-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: var(--vc-radius-xs);
+    font-size: 0.74rem;
+    font-weight: 500;
+    border: 1px solid var(--vc-border);
+    background: var(--vc-surface-subtle);
+    color: var(--vc-text-secondary);
+    white-space: nowrap;
+  }
+  .mod-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--vc-text-muted);
+  }
+  .mod-status-dot.is-on { background: var(--vc-success-dot); }
+  .mod-status-dot.is-off { background: var(--vc-warning-dot); }
+  .mod-status-dot.is-err { background: var(--vc-danger); }
+  .mod-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    flex-wrap: nowrap;
+  }
+  .mod-confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1090;
+    background: var(--vc-overlay-bg, rgba(0, 0, 0, 0.65));
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .mod-confirm-backdrop.is-open {
+    display: flex;
+  }
+  .mod-confirm-box {
+    width: 100%;
+    max-width: 440px;
+    background: var(--vc-surface-elevated, var(--vc-surface));
+    border: 1px solid var(--vc-border-strong);
+    border-radius: var(--vc-radius-xl);
+    padding: 1.45rem;
+    box-shadow: var(--vc-shadow-lg);
+  }
+  @media (max-width: 900px) {
+    .mod-upload-zone { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<%- include('partials/dashboard_header', {
+  pageTitle: 'จัดการโมดูลในระบบ EDMS',
+  pageIcon: 'bi-puzzle',
+  activeNav: 'modules'
+}) %>
+
+<main class="app-main">
+  <div class="mod-mgr-wrap">
+
+    <!-- 1. Header & ZIP Upload Installer -->
+    <section class="mod-panel" aria-labelledby="modMgrHeading">
+      <div class="mod-head">
+        <div>
+          <div style="font-size:0.76rem;color:var(--vc-text-muted);margin-bottom:0.35rem;">
+            <a href="<%= (typeof isMobile !== 'undefined' && isMobile) ? '/m_core' : '/core' %>" style="color:var(--vc-text-muted);text-decoration:none;">EDMS Core</a>
+            <span style="margin:0 0.35rem;">/</span>
+            <span>Module Registry</span>
+          </div>
+          <h2 class="mod-title" id="modMgrHeading">จัดการโมดูลระบบ EDMS และตัวติดตั้งไฟล์ .zip</h2>
+          <p class="mod-sub">ติดตั้ง ถอดการติดตั้ง หรือเพิ่มโมดูลเสริมใหม่ด้วยแพ็กเกจ .zip ภายใต้แกนหลัก EDMS Core โดยไม่กระทบข้อมูลผู้ใช้และสิทธิ์กลาง</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <a href="/api/modules/sample-zip" class="tb-btn tb-btn-sm">
+            <i class="bi bi-file-earmark-zip" aria-hidden="true"></i>
+            <span>ดาวน์โหลดตัวอย่าง .zip</span>
+          </a>
+          <a href="<%= (typeof isMobile !== 'undefined' && isMobile) ? '/m_core' : '/core' %>" class="tb-btn tb-btn-sm">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>กลับ EDMS Core</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="mod-upload-zone">
+        <div>
+          <label class="mod-dropzone" id="zipDropZone" for="zipFileInput">
+            <input type="file" id="zipFileInput" accept=".zip,application/zip" hidden>
+            <div class="mod-drop-ic"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></div>
+            <div style="font-weight:600;font-size:0.92rem;color:var(--vc-text);" id="zipFileLabel">ลากไฟล์โมดูล (.zip) มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</div>
+            <div style="font-size:0.78rem;color:var(--vc-text-muted);">ต้องมีไฟล์ <code class="mod-mono">module.manifest.json</code> ภายในแพ็กเกจ · ขนาดสูงสุด 25 MB</div>
+          </label>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;margin-top:0.85rem;flex-wrap:wrap;">
+            <span id="zipUploadStatus" style="font-size:0.8rem;color:var(--vc-text-muted);">พร้อมติดตั้งแพ็กเกจ .zip</span>
+            <button type="button" id="zipInstallBtn" class="tb-btn tb-btn-primary tb-btn-sm" disabled>
+              <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i>
+              <span>ติดตั้งโมดูล (.zip)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mod-spec-box">
+          <div>
+            <div style="font-size:0.82rem;font-weight:600;color:var(--vc-text);margin-bottom:0.3rem;">โครงสร้างมาตรฐานแพ็กเกจ .zip</div>
+            <p style="font-size:0.76rem;color:var(--vc-text-muted);margin:0 0 0.55rem;">รองรับทั้งไฟล์หน้าจอ (<code class="mod-mono">public/index.html</code>) และ API หลังบ้าน (<code class="mod-mono">index.mjs</code>) พร้อมระบบตรวจสอบ Path Traversal</p>
+          </div>
+          <pre class="mod-spec-code">{
+  "id": "my-module",
+  "name": "ชื่อโมดูลภาษาไทย",
+  "version": "1.0.0",
+  "icon": "bi-box-seam",
+  "uiEntry": "public/index.html",
+  "backendEntry": "index.mjs"
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Installed & Registered Modules Table -->
+    <section class="mod-panel" aria-labelledby="modListHeading">
+      <div class="mod-toolbar">
+        <div>
+          <h3 style="margin:0;font-size:0.96rem;font-weight:600;color:var(--vc-text);" id="modListHeading">
+            รายการโมดูลในระบบ (<span id="modTotalCount"><%= (modules || []).length %></span> รายการ)
+          </h3>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <div class="vc-seg" id="modFilterSeg">
+            <button type="button" class="vc-seg-btn active" data-mod-filter="all">ทั้งหมด</button>
+            <button type="button" class="vc-seg-btn" data-mod-filter="installed">ติดตั้งแล้ว</button>
+            <button type="button" class="vc-seg-btn" data-mod-filter="uninstalled">ยังไม่ติดตั้ง</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mod-table-wrap">
+        <table class="mod-table">
+          <thead>
+            <tr>
+              <th>โมดูล</th>
+              <th style="width:110px;">เวอร์ชัน</th>
+              <th style="width:130px;">แหล่งที่มา</th>
+              <th style="width:165px;">เส้นทาง (Route)</th>
+              <th style="width:140px;">สถานะ</th>
+              <th style="width:210px;text-align:right;">การจัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="modTableBody">
+            <% (modules || []).forEach(function(m) { %>
+              <tr data-mod-row data-installed="<%= m.installed ? '1' : '0' %>">
+                <td>
+                  <div class="mod-cell-name">
+                    <div class="mod-cell-ic"><i class="bi <%= m.icon || 'bi-box-seam' %>" aria-hidden="true"></i></div>
+                    <div>
+                      <div style="font-weight:600;color:var(--vc-text);"><%= m.name %></div>
+                      <div style="font-size:0.76rem;color:var(--vc-text-muted);margin-top:2px;"><%= m.description || '—' %></div>
+                      <div class="mod-mono" style="font-size:0.7rem;color:var(--vc-text-subtle);margin-top:3px;">
+                        id: <%= m.id %><% if (m.packageSha256) { %> · sha256: <%= m.packageSha256.slice(0, 12) %><% } %>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="mod-mono">v<%= m.version %></td>
+                <td>
+                  <span class="mod-status-pill">
+                    <i class="bi <%= m.sourceType === 'builtin' ? 'bi-cpu' : 'bi-file-earmark-zip' %>" aria-hidden="true"></i>
+                    <span><%= m.sourceType === 'builtin' ? 'มาตรฐาน Core' : 'แพ็กเกจ .zip' %></span>
+                  </span>
+                </td>
+                <td class="mod-mono"><%= (typeof isMobile !== 'undefined' && isMobile) ? m.mobileEntryUrl : m.entryUrl %></td>
+                <td>
+                  <% if (!m.installed) { %>
+                    <span class="mod-status-pill">
+                      <span class="mod-status-dot is-off"></span>
+                      <span>ยังไม่ติดตั้ง</span>
+                    </span>
+                  <% } else if (m.runtimeStatus === 'error') { %>
+                    <span class="mod-status-pill" title="<%= m.runtimeError || '' %>">
+                      <span class="mod-status-dot is-err"></span>
+                      <span>มีข้อผิดพลาด</span>
+                    </span>
+                  <% } else { %>
+                    <span class="mod-status-pill">
+                      <span class="mod-status-dot is-on"></span>
+                      <span>ติดตั้งแล้ว</span>
+                    </span>
+                  <% } %>
+                </td>
+                <td>
+                  <div class="mod-row-actions">
+                    <% if (m.installed) { %>
+                      <a href="<%= (typeof isMobile !== 'undefined' && isMobile) ? m.mobileEntryUrl : m.entryUrl %>" class="tb-btn tb-btn-sm">
+                        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                        <span>เปิด</span>
+                      </a>
+                      <button type="button"
+                              class="tb-btn tb-btn-sm"
+                              style="color:var(--vc-danger);border-color:var(--vc-danger-border);"
+                              data-action="uninstall"
+                              data-mod-id="<%= m.id %>"
+                              data-mod-name="<%= m.name %>"
+                              data-mod-source="<%= m.sourceType %>">
+                        <i class="bi bi-trash3" aria-hidden="true"></i>
+                        <span>ถอดการติดตั้ง</span>
+                      </button>
+                    <% } else { %>
+                      <button type="button"
+                              class="tb-btn tb-btn-primary tb-btn-sm"
+                              data-action="install"
+                              data-mod-id="<%= m.id %>"
+                              data-mod-name="<%= m.name %>">
+                        <i class="bi bi-download" aria-hidden="true"></i>
+                        <span>ติดตั้ง</span>
+                      </button>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- Confirm Modal (No window.confirm / window.alert) -->
+<div class="mod-confirm-backdrop" id="modConfirmModal" role="dialog" aria-modal="true" aria-labelledby="modConfirmTitle">
+  <div class="mod-confirm-box">
+    <h3 id="modConfirmTitle" style="margin:0 0 0.5rem;font-size:1.05rem;font-weight:700;color:var(--vc-text);">ยืนยันการถอดการติดตั้งโมดูล</h3>
+    <p id="modConfirmMsg" style="margin:0 0 1.2rem;font-size:0.85rem;color:var(--vc-text-muted);line-height:1.55;"></p>
+    <div style="display:flex;align-items:center;justify-content:flex-end;gap:0.5rem;">
+      <button type="button" class="tb-btn tb-btn-sm" id="modConfirmCancel">ยกเลิก</button>
+      <button type="button" class="tb-btn tb-btn-primary tb-btn-sm" id="modConfirmOk">ยืนยันถอดการติดตั้ง</button>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer crossorigin="anonymous"></script>
+<script>
+(function() {
+  var csrfToken = <%- JSON.stringify(csrfToken || '') %>;
+  var fileInput = document.getElementById('zipFileInput');
+  var dropZone = document.getElementById('zipDropZone');
+  var fileLabel = document.getElementById('zipFileLabel');
+  var installBtn = document.getElementById('zipInstallBtn');
+  var uploadStatus = document.getElementById('zipUploadStatus');
+  var selectedFile = null;
+
+  function setStatus(text, type) {
+    if (!uploadStatus) return;
+    uploadStatus.textContent = text;
+    uploadStatus.style.color = type === 'error'
+      ? 'var(--vc-danger)'
+      : type === 'success'
+        ? 'var(--vc-success)'
+        : 'var(--vc-text-muted)';
+  }
+
+  function selectZipFile(file) {
+    if (!file) return;
+    if (!String(file.name || '').toLowerCase().endsWith('.zip')) {
+      setStatus('กรุณาเลือกไฟล์นามสกุล .zip เท่านั้น', 'error');
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setStatus('ไฟล์ .zip มีขนาดใหญ่เกิน 25 MB', 'error');
+      return;
+    }
+    selectedFile = file;
+    if (fileLabel) fileLabel.textContent = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+    if (installBtn) installBtn.disabled = false;
+    setStatus('พร้อมติดตั้งไฟล์ ' + file.name, 'normal');
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener('change', function() {
+      if (fileInput.files && fileInput.files[0]) selectZipFile(fileInput.files[0]);
+    });
+  }
+
+  if (dropZone) {
+    dropZone.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      dropZone.classList.add('is-dragover');
+    });
+    dropZone.addEventListener('dragleave', function() {
+      dropZone.classList.remove('is-dragover');
+    });
+    dropZone.addEventListener('drop', function(e) {
+      e.preventDefault();
+      dropZone.classList.remove('is-dragover');
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files[0]) selectZipFile(files[0]);
+    });
+  }
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async function() {
+      if (!selectedFile) return;
+      installBtn.disabled = true;
+      setStatus('กำลังตรวจสอบความปลอดภัยและแตกแพ็กเกจ .zip...', 'normal');
+      try {
+        var fd = new FormData();
+        fd.append('moduleZip', selectedFile);
+        var res = await fetch('/api/modules/install-zip', {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-Smart-Update-Csrf': csrfToken
+          },
+          body: fd
+        });
+        var data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'ติดตั้งโมดูลไม่สำเร็จ');
+        }
+        setStatus(data.message || 'ติดตั้งโมดูลเรียบร้อยแล้ว', 'success');
+        if (typeof showToast === 'function') showToast(data.message || 'ติดตั้งโมดูลเรียบร้อยแล้ว', 'success');
+        setTimeout(function() { window.location.reload(); }, 650);
+      } catch (err) {
+        installBtn.disabled = false;
+        setStatus(err.message || 'เกิดข้อผิดพลาดในการติดตั้ง', 'error');
+        if (typeof showToast === 'function') showToast(err.message || 'ติดตั้งไม่สำเร็จ', 'danger');
+      }
+    });
+  }
+
+  /* Filter Tabs */
+  var filterSeg = document.getElementById('modFilterSeg');
+  var rows = document.querySelectorAll('[data-mod-row]');
+  if (filterSeg) {
+    filterSeg.addEventListener('click', function(e) {
+      var btn = e.target.closest('[data-mod-filter]');
+      if (!btn) return;
+      var mode = btn.getAttribute('data-mod-filter') || 'all';
+      filterSeg.querySelectorAll('[data-mod-filter]').forEach(function(b) {
+        b.classList.toggle('active', b === btn);
+      });
+      rows.forEach(function(row) {
+        var isOn = row.getAttribute('data-installed') === '1';
+        var show = mode === 'all' || (mode === 'installed' && isOn) || (mode === 'uninstalled' && !isOn);
+        row.style.display = show ? '' : 'none';
+      });
+    });
+  }
+
+  /* Install / Uninstall Modal Actions */
+  var modal = document.getElementById('modConfirmModal');
+  var confirmTitle = document.getElementById('modConfirmTitle');
+  var confirmMsg = document.getElementById('modConfirmMsg');
+  var confirmCancel = document.getElementById('modConfirmCancel');
+  var confirmOk = document.getElementById('modConfirmOk');
+  var pendingUninstallId = null;
+
+  function closeModal() {
+    pendingUninstallId = null;
+    if (modal) modal.classList.remove('is-open');
+  }
+  if (confirmCancel) confirmCancel.addEventListener('click', closeModal);
+  if (modal) {
+    modal.addEventListener('click', function(e) {
+      if (e.target === modal) closeModal();
+    });
+  }
+
+  async function runModuleMutation(modId, action) {
+    var res = await fetch('/api/modules/' + encodeURIComponent(modId) + '/' + action, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-Smart-Update-Csrf': csrfToken
+      },
+      body: JSON.stringify({})
+    });
+    var data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'ดำเนินการไม่สำเร็จ');
+    }
+    return data;
+  }
+
+  if (confirmOk) {
+    confirmOk.addEventListener('click', async function() {
+      if (!pendingUninstallId) return;
+      var id = pendingUninstallId;
+      confirmOk.disabled = true;
+      try {
+        var data = await runModuleMutation(id, 'uninstall');
+        closeModal();
+        if (typeof showToast === 'function') showToast(data.message || 'ถอดการติดตั้งโมดูลแล้ว', 'success');
+        setTimeout(function() { window.location.reload(); }, 500);
+      } catch (err) {
+        confirmOk.disabled = false;
+        closeModal();
+        if (typeof showToast === 'function') showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+      }
+    });
+  }
+
+  document.getElementById('modTableBody')?.addEventListener('click', async function(e) {
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-action');
+    var modId = btn.getAttribute('data-mod-id');
+    var modName = btn.getAttribute('data-mod-name') || modId;
+    var modSource = btn.getAttribute('data-mod-source') || 'zip';
+
+    if (action === 'install') {
+      btn.disabled = true;
+      try {
+        var data = await runModuleMutation(modId, 'install');
+        if (typeof showToast === 'function') showToast(data.message || 'ติดตั้งโมดูลแล้ว', 'success');
+        setTimeout(function() { window.location.reload(); }, 500);
+      } catch (err) {
+        btn.disabled = false;
+        if (typeof showToast === 'function') showToast(err.message || 'ติดตั้งไม่สำเร็จ', 'danger');
+      }
+    } else if (action === 'uninstall') {
+      pendingUninstallId = modId;
+      if (confirmTitle) confirmTitle.textContent = 'ถอดการติดตั้ง "' + modName + '"';
+      if (confirmMsg) {
+        confirmMsg.textContent = modSource === 'builtin'
+          ? 'โมดูลนี้จะถูกซ่อนและปิดการเข้าถึงออกจาก EDMS Core ชั่วคราว โดยฐานข้อมูล MySQL เดิมทั้งหมดจะยังคงปลอดภัยและสามารถติดตั้งกลับได้ทุกเมื่อ'
+          : 'แพ็กเกจ .zip และไฟล์ทั้งหมดของโมดูล "' + modName + '" จะถูกลบออกจากระบบ EDMS Core ทันที';
+      }
+      if (confirmOk) confirmOk.disabled = false;
+      if (modal) modal.classList.add('is-open');
+    }
+  });
+})();
+</script>
+</body>
+</html>

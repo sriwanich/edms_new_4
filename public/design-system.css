@@ -419,7 +419,7 @@ html[lang="th"] .card-text {
   letter-spacing: 0.005em;
 }
 
-/* Enforce tabular-nums across data, counters, tables, timestamps, and code */
+/* Enforce uniform tabular-nums & aligned digits across all pages, tables, KPIs, badges, and clocks */
 table,
 th,
 td,
@@ -428,6 +428,9 @@ code,
 pre,
 kbd,
 samp,
+input[type="number"],
+input[type="time"],
+input[type="date"],
 .vc-num,
 [data-tabular],
 .kpi-number,
@@ -436,14 +439,41 @@ samp,
 .adm-row-num,
 .adm-id-code,
 .td-num,
+.th-num,
 .header-clock,
+.header-date,
 .count-pill,
 .page-btn,
 .pagination-info,
 .notif-badge,
 .header-notif-count,
-.toolbar-trash-count {
+.toolbar-trash-count,
+.pub-today-num,
+.pub-today-sub,
+.pub-notif-badge,
+.core-mini-stat-val,
+.subsystem-metric-val,
+.kpi-val,
+.m-kpi-num,
+.badge,
+.tb-btn,
+.btn,
+.vc-btn {
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.th-num:not(.center):not(.left),
+.td-num:not(.center):not(.left),
+[data-num] {
+  text-align: right;
+}
+
+.th-num,
+.td-num,
+[data-num] {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .vc-mono,
@@ -454,6 +484,7 @@ samp,
 .font-monospace {
   font-family: var(--vc-font-mono);
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
 code {
@@ -482,6 +513,101 @@ pre code {
 :focus-visible {
   outline: 2px solid var(--vc-border-focus);
   outline-offset: 2px;
+}
+
+/* Shared Vercel Hairline Table & Segmented Control Primitives */
+.vc-table-shell {
+  background: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  border-radius: var(--vc-radius-lg);
+  overflow: hidden;
+}
+
+.vc-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.vc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.845rem;
+}
+
+.vc-table thead tr {
+  background: var(--vc-surface-subtle);
+}
+
+.vc-table th {
+  padding: 0.65rem 0.95rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--vc-text-muted);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--vc-border);
+}
+
+.vc-table td {
+  padding: 0.7rem 0.95rem;
+  color: var(--vc-text);
+  border-bottom: 1px solid var(--vc-border);
+  vertical-align: middle;
+}
+
+.vc-table tbody tr {
+  transition: background-color var(--vc-dur-fast) var(--vc-ease);
+}
+
+.vc-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.vc-table tbody tr:hover {
+  background: var(--vc-surface-hover);
+}
+
+.vc-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--vc-radius-sm);
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border);
+}
+
+.vc-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--vc-radius-xs);
+  background: transparent;
+  color: var(--vc-text-muted);
+  font-family: var(--vc-font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--vc-dur-fast) var(--vc-ease),
+              border-color var(--vc-dur-fast) var(--vc-ease),
+              color var(--vc-dur-fast) var(--vc-ease);
+}
+
+.vc-seg-btn:hover {
+  color: var(--vc-text);
+}
+
+.vc-seg-btn.active {
+  background: var(--vc-surface);
+  border-color: var(--vc-border-strong);
+  color: var(--vc-text);
+  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------------------

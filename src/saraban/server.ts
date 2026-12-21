@@ -15375,6 +15375,17 @@ export function getSarabanDbStatus() {
   };
 }
 
+export interface SarabanCoreDocPreview {
+  id: string;
+  tab: 'inbox' | 'outbox' | 'admin_docs';
+  tabLabel: string;
+  docNumber: string;
+  title: string;
+  department: string;
+  date: string;
+  status: string;
+}
+
 export async function getSarabanCoreSummary() {
   const empty = {
     inboxCount: 0,
@@ -15387,6 +15398,7 @@ export async function getSarabanCoreSummary() {
     workflowCount: 0,
     folderCount: 0,
     mode: isMysqlOnline ? 'unified_mysql' : 'local_json',
+    recentDocs: [] as SarabanCoreDocPreview[],
   };
   try {
     if (isMysqlOnline && pool) {
@@ -15398,17 +15410,70 @@ export async function getSarabanCoreSummary() {
           return 0;
         }
       };
-      const [inboxCount, unreadInboxCount, outboxCount, adminDocsCount, circularCount, internalCount, workflowCount, folderCount] =
-        await Promise.all([
-          safeCount('SELECT COUNT(*) AS cnt FROM inbox_documents'),
-          safeCount("SELECT COUNT(*) AS cnt FROM inbox_documents WHERE LOWER(COALESCE(status, '')) NOT IN ('completed', 'archived', 'done', 'ดำเนินการแล้ว', 'เสร็จสิ้น', 'จัดเก็บแล้ว')"),
-          safeCount('SELECT COUNT(*) AS cnt FROM outbox_documents'),
-          safeCount('SELECT COUNT(*) AS cnt FROM admin_documents'),
-          safeCount('SELECT COUNT(*) AS cnt FROM circular_documents'),
-          safeCount('SELECT COUNT(*) AS cnt FROM internal_documents'),
-          safeCount('SELECT COUNT(*) AS cnt FROM workflow_instances'),
-          safeCount('SELECT COUNT(*) AS cnt FROM folders'),
-        ]);
+      const safeRecentQuery = async (
+        sql: string,
+        tab: 'inbox' | 'outbox' | 'admin_docs',
+        tabLabel: string
+      ): Promise<Array<SarabanCoreDocPreview & { sortTs: string }>> => {
+        try {
+          const [rows]: any = await pool.query(sql);
+          if (!Array.isArray(rows)) return [];
+          return rows.map((r: any) => ({
+            id: String(r?.id || ''),
+            tab,
+            tabLabel,
+            docNumber: String(r?.docNumber || r?.receiveNumber || '—'),
+            title: String(r?.title || 'ไม่ระบุเรื่อง'),
+            department: String(r?.department || '—'),
+            date: String(r?.date || r?.registerDate || '').slice(0, 10),
+            status: String(r?.status || 'ลงทะเบียน'),
+            sortTs: String(r?.createdAt || r?.registerDate || r?.date || ''),
+          }));
+        } catch {
+          return [];
+        }
+      };
+      const [
+        inboxCount,
+        unreadInboxCount,
+        outboxCount,
+        adminDocsCount,
+        circularCount,
+        internalCount,
+        workflowCount,
+        folderCount,
+        recentInbox,
+        recentOutbox,
+        recentAdmin,
+      ] = await Promise.all([
+        safeCount('SELECT COUNT(*) AS cnt FROM inbox_documents'),
+        safeCount("SELECT COUNT(*) AS cnt FROM inbox_documents WHERE LOWER(COALESCE(status, '')) NOT IN ('completed', 'archived', 'done', 'ดำเนินการแล้ว', 'เสร็จสิ้น', 'จัดเก็บแล้ว')"),
+        safeCount('SELECT COUNT(*) AS cnt FROM outbox_documents'),
+        safeCount('SELECT COUNT(*) AS cnt FROM admin_documents'),
+        safeCount('SELECT COUNT(*) AS cnt FROM circular_documents'),
+        safeCount('SELECT COUNT(*) AS cnt FROM internal_documents'),
+        safeCount('SELECT COUNT(*) AS cnt FROM workflow_instances'),
+        safeCount('SELECT COUNT(*) AS cnt FROM folders'),
+        safeRecentQuery(
+          'SELECT id, receiveNumber, docNumber, title, department, date, registerDate, status, createdAt FROM inbox_documents ORDER BY createdAt DESC LIMIT 5',
+          'inbox',
+          'หนังสือรับ'
+        ),
+        safeRecentQuery(
+          'SELECT id, receiveNumber, docNumber, title, department, date, registerDate, status, createdAt FROM outbox_documents ORDER BY createdAt DESC LIMIT 5',
+          'outbox',
+          'หนังสือส่ง'
+        ),
+        safeRecentQuery(
+          'SELECT id, docNumber, title, department, date, registerDate, status, createdAt FROM admin_documents ORDER BY createdAt DESC LIMIT 4',
+          'admin_docs',
+          'คำสั่ง/ประกาศ'
+        ),
+      ]);
+      const recentDocs: SarabanCoreDocPreview[] = [...recentInbox, ...recentOutbox, ...recentAdmin]
+        .sort((a, b) => String(b.sortTs).localeCompare(String(a.sortTs)))
+        .slice(0, 8)
+        .map(({ sortTs: _ignored, ...doc }) => doc);
       return {
         inboxCount,
         unreadInboxCount,
@@ -15420,6 +15485,7 @@ export async function getSarabanCoreSummary() {
         workflowCount,
         folderCount,
         mode: 'unified_mysql',
+        recentDocs,
       };
     }
 
@@ -15433,6 +15499,25 @@ export async function getSarabanCoreSummary() {
     const folderArr = Array.isArray(db.folders) ? db.folders : [];
     const doneSet = new Set(['completed', 'archived', 'done', 'ดำเนินการแล้ว', 'เสร็จสิ้น', 'จัดเก็บแล้ว']);
     const unreadInboxCount = inboxArr.filter((d: any) => !doneSet.has(String(d?.status || '').trim().toLowerCase())).length;
+    const mapLocalDoc = (d: any, tab: 'inbox' | 'outbox' | 'admin_docs', tabLabel: string) => ({
+      id: String(d?.id || ''),
+      tab,
+      tabLabel,
+      docNumber: String(d?.docNumber || d?.receiveNumber || '—'),
+      title: String(d?.title || 'ไม่ระบุเรื่อง'),
+      department: String(d?.department || '—'),
+      date: String(d?.date || d?.registerDate || '').slice(0, 10),
+      status: String(d?.status || 'ลงทะเบียน'),
+      sortTs: String(d?.createdAt || d?.registerDate || d?.date || ''),
+    });
+    const recentDocs: SarabanCoreDocPreview[] = [
+      ...inboxArr.slice(0, 6).map((d: any) => mapLocalDoc(d, 'inbox', 'หนังสือรับ')),
+      ...outboxArr.slice(0, 6).map((d: any) => mapLocalDoc(d, 'outbox', 'หนังสือส่ง')),
+      ...adminArr.slice(0, 4).map((d: any) => mapLocalDoc(d, 'admin_docs', 'คำสั่ง/ประกาศ')),
+    ]
+      .sort((a, b) => String(b.sortTs).localeCompare(String(a.sortTs)))
+      .slice(0, 8)
+      .map(({ sortTs: _ignored, ...doc }) => doc);
     return {
       inboxCount: inboxArr.length,
       unreadInboxCount,
@@ -15444,6 +15529,7 @@ export async function getSarabanCoreSummary() {
       workflowCount: wfArr.length,
       folderCount: folderArr.length,
       mode: 'local_json',
+      recentDocs,
     };
   } catch {
     return empty;

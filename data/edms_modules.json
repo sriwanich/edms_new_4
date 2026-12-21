@@ -1,0 +1,109 @@
+{
+  "updatedAt": "2026-12-21 16:23:06",
+  "modules": [
+    {
+      "id": "saraban",
+      "name": "ระบบสารบรรณอิเล็กทรอนิกส์",
+      "shortName": "สารบรรณ",
+      "version": "3.0.0",
+      "description": "รับ-ส่งหนังสือราชการ คำสั่ง/ประกาศ แฟ้มดิจิทัล และติดตามเส้นทางเสนอแฟ้ม",
+      "author": "EDMS Core",
+      "icon": "bi-journal-text",
+      "category": "สารบรรณและเอกสาร",
+      "sourceType": "builtin",
+      "installed": true,
+      "removable": true,
+      "entryUrl": "/edms",
+      "mobileEntryUrl": "/m_edms",
+      "apiPrefix": "/saraban/api",
+      "uiEntry": null,
+      "backendEntry": null,
+      "requiresAuth": true,
+      "quickLinks": [
+        {
+          "label": "ทะเบียนหนังสือรับ",
+          "path": "?tab=inbox",
+          "icon": "bi-inbox"
+        },
+        {
+          "label": "ทะเบียนหนังสือส่ง",
+          "path": "?tab=outbox",
+          "icon": "bi-send"
+        },
+        {
+          "label": "คำสั่ง / ประกาศ",
+          "path": "?tab=admin_docs",
+          "icon": "bi-file-earmark-ruled"
+        },
+        {
+          "label": "แฟ้มเอกสารดิจิทัล",
+          "path": "?tab=folders",
+          "icon": "bi-folder2-open"
+        }
+      ],
+      "packageSha256": null,
+      "installedAt": "2026-12-21 16:22:27",
+      "installedBy": "test",
+      "updatedAt": "2026-12-21 16:22:27",
+      "runtimeStatus": "active",
+      "runtimeError": null
+    },
+    {
+      "id": "schedule",
+      "name": "ระบบปฏิทินและนัดหมายงาน",
+      "shortName": "ปฏิทินนัดหมาย",
+      "version": "3.0.0",
+      "description": "ตารางวาระงานผู้บริหาร การ์ดภารกิจ จอ Live Board สถานะปฏิบัติราชการ และพิมพ์ A4",
+      "author": "EDMS Core",
+      "icon": "bi-calendar3",
+      "category": "ปฏิทินและนัดหมาย",
+      "sourceType": "builtin",
+      "installed": true,
+      "removable": true,
+      "entryUrl": "/desktop",
+      "mobileEntryUrl": "/mobile",
+      "apiPrefix": "/api",
+      "uiEntry": null,
+      "backendEntry": null,
+      "requiresAuth": false,
+      "quickLinks": [
+        {
+          "label": "ตารางวาระงาน",
+          "path": "/desktop",
+          "icon": "bi-calendar-week"
+        },
+        {
+          "label": "แดชบอร์ดสถิติ",
+          "path": "/dashboard",
+          "icon": "bi-speedometer2"
+        },
+        {
+          "label": "จัดการนัดหมาย",
+          "path": "/manage",
+          "icon": "bi-calendar-plus"
+        },
+        {
+          "label": "ปฏิทินรายเดือน",
+          "path": "/calendar",
+          "icon": "bi-calendar3"
+        },
+        {
+          "label": "การ์ดภารกิจ",
+          "path": "/cards",
+          "icon": "bi-grid-3x3-gap"
+        },
+        {
+          "label": "จอ Live Board",
+          "path": "/shows",
+          "icon": "bi-tv"
+        }
+      ],
+      "packageSha256": null,
+      "installedAt": "2026-12-21 16:22:27",
+      "installedBy": "test",
+      "updatedAt": "2026-12-21 16:22:27",
+      "runtimeStatus": "active",
+      "runtimeError": null
+    }
+  ]
+}

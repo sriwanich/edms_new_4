@@ -37,11 +37,17 @@
   const _isMob = typeof isMobile !== 'undefined' && isMobile;
   const _hideToolbar = _isMob || (typeof hideToolbar !== 'undefined' && Boolean(hideToolbar));
   const _coreHref = _isMob ? '/m_core' : '/core';
-  const _homeHref = _isMob ? '/mobile' : '/desktop';
+  const _homeHref = _isMob ? '/m_schedule' : '/schedule';
   const _dashHref = _isMob ? '/m_dashboard' : '/dashboard';
   const _manageHref = _isMob ? '/m_manage' : '/manage';
   const _oldEventsHref = _isMob ? '/m_old_events' : '/old_events';
   const _edmsHref = _isMob ? '/m_edms' : '/edms';
+
+  const _edmsModsHdr = (typeof edmsModules !== 'undefined' && edmsModules) ? edmsModules : {};
+  const _sarabanInstalled = _edmsModsHdr.sarabanInstalled !== false;
+  const _scheduleInstalled = _edmsModsHdr.scheduleInstalled !== false;
+  const _customModulesHdr = Array.isArray(_edmsModsHdr.customInstalledList) ? _edmsModsHdr.customInstalledList : [];
+  const _modulesHref = _isMob ? '/m_modules' : '/modules';
 
   const _scheduleSubsystemPages = [
     'home', 'dashboard', 'manage', 'calendar', 'cards', 'shows', 'report',
@@ -50,7 +56,7 @@
   const _coreAdminMenuPages = [
     'persons', 'positions', 'setting', 'permissions', 'online_users', 'departments',
     'system_settings', 'integrations', 'api_management', 'audit', 'duplicate_files',
-    'backup_center', 'hot_updates', 'add_changelog', 'changelog', 'manual'
+    'backup_center', 'hot_updates', 'modules', 'add_changelog', 'changelog', 'manual'
   ];
   const _activeSubsystem = typeof activeSubsystem !== 'undefined'
     ? activeSubsystem
@@ -162,38 +168,52 @@
                 <span>ศูนย์กลาง EDMS (Core)</span>
               </a>
             <% } %>
+            <% if (_sarabanInstalled) { %>
             <a href="<%= _edmsHref %>" class="header-user-menu-item <%= _activeNav === 'edms' ? 'active' : '' %>" role="menuitem">
               <i class="bi bi-journal-text" aria-hidden="true"></i>
-              <span>ระบบย่อย: สารบรรณ</span>
+              <span>โมดูล: สารบรรณ</span>
             </a>
-            <% if (_canPage('page_home') && _activeNav !== 'home') { %>
+            <% } %>
+            <% if (_scheduleInstalled && _canPage('page_home') && _activeNav !== 'home') { %>
               <a href="<%= _homeHref %>" class="header-user-menu-item" role="menuitem">
                 <i class="bi bi-calendar-week" aria-hidden="true"></i>
-                <span>ระบบย่อย: ปฏิทินนัดหมาย</span>
+                <span>โมดูล: ปฏิทินนัดหมาย</span>
               </a>
             <% } %>
-            <% if (_can('view_dashboard') && _activeNav !== 'dashboard') { %>
+            <% if (_scheduleInstalled && _can('view_dashboard') && _activeNav !== 'dashboard') { %>
               <a href="<%= _dashHref %>" class="header-user-menu-item" role="menuitem">
                 <i class="bi bi-speedometer2" aria-hidden="true"></i>
                 <span>แดชบอร์ดวาระงาน</span>
               </a>
             <% } %>
-            <% if (_can('view_manage_events') && _activeNav !== 'manage') { %>
+            <% if (_scheduleInstalled && _can('view_manage_events') && _activeNav !== 'manage') { %>
               <a href="<%= _manageHref %>" class="header-user-menu-item" role="menuitem">
                 <i class="bi bi-calendar-plus" aria-hidden="true"></i>
                 <span>จัดการนัดหมาย</span>
               </a>
             <% } %>
-            <% if (_can('manage_trash') && _activeNav !== 'trash') { %>
+            <% if (_scheduleInstalled && _can('manage_trash') && _activeNav !== 'trash') { %>
               <a href="/trash" class="header-user-menu-item" role="menuitem">
                 <i class="bi bi-trash3" aria-hidden="true"></i>
                 <span>ถังขยะวาระงาน<% if (typeof trashedEventsCount !== 'undefined' && trashedEventsCount > 0) { %> (<%= trashedEventsCount %>)<% } %></span>
               </a>
             <% } %>
-            <% if (_canPage('page_shows') && _activeNav !== 'shows') { %>
+            <% if (_scheduleInstalled && _canPage('page_shows') && _activeNav !== 'shows') { %>
               <a href="<%= _liveBoardHref %>" class="header-user-menu-item" role="menuitem">
                 <i class="bi bi-tv" aria-hidden="true"></i>
                 <span>หน้าจอแสดงผล (Live Board)</span>
+              </a>
+            <% } %>
+            <% _customModulesHdr.forEach(function(mod) { %>
+              <a href="<%= _isMob ? (mod.mobileEntryUrl || mod.entryUrl) : mod.entryUrl %>" class="header-user-menu-item" role="menuitem">
+                <i class="bi <%= mod.icon || 'bi-puzzle' %>" aria-hidden="true"></i>
+                <span>โมดูล: <%= mod.shortName || mod.name %></span>
+              </a>
+            <% }); %>
+            <% if (_isAdmin && _activeNav !== 'modules') { %>
+              <a href="<%= _modulesHref %>" class="header-user-menu-item" role="menuitem">
+                <i class="bi bi-puzzle-fill" aria-hidden="true"></i>
+                <span>จัดการโมดูล (.zip)</span>
               </a>
             <% } %>
             <% if (_can('view_audit_log') && _activeNav !== 'audit') { %>
@@ -289,24 +309,28 @@
         <span class="toolbar-pill-icon"><i class="bi bi-grid-1x2-fill"></i></span>
         <span>ศูนย์กลาง EDMS</span>
       </a>
-      <a href="<%= _edmsHref %>" class="toolbar-pill-btn <%= _activeNav === 'edms' ? 'active' : '' %>" title="ระบบย่อย: ระบบสารบรรณอิเล็กทรอนิกส์">
+      <% if (_sarabanInstalled) { %>
+      <a href="<%= _edmsHref %>" class="toolbar-pill-btn <%= _activeNav === 'edms' ? 'active' : '' %>" title="โมดูล: ระบบสารบรรณอิเล็กทรอนิกส์">
         <span class="toolbar-pill-icon"><i class="bi bi-journal-text"></i></span>
         <span>ระบบสารบรรณ</span>
-        <span class="toolbar-sub-chip">ระบบย่อย</span>
+        <span class="toolbar-sub-chip">โมดูล</span>
       </a>
+      <% } %>
       <%
         const _hasScheduleMenu =
-          _canPage('page_home') || _can('view_dashboard') || _can('view_manage_events') ||
-          _canPage('page_calendar') || _canPage('page_cards') || _canPage('page_shows') ||
-          _canViewAnyReport || _can('view_old_events') || _canPage('page_duty_status') ||
-          _canPage('page_chairman') || _canPage('page_dress') || _canPage('page_ceremonial_teams') || _canPage('page_categories');
+          _scheduleInstalled && (
+            _canPage('page_home') || _can('view_dashboard') || _can('view_manage_events') ||
+            _canPage('page_calendar') || _canPage('page_cards') || _canPage('page_shows') ||
+            _canViewAnyReport || _can('view_old_events') || _canPage('page_duty_status') ||
+            _canPage('page_chairman') || _canPage('page_dress') || _canPage('page_ceremonial_teams') || _canPage('page_categories')
+          );
       %>
       <% if (_hasScheduleMenu) { %>
       <div class="dropdown" style="display: inline-block;">
-        <button class="toolbar-pill-btn dropdown-toggle <%= _isScheduleActive ? 'active' : '' %>" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="ระบบย่อย: ปฏิทินและนัดหมาย">
+        <button class="toolbar-pill-btn dropdown-toggle <%= _isScheduleActive ? 'active' : '' %>" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="โมดูล: ปฏิทินและนัดหมาย">
           <span class="toolbar-pill-icon"><i class="bi bi-calendar3"></i></span>
           <span>ปฏิทินและนัดหมาย</span>
-          <span class="toolbar-sub-chip">ระบบย่อย</span>
+          <span class="toolbar-sub-chip">โมดูล</span>
         </button>
         <div class="dropdown-menu dropdown-menu-themed main-menu-dropdown">
           <div class="main-menu-grid">
@@ -404,10 +428,39 @@
         </div>
       </div>
       <% } %>
+      <% if (_customModulesHdr.length === 1) { %>
+        <% const _singleMod = _customModulesHdr[0]; %>
+        <a href="<%= _isMob ? (_singleMod.mobileEntryUrl || _singleMod.entryUrl) : _singleMod.entryUrl %>" class="toolbar-pill-btn <%= _activeNav === 'module_' + _singleMod.id ? 'active' : '' %>" title="โมดูลเสริม: <%= _singleMod.name %>">
+          <span class="toolbar-pill-icon"><i class="bi <%= _singleMod.icon || 'bi-puzzle' %>"></i></span>
+          <span><%= _singleMod.shortName || _singleMod.name %></span>
+          <span class="toolbar-sub-chip">.zip</span>
+        </a>
+      <% } else if (_customModulesHdr.length > 1) { %>
+        <div class="dropdown" style="display: inline-block;">
+          <button class="toolbar-pill-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="โมดูลเสริมที่ติดตั้ง (.zip)">
+            <span class="toolbar-pill-icon"><i class="bi bi-puzzle"></i></span>
+            <span>โมดูลเสริม</span>
+            <span class="toolbar-sub-chip"><%= _customModulesHdr.length %></span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-themed main-menu-dropdown is-single-col">
+            <div class="main-menu-grid">
+              <div class="main-menu-cat">
+                <div class="main-menu-cat-head"><i class="bi bi-puzzle"></i> <span>โมดูลเสริมที่ติดตั้ง (.zip)</span></div>
+                <% _customModulesHdr.forEach(function(mod) { %>
+                <a class="main-menu-item" href="<%= _isMob ? (mod.mobileEntryUrl || mod.entryUrl) : mod.entryUrl %>">
+                  <span class="main-menu-ic teal"><i class="bi <%= mod.icon || 'bi-puzzle' %>"></i></span>
+                  <span class="main-menu-label"><%= mod.name %></span>
+                </a>
+                <% }); %>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% } %>
       <%
         const _canSysSettingsNav = _canPage('page_system_settings') && (_can('manage_system_settings') || _can('manage_legal_documents') || _can('manage_fail2ban') || _can('manage_system_totp'));
         const _hasPeopleUsersCat = _canPage('page_persons') || _canPage('page_positions') || _canPage('page_departments') || _canPage('page_users') || _canPage('page_permissions') || _can('view_online_users');
-        const _hasSystemCat = _canSysSettingsNav || _can('manage_integrations') || _can('manage_api_keys') || _can('view_audit_log') || _can('inspect_duplicate_files') || _can('backup_system') || (_isAdmin && _can('manage_smart_updates')) || _can('manage_changelog') || _canPage('page_changelogs') || _canPage('page_manual');
+        const _hasSystemCat = _isAdmin || _canSysSettingsNav || _can('manage_integrations') || _can('manage_api_keys') || _can('view_audit_log') || _can('inspect_duplicate_files') || _can('backup_system') || _can('manage_changelog') || _canPage('page_changelogs') || _canPage('page_manual');
         const _visibleCoreCatCount = (_hasPeopleUsersCat ? 1 : 0) + (_hasSystemCat ? 1 : 0);
       %>
       <% if (_visibleCoreCatCount > 0) { %>
@@ -463,6 +516,12 @@
             <% if (_hasSystemCat) { %>
             <div class="main-menu-cat">
               <div class="main-menu-cat-head"><i class="bi bi-cpu-fill"></i> <span>ระบบกลาง ความปลอดภัย &amp; พัฒนา</span></div>
+              <% if (_isAdmin) { %>
+              <a class="main-menu-item <%= _activeNav === 'modules' ? 'active' : '' %>" href="<%= _modulesHref %>">
+                <span class="main-menu-ic indigo"><i class="bi bi-puzzle-fill"></i></span>
+                <span class="main-menu-label">จัดการโมดูล (.zip)</span>
+              </a>
+              <% } %>
               <% if (_canSysSettingsNav) { %>
               <a class="main-menu-item <%= _activeNav === 'system_settings' ? 'active' : '' %>" href="<%= _isMob ? '/m_system_settings' : '/system-settings' %>">
                 <span class="main-menu-ic indigo"><i class="bi bi-gear-fill"></i></span>
@@ -533,8 +592,9 @@
       <a href="<%= _coreHref %>" class="toolbar-pill-btn <%= _activeNav === 'core' ? 'active' : '' %>">
         <span class="toolbar-pill-icon"><i class="bi bi-grid-1x2-fill"></i></span> ศูนย์กลาง EDMS
       </a>
+      <% if (_scheduleInstalled) { %>
       <a href="<%= _homeHref %>" class="toolbar-pill-btn <%= _activeNav === 'home' ? 'active' : '' %>">
-        <span class="toolbar-pill-icon"><i class="bi bi-calendar-week"></i></span> ปฏิทินนัดหมาย <span class="toolbar-sub-chip">ระบบย่อย</span>
+        <span class="toolbar-pill-icon"><i class="bi bi-calendar-week"></i></span> ปฏิทินนัดหมาย <span class="toolbar-sub-chip">โมดูล</span>
       </a>
       <a href="/calendar" class="toolbar-pill-btn <%= _activeNav === 'calendar' ? 'active' : '' %>">
         <span class="toolbar-pill-icon"><i class="bi bi-calendar3"></i></span> มุมมองปฏิทิน
@@ -545,6 +605,12 @@
       <a href="/shows" class="toolbar-pill-btn <%= _activeNav === 'shows' ? 'active' : '' %>">
         <span class="toolbar-pill-icon"><i class="bi bi-tv"></i></span> หน้าจอแสดงผล
       </a>
+      <% } %>
+      <% _customModulesHdr.filter((m) => !m.requiresAuth).forEach(function(mod) { %>
+      <a href="<%= _isMob ? (mod.mobileEntryUrl || mod.entryUrl) : mod.entryUrl %>" class="toolbar-pill-btn">
+        <span class="toolbar-pill-icon"><i class="bi <%= mod.icon || 'bi-puzzle' %>"></i></span> <%= mod.shortName || mod.name %> <span class="toolbar-sub-chip">.zip</span>
+      </a>
+      <% }); %>
       <a href="/manual" class="toolbar-pill-btn <%= _activeNav === 'manual' ? 'active' : '' %>">
         <span class="toolbar-pill-icon"><i class="bi bi-book-half"></i></span> คู่มือการใช้งาน
       </a>
@@ -557,7 +623,7 @@
 
   <%
     const _hasRightUtility = Boolean(_showTodayStatus || (_showNotificationBtn && _hasUser) || _showShareBtn);
-    const _hasTrashBtn = Boolean(_isStaffNav && _can('manage_trash'));
+    const _hasTrashBtn = Boolean(_scheduleInstalled && _isStaffNav && _can('manage_trash'));
     const _trashCountNum = (typeof trashedEventsCount !== 'undefined' && Number(trashedEventsCount) > 0) ? Number(trashedEventsCount) : 0;
   %>
   <% if (_isStaffNav || _hasRightUtility) { %>
@@ -616,11 +682,11 @@
   </div>
   <% } %>
 </nav>
-<% if (_isStaffNav && _isScheduleActive) { %>
-<div class="subsystem-subnav" aria-label="เมนูย่อยระบบปฏิทินและนัดหมาย">
+<% if (_scheduleInstalled && _isStaffNav && _isScheduleActive) { %>
+<div class="subsystem-subnav" aria-label="เมนูย่อยโมดูลปฏิทินและนัดหมาย">
   <div class="subsystem-subnav-label">
     <i class="bi bi-diagram-2-fill" aria-hidden="true"></i>
-    <span>ระบบย่อย · ปฏิทินและนัดหมาย</span>
+    <span>โมดูล · ปฏิทินและนัดหมาย</span>
   </div>
   <div class="subsystem-subnav-links">
     <% if (_canPage('page_home')) { %>

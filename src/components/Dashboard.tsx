@@ -1389,7 +1389,7 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
          ) : (
          <div className={`h-[64px] flex items-center justify-between border-b border-[var(--border-light)] shrink-0 transition-all duration-300 ${isSidebarCollapsed ? 'lg:px-0 lg:justify-center' : 'px-4'}`}>
             <a
-              href="/desktop"
+              href="/schedule"
               className={`flex items-center gap-3 w-full hover:opacity-85 transition-opacity ${isSidebarCollapsed ? 'lg:justify-center' : ''}`}
               title="กลับหน้าหลักระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)"
             >
@@ -1579,7 +1579,7 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
                      ระบบสารบรรณ
                    </span>
                    <a
-                     href="/desktop"
+                     href="/schedule"
                      className="px-2.5 h-7 inline-flex items-center rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors whitespace-nowrap"
                    >
                      ปฏิทินและนัดหมาย

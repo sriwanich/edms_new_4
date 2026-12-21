@@ -921,7 +921,7 @@ if (typeof window.showToast !== 'function') {
           syncState('mark_read', [aid]);
         }
         if (eid > 0) {
-          var targetBase = window.innerWidth <= 991 ? '/mobile' : '/desktop';
+          var targetBase = window.innerWidth <= 991 ? '/m_schedule' : '/schedule';
           window.location.href = targetBase + '?eventId=' + eid;
         }
       });
