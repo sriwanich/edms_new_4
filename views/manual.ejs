@@ -1,0 +1,3500 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<%
+  const _brand = (typeof siteBrand !== 'undefined' && siteBrand) ? siteBrand : {
+    title: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)',
+    subtitle: 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง',
+    shortSubtitle: 'สนง.ปภ.จังหวัดระยอง',
+    logoUrl: '/images/logo.webp',
+  };
+  const _title = (manualConfig && manualConfig.title) || ('คู่มือการใช้งาน ' + _brand.title);
+  const _desc = (typeof manualSubtitleText !== 'undefined' && manualSubtitleText) || (manualConfig && manualConfig.subtitle) || ('คู่มือการใช้งานระบบและภาพประกอบตามสิทธิ์การเข้าถึง — ' + _brand.subtitle);
+  const _deviceMode = (typeof deviceMode !== 'undefined' && (deviceMode === 'mobile' || deviceMode === 'desktop')) ? deviceMode : (isMobile ? 'mobile' : 'desktop');
+  const _deviceModeLabel = (typeof deviceModeLabel !== 'undefined' && deviceModeLabel) ? deviceModeLabel : (_deviceMode === 'mobile' ? 'มือถือ (Mobile)' : 'คอมพิวเตอร์ (PC)');
+  const _introText = (typeof manualIntroText !== 'undefined' && manualIntroText) ? manualIntroText : (manualConfig && manualConfig.intro) || '';
+  const _manualImgVerFallback = String((manualConfig && manualConfig.updated_at) || (typeof currentVersion !== 'undefined' ? currentVersion : '') || '').replace(/[^0-9a-zA-Z_-]/g, '');
+  function withManualImgVer(url, capturedAt) {
+    if (!url) return '';
+    const u = String(url);
+    if (!u.startsWith('/images/manual/')) return u;
+    const v = String(capturedAt || _manualImgVerFallback || '').replace(/[^0-9a-zA-Z_-]/g, '');
+    if (!v) return u;
+    return u + (u.indexOf('?') === -1 ? '?v=' : '&v=') + encodeURIComponent(v);
+  }
+%>
+<title><%= _title %> — <%= _brand.shortSubtitle %></title>
+<%- include('partials/seo_meta', {
+  seoTitle: _title + ' — ' + _brand.shortSubtitle,
+  seoDescription: _desc,
+  seoPath: '/manual'
+}) %>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="/theme.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+</noscript>
+<%- include('partials/dashboard_styles') %>
+<style>
+.mn-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-top: 1.25rem;
+  padding-bottom: 1cm;
+}
+
+/* ── Masthead ── */
+.mn-masthead {
+  background: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  border-radius: 12px;
+  padding: 1.4rem 1.65rem;
+  color: var(--vc-text);
+  margin-bottom: 1.2rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.15rem 1.65rem;
+  flex-wrap: wrap;
+}
+@media (max-width: 575.98px) {
+  .mn-masthead { padding: 1.1rem 1.05rem; border-radius: 10px; }
+}
+.mn-masthead-body { flex: 1 1 460px; min-width: 0; }
+.mn-kicker {
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--vc-text-muted);
+  letter-spacing: .02em;
+  margin-bottom: .38rem;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+.mn-title {
+  font-size: clamp(1.26rem, 2.25vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+  margin: 0 0 .5rem 0;
+  color: var(--vc-text);
+  text-wrap: balance;
+}
+.mn-meta {
+  font-size: .83rem;
+  color: var(--vc-text-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .28rem .55rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.mn-meta strong { color: var(--vc-text); font-weight: 600; }
+.mn-meta-sep { color: var(--vc-border-strong); user-select: none; }
+.mn-masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+@media (max-width: 575.98px) {
+  .mn-masthead-actions { width: 100%; }
+  .mn-masthead-actions .mn-hero-btn { flex: 1 1 auto; }
+}
+.mn-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 40px;
+  padding: .45rem .95rem;
+  border-radius: 8px;
+  font-family: var(--vc-font-sans);
+  font-size: .82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid var(--vc-border-strong);
+  background: var(--vc-surface);
+  color: var(--vc-text);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.mn-hero-btn:hover, .mn-hero-btn:focus-visible {
+  background: var(--vc-surface-hover);
+  border-color: var(--vc-border-hover);
+  color: var(--vc-text);
+  outline: none;
+}
+.mn-hero-btn.is-gold {
+  background: var(--vc-primary-bg);
+  border-color: var(--vc-primary-border);
+  color: var(--vc-primary-text);
+  font-weight: 600;
+}
+.mn-hero-btn.is-gold:hover {
+  background: var(--vc-primary-hover);
+  border-color: var(--vc-primary-hover);
+  color: var(--vc-primary-text);
+}
+
+/* ── Filter & Preview Toolbar ── */
+.mn-control-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  flex-wrap: wrap;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: .75rem 1rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow-sm);
+}
+.mn-cat-tabs {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+@media (max-width: 767.98px) {
+  .mn-cat-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
+  .mn-cat-tab { flex-shrink: 0; white-space: nowrap; }
+}
+.mn-cat-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 38px;
+  padding: .38rem .82rem;
+  border-radius: 9px;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .16s var(--ease-out);
+}
+.mn-cat-tab:hover {
+  background: rgba(30, 111, 217, .08);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .mn-cat-tab:hover {
+  background: rgba(56, 194, 255, .12);
+  color: var(--accent-sky);
+}
+.mn-cat-tab.is-active {
+  background: var(--brand-600);
+  color: #ffffff;
+  border-color: var(--brand-600);
+}
+[data-theme="dark"] .mn-cat-tab.is-active {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+}
+.mn-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+@media (max-width: 767.98px) {
+  .mn-preview-wrap { width: 100%; }
+  .mn-preview-wrap .mn-select { flex: 1 1 auto; min-width: 0; }
+}
+.mn-preview-label {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.mn-select {
+  min-height: 38px;
+  padding: .3rem .75rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: .82rem;
+  font-weight: 600;
+  font-family: 'Anuphan', sans-serif;
+}
+.mn-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: .65rem 1rem;
+  flex-wrap: wrap;
+}
+.mn-device-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .2rem;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+}
+.mn-device-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .36rem;
+  min-height: 34px;
+  padding: .26rem .72rem;
+  border-radius: 7px;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all .15s ease;
+}
+.mn-device-btn:hover {
+  color: var(--brand-600);
+  background: rgba(30, 111, 217, .08);
+}
+[data-theme="dark"] .mn-device-btn:hover {
+  color: var(--accent-sky);
+  background: rgba(56, 194, 255, .12);
+}
+.mn-device-btn.is-active {
+  background: var(--brand-600);
+  color: #ffffff;
+}
+[data-theme="dark"] .mn-device-btn.is-active {
+  background: var(--brand-500);
+  color: #ffffff;
+}
+@media (max-width: 767.98px) {
+  .mn-toolbar-right { width: 100%; }
+  .mn-device-switch { flex: 1 1 auto; }
+  .mn-device-btn { flex: 1 1 50%; justify-content: center; }
+}
+
+/* ── Main Two-Column Layout ── */
+.mn-layout {
+  display: grid;
+  grid-template-columns: 286px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (max-width: 991.98px) {
+  .mn-layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}
+
+/* ── Sticky Sidebar TOC ── */
+.mn-sidebar {
+  position: sticky;
+  top: 88px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 1rem;
+  box-shadow: var(--shadow-sm);
+}
+@media (max-width: 991.98px) {
+  .mn-sidebar { position: static; padding: .85rem; }
+}
+.mn-search-box {
+  position: relative;
+  margin-bottom: .75rem;
+}
+.mn-search-box i {
+  position: absolute;
+  left: .78rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.mn-search-input {
+  width: 100%;
+  min-height: 42px;
+  padding: .45rem 2.2rem .45rem 2.25rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: .85rem;
+  font-family: 'Anuphan', sans-serif;
+}
+.mn-search-input:focus {
+  outline: none;
+  border-color: var(--brand-500);
+  box-shadow: 0 0 0 3px rgba(30, 111, 217, .14);
+}
+.mn-search-clear {
+  position: absolute;
+  right: .55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: none;
+  padding: 4px;
+}
+.mn-toc-toggle-btn {
+  display: none;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  padding: .45rem .75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mn-toc-heading {
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  margin-bottom: .5rem;
+  padding: 0 .35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.mn-toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  max-height: calc(100vh - 290px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+@media (max-width: 991.98px) {
+  .mn-toc-toggle-btn { display: flex; }
+  .mn-toc-heading { display: none; }
+  .mn-toc-list {
+    display: none;
+    margin-top: .6rem;
+    max-height: 280px;
+  }
+  .mn-sidebar.is-toc-open .mn-toc-list { display: flex; }
+  .mn-sidebar.is-toc-open .mn-toc-chevron { transform: rotate(180deg); }
+}
+.mn-toc-chevron { transition: transform .18s ease; }
+.mn-toc-link {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  padding: .5rem .6rem;
+  border-radius: 9px;
+  text-decoration: none;
+  color: var(--text-secondary);
+  font-size: .81rem;
+  font-weight: 500;
+  line-height: 1.38;
+  border: 1px solid transparent;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.mn-toc-link:hover {
+  background: rgba(30, 111, 217, .07);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .mn-toc-link:hover {
+  background: rgba(56, 194, 255, .1);
+  color: var(--accent-sky);
+}
+.mn-toc-link.is-active {
+  background: rgba(30, 111, 217, .11);
+  border-color: rgba(30, 111, 217, .24);
+  color: var(--brand-600);
+  font-weight: 700;
+}
+[data-theme="dark"] .mn-toc-link.is-active {
+  background: rgba(56, 194, 255, .14);
+  border-color: rgba(56, 194, 255, .28);
+  color: var(--accent-sky);
+}
+.mn-toc-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 1.35rem;
+  padding-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Intro Scope Banner ── */
+.mn-intro-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 1.15rem 1.35rem;
+  margin-bottom: 1.35rem;
+  box-shadow: var(--shadow-sm);
+}
+.mn-intro-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.mn-intro-text {
+  font-size: .91rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin: 0;
+  max-width: 72ch;
+}
+.mn-perm-details {
+  margin-top: .85rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--border);
+  font-size: .8rem;
+  color: var(--text-muted);
+}
+.mn-perm-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--brand-600);
+  user-select: none;
+}
+[data-theme="dark"] .mn-perm-details summary { color: var(--accent-sky); }
+.mn-perm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: .35rem .9rem;
+  margin-top: .65rem;
+  color: var(--text-secondary);
+}
+.mn-perm-item {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .78rem;
+}
+.mn-perm-item i { color: #10b981; font-size: .8rem; flex-shrink: 0; }
+
+/* ── Chapter Card ── */
+.mn-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.mn-chapter {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 1.45rem 1.65rem;
+  box-shadow: var(--shadow-sm);
+  scroll-margin-top: 96px;
+}
+@media (max-width: 575.98px) {
+  .mn-chapter { padding: 1.15rem 1.05rem; border-radius: 14px; }
+}
+.mn-ch-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.15rem;
+}
+.mn-ch-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: .9rem;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+.mn-ch-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(30, 111, 217, .1);
+  color: var(--brand-600);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .mn-ch-icon {
+  background: rgba(56, 194, 255, .14);
+  color: var(--accent-sky);
+}
+.mn-ch-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 .22rem 0;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+.mn-ch-subtitle {
+  font-size: .86rem;
+  color: var(--text-secondary);
+  margin: 0 0 .35rem 0;
+  line-height: 1.5;
+}
+.mn-ch-meta {
+  font-size: .77rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .28rem .5rem;
+}
+.mn-ch-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.mn-btn-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  min-height: 38px;
+  padding: .38rem .78rem;
+  border-radius: 9px;
+  font-size: .79rem;
+  font-weight: 600;
+  font-family: 'Anuphan', sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  transition: all .15s ease;
+}
+.mn-btn-sm:hover {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .mn-btn-sm:hover { color: var(--accent-sky); }
+.mn-btn-sm.is-primary {
+  background: var(--brand-600);
+  border-color: var(--brand-600);
+  color: #ffffff;
+}
+.mn-btn-sm.is-primary:hover {
+  background: var(--brand-700);
+  color: #ffffff;
+}
+
+.mn-ch-summary {
+  font-size: .92rem;
+  line-height: 1.72;
+  color: var(--text-secondary);
+  margin-bottom: 1.25rem;
+}
+.mn-ch-summary p { margin: 0 0 .6rem 0; }
+.mn-ch-summary p:last-child { margin-bottom: 0; }
+.mn-ch-summary code, .mn-step-body code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  padding: .1rem .38rem;
+  border-radius: 5px;
+  background: rgba(30, 111, 217, .08);
+  color: var(--brand-700);
+}
+[data-theme="dark"] .mn-ch-summary code,
+[data-theme="dark"] .mn-step-body code {
+  background: rgba(56, 194, 255, .14);
+  color: var(--accent-sky);
+}
+
+.mn-sec-heading {
+  font-size: .94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 1.25rem 0 .75rem 0;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.mn-sec-heading i { color: var(--brand-600); }
+[data-theme="dark"] .mn-sec-heading i { color: var(--accent-sky); }
+
+/* ── Screenshot & Pixel-Accurate Pins ── */
+.mn-shots-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
+}
+.mn-shot-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.mn-shot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  padding: .62rem .95rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, .03);
+  flex-wrap: wrap;
+}
+[data-theme="dark"] .mn-shot-bar { background: rgba(255, 255, 255, .03); }
+.mn-shot-bar-left {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mn-browser-dots {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.mn-browser-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+.mn-shot-title {
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.mn-shot-route {
+  font-size: .74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.mn-shot-stage {
+  position: relative;
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: .65rem;
+  overflow: hidden;
+}
+.mn-shot-frame {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+[data-theme="dark"] .mn-shot-frame { background: #0b1322; }
+.mn-shot-frame.is-mobile {
+  max-width: 340px;
+  margin: .35rem auto;
+  border-radius: 20px;
+  border: 4px solid #1e293b;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .28);
+}
+/* Exact-fit wrapper so x% / y% pins always match actual image bounds */
+.mn-shot-pin-canvas {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+}
+.mn-shot-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 500px;
+  cursor: zoom-in;
+}
+.mn-diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 440px;
+}
+.mn-shot-frame:not(.is-mobile) .mn-shot-pin-canvas.is-svg {
+  width: 100%;
+}
+.mn-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e11d48;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .38);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .76rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4;
+  transition: transform .15s ease, background .15s ease;
+  font-variant-numeric: tabular-nums;
+}
+.mn-pin:hover, .mn-pin.is-highlighted {
+  transform: translate(-50%, -50%) scale(1.22);
+  background: #b91c1c;
+  z-index: 6;
+}
+.mn-shot-caption-area {
+  padding: .85rem 1rem;
+  border-top: 1px solid var(--border);
+}
+.mn-shot-caption {
+  font-size: .81rem;
+  color: var(--text-muted);
+  margin: 0 0 .55rem 0;
+}
+.mn-pin-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: .5rem;
+}
+.mn-pin-legend-item {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  padding: .5rem .65rem;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  font-size: .79rem;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.mn-pin-legend-item:hover, .mn-pin-legend-item.is-highlighted {
+  border-color: #e11d48;
+  background: rgba(225, 29, 72, .06);
+}
+.mn-pin-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #e11d48;
+  color: #ffffff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .73rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── UI Symbols Grid ── */
+.mn-symbols-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: .75rem;
+}
+.mn-symbol-card {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .8rem .9rem;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+.mn-symbol-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+.mn-symbol-title {
+  font-size: .84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+  margin-bottom: .18rem;
+}
+.mn-symbol-sample {
+  font-size: .7rem;
+  font-weight: 700;
+  padding: .1rem .45rem;
+  border-radius: 5px;
+  color: #ffffff;
+}
+.mn-symbol-meaning {
+  font-size: .79rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ── Steps List ── */
+.mn-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+.mn-step-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: .85rem;
+  padding: .95rem 1.05rem;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+@media (max-width: 575.98px) {
+  .mn-step-card { grid-template-columns: 1fr; gap: .45rem; }
+}
+.mn-step-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--brand-600);
+  color: #ffffff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .84rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.mn-step-title {
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 .35rem 0;
+}
+.mn-step-body {
+  font-size: .87rem;
+  line-height: 1.68;
+  color: var(--text-secondary);
+}
+.mn-step-body p { margin: 0 0 .4rem 0; }
+.mn-step-body p:last-child { margin-bottom: 0; }
+.mn-step-body ul { margin: .3rem 0 .4rem 0; padding-left: 1.2rem; }
+.mn-callout-tip, .mn-callout-warn {
+  margin-top: .55rem;
+  padding: .55rem .78rem;
+  border-radius: 9px;
+  font-size: .8rem;
+  line-height: 1.55;
+  display: flex;
+  align-items: flex-start;
+  gap: .45rem;
+}
+.mn-callout-tip {
+  background: rgba(16, 185, 129, .09);
+  border: 1px solid rgba(16, 185, 129, .24);
+  color: var(--text-primary);
+}
+.mn-callout-tip i { color: #10b981; margin-top: 2px; flex-shrink: 0; }
+.mn-callout-warn {
+  background: rgba(245, 158, 11, .1);
+  border: 1px solid rgba(245, 158, 11, .28);
+  color: var(--text-primary);
+}
+.mn-callout-warn i { color: #d97706; margin-top: 2px; flex-shrink: 0; }
+
+/* ── Lightbox Modal (100% Solid Surface) ── */
+.mn-solid-modal .modal-content {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  backdrop-filter: none !important;
+}
+[data-theme="dark"] .mn-solid-modal .modal-content {
+  background: var(--vc-surface) !important;
+  color: var(--vc-text) !important;
+  border-color: var(--vc-border) !important;
+}
+.mn-solid-modal .modal-header {
+  background: var(--vc-surface-subtle) !important;
+  color: var(--vc-text) !important;
+  border-bottom: 1px solid var(--vc-border) !important;
+}
+.mn-solid-modal .modal-footer {
+  background: var(--vc-surface-subtle) !important;
+  color: var(--vc-text) !important;
+  border-top: 1px solid var(--vc-border) !important;
+}
+
+/* ── Admin Editor Studio Modal ── */
+.mn-editor-modal {
+  --ed-surface: var(--vc-surface);
+  --ed-panel: var(--vc-surface-subtle);
+  --ed-panel-alt: var(--vc-surface-elevated);
+  --ed-border: var(--vc-border-strong);
+  --ed-border-soft: var(--vc-border);
+  --ed-text: var(--vc-text);
+  --ed-text-sub: var(--vc-text-secondary);
+  --ed-muted: var(--vc-text-muted);
+  --ed-input-bg: var(--vc-surface);
+  --ed-input-border: var(--vc-border-strong);
+  --ed-accent: var(--vc-text);
+}
+.mn-editor-modal .modal-dialog {
+  width: 100%;
+  margin: 0;
+}
+@media (min-width: 992px) {
+  .mn-editor-modal .modal-dialog {
+    max-width: min(1340px, 96vw);
+    width: min(1340px, 96vw);
+    height: min(900px, 92vh);
+    margin: auto;
+  }
+}
+.mn-editor-modal .modal-content {
+  background: var(--ed-surface) !important;
+  color: var(--ed-text) !important;
+  border: 1px solid var(--ed-border) !important;
+  backdrop-filter: none !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+@media (max-width: 991.98px) {
+  .mn-editor-modal .modal-content {
+    border-radius: 0 !important;
+    border: none !important;
+  }
+}
+.mn-editor-modal .modal-header {
+  background: var(--vc-surface-subtle) !important;
+  color: var(--vc-text) !important;
+  border-bottom: 1px solid var(--vc-border) !important;
+  padding: .85rem 1.25rem !important;
+  flex-shrink: 0;
+  gap: .75rem;
+}
+.mn-ed-header-sub {
+  font-size: .79rem;
+  color: var(--vc-text-muted);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.mn-editor-modal .modal-body {
+  background: var(--ed-surface) !important;
+  color: var(--ed-text) !important;
+  padding: 0 !important;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.mn-editor-modal .modal-footer {
+  background: var(--ed-panel) !important;
+  color: var(--ed-text) !important;
+  border-top: 1px solid var(--ed-border-soft) !important;
+  padding: .72rem 1.15rem !important;
+  flex-shrink: 0;
+  justify-content: space-between;
+  align-items: center;
+  gap: .65rem;
+  flex-wrap: wrap;
+}
+.mn-editor-modal .form-control,
+.mn-editor-modal .form-select {
+  background-color: var(--ed-input-bg) !important;
+  color: var(--ed-text) !important;
+  border: 1px solid var(--ed-input-border) !important;
+  font-size: .86rem;
+}
+.mn-editor-modal .form-control:focus,
+.mn-editor-modal .form-select:focus {
+  border-color: var(--ed-accent) !important;
+  box-shadow: 0 0 0 3px rgba(30, 111, 217, .2) !important;
+}
+.mn-editor-modal .form-control::placeholder {
+  color: var(--ed-muted) !important;
+}
+.mn-editor-modal .form-label,
+.mn-editor-modal .form-check-label {
+  color: var(--ed-text) !important;
+}
+.mn-editor-modal .text-muted {
+  color: var(--ed-muted) !important;
+}
+
+/* Studio Shell: 2-pane on Desktop, Sticky Switcher + Tabs on Mobile */
+.mn-editor-shell {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+@media (max-width: 991.98px) {
+  .mn-editor-shell {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+/* Desktop Sidebar Rail */
+.mn-ed-sidebar {
+  background: var(--ed-panel);
+  border-right: 1px solid var(--ed-border-soft);
+  padding: .9rem;
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+@media (max-width: 991.98px) {
+  .mn-ed-sidebar { display: none; }
+}
+.mn-ed-ch-list {
+  display: flex;
+  flex-direction: column;
+  gap: .38rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.mn-ed-ch-btn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  padding: .55rem .65rem;
+  border-radius: 10px;
+  border: 1px solid var(--ed-border-soft);
+  background: var(--ed-surface);
+  color: var(--ed-text);
+  font-size: .81rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+}
+.mn-ed-ch-btn:hover {
+  border-color: var(--brand-500);
+}
+.mn-ed-ch-btn.is-selected {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1e3a8a;
+}
+[data-theme="dark"] .mn-ed-ch-btn.is-selected {
+  background: #173664;
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+.mn-ed-ch-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mn-ed-ch-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.mn-ed-icon-mini {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ed-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.mn-ed-icon-mini:hover:not(:disabled) {
+  background: var(--ed-panel-alt);
+  color: var(--ed-text);
+  border-color: var(--ed-border);
+}
+.mn-ed-icon-mini:disabled { opacity: .32; cursor: not-allowed; }
+
+/* Mobile Compact Top Switcher Bar (replaces tall chapter list above fold) */
+.mn-ed-mobile-bar {
+  display: none;
+  background: var(--ed-panel);
+  border-bottom: 1px solid var(--ed-border-soft);
+  padding: .65rem .85rem;
+  flex-direction: column;
+  gap: .5rem;
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 991.98px) {
+  .mn-ed-mobile-bar { display: flex; }
+}
+.mn-ed-mobile-row1 {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  width: 100%;
+  min-width: 0;
+}
+.mn-ed-mobile-row1 select {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  font-weight: 600;
+}
+.mn-ed-mobile-row2 {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+}
+.mn-ed-mobile-tools-drawer {
+  display: none;
+  padding-top: .45rem;
+  border-top: 1px solid var(--ed-border-soft);
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+.mn-ed-mobile-tools-drawer.is-open {
+  display: flex;
+}
+
+/* Right Main Workspace */
+.mn-ed-main {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ed-surface);
+  overflow: hidden;
+  flex: 1 1 auto;
+}
+.mn-ed-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .7rem 1.1rem;
+  border-bottom: 1px solid var(--ed-border-soft);
+  background: var(--ed-panel);
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 575.98px) {
+  .mn-ed-tabs-bar { padding: .55rem .85rem; }
+}
+.mn-ed-tab {
+  min-height: 38px;
+  padding: .4rem .85rem;
+  border-radius: 9px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+  color: var(--ed-text-sub);
+  font-size: .81rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all .14s ease;
+}
+.mn-ed-tab:hover { border-color: var(--brand-500); color: var(--ed-text); }
+.mn-ed-tab.is-active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+[data-theme="dark"] .mn-ed-tab.is-active {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #ffffff;
+}
+.mn-ed-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1rem 1.15rem 1.4rem;
+}
+@media (max-width: 575.98px) {
+  .mn-ed-scroll { padding: .85rem .85rem 1.25rem; }
+}
+.mn-ed-box {
+  background: var(--ed-panel);
+  border: 1px solid var(--ed-border-soft);
+  border-radius: 12px;
+  padding: .95rem;
+  min-width: 0;
+}
+.mn-ed-perm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: .45rem .65rem;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: .65rem;
+  border-radius: 10px;
+  border: 1px solid var(--ed-border);
+  background: var(--ed-surface);
+}
+.mn-icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  gap: .35rem;
+  max-height: 132px;
+  overflow-y: auto;
+  padding: .45rem;
+  border: 1px solid var(--ed-border);
+  border-radius: 9px;
+  background: var(--ed-surface);
+}
+.mn-icon-pick-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--ed-border-soft);
+  background: var(--ed-panel);
+  color: var(--ed-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mn-icon-pick-btn.is-picked {
+  background: #1d4ed8;
+  color: #ffffff;
+  border-color: #1d4ed8;
+}
+.mn-color-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 2px solid rgba(255,255,255,.7);
+  box-shadow: 0 0 0 1px var(--ed-border);
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Capture Preview Canvas */
+.mn-capture-canvas-wrap {
+  position: relative;
+  border: 2px dashed var(--ed-border);
+  border-radius: 12px;
+  background: #0f172a;
+  min-height: 220px;
+  max-height: 440px;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: .65rem;
+}
+.mn-capture-canvas-wrap.is-pin-mode {
+  border-color: #e11d48;
+  border-style: solid;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, .22);
+  cursor: crosshair;
+}
+.mn-capture-preview-inner {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+}
+.mn-capture-preview-inner img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 400px;
+}
+.mn-capture-progress {
+  display: none;
+  margin-bottom: .75rem;
+  padding: .65rem .85rem;
+  border-radius: 10px;
+  background: var(--ed-panel-alt);
+  border: 1px solid var(--ed-border);
+}
+.mn-capture-progress.is-active { display: block; }
+.mn-dirty-banner {
+  display: none;
+  font-size: .78rem;
+  font-weight: 600;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  padding: .28rem .65rem;
+  border-radius: 8px;
+}
+[data-theme="dark"] .mn-dirty-banner {
+  color: #fde68a;
+  background: rgba(180, 83, 9, .32);
+  border-color: rgba(245, 158, 11, .5);
+}
+.mn-dirty-banner.is-dirty { display: inline-flex; align-items: center; gap: .35rem; }
+
+/* Hidden Sandbox Frame for html2canvas Live Web Capture */
+.mn-capture-sandbox {
+  position: fixed;
+  left: -12000px;
+  top: 0;
+  border: none;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@media print {
+  .app-header, .app-toolbar, .mobile-edge-tab, .mn-control-bar, .mn-sidebar,
+  .mn-masthead-actions, .mn-ch-actions, .app-footer {
+    display: none !important;
+  }
+  .mn-layout { grid-template-columns: 1fr; }
+  .mn-chapter { break-inside: avoid; box-shadow: none; border-color: #cbd5e1; }
+}
+</style>
+</head>
+<body>
+<%- include('partials/dashboard_header') %>
+
+<%
+  function renderDiagramMarkup(diagramKey, isMobView) {
+    const key = diagramKey || 'home_public';
+    const labels = {
+      home_public: { title: 'หน้าหลักปฏิทินและวาระงาน (มุมมองคอมพิวเตอร์)', accent: '#1e6fd9' },
+      profile_mobile: { title: 'หน้าแรกและแถบเมนู (มุมมองมือถือ)', accent: '#0d9488' },
+      dashboard_stats: { title: 'แดชบอร์ดภาพรวมและสถิติ', accent: '#2563eb' },
+      manage_events: { title: 'จัดการวาระงานและถังขยะ', accent: '#10b981' },
+      report_a4: { title: 'รายงานราชการ A4 และรายงานสรุป 7 วัน', accent: '#4f46e5' },
+      personnel_duty: { title: 'บุคลากรและสถานะปฏิบัติราชการ', accent: '#0284c7' },
+      master_options: { title: 'จัดการข้อมูลพื้นฐานงานพิธี', accent: '#7c3aed' },
+      integrations_sync: { title: 'ศูนย์เชื่อมต่อ Google Calendar และ LINE OA', accent: '#06c755' },
+      api_webhooks: { title: 'การจัดการ API, คีย์เชื่อมต่อ และ Webhooks', accent: '#0f172a' },
+      users_permissions: { title: 'ผู้ใช้งานและตารางกำหนดสิทธิ์', accent: '#e11d48' },
+      system_admin: { title: 'ตั้งค่าระบบ Fail2Ban, 2FA, ฐานข้อมูล และการสำรองข้อมูล', accent: '#f59e0b' },
+    };
+    const meta = labels[key] || labels.home_public;
+    if (isMobView) {
+      return `
+        <svg viewBox="0 0 360 600" class="mn-diagram-svg" role="img" aria-label="${meta.title}">
+          <rect width="360" height="600" fill="#f8fafc"/>
+          <rect width="360" height="92" fill="#0f2544"/>
+          <circle cx="38" cy="46" r="18" fill="${meta.accent}" opacity="0.9"/>
+          <rect x="68" y="30" width="180" height="14" rx="4" fill="#ffffff" opacity="0.92"/>
+          <rect x="68" y="52" width="130" height="10" rx="3" fill="#93c5fd" opacity="0.8"/>
+          <rect x="16" y="108" width="158" height="74" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+          <rect x="28" y="122" width="76" height="10" rx="3" fill="#64748b"/>
+          <rect x="28" y="142" width="52" height="22" rx="5" fill="${meta.accent}"/>
+          <rect x="186" y="108" width="158" height="74" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+          <rect x="198" y="122" width="84" height="10" rx="3" fill="#64748b"/>
+          <rect x="198" y="142" width="52" height="22" rx="5" fill="#10b981"/>
+          <rect x="322" y="196" width="38" height="68" rx="12" fill="#0f2544"/>
+          <rect x="16" y="204" width="300" height="106" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+          <rect x="30" y="220" width="72" height="18" rx="5" fill="${meta.accent}" opacity="0.18"/>
+          <rect x="30" y="248" width="240" height="14" rx="4" fill="#1e293b"/>
+          <rect x="30" y="272" width="190" height="10" rx="3" fill="#64748b"/>
+          <rect x="16" y="324" width="328" height="106" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+          <rect x="30" y="340" width="72" height="18" rx="5" fill="#10b981" opacity="0.18"/>
+          <rect x="30" y="368" width="250" height="14" rx="4" fill="#1e293b"/>
+          <rect x="30" y="392" width="200" height="10" rx="3" fill="#64748b"/>
+          <rect x="16" y="446" width="328" height="106" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+          <rect x="30" y="464" width="220" height="12" rx="4" fill="#475569"/>
+          <rect x="30" y="488" width="280" height="10" rx="3" fill="#94a3b8"/>
+          <rect x="30" y="510" width="150" height="10" rx="3" fill="#94a3b8"/>
+        </svg>`;
+    }
+    return `
+      <svg viewBox="0 0 960 520" class="mn-diagram-svg" role="img" aria-label="${meta.title}">
+        <rect width="960" height="520" fill="#f1f5f9"/>
+        <rect width="960" height="84" fill="#0c1e3a"/>
+        <circle cx="48" cy="42" r="20" fill="${meta.accent}"/>
+        <rect x="80" y="24" width="220" height="15" rx="4" fill="#ffffff" opacity="0.95"/>
+        <rect x="80" y="47" width="170" height="10" rx="3" fill="#93c5fd" opacity="0.75"/>
+        <rect x="640" y="26" width="90" height="32" rx="8" fill="#ffffff" opacity="0.14"/>
+        <rect x="742" y="26" width="90" height="32" rx="8" fill="#ffffff" opacity="0.14"/>
+        <rect x="844" y="26" width="84" height="32" rx="8" fill="${meta.accent}"/>
+        <rect y="84" width="960" height="44" fill="#ffffff"/>
+        <line x1="0" y1="128" x2="960" y2="128" stroke="#cbd5e1"/>
+        <rect x="28" y="96" width="96" height="20" rx="6" fill="${meta.accent}"/>
+        <rect x="136" y="96" width="96" height="20" rx="6" fill="#e2e8f0"/>
+        <rect x="244" y="96" width="112" height="20" rx="6" fill="#e2e8f0"/>
+        <rect x="368" y="96" width="104" height="20" rx="6" fill="#e2e8f0"/>
+        <rect x="760" y="96" width="172" height="20" rx="6" fill="#dbeafe"/>
+        <rect x="28" y="148" width="214" height="88" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="44" y="164" width="92" height="10" rx="3" fill="#64748b"/>
+        <rect x="44" y="186" width="64" height="26" rx="5" fill="${meta.accent}"/>
+        <rect x="258" y="148" width="214" height="88" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="274" y="164" width="104" height="10" rx="3" fill="#64748b"/>
+        <rect x="274" y="186" width="64" height="26" rx="5" fill="#10b981"/>
+        <rect x="488" y="148" width="214" height="88" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="504" y="164" width="110" height="10" rx="3" fill="#64748b"/>
+        <rect x="504" y="186" width="64" height="26" rx="5" fill="#f59e0b"/>
+        <rect x="718" y="148" width="214" height="88" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="734" y="164" width="96" height="10" rx="3" fill="#64748b"/>
+        <rect x="734" y="186" width="84" height="26" rx="5" fill="#0ea5e9"/>
+        <rect x="28" y="254" width="904" height="240" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="48" y="274" width="230" height="14" rx="4" fill="#1e293b"/>
+        <rect x="760" y="270" width="150" height="24" rx="6" fill="${meta.accent}" opacity="0.16"/>
+        <line x1="28" y1="308" x2="932" y2="308" stroke="#e2e8f0"/>
+        <rect x="48" y="324" width="864" height="36" rx="7" fill="#f8fafc"/>
+        <rect x="64" y="336" width="80" height="12" rx="4" fill="${meta.accent}"/>
+        <rect x="168" y="336" width="320" height="12" rx="4" fill="#334155"/>
+        <rect x="540" y="336" width="140" height="12" rx="4" fill="#64748b"/>
+        <rect x="790" y="332" width="106" height="20" rx="6" fill="#dcfce7"/>
+        <rect x="48" y="372" width="864" height="36" rx="7" fill="#ffffff" stroke="#f1f5f9"/>
+        <rect x="64" y="384" width="80" height="12" rx="4" fill="#0ea5e9"/>
+        <rect x="168" y="384" width="280" height="12" rx="4" fill="#334155"/>
+        <rect x="540" y="384" width="155" height="12" rx="4" fill="#64748b"/>
+        <rect x="790" y="380" width="106" height="20" rx="6" fill="#fef3c7"/>
+        <rect x="48" y="420" width="864" height="36" rx="7" fill="#f8fafc"/>
+        <rect x="64" y="432" width="80" height="12" rx="4" fill="#6366f1"/>
+        <rect x="168" y="432" width="340" height="12" rx="4" fill="#334155"/>
+        <rect x="540" y="432" width="128" height="12" rx="4" fill="#64748b"/>
+        <rect x="790" y="428" width="106" height="20" rx="6" fill="#e0e7ff"/>
+      </svg>`;
+  }
+%>
+
+<main class="container-fluid mn-main px-3 px-lg-4">
+  <!-- Masthead -->
+  <section class="mn-masthead" aria-labelledby="mnPageHeading">
+    <div class="mn-masthead-body">
+      <div class="mn-kicker">
+        <i class="bi bi-book-half"></i>
+        <span>คู่มือการใช้งานอย่างเป็นทางการ</span>
+        <span class="mn-meta-sep" aria-hidden="true">·</span>
+        <span><%= _brand.shortSubtitle %></span>
+      </div>
+      <h1 class="mn-title" id="mnPageHeading"><%= manualConfig.title %></h1>
+      <div class="mn-meta">
+        <span>อุปกรณ์: <strong><i class="bi <%= _deviceMode === 'mobile' ? 'bi-phone' : 'bi-display' %> me-1"></i><%= _deviceModeLabel %></strong></span>
+        <span class="mn-meta-sep" aria-hidden="true">·</span>
+        <span>ระดับสิทธิ์ที่แสดงผล: <strong><%= effectiveScopeLabel %></strong></span>
+        <span class="mn-meta-sep" aria-hidden="true">·</span>
+        <span>แสดง <strong><%= manualChapters.length %></strong> จากทั้งหมด <%= totalChaptersCount %> หมวด</span>
+        <span class="mn-meta-sep" aria-hidden="true">·</span>
+        <span>เวอร์ชัน <strong>v<%= manualConfig.version %></strong></span>
+        <span class="mn-meta-sep" aria-hidden="true">·</span>
+        <span>อัปเดต <%= updatedAtThai %></span>
+      </div>
+    </div>
+    <div class="mn-masthead-actions">
+      <button type="button" class="mn-hero-btn" onclick="window.print()">
+        <i class="bi bi-printer"></i> พิมพ์คู่มือ
+      </button>
+      <% if (canEditManual) { %>
+        <button type="button" class="mn-hero-btn is-gold" onclick="openManualEditorModal()">
+          <i class="bi bi-pencil-square"></i> แก้ไขคู่มือ &amp; Capture หน้าเว็บ
+        </button>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Filter & Role Preview Bar -->
+  <section class="mn-control-bar" aria-label="ตัวกรองหมวดหมู่และมุมมองสิทธิ์">
+    <div class="mn-cat-tabs" id="mnCatTabs">
+      <button type="button" class="mn-cat-tab is-active" data-cat="all">
+        <i class="bi bi-collection"></i> ทั้งหมด (<%= manualChapters.length %>)
+      </button>
+      <%
+        const _presentCats = Array.from(new Set(manualChapters.map((c) => c.category)));
+        for (const catKey of _presentCats) {
+          const cm = categoryMeta[catKey];
+          if (!cm) continue;
+          const cnt = manualChapters.filter((c) => c.category === catKey).length;
+      %>
+        <button type="button" class="mn-cat-tab" data-cat="<%= catKey %>">
+          <i class="bi <%= cm.icon %>"></i> <%= cm.shortLabel %> (<%= cnt %>)
+        </button>
+      <% } %>
+    </div>
+
+    <div class="mn-toolbar-right">
+      <div class="mn-preview-wrap">
+        <span class="mn-preview-label"><i class="bi bi-laptop"></i> อุปกรณ์:</span>
+        <div class="mn-device-switch" role="group" aria-label="สลับคู่มือตามอุปกรณ์">
+          <a href="/manual?device=desktop<%= previewScope !== 'actual' ? '&preview=' + encodeURIComponent(previewScope) : '' %>"
+             class="mn-device-btn <%= _deviceMode === 'desktop' ? 'is-active' : '' %>"
+             data-no-device-rewrite="1">
+            <i class="bi bi-display"></i> คอมพิวเตอร์ (PC)
+          </a>
+          <a href="/manual?device=mobile<%= previewScope !== 'actual' ? '&preview=' + encodeURIComponent(previewScope) : '' %>"
+             class="mn-device-btn <%= _deviceMode === 'mobile' ? 'is-active' : '' %>"
+             data-no-device-rewrite="1">
+            <i class="bi bi-phone"></i> มือถือ (Mobile)
+          </a>
+        </div>
+      </div>
+
+      <% if (canEditManual) { %>
+      <div class="mn-preview-wrap">
+        <label class="mn-preview-label" for="mnPreviewRoleSelect"><i class="bi bi-eye"></i> ทดลองดูตามสิทธิ์:</label>
+        <select id="mnPreviewRoleSelect" class="mn-select" onchange="window.location.href='/manual?device=' + encodeURIComponent('<%= _deviceMode %>') + '&preview=' + encodeURIComponent(this.value)">
+          <option value="actual" <%= previewScope === 'actual' ? 'selected' : '' %>>สิทธิ์จริงของฉัน (Admin)</option>
+          <option value="all" <%= previewScope === 'all' ? 'selected' : '' %>>แสดงทุกหมวด (รวมหมวดที่ปิด)</option>
+          <option value="public" <%= previewScope === 'public' ? 'selected' : '' %>>บุคคลทั่วไป (Public)</option>
+          <option value="user" <%= previewScope === 'user' ? 'selected' : '' %>>ผู้ใช้งานทั่วไป (User)</option>
+          <option value="editor" <%= previewScope === 'editor' ? 'selected' : '' %>>ผู้แก้ไขข้อมูล (Editor)</option>
+          <option value="admin" <%= previewScope === 'admin' ? 'selected' : '' %>>ผู้ดูแลระบบ (Admin)</option>
+        </select>
+      </div>
+      <% } %>
+    </div>
+  </section>
+
+  <div class="mn-layout">
+    <!-- Left Sidebar TOC (Collapsible on Mobile) -->
+    <aside class="mn-sidebar" id="mnSidebar" aria-label="สารบัญคู่มือ">
+      <div class="mn-search-box">
+        <i class="bi bi-search"></i>
+        <input type="search" id="mnSearchInput" class="mn-search-input" placeholder="ค้นหาบทเรียน คำสำคัญ สัญลักษณ์...">
+        <button type="button" id="mnSearchClear" class="mn-search-clear" title="ล้างคำค้น"><i class="bi bi-x-circle-fill"></i></button>
+      </div>
+      <button type="button" class="mn-toc-toggle-btn" id="mnTocToggleBtn" aria-expanded="false" aria-controls="mnTocList">
+        <span><i class="bi bi-list-nested me-2"></i>เปิดสารบัญบทเรียน (<span id="mnVisibleCountMob"><%= manualChapters.length %></span>)</span>
+        <i class="bi bi-chevron-down mn-toc-chevron"></i>
+      </button>
+      <div class="mn-toc-heading">
+        <span>สารบัญตามสิทธิ์ (<span id="mnVisibleCount"><%= manualChapters.length %></span>)</span>
+        <i class="bi bi-list-nested"></i>
+      </div>
+      <nav class="mn-toc-list" id="mnTocList">
+        <% manualChapters.forEach((ch, idx) => { %>
+          <a href="#ch-<%= ch.slug %>" class="mn-toc-link <%= idx === 0 ? 'is-active' : '' %>" data-toc-id="<%= ch.id %>" data-cat="<%= ch.category %>">
+            <span class="mn-toc-num"><%= String(idx + 1).padStart(2, '0') %></span>
+            <span><%= ch.title.replace(/^\d+\.\s*/, '') %></span>
+          </a>
+        <% }); %>
+      </nav>
+    </aside>
+
+    <!-- Main Documentation Content -->
+    <div class="mn-content">
+      <div class="mn-intro-card">
+        <div class="mn-intro-top">
+          <p class="mn-intro-text"><%= _introText %></p>
+          <% if (!currentUser) { %>
+            <a href="/login" class="mn-btn-sm is-primary"><i class="bi bi-box-arrow-in-right"></i> เข้าสู่ระบบเจ้าหน้าที่</a>
+          <% } %>
+        </div>
+
+        <% if (grantedPermissionKeys && grantedPermissionKeys.length > 0) { %>
+        <details class="mn-perm-details">
+          <summary>ดูรายการสิทธิ์การใช้งานที่คุณได้รับในคู่มือนี้ (<%= grantedPermissionKeys.length %> สิทธิ์)</summary>
+          <div class="mn-perm-grid">
+            <%
+              const _permDefMap = new Map(allPermissionDefs.map((p) => [p.key, p]));
+              grantedPermissionKeys.forEach((pk) => {
+                const def = _permDefMap.get(pk);
+                if (!def) return;
+            %>
+              <div class="mn-perm-item"><i class="bi bi-check2-circle"></i> <span><%= def.label %></span></div>
+            <% }); %>
+          </div>
+        </details>
+        <% } %>
+      </div>
+
+      <% if (manualChapters.length === 0) { %>
+        <div class="mn-intro-card text-center py-5">
+          <i class="bi bi-journal-x fs-1 text-muted d-block mb-2"></i>
+          <h2 class="h5 fw-bold">ยังไม่มีบทเรียนที่ตรงกับสิทธิ์การเข้าถึงนี้</h2>
+          <p class="text-muted mb-0">ติดต่อผู้ดูแลระบบเพื่อตรวจสอบการกำหนดสิทธิ์หรือเปิดบทเรียนในคู่มือ</p>
+        </div>
+      <% } else { %>
+      <div class="mn-chapters" id="mnChaptersList">
+        <% manualChapters.forEach((ch) => { %>
+          <article
+            class="mn-chapter"
+            id="ch-<%= ch.slug %>"
+            data-chapter-id="<%= ch.id %>"
+            data-cat="<%= ch.category %>"
+            data-search-text="<%= (ch.title + ' ' + ch.subtitle + ' ' + ch.summary + ' ' + (ch.steps || []).map(s => s.title + ' ' + s.detail).join(' ') + ' ' + (ch.ui_symbols || []).map(u => u.label + ' ' + u.meaning).join(' ')).toLowerCase().replace(/"/g, '&quot;') %>">
+
+            <header class="mn-ch-head">
+              <div class="mn-ch-title-wrap">
+                <div class="mn-ch-icon"><i class="bi <%= ch.icon %>"></i></div>
+                <div style="min-width:0;">
+                  <h2 class="mn-ch-title"><%= ch.title %></h2>
+                  <% if (ch.subtitle) { %>
+                    <p class="mn-ch-subtitle"><%= ch.subtitle %></p>
+                  <% } %>
+                  <div class="mn-ch-meta">
+                    <span><i class="bi <%= ch.categoryMeta.icon %>"></i> <%= ch.categoryMeta.label %></span>
+                    <span aria-hidden="true">·</span>
+                    <span><i class="bi bi-shield-lock"></i> <%= ch.accessLabel %></span>
+                    <% if (!ch.enabled) { %>
+                      <span aria-hidden="true">·</span>
+                      <span class="text-danger fw-bold">ปิดการแสดงผลชั่วคราว</span>
+                    <% } %>
+                  </div>
+                </div>
+              </div>
+              <div class="mn-ch-actions">
+                <% if (ch.route_link) { %>
+                  <a href="<%= ch.route_link %>" class="mn-btn-sm is-primary">
+                    <i class="bi bi-box-arrow-up-right"></i> <%= ch.route_label || 'เปิดหน้าใช้งานจริง' %>
+                  </a>
+                <% } %>
+                <% if (canEditManual) { %>
+                  <button type="button" class="mn-btn-sm" onclick="openManualEditorModal('<%= ch.id %>', 'screenshots')">
+                    <i class="bi bi-camera"></i> Capture ภาพ
+                  </button>
+                  <button type="button" class="mn-btn-sm" onclick="openManualEditorModal('<%= ch.id %>', 'general')">
+                    <i class="bi bi-pencil"></i> แก้ไขหมวดนี้
+                  </button>
+                <% } %>
+              </div>
+            </header>
+
+            <% if (ch.summaryHtml) { %>
+              <div class="mn-ch-summary"><%- ch.summaryHtml %></div>
+            <% } %>
+
+            <!-- Screenshots / Interactive Diagrams -->
+            <% if (ch.screenshots && ch.screenshots.length > 0) { %>
+              <h3 class="mn-sec-heading"><i class="bi bi-window-desktop"></i> ภาพประกอบหน้าเว็บและจุดสำคัญบนหน้าจอ</h3>
+              <div class="mn-shots-grid">
+                <% ch.screenshots.forEach((ss) => { %>
+                  <div class="mn-shot-card">
+                    <div class="mn-shot-bar">
+                      <div class="mn-shot-bar-left">
+                        <span class="mn-browser-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                        <span class="mn-shot-title"><%= ss.title %></span>
+                        <span class="mn-shot-route"><i class="bi <%= ss.viewport === 'mobile' ? 'bi-phone' : 'bi-display' %> me-1"></i><%= ss.viewport === 'mobile' ? 'มือถือ (Mobile)' : 'คอมพิวเตอร์ (PC)' %></span>
+                      </div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <% if (ss.image_url) { %>
+                          <button type="button" class="mn-btn-sm" onclick="openShotLightbox('<%= ss.id %>')">
+                            <i class="bi bi-arrows-fullscreen"></i> ขยายภาพ
+                          </button>
+                        <% } %>
+                        <% if (canEditManual) { %>
+                          <button type="button" class="mn-btn-sm" onclick="openManualEditorModal('<%= ch.id %>', 'screenshots', '<%= ss.id %>')">
+                            <i class="bi bi-camera-fill"></i> <%= ss.image_url ? 'อัปเดตภาพ Capture' : 'Capture หน้าเว็บจริง' %>
+                          </button>
+                        <% } %>
+                      </div>
+                    </div>
+                    <div class="mn-shot-stage">
+                      <div class="mn-shot-frame <%= ss.viewport === 'mobile' ? 'is-mobile' : '' %>">
+                        <div class="mn-shot-pin-canvas <%= ss.image_url ? 'is-img' : 'is-svg' %>">
+                          <% if (ss.image_url) { %>
+                            <img
+                              src="<%= withManualImgVer(ss.image_url, ss.captured_at) %>"
+                              alt="<%= ss.title %>"
+                              class="mn-shot-img"
+                              loading="lazy"
+                              referrerpolicy="no-referrer"
+                              onclick="openShotLightbox('<%= ss.id %>')">
+                          <% } else { %>
+                            <%- renderDiagramMarkup(ss.diagram_key, ss.viewport === 'mobile') %>
+                          <% } %>
+
+                          <% (ss.annotations || []).forEach((pin) => { %>
+                            <button
+                              type="button"
+                              class="mn-pin"
+                              style="left:<%= pin.x %>%; top:<%= pin.y %>%;"
+                              data-pin-group="<%= ss.id %>"
+                              data-pin-id="<%= pin.id %>"
+                              title="<%= pin.num %>. <%= pin.title %>"
+                              onclick="highlightPin('<%= ss.id %>', '<%= pin.id %>')"
+                              onmouseenter="highlightPin('<%= ss.id %>', '<%= pin.id %>')">
+                              <%= pin.num %>
+                            </button>
+                          <% }); %>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="mn-shot-caption-area">
+                      <% if (ss.caption) { %>
+                        <p class="mn-shot-caption">
+                          <%= ss.caption %>
+                          <% if (ss.captured_at) { %> · Capture ล่าสุด: <%= ss.captured_at %><% } %>
+                        </p>
+                      <% } %>
+                      <% if (ss.annotations && ss.annotations.length > 0) { %>
+                        <div class="mn-pin-legend">
+                          <% ss.annotations.forEach((pin) => { %>
+                            <div
+                              class="mn-pin-legend-item"
+                              data-pin-group="<%= ss.id %>"
+                              data-pin-legend-id="<%= pin.id %>"
+                              onmouseenter="highlightPin('<%= ss.id %>', '<%= pin.id %>')"
+                              onclick="highlightPin('<%= ss.id %>', '<%= pin.id %>')">
+                              <span class="mn-pin-badge"><%= pin.num %></span>
+                              <div>
+                                <div class="fw-bold" style="color:var(--text-primary);"><%= pin.title %></div>
+                                <% if (pin.detail) { %>
+                                  <div style="color:var(--text-muted); margin-top:2px;"><%= pin.detail %></div>
+                                <% } %>
+                              </div>
+                            </div>
+                          <% }); %>
+                        </div>
+                      <% } %>
+                    </div>
+                  </div>
+                <% }); %>
+              </div>
+            <% } %>
+
+            <!-- UI Symbols & Legend -->
+            <% if (ch.ui_symbols && ch.ui_symbols.length > 0) { %>
+              <h3 class="mn-sec-heading"><i class="bi bi-signpost-split"></i> สัญลักษณ์และเครื่องหมายที่เกี่ยวข้อง</h3>
+              <div class="mn-symbols-grid">
+                <% ch.ui_symbols.forEach((sym) => { %>
+                  <div class="mn-symbol-card">
+                    <div class="mn-symbol-icon" style="color:<%= sym.color %>;">
+                      <i class="bi <%= sym.icon_class %>"></i>
+                    </div>
+                    <div style="min-width:0;">
+                      <div class="mn-symbol-title">
+                        <span><%= sym.label %></span>
+                        <% if (sym.badge_text) { %>
+                          <span class="mn-symbol-sample" style="background:<%= sym.color %>;"><%= sym.badge_text %></span>
+                        <% } %>
+                      </div>
+                      <p class="mn-symbol-meaning"><%= sym.meaning %></p>
+                    </div>
+                  </div>
+                <% }); %>
+              </div>
+            <% } %>
+
+            <!-- Step by Step Guide -->
+            <% if (ch.renderedSteps && ch.renderedSteps.length > 0) { %>
+              <h3 class="mn-sec-heading"><i class="bi bi-list-check"></i> ขั้นตอนการใช้งานโดยละเอียด</h3>
+              <div class="mn-steps-list">
+                <% ch.renderedSteps.forEach((st, sIdx) => { %>
+                  <div class="mn-step-card">
+                    <div class="mn-step-num"><%= String(sIdx + 1).padStart(2, '0') %></div>
+                    <div>
+                      <h4 class="mn-step-title"><%= st.title %></h4>
+                      <% if (st.detailHtml) { %>
+                        <div class="mn-step-body"><%- st.detailHtml %></div>
+                      <% } %>
+                      <% if (st.tipHtml) { %>
+                        <div class="mn-callout-tip"><i class="bi bi-lightbulb-fill"></i><div><strong>คำแนะนำ:</strong> <%- st.tipHtml %></div></div>
+                      <% } %>
+                      <% if (st.warningHtml) { %>
+                        <div class="mn-callout-warn"><i class="bi bi-exclamation-triangle-fill"></i><div><strong>ข้อควรระวัง:</strong> <%- st.warningHtml %></div></div>
+                      <% } %>
+                    </div>
+                  </div>
+                <% }); %>
+              </div>
+            <% } %>
+
+            <% if (ch.notesHtml) { %>
+              <div class="mn-callout-tip mt-3"><i class="bi bi-info-circle-fill"></i><div><%- ch.notesHtml %></div></div>
+            <% } %>
+          </article>
+        <% }); %>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<!-- Screenshot Zoom Lightbox Modal -->
+<div class="modal fade mn-solid-modal" id="mnShotLightboxModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-md-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="mnLbTitle">ภาพประกอบหน้าเว็บ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="text-center mb-3" style="background:#0f172a; border-radius:12px; padding:.75rem; overflow:auto;">
+          <div id="mnLbCanvas" style="position:relative; display:inline-block; max-width:100%; line-height:0;">
+            <img id="mnLbImg" src="" alt="" style="width:auto; height:auto; max-width:100%; max-height:70vh; border-radius:8px; display:block;">
+          </div>
+        </div>
+        <div id="mnLbLegend" class="mn-pin-legend"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (canEditManual) { %>
+<!-- Admin Manual Editor & Live Web Capture Studio Modal -->
+<div class="modal fade mn-editor-modal" id="mnEditorModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-lg-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div style="min-width:0;">
+          <h5 class="modal-title fw-bold mb-0"><i class="bi bi-journal-richtext me-2 text-warning"></i>จัดการคู่มือการใช้งาน &amp; Capture หน้าเว็บ</h5>
+          <div class="mn-ed-header-sub">ปรับแต่งเนื้อหา กำหนดสิทธิ์เข้าถึง สัญลักษณ์ และจับภาพหน้าจอเว็บจริงบันทึกลงฐานข้อมูล</div>
+        </div>
+        <button type="button" class="btn-close flex-shrink-0" onclick="edRequestClose()" aria-label="ปิดหน้าต่าง"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="mn-editor-shell">
+          <!-- Desktop Left Chapter Rail -->
+          <div class="mn-ed-sidebar">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <strong class="small">หมวดหมู่บทเรียน (<span id="edDeskCount"><%= manualConfig.chapters.length %></span>)</strong>
+              <button type="button" class="btn btn-sm btn-primary text-nowrap" onclick="edAddChapter()">
+                <i class="bi bi-plus-lg"></i> เพิ่มหมวด
+              </button>
+            </div>
+            <button type="button" class="mn-ed-ch-btn" id="edGeneralDocBtn" onclick="edSelectManualMeta()">
+              <span class="mn-ed-ch-title"><i class="bi bi-gear me-1"></i> ตั้งค่าหัวเรื่องและบทนำคู่มือ</span>
+            </button>
+            <div class="mn-ed-ch-list" id="edChapterList"></div>
+
+            <div class="pt-2 border-top d-flex flex-column gap-2" style="border-color:var(--ed-border-soft) !important;">
+              <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" id="edBatchCaptureBtn" onclick="edBatchCaptureAll()">
+                <i class="bi bi-camera-video me-1"></i> Capture หน้าเว็บทั้งหมดอัตโนมัติ
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger text-nowrap" id="edResetBtn" onclick="edResetDefaults()">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> รีเซ็ตคู่มือค่าเริ่มต้น
+              </button>
+            </div>
+          </div>
+
+          <!-- Mobile Sticky Chapter Switcher & Quick Controls -->
+          <div class="mn-ed-mobile-bar">
+            <div class="mn-ed-mobile-row1">
+              <select class="form-select form-select-sm" id="edMobileChapterSelect" aria-label="เลือกหมวดหมู่หรือตั้งค่าหลัก" onchange="edMobileSelectChange(this.value)"></select>
+              <button type="button" class="btn btn-sm btn-primary text-nowrap flex-shrink-0" style="min-height:40px;" onclick="edAddChapter()">
+                <i class="bi bi-plus-lg"></i> เพิ่ม
+              </button>
+            </div>
+            <div class="mn-ed-mobile-row2" id="edMobileChapterActions"></div>
+            <div class="mn-ed-mobile-tools-drawer" id="edMobileToolsDrawer">
+              <button type="button" class="btn btn-sm btn-outline-primary flex-fill" id="edBatchCaptureBtnMob" onclick="edBatchCaptureAll()">
+                <i class="bi bi-camera-video me-1"></i> Capture ทั้งหมดอัตโนมัติ
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger flex-fill" id="edResetBtnMob" onclick="edResetDefaults()">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> รีเซ็ตค่าเริ่มต้น
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Right Workspace (Sticky Tabs + Independently Scrollable Form Body) -->
+          <div class="mn-ed-main" id="edWorkspace"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="d-flex align-items-center gap-2 flex-wrap" style="min-width:0; flex: 1 1 260px;">
+          <span class="mn-dirty-banner" id="edDirtyBadge"><i class="bi bi-dot"></i> มีการแก้ไขที่ยังไม่บันทึก</span>
+          <span class="small text-muted text-truncate" id="edStatusText">พร้อมแก้ไข: <%= mysqlConnected ? 'เชื่อมต่อแล้ว' : 'โหมดสำรองในเครื่อง' %></span>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end" id="edFooterButtons">
+          <div id="edCloseConfirmWrap" class="d-none align-items-center gap-2 flex-wrap">
+            <span class="small fw-bold text-danger">ยังไม่ได้บันทึกข้อมูล — ปิดโดยไม่บันทึกข้อมูลหรือไม่?</span>
+            <button type="button" class="btn btn-sm btn-danger" onclick="edForceClose()">ยืนยันปิด</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="edCancelClosePrompt()">กลับไปแก้ไข</button>
+          </div>
+          <button type="button" class="btn btn-outline-secondary" id="edCloseBtn" onclick="edRequestClose()">ปิด</button>
+          <button type="button" class="btn btn-primary fw-bold" id="edSaveBtn" onclick="edSaveManual()">
+            <i class="bi bi-floppy me-1"></i> บันทึกข้อมูล
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script>
+(function() {
+  var _serverDeviceMode = <%- JSON.stringify(_deviceMode) %>;
+  var _hasExplicitDevice = <%- JSON.stringify(Boolean(typeof hasExplicitDevice !== 'undefined' && hasExplicitDevice)) %>;
+  if (!_hasExplicitDevice) {
+    try {
+      var _clientWantsMobile = (window.DeviceRouter && typeof window.DeviceRouter.isMobile === 'function')
+        ? window.DeviceRouter.isMobile()
+        : (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(navigator.userAgent || '') || window.innerWidth <= 900);
+      var _clientDeviceMode = _clientWantsMobile ? 'mobile' : 'desktop';
+      if (_clientDeviceMode !== _serverDeviceMode) {
+        var _sp = new URLSearchParams(window.location.search);
+        _sp.set('device', _clientDeviceMode);
+        window.location.replace(window.location.pathname + '?' + _sp.toString() + (window.location.hash || ''));
+        return;
+      }
+    } catch (_) {}
+  }
+
+  var _allShots = <%- JSON.stringify(
+    manualChapters.flatMap((c) => (c.screenshots || []).map((s) => ({ ...s, chapterTitle: c.title })))
+  ).replace(/</g, '\\u003c') %>;
+
+  var _manualImgVerFallback = <%- JSON.stringify(_manualImgVerFallback) %>;
+  function withManualImgVerClient(url, capturedAt) {
+    if (!url) return '';
+    var u = String(url);
+    if (u.indexOf('/images/manual/') !== 0) return u;
+    var v = String(capturedAt || _manualImgVerFallback || '').replace(/[^0-9a-zA-Z_-]/g, '');
+    if (!v) return u;
+    return u + (u.indexOf('?') === -1 ? '?v=' : '&v=') + encodeURIComponent(v);
+  }
+
+  function escapeHtmlClient(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // Mobile TOC Toggle
+  var sidebarEl = document.getElementById('mnSidebar');
+  var tocToggleBtn = document.getElementById('mnTocToggleBtn');
+  if (sidebarEl && tocToggleBtn) {
+    tocToggleBtn.addEventListener('click', function() {
+      var open = sidebarEl.classList.toggle('is-toc-open');
+      tocToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.querySelectorAll('#mnTocList .mn-toc-link').forEach(function(link) {
+      link.addEventListener('click', function() {
+        if (window.innerWidth < 992) {
+          sidebarEl.classList.remove('is-toc-open');
+          tocToggleBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+  }
+
+  // Highlight Interactive Annotation Pin
+  window.highlightPin = function(shotId, pinId) {
+    document.querySelectorAll('[data-pin-group="' + shotId + '"]').forEach(function(el) {
+      var match = (el.getAttribute('data-pin-id') === pinId || el.getAttribute('data-pin-legend-id') === pinId);
+      el.classList.toggle('is-highlighted', match);
+    });
+  };
+
+  // Zoom Lightbox
+  window.openShotLightbox = function(shotId) {
+    var shot = _allShots.find(function(s) { return s.id === shotId; });
+    if (!shot || !shot.image_url) return;
+    document.getElementById('mnLbTitle').textContent = shot.title + ' (' + (shot.viewport === 'mobile' ? 'มือถือ / Mobile' : 'คอมพิวเตอร์ / PC') + ')';
+    var imgEl = document.getElementById('mnLbImg');
+    imgEl.src = withManualImgVerClient(shot.image_url, shot.captured_at);
+    imgEl.alt = shot.title;
+
+    var canvasEl = document.getElementById('mnLbCanvas');
+    canvasEl.querySelectorAll('.mn-pin').forEach(function(n) { n.remove(); });
+    (shot.annotations || []).forEach(function(pin) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mn-pin';
+      btn.style.left = pin.x + '%';
+      btn.style.top = pin.y + '%';
+      btn.textContent = String(pin.num);
+      btn.title = pin.num + '. ' + pin.title;
+      canvasEl.appendChild(btn);
+    });
+
+    var legendEl = document.getElementById('mnLbLegend');
+    legendEl.innerHTML = (shot.annotations || []).map(function(pin) {
+      return '<div class="mn-pin-legend-item">' +
+        '<span class="mn-pin-badge">' + escapeHtmlClient(pin.num) + '</span>' +
+        '<div><div class="fw-bold">' + escapeHtmlClient(pin.title) + '</div>' +
+        (pin.detail ? '<div class="text-muted mt-1">' + escapeHtmlClient(pin.detail) + '</div>' : '') +
+        '</div></div>';
+    }).join('');
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('mnShotLightboxModal')).show();
+  };
+
+  // Category Tabs & Live Search Filter
+  var activeCat = 'all';
+  var searchInput = document.getElementById('mnSearchInput');
+  var searchClear = document.getElementById('mnSearchClear');
+  var visibleCountEl = document.getElementById('mnVisibleCount');
+  var visibleCountMobEl = document.getElementById('mnVisibleCountMob');
+
+  function applyManualFilter() {
+    var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    if (searchClear) searchClear.style.display = q ? 'block' : 'none';
+
+    var count = 0;
+    document.querySelectorAll('#mnChaptersList .mn-chapter').forEach(function(art) {
+      var catOk = activeCat === 'all' || art.getAttribute('data-cat') === activeCat;
+      var text = art.getAttribute('data-search-text') || '';
+      var qOk = !q || text.indexOf(q) !== -1;
+      var show = catOk && qOk;
+      art.style.display = show ? '' : 'none';
+      if (show) count++;
+
+      var chId = art.getAttribute('data-chapter-id');
+      var tocLink = document.querySelector('#mnTocList [data-toc-id="' + chId + '"]');
+      if (tocLink) tocLink.style.display = show ? '' : 'none';
+    });
+    if (visibleCountEl) visibleCountEl.textContent = String(count);
+    if (visibleCountMobEl) visibleCountMobEl.textContent = String(count);
+  }
+
+  document.querySelectorAll('#mnCatTabs .mn-cat-tab').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#mnCatTabs .mn-cat-tab').forEach(function(b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      activeCat = btn.getAttribute('data-cat') || 'all';
+      applyManualFilter();
+    });
+  });
+
+  if (searchInput) searchInput.addEventListener('input', applyManualFilter);
+  if (searchClear) {
+    searchClear.addEventListener('click', function() {
+      searchInput.value = '';
+      applyManualFilter();
+      searchInput.focus();
+    });
+  }
+
+  // Highlight active TOC link on scroll
+  var chapters = Array.from(document.querySelectorAll('#mnChaptersList .mn-chapter'));
+  if ('IntersectionObserver' in window && chapters.length > 0) {
+    var observer = new IntersectionObserver(function(entries) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          var chId = entry.target.getAttribute('data-chapter-id');
+          document.querySelectorAll('#mnTocList .mn-toc-link').forEach(function(l) {
+            l.classList.toggle('is-active', l.getAttribute('data-toc-id') === chId);
+          });
+        }
+      });
+    }, { rootMargin: '-18% 0px -65% 0px' });
+    chapters.forEach(function(c) { observer.observe(c); });
+  }
+})();
+</script>
+
+<% if (canEditManual) { %>
+<script>
+(function() {
+  var _rawManual = <%- JSON.stringify(manualConfig).replace(/</g, '\\u003c') %>;
+  var _catMeta = <%- JSON.stringify(categoryMeta).replace(/</g, '\\u003c') %>;
+  var _permDefs = <%- JSON.stringify(allPermissionDefs).replace(/</g, '\\u003c') %>;
+  var _capturableRoutes = <%- JSON.stringify(capturableRoutes).replace(/</g, '\\u003c') %>;
+
+  var ICON_PALETTE = [
+    'bi-house-door-fill', 'bi-person-circle', 'bi-speedometer2', 'bi-calendar-plus-fill',
+    'bi-printer-fill', 'bi-person-badge-fill', 'bi-database-fill-gear', 'bi-broadcast-pin',
+    'bi-shield-check', 'bi-gear-fill', 'bi-book-half', 'bi-calendar3',
+    'bi-check-circle-fill', 'bi-clock-history', 'bi-x-octagon-fill', 'bi-trash3-fill',
+    'bi-paperclip', 'bi-google', 'bi-chat-square-dots-fill', 'bi-archive-fill',
+    'bi-files', 'bi-rocket-takeoff-fill', 'bi-award-fill', 'bi-tags-fill',
+    'bi-building-fill', 'bi-geo-alt-fill', 'bi-hourglass-split', 'bi-arrow-repeat',
+    'bi-eye-slash-fill', 'bi-broadcast', 'bi-camera-fill', 'bi-lightbulb-fill',
+    'bi-tv-fill', 'bi-grid-3x3-gap-fill', 'bi-briefcase-fill', 'bi-exclamation-triangle-fill'
+  ];
+
+  var COLOR_SWATCHES = ['#1e6fd9', '#10b981', '#f59e0b', '#e11d48', '#7c3aed', '#06c755', '#0284c7', '#475569'];
+
+  var edState = {
+    manual: JSON.parse(JSON.stringify(_rawManual)),
+    selectedMode: 'chapter', // 'meta' | 'chapter'
+    chapterId: (_rawManual.chapters[0] && _rawManual.chapters[0].id) || '',
+    tab: 'general', // 'general' | 'steps' | 'symbols' | 'screenshots'
+    shotIdx: 0,
+    pinMode: false,
+    dirty: false,
+    captureTheme: 'light',
+    captureFull: false,
+    batchCancelRequested: false,
+    batchActive: false,
+    batchProgress: { done: 0, total: 0, ok: 0, fail: 0, currentLabel: '' },
+    openSymIconPickerIdx: -1,
+    deleteArmedId: '',
+    mobileToolsOpen: false
+  };
+
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getStoredSid() {
+    try {
+      return sessionStorage.getItem('dpmpry_sid') || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function markDirty() {
+    if (!edState.dirty) {
+      edState.dirty = true;
+      var badge = document.getElementById('edDirtyBadge');
+      if (badge) badge.classList.add('is-dirty');
+    }
+  }
+
+  function clearDirty() {
+    edState.dirty = false;
+    var badge = document.getElementById('edDirtyBadge');
+    if (badge) badge.classList.remove('is-dirty');
+  }
+
+  function setStatus(msg, isError) {
+    var el = document.getElementById('edStatusText');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = isError ? '#dc2626' : '';
+  }
+
+  function getSelectedChapter() {
+    return edState.manual.chapters.find(function(c) { return c.id === edState.chapterId; }) || null;
+  }
+
+  function ensureHtml2CanvasLoaded() {
+    if (typeof window.html2canvas === 'function') return Promise.resolve();
+    var urls = [
+      'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+      'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
+    ];
+    return urls.reduce(function(chain, url) {
+      return chain.catch(function() {
+        return new Promise(function(resolve, reject) {
+          var s = document.createElement('script');
+          s.src = url;
+          s.crossOrigin = 'anonymous';
+          s.onload = function() {
+            if (typeof window.html2canvas === 'function') resolve();
+            else reject(new Error('โหลดเครื่องมือ html2canvas ไม่สำเร็จ'));
+          };
+          s.onerror = function() { reject(new Error('ไม่สามารถโหลดไลบรารีจับภาพหน้าจอจาก CDN ได้')); };
+          document.head.appendChild(s);
+        });
+      });
+    }, Promise.reject());
+  }
+
+  window.openManualEditorModal = function(chapterId, tab, shotId) {
+    if (chapterId) {
+      edState.selectedMode = 'chapter';
+      edState.chapterId = chapterId;
+    }
+    if (tab) edState.tab = tab;
+    if (shotId) {
+      var ch = getSelectedChapter();
+      if (ch && Array.isArray(ch.screenshots)) {
+        var idx = ch.screenshots.findIndex(function(s) { return s.id === shotId; });
+        if (idx >= 0) edState.shotIdx = idx;
+      }
+    }
+    edState.pinMode = false;
+    edState.openSymIconPickerIdx = -1;
+    edState.deleteArmedId = '';
+    edCancelClosePrompt();
+    renderEditor();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('mnEditorModal')).show();
+  };
+
+  window.edRequestClose = function() {
+    if (edState.batchActive) {
+      showToast('กรุณารอหรือกดยกเลิก Capture ก่อนปิดหน้าต่าง', 'info');
+      return;
+    }
+    if (edState.dirty) {
+      var wrap = document.getElementById('edCloseConfirmWrap');
+      var closeBtn = document.getElementById('edCloseBtn');
+      var saveBtn = document.getElementById('edSaveBtn');
+      if (wrap && closeBtn && saveBtn) {
+        wrap.classList.remove('d-none');
+        wrap.classList.add('d-flex');
+        closeBtn.classList.add('d-none');
+        saveBtn.classList.add('d-none');
+        return;
+      }
+    }
+    edForceClose();
+  };
+
+  window.edCancelClosePrompt = function() {
+    var wrap = document.getElementById('edCloseConfirmWrap');
+    var closeBtn = document.getElementById('edCloseBtn');
+    var saveBtn = document.getElementById('edSaveBtn');
+    if (wrap) {
+      wrap.classList.add('d-none');
+      wrap.classList.remove('d-flex');
+    }
+    if (closeBtn) closeBtn.classList.remove('d-none');
+    if (saveBtn) saveBtn.classList.remove('d-none');
+  };
+
+  window.edForceClose = function() {
+    edCancelClosePrompt();
+    var inst = bootstrap.Modal.getInstance(document.getElementById('mnEditorModal'));
+    if (inst) inst.hide();
+  };
+
+  window.edSelectManualMeta = function() {
+    edState.selectedMode = 'meta';
+    edState.pinMode = false;
+    edState.openSymIconPickerIdx = -1;
+    edState.deleteArmedId = '';
+    renderEditor();
+  };
+
+  window.edSelectChapter = function(chId) {
+    edState.selectedMode = 'chapter';
+    edState.chapterId = chId;
+    edState.shotIdx = 0;
+    edState.pinMode = false;
+    edState.openSymIconPickerIdx = -1;
+    edState.deleteArmedId = '';
+    renderEditor();
+  };
+
+  window.edMobileSelectChange = function(val) {
+    if (val === '__meta__') edSelectManualMeta();
+    else edSelectChapter(val);
+  };
+
+  window.edToggleMobileTools = function() {
+    edState.mobileToolsOpen = !edState.mobileToolsOpen;
+    var dr = document.getElementById('edMobileToolsDrawer');
+    if (dr) dr.classList.toggle('is-open', edState.mobileToolsOpen);
+  };
+
+  window.edSwitchTab = function(tabName) {
+    edState.tab = tabName;
+    edState.pinMode = false;
+    edState.openSymIconPickerIdx = -1;
+    renderEditor();
+  };
+
+  window.edAddChapter = function() {
+    var nextNum = edState.manual.chapters.length + 1;
+    var id = 'ch-custom-' + Date.now();
+    edState.manual.chapters.push({
+      id: id,
+      order: nextNum,
+      slug: 'chapter-' + nextNum,
+      title: nextNum + '. บทเรียนใหม่',
+      subtitle: 'คำอธิบายย่อของบทเรียน',
+      icon: 'bi-book-half',
+      category: 'getting_started',
+      audience: 'authenticated',
+      required_permissions: [],
+      summary: 'อธิบายวัตถุประสงค์และขอบเขตการใช้งานของหน้านี้',
+      route_link: '/desktop',
+      route_label: 'เปิดหน้าใช้งานจริง',
+      enabled: true,
+      notes: '',
+      steps: [{ id: 'st-' + Date.now(), title: 'ขั้นตอนที่ 1', detail: 'อธิบายรายละเอียดขั้นตอนการปฏิบัติงาน' }],
+      ui_symbols: [{ id: 'sy-' + Date.now(), icon_class: 'bi-info-circle-fill', color: '#1e6fd9', label: 'สัญลักษณ์ตัวอย่าง', badge_text: '', meaning: 'คำอธิบายความหมายของสัญลักษณ์' }],
+      screenshots: [{
+        id: 'ss-' + Date.now(),
+        title: 'ภาพหน้าจอประกอบ',
+        caption: 'กดปุ่ม Capture หน้าเว็บจริงเพื่อดึงภาพจากระบบ',
+        image_url: '',
+        source_route: '/desktop',
+        viewport: 'desktop',
+        diagram_key: 'home_public',
+        annotations: []
+      }]
+    });
+    edState.selectedMode = 'chapter';
+    edState.chapterId = id;
+    edState.tab = 'general';
+    markDirty();
+    renderEditor();
+  };
+
+  window.edDuplicateChapter = function(chId) {
+    var arr = edState.manual.chapters;
+    var idx = arr.findIndex(function(c) { return c.id === chId; });
+    if (idx < 0) return;
+    var clone = JSON.parse(JSON.stringify(arr[idx]));
+    var ts = Date.now();
+    clone.id = 'ch-copy-' + ts;
+    clone.slug = (clone.slug || 'chapter') + '-copy-' + String(ts).slice(-4);
+    clone.title = clone.title + ' (สำเนา)';
+    clone.steps = (clone.steps || []).map(function(s, i) { return Object.assign({}, s, { id: 'st-' + ts + '-' + i }); });
+    clone.ui_symbols = (clone.ui_symbols || []).map(function(s, i) { return Object.assign({}, s, { id: 'sy-' + ts + '-' + i }); });
+    clone.screenshots = (clone.screenshots || []).map(function(s, i) { return Object.assign({}, s, { id: 'ss-' + ts + '-' + i }); });
+    arr.splice(idx + 1, 0, clone);
+    arr.forEach(function(c, i) { c.order = i + 1; });
+    edState.chapterId = clone.id;
+    edState.selectedMode = 'chapter';
+    markDirty();
+    renderEditor();
+    showToast('คัดลอกหมวดบทเรียนเรียบร้อยแล้ว', 'success');
+  };
+
+  window.edMoveChapter = function(chId, dir, ev) {
+    if (ev) ev.stopPropagation();
+    var arr = edState.manual.chapters;
+    var idx = arr.findIndex(function(c) { return c.id === chId; });
+    var target = idx + dir;
+    if (idx < 0 || target < 0 || target >= arr.length) return;
+    var tmp = arr[idx];
+    arr[idx] = arr[target];
+    arr[target] = tmp;
+    arr.forEach(function(c, i) { c.order = i + 1; });
+    markDirty();
+    renderEditor();
+  };
+
+  window.edDeleteChapter = function(chId) {
+    if (edState.manual.chapters.length <= 1) {
+      showToast('ต้องมีอย่างน้อย 1 หมวดในคู่มือ', 'danger');
+      return;
+    }
+    if (edState.deleteArmedId !== chId) {
+      edState.deleteArmedId = chId;
+      renderEditor();
+      setStatus('กดปุ่ม "ยืนยันลบหมวดนี้" อีกครั้งเพื่อลบออกจากคู่มือ', true);
+      return;
+    }
+    edState.deleteArmedId = '';
+    edState.manual.chapters = edState.manual.chapters.filter(function(c) { return c.id !== chId; });
+    edState.manual.chapters.forEach(function(c, i) { c.order = i + 1; });
+    edState.chapterId = edState.manual.chapters[0].id;
+    markDirty();
+    renderEditor();
+    showToast('ลบหมวดบทเรียนออกจากรายการแล้ว (กดบันทึกข้อมูลเพื่อยืนยัน)', 'info');
+  };
+
+  function renderEditorSidebar() {
+    var countEl = document.getElementById('edDeskCount');
+    if (countEl) countEl.textContent = String(edState.manual.chapters.length);
+
+    var genBtn = document.getElementById('edGeneralDocBtn');
+    if (genBtn) genBtn.classList.toggle('is-selected', edState.selectedMode === 'meta');
+
+    var listEl = document.getElementById('edChapterList');
+    if (listEl) {
+      listEl.innerHTML = edState.manual.chapters.map(function(ch, idx) {
+        var active = edState.selectedMode === 'chapter' && edState.chapterId === ch.id;
+        var hasRealImg = (ch.screenshots || []).some(function(s) { return Boolean(s.image_url); });
+        return '<div class="mn-ed-ch-btn ' + (active ? 'is-selected' : '') + '" onclick="edSelectChapter(\'' + esc(ch.id) + '\')">' +
+          '<span class="mn-ed-ch-title"><i class="bi ' + esc(ch.icon) + ' me-1"></i>' + esc(ch.title) + '</span>' +
+          '<span class="mn-ed-ch-actions">' +
+            (hasRealImg ? '<i class="bi bi-image-fill text-success me-1" title="มีภาพ Capture จริงแล้ว"></i>' : '') +
+            '<button type="button" class="mn-ed-icon-mini" ' + (idx === 0 ? 'disabled' : '') + ' onclick="edMoveChapter(\'' + esc(ch.id) + '\', -1, event)" title="เลื่อนขึ้น"><i class="bi bi-arrow-up"></i></button>' +
+            '<button type="button" class="mn-ed-icon-mini" ' + (idx === edState.manual.chapters.length - 1 ? 'disabled' : '') + ' onclick="edMoveChapter(\'' + esc(ch.id) + '\', 1, event)" title="เลื่อนลง"><i class="bi bi-arrow-down"></i></button>' +
+          '</span>' +
+        '</div>';
+      }).join('');
+    }
+
+    // Mobile Chapter Select + Quick Actions
+    var mobSel = document.getElementById('edMobileChapterSelect');
+    if (mobSel) {
+      var opts = '<option value="__meta__" ' + (edState.selectedMode === 'meta' ? 'selected' : '') + '>⚙ ตั้งค่าหัวเรื่องและบทนำคู่มือ</option>';
+      opts += edState.manual.chapters.map(function(ch) {
+        var hasImg = (ch.screenshots || []).some(function(s) { return Boolean(s.image_url); });
+        return '<option value="' + esc(ch.id) + '" ' + (edState.selectedMode === 'chapter' && edState.chapterId === ch.id ? 'selected' : '') + '>' +
+          esc(ch.title) + (hasImg ? ' [มีภาพจริง]' : '') +
+        '</option>';
+      }).join('');
+      mobSel.innerHTML = opts;
+    }
+
+    var mobAct = document.getElementById('edMobileChapterActions');
+    if (mobAct) {
+      if (edState.selectedMode === 'chapter') {
+        var chIdx = edState.manual.chapters.findIndex(function(c) { return c.id === edState.chapterId; });
+        var curCh = getSelectedChapter();
+        mobAct.innerHTML =
+          '<button type="button" class="btn btn-sm btn-outline-secondary" ' + (chIdx <= 0 ? 'disabled' : '') + ' onclick="edMoveChapter(\'' + esc(edState.chapterId) + '\', -1)"><i class="bi bi-arrow-up"></i> ขึ้น</button>' +
+          '<button type="button" class="btn btn-sm btn-outline-secondary" ' + (chIdx >= edState.manual.chapters.length - 1 ? 'disabled' : '') + ' onclick="edMoveChapter(\'' + esc(edState.chapterId) + '\', 1)"><i class="bi bi-arrow-down"></i> ลง</button>' +
+          '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="edDuplicateChapter(\'' + esc(edState.chapterId) + '\')"><i class="bi bi-copy"></i> คัดลอก</button>' +
+          (curCh && (curCh.screenshots || []).some(function(s) { return Boolean(s.image_url); })
+            ? '<span class="badge bg-success-subtle text-success border border-success-subtle py-1 px-2"><i class="bi bi-image-fill me-1"></i>มีภาพจริง</span>'
+            : '') +
+          '<button type="button" class="btn btn-sm btn-outline-primary ms-auto" onclick="edToggleMobileTools()"><i class="bi bi-tools me-1"></i> เครื่องมือ</button>';
+      } else {
+        mobAct.innerHTML =
+          '<button type="button" class="btn btn-sm btn-outline-primary ms-auto" onclick="edToggleMobileTools()"><i class="bi bi-tools me-1"></i> เครื่องมือ Capture / รีเซ็ต</button>';
+      }
+    }
+  }
+
+  function renderBatchProgressHtml() {
+    if (!edState.batchActive) return '';
+    var batchPct = edState.batchProgress.total > 0
+      ? Math.round((edState.batchProgress.done / edState.batchProgress.total) * 100)
+      : 0;
+    return '<div class="mn-capture-progress is-active m-2 mb-0" id="edCaptureProgressBox">' +
+      '<div class="d-flex justify-content-between align-items-center gap-2 mb-1 small flex-wrap">' +
+        '<strong><i class="bi bi-camera-video me-1 text-primary"></i> กำลัง Capture อัตโนมัติ (<span id="edBatchDoneCount">' + edState.batchProgress.done + '</span>/' + edState.batchProgress.total + '): <code id="edBatchCurLabel">' + esc(edState.batchProgress.currentLabel) + '</code></strong>' +
+        '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="edCancelBatchCapture()">หยุด Capture</button>' +
+      '</div>' +
+      '<div class="progress" style="height:8px;"><div class="progress-bar progress-bar-striped progress-bar-animated" id="edBatchBarFill" style="width:' + batchPct + '%"></div></div>' +
+    '</div>';
+  }
+
+  function renderWorkspaceMeta(ws) {
+    var m = edState.manual;
+    ws.innerHTML =
+      renderBatchProgressHtml() +
+      '<div class="mn-ed-tabs-bar">' +
+        '<button type="button" class="mn-ed-tab is-active"><i class="bi bi-gear me-1"></i> ข้อมูลหลักของคู่มือ</button>' +
+      '</div>' +
+      '<div class="mn-ed-scroll">' +
+        '<div class="mn-ed-box">' +
+          '<h6 class="fw-bold mb-3"><i class="bi bi-book-half me-1 text-primary"></i> ตั้งค่าข้อมูลหลักและบทนำคู่มือ</h6>' +
+          '<div class="row g-3">' +
+            '<div class="col-md-8"><label class="form-label small fw-bold">ชื่อคู่มือ (Title)</label>' +
+              '<input type="text" class="form-control" value="' + esc(m.title) + '" oninput="edUpdateMeta(\'title\', this.value)"></div>' +
+            '<div class="col-md-4"><label class="form-label small fw-bold">เวอร์ชันคู่มือ</label>' +
+              '<input type="text" class="form-control" value="' + esc(m.version) + '" oninput="edUpdateMeta(\'version\', this.value)"></div>' +
+            '<div class="col-12"><label class="form-label small fw-bold">คำอธิบายรอง (Subtitle / Meta Description)</label>' +
+              '<input type="text" class="form-control" value="' + esc(m.subtitle) + '" oninput="edUpdateMeta(\'subtitle\', this.value)"></div>' +
+            '<div class="col-12"><label class="form-label small fw-bold">ข้อความบทนำ (Intro)</label>' +
+              '<textarea class="form-control" rows="4" oninput="edUpdateMeta(\'intro\', this.value)">' + esc(m.intro) + '</textarea></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  window.edUpdateMeta = function(field, val) {
+    edState.manual[field] = val;
+    markDirty();
+  };
+
+  function renderWorkspaceChapter(ws, ch) {
+    var tabsHtml =
+      renderBatchProgressHtml() +
+      '<div class="mn-ed-tabs-bar">' +
+        '<button type="button" class="mn-ed-tab ' + (edState.tab === 'general' ? 'is-active' : '') + '" onclick="edSwitchTab(\'general\')"><i class="bi bi-sliders me-1"></i> ข้อมูล &amp; สิทธิ์</button>' +
+        '<button type="button" class="mn-ed-tab ' + (edState.tab === 'steps' ? 'is-active' : '') + '" onclick="edSwitchTab(\'steps\')"><i class="bi bi-list-ol me-1"></i> ขั้นตอน (' + (ch.steps || []).length + ')</button>' +
+        '<button type="button" class="mn-ed-tab ' + (edState.tab === 'symbols' ? 'is-active' : '') + '" onclick="edSwitchTab(\'symbols\')"><i class="bi bi-signpost me-1"></i> สัญลักษณ์ (' + (ch.ui_symbols || []).length + ')</button>' +
+        '<button type="button" class="mn-ed-tab ' + (edState.tab === 'screenshots' ? 'is-active' : '') + '" onclick="edSwitchTab(\'screenshots\')"><i class="bi bi-camera me-1"></i> Capture &amp; หมุด (' + (ch.screenshots || []).length + ')</button>' +
+      '</div>';
+
+    var bodyHtml = '';
+    if (edState.tab === 'general') {
+      var catOptions = Object.keys(_catMeta).map(function(k) {
+        return '<option value="' + esc(k) + '" ' + (ch.category === k ? 'selected' : '') + '>' + esc(_catMeta[k].label) + '</option>';
+      }).join('');
+      var iconBtns = ICON_PALETTE.map(function(ic) {
+        return '<button type="button" class="mn-icon-pick-btn ' + (ch.icon === ic ? 'is-picked' : '') + '" onclick="edUpdateChapterField(\'icon\', \'' + ic + '\', true)" title="' + ic + '"><i class="bi ' + ic + '"></i></button>';
+      }).join('');
+      var routePresets = '<option value="">-- เลือกเส้นทางด่วน --</option>' + _capturableRoutes.map(function(r) {
+        return '<option value="' + esc(r.route) + '" ' + (ch.route_link === r.route ? 'selected' : '') + '>' + esc(r.label) + '</option>';
+      }).join('');
+      var permBoxes = _permDefs.map(function(pd) {
+        var checked = (ch.required_permissions || []).indexOf(pd.key) !== -1;
+        return '<label class="d-flex align-items-start gap-2 small mb-0" style="cursor:pointer;">' +
+          '<input type="checkbox" class="form-check-input mt-1 flex-shrink-0" ' + (checked ? 'checked' : '') + ' onchange="edToggleChapterPerm(\'' + esc(pd.key) + '\', this.checked)">' +
+          '<span>' + esc(pd.label) + '</span>' +
+        '</label>';
+      }).join('');
+      var isArmedDelete = edState.deleteArmedId === ch.id;
+
+      bodyHtml =
+        '<div class="mn-ed-box">' +
+          '<div class="row g-3">' +
+            '<div class="col-md-8"><label class="form-label small fw-bold">ชื่อหมวด / บทเรียน</label>' +
+              '<input type="text" class="form-control" value="' + esc(ch.title) + '" oninput="edUpdateChapterField(\'title\', this.value)"></div>' +
+            '<div class="col-md-4"><label class="form-label small fw-bold">หมวดหมู่หลัก</label>' +
+              '<select class="form-select" onchange="edUpdateChapterField(\'category\', this.value)">' + catOptions + '</select></div>' +
+            '<div class="col-12"><label class="form-label small fw-bold">คำอธิบายย่อ</label>' +
+              '<input type="text" class="form-control" value="' + esc(ch.subtitle) + '" oninput="edUpdateChapterField(\'subtitle\', this.value)"></div>' +
+            '<div class="col-md-6"><label class="form-label small fw-bold">ลิงก์ไปยังหน้าใช้งานจริง (Route)</label>' +
+              '<div class="input-group input-group-sm">' +
+                '<input type="text" class="form-control" id="edChRouteInput" value="' + esc(ch.route_link || '') + '" placeholder="เลือกหน้าปลายทางหรือพิมพ์เส้นทาง..." oninput="edUpdateChapterField(\'route_link\', this.value)">' +
+                '<select class="form-select" style="max-width:155px;" onchange="if(this.value){document.getElementById(\'edChRouteInput\').value=this.value; edUpdateChapterField(\'route_link\', this.value);}">' + routePresets + '</select>' +
+              '</div></div>' +
+            '<div class="col-md-6"><label class="form-label small fw-bold">ข้อความปุ่มเปิดหน้าจริง</label>' +
+              '<input type="text" class="form-control form-control-sm" value="' + esc(ch.route_label || '') + '" placeholder="เปิดหน้าใช้งานจริง" oninput="edUpdateChapterField(\'route_label\', this.value)"></div>' +
+            '<div class="col-12"><label class="form-label small fw-bold">บทสรุปภาพรวม (รองรับ <code>- รายการ</code>, <code>**ตัวหนา**</code>, <code>`โค้ด`</code>)</label>' +
+              '<textarea class="form-control" rows="3" oninput="edUpdateChapterField(\'summary\', this.value)">' + esc(ch.summary) + '</textarea></div>' +
+            '<div class="col-12"><label class="form-label small fw-bold">หมายเหตุเพิ่มเติมท้ายบทเรียน (ไม่บังคับ)</label>' +
+              '<textarea class="form-control" rows="2" placeholder="หมายเหตุสำคัญ หรือข้อตกลงเพิ่มเติมท้ายบท..." oninput="edUpdateChapterField(\'notes\', this.value)">' + esc(ch.notes || '') + '</textarea></div>' +
+            '<div class="col-12"><label class="form-label small fw-bold">เลือกไอคอนประจำหมวด (<code>' + esc(ch.icon) + '</code>)</label>' +
+              '<div class="mn-icon-picker-grid">' + iconBtns + '</div></div>' +
+            '<div class="col-md-6"><label class="form-label small fw-bold">ระดับสิทธิ์การเข้าถึง (Audience)</label>' +
+              '<select class="form-select" onchange="edUpdateChapterField(\'audience\', this.value, true)">' +
+                '<option value="public" ' + (ch.audience === 'public' ? 'selected' : '') + '>บุคคลทั่วไปและทุกคน (Public)</option>' +
+                '<option value="authenticated" ' + (ch.audience === 'authenticated' ? 'selected' : '') + '>เฉพาะผู้เข้าสู่ระบบทุกบทบาท (Authenticated)</option>' +
+                '<option value="permission" ' + (ch.audience === 'permission' ? 'selected' : '') + '>อ้างอิงตามสิทธิ์เฉพาะข้อ (Permission-gated)</option>' +
+              '</select></div>' +
+            '<div class="col-md-6 d-flex align-items-end justify-content-between flex-wrap gap-2">' +
+              '<label class="form-check mb-1 fw-bold small" style="cursor:pointer;"><input type="checkbox" class="form-check-input me-1" ' + (ch.enabled !== false ? 'checked' : '') + ' onchange="edUpdateChapterField(\'enabled\', this.checked)"> เปิดแสดงหมวดนี้ในคู่มือ</label>' +
+              '<div class="d-flex gap-2">' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="edDuplicateChapter(\'' + esc(ch.id) + '\')"><i class="bi bi-copy me-1"></i> คัดลอกหมวด</button>' +
+                '<button type="button" class="btn btn-sm ' + (isArmedDelete ? 'btn-danger' : 'btn-outline-danger') + '" onclick="edDeleteChapter(\'' + esc(ch.id) + '\')"><i class="bi bi-trash me-1"></i> ' + (isArmedDelete ? 'ยืนยันลบหมวดนี้' : 'ลบหมวดนี้') + '</button>' +
+              '</div>' +
+            '</div>' +
+            (ch.audience === 'permission'
+              ? '<div class="col-12">' +
+                  '<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">' +
+                    '<label class="form-label small fw-bold mb-0">แสดงหมวดนี้เมื่อผู้ใช้มีสิทธิ์อย่างน้อย 1 ข้อ (<span id="edPermSelectedCount">' + (ch.required_permissions || []).length + '</span>/' + _permDefs.length + '):</label>' +
+                    '<div class="d-flex gap-2">' +
+                      '<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="edSetAllPerms(true)">เลือกทั้งหมด</button>' +
+                      '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="edSetAllPerms(false)">ล้างทั้งหมด</button>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="mn-ed-perm-grid">' + permBoxes + '</div>' +
+                '</div>'
+              : '') +
+          '</div>' +
+        '</div>';
+    } else if (edState.tab === 'steps') {
+      var stepsArr = ch.steps || [];
+      var stepsHtml = stepsArr.length === 0
+        ? '<div class="mn-ed-box text-center py-4"><p class="small text-muted mb-2">ยังไม่มีขั้นตอนในบทเรียนนี้</p><button type="button" class="btn btn-sm btn-primary" onclick="edAddStep()"><i class="bi bi-plus-lg"></i> เพิ่มขั้นตอนแรก</button></div>'
+        : stepsArr.map(function(st, i) {
+          return '<div class="mn-ed-box mb-2">' +
+            '<div class="d-flex justify-content-between align-items-center gap-2 mb-2">' +
+              '<strong class="small">ขั้นตอนที่ ' + (i + 1) + '</strong>' +
+              '<div class="d-flex align-items-center gap-1">' +
+                '<button type="button" class="mn-ed-icon-mini" ' + (i === 0 ? 'disabled' : '') + ' onclick="edMoveStep(' + i + ', -1)" title="เลื่อนขึ้น"><i class="bi bi-arrow-up"></i></button>' +
+                '<button type="button" class="mn-ed-icon-mini" ' + (i === stepsArr.length - 1 ? 'disabled' : '') + ' onclick="edMoveStep(' + i + ', 1)" title="เลื่อนลง"><i class="bi bi-arrow-down"></i></button>' +
+                '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-1" onclick="edRemoveStep(' + i + ')" title="ลบขั้นตอน"><i class="bi bi-trash"></i></button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="row g-2">' +
+              '<div class="col-12"><input type="text" class="form-control fw-bold" placeholder="หัวข้อขั้นตอน" value="' + esc(st.title) + '" oninput="edUpdateStep(' + i + ', \'title\', this.value)"></div>' +
+              '<div class="col-12"><textarea class="form-control" rows="3" placeholder="รายละเอียดขั้นตอน... (รองรับ - รายการย่อย, **ตัวหนา**, `โค้ด`)" oninput="edUpdateStep(' + i + ', \'detail\', this.value)">' + esc(st.detail) + '</textarea></div>' +
+              '<div class="col-md-6"><input type="text" class="form-control form-control-sm" placeholder="คำแนะนำเสริม (ไม่บังคับ)" value="' + esc(st.tip || '') + '" oninput="edUpdateStep(' + i + ', \'tip\', this.value)"></div>' +
+              '<div class="col-md-6"><input type="text" class="form-control form-control-sm" placeholder="ข้อควรระวัง (ไม่บังคับ)" value="' + esc(st.warning || '') + '" oninput="edUpdateStep(' + i + ', \'warning\', this.value)"></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      bodyHtml =
+        '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">' +
+          '<span class="small text-muted">รองรับ <code>- รายการย่อย</code>, <code>**ตัวหนา**</code>, <code>`รหัสคำสั่ง`</code></span>' +
+          '<button type="button" class="btn btn-sm btn-primary text-nowrap" onclick="edAddStep()"><i class="bi bi-plus-lg"></i> เพิ่มขั้นตอน</button>' +
+        '</div>' + stepsHtml;
+    } else if (edState.tab === 'symbols') {
+      var symArr = ch.ui_symbols || [];
+      var symHtml = symArr.length === 0
+        ? '<div class="mn-ed-box text-center py-4"><p class="small text-muted mb-2">ยังไม่มีรายการสัญลักษณ์ในบทเรียนนี้</p><button type="button" class="btn btn-sm btn-primary" onclick="edAddSymbol()"><i class="bi bi-plus-lg"></i> เพิ่มสัญลักษณ์</button></div>'
+        : symArr.map(function(sy, i) {
+          var isPickerOpen = edState.openSymIconPickerIdx === i;
+          var symIconGrid = isPickerOpen ? (
+            '<div class="col-12"><div class="mn-icon-picker-grid mt-1">' +
+              ICON_PALETTE.map(function(ic) {
+                return '<button type="button" class="mn-icon-pick-btn ' + (sy.icon_class === ic ? 'is-picked' : '') + '" onclick="edPickSymbolIcon(' + i + ', \'' + ic + '\')" title="' + ic + '"><i class="bi ' + ic + '"></i></button>';
+              }).join('') +
+            '</div></div>'
+          ) : '';
+          var swatches = COLOR_SWATCHES.map(function(c) {
+            return '<button type="button" class="mn-color-swatch" style="background:' + c + ';" onclick="edSetSymbolColor(' + i + ', \'' + c + '\')" title="' + c + '"></button>';
+          }).join('');
+
+          return '<div class="mn-ed-box mb-2">' +
+            '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom" style="border-color:var(--ed-border-soft) !important;">' +
+              '<div class="d-flex align-items-center gap-2" id="edSymLivePreview_' + i + '">' +
+                '<span class="mn-symbol-icon" style="width:32px;height:32px;font-size:1rem;color:' + esc(sy.color || '#1e6fd9') + ';"><i class="bi ' + esc(sy.icon_class || 'bi-info-circle-fill') + '"></i></span>' +
+                '<span class="fw-bold small">' + esc(sy.label || 'ตัวอย่างสัญลักษณ์') + '</span>' +
+                (sy.badge_text ? '<span class="mn-symbol-sample" style="background:' + esc(sy.color || '#1e6fd9') + ';">' + esc(sy.badge_text) + '</span>' : '') +
+              '</div>' +
+              '<div class="d-flex align-items-center gap-1">' +
+                '<button type="button" class="mn-ed-icon-mini" ' + (i === 0 ? 'disabled' : '') + ' onclick="edMoveSymbol(' + i + ', -1)" title="เลื่อนขึ้น"><i class="bi bi-arrow-up"></i></button>' +
+                '<button type="button" class="mn-ed-icon-mini" ' + (i === symArr.length - 1 ? 'disabled' : '') + ' onclick="edMoveSymbol(' + i + ', 1)" title="เลื่อนลง"><i class="bi bi-arrow-down"></i></button>' +
+                '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ms-1" onclick="edRemoveSymbol(' + i + ')" title="ลบสัญลักษณ์"><i class="bi bi-trash"></i></button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="row g-2 align-items-end">' +
+              '<div class="col-sm-6 col-md-4"><label class="form-label small mb-1">ไอคอน (Bootstrap Icon)</label>' +
+                '<div class="input-group input-group-sm">' +
+                  '<input type="text" class="form-control" value="' + esc(sy.icon_class) + '" oninput="edUpdateSymbol(' + i + ', \'icon_class\', this.value)">' +
+                  '<button type="button" class="btn btn-outline-primary" onclick="edToggleSymIconPicker(' + i + ')" title="เลือกไอคอน"><i class="bi bi-grid-3x3-gap"></i></button>' +
+                '</div></div>' +
+              '<div class="col-sm-6 col-md-3"><label class="form-label small mb-1">สีสัญลักษณ์</label>' +
+                '<div class="d-flex align-items-center gap-1 flex-wrap">' +
+                  '<input type="color" class="form-control form-control-color form-control-sm" style="width:42px;flex-shrink:0;" value="' + esc(sy.color || '#1e6fd9') + '" oninput="edSetSymbolColor(' + i + ', this.value)">' +
+                  swatches +
+                '</div></div>' +
+              '<div class="col-sm-7 col-md-3"><label class="form-label small mb-1">ชื่อสัญลักษณ์</label><input type="text" class="form-control form-control-sm" value="' + esc(sy.label) + '" oninput="edUpdateSymbol(' + i + ', \'label\', this.value)"></div>' +
+              '<div class="col-sm-5 col-md-2"><label class="form-label small mb-1">ป้ายกำกับ (ถ้ามี)</label><input type="text" class="form-control form-control-sm" placeholder="เช่น ด่วน" value="' + esc(sy.badge_text || '') + '" oninput="edUpdateSymbol(' + i + ', \'badge_text\', this.value)"></div>' +
+              symIconGrid +
+              '<div class="col-12"><label class="form-label small mb-1">คำอธิบายความหมาย</label><input type="text" class="form-control form-control-sm" placeholder="ความหมายและการใช้งานในระบบ" value="' + esc(sy.meaning) + '" oninput="edUpdateSymbol(' + i + ', \'meaning\', this.value)"></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      bodyHtml =
+        '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">' +
+          '<span class="small text-muted">แสดงเป็นกล่องสัญลักษณ์และสีอธิบายคู่กับหน้าใช้งานจริง</span>' +
+          '<button type="button" class="btn btn-sm btn-primary text-nowrap" onclick="edAddSymbol()"><i class="bi bi-plus-lg"></i> เพิ่มสัญลักษณ์</button>' +
+        '</div>' + symHtml;
+    } else if (edState.tab === 'screenshots') {
+      if (!Array.isArray(ch.screenshots)) ch.screenshots = [];
+      if (edState.shotIdx >= ch.screenshots.length) edState.shotIdx = Math.max(0, ch.screenshots.length - 1);
+      var shot = ch.screenshots[edState.shotIdx] || null;
+      var shotTabs = ch.screenshots.map(function(s, i) {
+        var vpTag = s.viewport === 'mobile' ? ' (Mobile)' : ' (PC)';
+        return '<button type="button" class="btn btn-sm ' + (i === edState.shotIdx ? 'btn-primary' : 'btn-outline-secondary') + '" onclick="edSelectShot(' + i + ')">ภาพที่ ' + (i + 1) + vpTag + (s.image_url ? ' ✓' : '') + '</button>';
+      }).join('');
+
+      if (!shot) {
+        bodyHtml =
+          '<div class="mn-ed-box text-center py-4"><p class="small text-muted mb-2">ยังไม่มีภาพประกอบในหมวดนี้</p><button type="button" class="btn btn-sm btn-primary" onclick="edAddShot()"><i class="bi bi-plus-lg"></i> เพิ่มภาพประกอบ / Capture หน้าเว็บ</button></div>';
+      } else {
+        var routePresets = '<option value="">-- เลือกจากรายการหน้าเว็บ --</option>' + _capturableRoutes.map(function(r) {
+          return '<option value="' + esc(r.route) + '" ' + (shot.source_route === r.route ? 'selected' : '') + '>' + esc(r.label) + '</option>';
+        }).join('');
+        var pinsArr = shot.annotations || [];
+        var pinsRows = pinsArr.map(function(pin, pIdx) {
+          return '<div class="p-2 rounded border mb-2" style="background:var(--ed-surface); border-color:var(--ed-border) !important;">' +
+            '<div class="d-flex align-items-center gap-2 flex-wrap mb-2">' +
+              '<span class="mn-pin-badge">' + esc(pin.num) + '</span>' +
+              '<input type="text" class="form-control form-control-sm fw-bold" style="flex:1 1 180px;" placeholder="ชื่อจุดสำคัญ" value="' + esc(pin.title) + '" oninput="edUpdatePin(' + pIdx + ', \'title\', this.value)">' +
+              '<div class="d-flex align-items-center gap-1">' +
+                '<span class="small text-muted">X%</span>' +
+                '<input type="number" min="2" max="98" step="0.5" class="form-control form-control-sm" style="width:68px;" value="' + esc(pin.x) + '" onchange="edUpdatePinCoord(' + pIdx + ', \'x\', this.value)">' +
+                '<span class="small text-muted">Y%</span>' +
+                '<input type="number" min="2" max="98" step="0.5" class="form-control form-control-sm" style="width:68px;" value="' + esc(pin.y) + '" onchange="edUpdatePinCoord(' + pIdx + ', \'y\', this.value)">' +
+              '</div>' +
+              '<div class="d-flex align-items-center gap-1">' +
+                '<button type="button" class="mn-ed-icon-mini" ' + (pIdx === 0 ? 'disabled' : '') + ' onclick="edMovePin(' + pIdx + ', -1)" title="ย้ายลำดับขึ้น"><i class="bi bi-arrow-up"></i></button>' +
+                '<button type="button" class="mn-ed-icon-mini" ' + (pIdx === pinsArr.length - 1 ? 'disabled' : '') + ' onclick="edMovePin(' + pIdx + ', 1)" title="ย้ายลำดับลง"><i class="bi bi-arrow-down"></i></button>' +
+                '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="edRemovePin(' + pIdx + ')" title="ลบหมุด"><i class="bi bi-x-lg"></i></button>' +
+              '</div>' +
+            '</div>' +
+            '<input type="text" class="form-control form-control-sm" placeholder="คำอธิบายการทำงานขององค์ประกอบนี้" value="' + esc(pin.detail) + '" oninput="edUpdatePin(' + pIdx + ', \'detail\', this.value)">' +
+          '</div>';
+        }).join('');
+
+        var previewContent = shot.image_url
+          ? '<img src="' + esc(withManualImgVerClient(shot.image_url, shot.captured_at)) + '" alt="Capture Preview" id="edCapturePreviewImg">'
+          : '<div class="p-4 text-center text-white small" style="line-height:1.6;"><i class="bi bi-window-desktop fs-1 d-block mb-2 opacity-75"></i>ยังไม่ได้ Capture ภาพจริง (ตอนนี้ใช้ภาพโครงสร้างอัตโนมัติ)<br>กด <strong>"Capture หน้าเว็บจริงทันที"</strong> ด้านบนเพื่อจับภาพหน้าเว็บมาใส่</div>';
+
+        var pinsPreview = pinsArr.map(function(pin) {
+          return '<span class="mn-pin" style="left:' + pin.x + '%; top:' + pin.y + '%; pointer-events:none;">' + esc(pin.num) + '</span>';
+        }).join('');
+
+        bodyHtml =
+          '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">' +
+            '<div class="d-flex flex-wrap gap-1">' + shotTabs + ' <button type="button" class="btn btn-sm btn-outline-primary" onclick="edAddShot()"><i class="bi bi-plus-lg"></i> เพิ่มภาพ</button></div>' +
+            (ch.screenshots.length > 0 ? '<button type="button" class="btn btn-sm btn-outline-danger" onclick="edRemoveCurrentShot()"><i class="bi bi-trash"></i> ลบภาพนี้</button>' : '') +
+          '</div>' +
+          '<div class="mn-ed-box">' +
+            '<div class="row g-2 mb-3">' +
+              '<div class="col-md-6"><label class="form-label small fw-bold mb-1">เส้นทางหน้าเว็บที่จะ Capture (เลือกหรือพิมพ์เอง)</label>' +
+                '<div class="input-group input-group-sm">' +
+                  '<input type="text" class="form-control" id="edShotRouteInput" value="' + esc(shot.source_route || '/desktop') + '" placeholder="เลือกหน้าจากรายการด้านขวา..." oninput="edUpdateShotField(\'source_route\', this.value)">' +
+                  '<select class="form-select" style="max-width:165px;" onchange="if(this.value){document.getElementById(\'edShotRouteInput\').value=this.value; edUpdateShotField(\'source_route\', this.value);}">' + routePresets + '</select>' +
+                '</div></div>' +
+              '<div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">ขนาดหน้าจอ</label>' +
+                '<select class="form-select form-select-sm" onchange="edUpdateShotField(\'viewport\', this.value)">' +
+                  '<option value="desktop" ' + (shot.viewport !== 'mobile' ? 'selected' : '') + '>Desktop 1280</option>' +
+                  '<option value="mobile" ' + (shot.viewport === 'mobile' ? 'selected' : '') + '>Mobile 390</option>' +
+                '</select></div>' +
+              '<div class="col-6 col-md-2"><label class="form-label small fw-bold mb-1">ธีมภาพ Capture</label>' +
+                '<select class="form-select form-select-sm" onchange="edSetCaptureOpt(\'captureTheme\', this.value)">' +
+                  '<option value="light" ' + (edState.captureTheme === 'light' ? 'selected' : '') + '>โหมดสว่าง (Light)</option>' +
+                  '<option value="dark" ' + (edState.captureTheme === 'dark' ? 'selected' : '') + '>โหมดมืด (Dark)</option>' +
+                '</select></div>' +
+              '<div class="col-md-2"><label class="form-label small fw-bold mb-1">ความสูง</label>' +
+                '<select class="form-select form-select-sm" onchange="edSetCaptureOpt(\'captureFull\', this.value === \'full\')">' +
+                  '<option value="viewport" ' + (!edState.captureFull ? 'selected' : '') + '>หน้าจอแรก</option>' +
+                  '<option value="full" ' + (edState.captureFull ? 'selected' : '') + '>ทั้งหน้า (Full)</option>' +
+                '</select></div>' +
+              '<div class="col-md-6"><label class="form-label small fw-bold mb-1">หัวข้อภาพ</label>' +
+                '<input type="text" class="form-control form-control-sm" value="' + esc(shot.title) + '" oninput="edUpdateShotField(\'title\', this.value)"></div>' +
+              '<div class="col-md-6"><label class="form-label small fw-bold mb-1">คำบรรยายภาพ</label>' +
+                '<input type="text" class="form-control form-control-sm" value="' + esc(shot.caption) + '" oninput="edUpdateShotField(\'caption\', this.value)"></div>' +
+              '<div class="col-12 d-flex flex-wrap align-items-center gap-2 pt-1">' +
+                '<button type="button" class="btn btn-sm btn-success fw-bold" id="edCaptureNowBtn" onclick="edCaptureCurrentShot()"><i class="bi bi-camera-fill me-1"></i> Capture หน้าเว็บจริงทันที</button>' +
+                '<label class="btn btn-sm btn-outline-primary mb-0"><i class="bi bi-upload me-1"></i> อัปโหลดรูป <input type="file" accept="image/*" hidden onchange="edUploadShotFile(this)"></label>' +
+                '<button type="button" class="btn btn-sm btn-outline-primary" onclick="edPasteClipboardBtn()"><i class="bi bi-clipboard-plus me-1"></i> วางจาก Clipboard</button>' +
+                '<button type="button" class="btn btn-sm ' + (edState.pinMode ? 'btn-danger fw-bold' : 'btn-outline-danger') + '" onclick="edTogglePinMode()"><i class="bi bi-geo-alt-fill me-1"></i> ' + (edState.pinMode ? 'กำลังปักหมุด (แตะภาพเพื่อเพิ่ม · คลิกซ้ำเพื่อปิด)' : 'ปักหมุดหมายเลขบนภาพ') + '</button>' +
+                (shot.image_url ? '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="edClearShotImage()"><i class="bi bi-arrow-repeat me-1"></i> ใช้ภาพโครงสร้าง</button>' : '') +
+              '</div>' +
+            '</div>' +
+            (edState.pinMode ? '<div class="alert alert-danger py-2 px-3 small mb-2 fw-semibold"><i class="bi bi-crosshair me-1"></i> โหมดปักหมุดเปิดอยู่ — แตะหรือคลิกตำแหน่งบนภาพด้านล่างเพื่อวางหมุดตามลำดับได้เลย</div>' : '') +
+            '<div class="mn-capture-canvas-wrap ' + (edState.pinMode ? 'is-pin-mode' : '') + '">' +
+              '<div class="mn-capture-preview-inner" onclick="edCanvasClick(event)">' + previewContent + pinsPreview + '</div>' +
+            '</div>' +
+            '<div class="mt-3"><strong class="small d-block mb-2">หมุดชี้จุดคำอธิบาย (' + pinsArr.length + ' จุด)</strong>' +
+              (pinsRows || '<div class="small text-muted">ยังไม่มีหมุดบนภาพ — กดปุ่ม "ปักหมุดหมายเลขบนภาพ" แล้วแตะตำแหน่งบนภาพได้เลย</div>') +
+            '</div>' +
+          '</div>';
+      }
+    }
+
+    ws.innerHTML = tabsHtml + '<div class="mn-ed-scroll">' + bodyHtml + '</div>';
+  }
+
+  function renderEditor() {
+    renderEditorSidebar();
+    var ws = document.getElementById('edWorkspace');
+    if (!ws) return;
+    if (edState.selectedMode === 'meta') {
+      renderWorkspaceMeta(ws);
+      return;
+    }
+    var ch = getSelectedChapter();
+    if (!ch) return;
+    renderWorkspaceChapter(ws, ch);
+  }
+
+  window.edUpdateChapterField = function(field, val, rerender) {
+    var ch = getSelectedChapter();
+    if (!ch) return;
+    ch[field] = val;
+    markDirty();
+    if (rerender) renderEditor();
+    else renderEditorSidebar();
+  };
+
+  window.edToggleChapterPerm = function(permKey, checked) {
+    var ch = getSelectedChapter();
+    if (!ch) return;
+    if (!Array.isArray(ch.required_permissions)) ch.required_permissions = [];
+    if (checked && ch.required_permissions.indexOf(permKey) === -1) {
+      ch.required_permissions.push(permKey);
+    } else if (!checked) {
+      ch.required_permissions = ch.required_permissions.filter(function(p) { return p !== permKey; });
+    }
+    markDirty();
+    var cnt = document.getElementById('edPermSelectedCount');
+    if (cnt) cnt.textContent = String(ch.required_permissions.length);
+  };
+
+  window.edSetAllPerms = function(selectAll) {
+    var ch = getSelectedChapter();
+    if (!ch) return;
+    ch.required_permissions = selectAll ? _permDefs.map(function(p) { return p.key; }) : [];
+    markDirty();
+    renderEditor();
+  };
+
+  window.edAddStep = function() {
+    var ch = getSelectedChapter();
+    if (!ch) return;
+    ch.steps = ch.steps || [];
+    ch.steps.push({ id: 'st-' + Date.now(), title: 'ขั้นตอนที่ ' + (ch.steps.length + 1), detail: '' });
+    markDirty();
+    renderEditor();
+  };
+  window.edRemoveStep = function(idx) {
+    var ch = getSelectedChapter();
+    if (!ch) return;
+    ch.steps.splice(idx, 1);
+    markDirty();
+    renderEditor();
+  };
+  window.edMoveStep = function(idx, dir) {
+    var ch = getSelectedChapter();
+    if (!ch || !ch.steps) return;
+    var target = idx + dir;
+    if (target < 0 || target >= ch.steps.length) return;
+    var tmp = ch.steps[idx];
+    ch.steps[idx] = ch.steps[target];
+    ch.steps[target] = tmp;
+    markDirty();
+    renderEditor();
+  };
+  window.edUpdateStep = function(idx, field, val) {
+    var ch = getSelectedChapter();
+    if (!ch || !ch.steps[idx]) return;
+    ch.steps[idx][field] = val;
+    markDirty();
+  };
+
+  window.edAddSymbol = function() {
+    var ch = getSelectedChapter();
+    if (!ch) return;
+    ch.ui_symbols = ch.ui_symbols || [];
+    ch.ui_symbols.push({ id: 'sy-' + Date.now(), icon_class: 'bi-check-circle-fill', color: '#10b981', label: 'สัญลักษณ์ใหม่', badge_text: '', meaning: '' });
+    markDirty();
+    renderEditor();
+  };
+  window.edRemoveSymbol = function(idx) {
+    var ch = getSelectedChapter();
+    if (!ch) return;
+    ch.ui_symbols.splice(idx, 1);
+    edState.openSymIconPickerIdx = -1;
+    markDirty();
+    renderEditor();
+  };
+  window.edMoveSymbol = function(idx, dir) {
+    var ch = getSelectedChapter();
+    if (!ch || !ch.ui_symbols) return;
+    var target = idx + dir;
+    if (target < 0 || target >= ch.ui_symbols.length) return;
+    var tmp = ch.ui_symbols[idx];
+    ch.ui_symbols[idx] = ch.ui_symbols[target];
+    ch.ui_symbols[target] = tmp;
+    edState.openSymIconPickerIdx = -1;
+    markDirty();
+    renderEditor();
+  };
+  function updateSymbolLivePreview(idx) {
+    var ch = getSelectedChapter();
+    var sy = ch && ch.ui_symbols[idx];
+    var box = document.getElementById('edSymLivePreview_' + idx);
+    if (!sy || !box) return;
+    box.innerHTML =
+      '<span class="mn-symbol-icon" style="width:32px;height:32px;font-size:1rem;color:' + esc(sy.color || '#1e6fd9') + ';"><i class="bi ' + esc(sy.icon_class || 'bi-info-circle-fill') + '"></i></span>' +
+      '<span class="fw-bold small">' + esc(sy.label || 'ตัวอย่างสัญลักษณ์') + '</span>' +
+      (sy.badge_text ? '<span class="mn-symbol-sample" style="background:' + esc(sy.color || '#1e6fd9') + ';">' + esc(sy.badge_text) + '</span>' : '');
+  }
+  window.edUpdateSymbol = function(idx, field, val) {
+    var ch = getSelectedChapter();
+    if (!ch || !ch.ui_symbols[idx]) return;
+    ch.ui_symbols[idx][field] = val;
+    markDirty();
+    updateSymbolLivePreview(idx);
+  };
+  window.edSetSymbolColor = function(idx, color) {
+    var ch = getSelectedChapter();
+    if (!ch || !ch.ui_symbols[idx]) return;
+    ch.ui_symbols[idx].color = color;
+    markDirty();
+    renderEditor();
+  };
+  window.edToggleSymIconPicker = function(idx) {
+    edState.openSymIconPickerIdx = edState.openSymIconPickerIdx === idx ? -1 : idx;
+    renderEditor();
+  };
+  window.edPickSymbolIcon = function(idx, iconClass) {
+    var ch = getSelectedChapter();
+    if (!ch || !ch.ui_symbols[idx]) return;
+    ch.ui_symbols[idx].icon_class = iconClass;
+    edState.openSymIconPickerIdx = -1;
+    markDirty();
+    renderEditor();
+  };
+
+  window.edSelectShot = function(idx) {
+    edState.shotIdx = idx;
+    edState.pinMode = false;
+    renderEditor();
+  };
+  window.edAddShot = function() {
+    var ch = getSelectedChapter();
+    if (!ch) return;
+    ch.screenshots = ch.screenshots || [];
+    ch.screenshots.push({
+      id: 'ss-' + Date.now(),
+      title: 'ภาพหน้าจอประกอบที่ ' + (ch.screenshots.length + 1),
+      caption: '',
+      image_url: '',
+      source_route: ch.route_link || '/desktop',
+      viewport: 'desktop',
+      diagram_key: 'home_public',
+      annotations: []
+    });
+    edState.shotIdx = ch.screenshots.length - 1;
+    markDirty();
+    renderEditor();
+  };
+  window.edRemoveCurrentShot = function() {
+    var ch = getSelectedChapter();
+    if (!ch || !ch.screenshots[edState.shotIdx]) return;
+    ch.screenshots.splice(edState.shotIdx, 1);
+    edState.shotIdx = Math.max(0, edState.shotIdx - 1);
+    markDirty();
+    renderEditor();
+  };
+  window.edUpdateShotField = function(field, val) {
+    var ch = getSelectedChapter();
+    var shot = ch && ch.screenshots[edState.shotIdx];
+    if (!shot) return;
+    shot[field] = val;
+    markDirty();
+  };
+  window.edSetCaptureOpt = function(key, val) {
+    edState[key] = val;
+  };
+  window.edClearShotImage = function() {
+    var ch = getSelectedChapter();
+    var shot = ch && ch.screenshots[edState.shotIdx];
+    if (!shot) return;
+    shot.image_url = '';
+    shot.captured_at = '';
+    markDirty();
+    renderEditor();
+  };
+  window.edTogglePinMode = function() {
+    edState.pinMode = !edState.pinMode;
+    renderEditor();
+  };
+  window.edCanvasClick = function(ev) {
+    if (!edState.pinMode) return;
+    var ch = getSelectedChapter();
+    var shot = ch && ch.screenshots[edState.shotIdx];
+    if (!shot) return;
+    var imgEl = ev.currentTarget.querySelector('img');
+    var targetEl = imgEl || ev.currentTarget;
+    var rect = targetEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var x = Math.max(2, Math.min(98, Math.round(((ev.clientX - rect.left) / rect.width) * 1000) / 10));
+    var y = Math.max(2, Math.min(98, Math.round(((ev.clientY - rect.top) / rect.height) * 1000) / 10));
+    shot.annotations = shot.annotations || [];
+    var num = shot.annotations.length + 1;
+    shot.annotations.push({
+      id: 'pin-' + Date.now(),
+      num: num,
+      x: x,
+      y: y,
+      title: 'จุดสำคัญที่ ' + num,
+      detail: 'อธิบายการทำงานขององค์ประกอบนี้'
+    });
+    markDirty();
+    renderEditor();
+  };
+  window.edUpdatePin = function(pIdx, field, val) {
+    var ch = getSelectedChapter();
+    var shot = ch && ch.screenshots[edState.shotIdx];
+    if (!shot || !shot.annotations[pIdx]) return;
+    shot.annotations[pIdx][field] = val;
+    markDirty();
+  };
+  window.edUpdatePinCoord = function(pIdx, axis, val) {
+    var ch = getSelectedChapter();
+    var shot = ch && ch.screenshots[edState.shotIdx];
+    if (!shot || !shot.annotations[pIdx]) return;
+    var n = Number(val);
+    if (!Number.isFinite(n)) return;
+    shot.annotations[pIdx][axis] = Math.max(2, Math.min(98, Math.round(n * 10) / 10));
+    markDirty();
+    renderEditor();
+  };
+  window.edMovePin = function(pIdx, dir) {
+    var ch = getSelectedChapter();
+    var shot = ch && ch.screenshots[edState.shotIdx];
+    if (!shot || !shot.annotations) return;
+    var target = pIdx + dir;
+    if (target < 0 || target >= shot.annotations.length) return;
+    var tmp = shot.annotations[pIdx];
+    shot.annotations[pIdx] = shot.annotations[target];
+    shot.annotations[target] = tmp;
+    shot.annotations.forEach(function(p, i) { p.num = i + 1; });
+    markDirty();
+    renderEditor();
+  };
+  window.edRemovePin = function(pIdx) {
+    var ch = getSelectedChapter();
+    var shot = ch && ch.screenshots[edState.shotIdx];
+    if (!shot) return;
+    shot.annotations.splice(pIdx, 1);
+    shot.annotations.forEach(function(p, i) { p.num = i + 1; });
+    markDirty();
+    renderEditor();
+  };
+
+  async function uploadDataUrlToManual(dataUrl, slug) {
+    var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+    var sid = getStoredSid();
+    if (sid) headers['X-Session-Id'] = sid;
+    var resp = await fetch('/api/manual/upload-screenshot', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: headers,
+      body: JSON.stringify({ imageBase64: dataUrl, filename: slug || 'capture' })
+    });
+    var json = await resp.json();
+    if (!resp.ok || !json.ok || !json.url) {
+      throw new Error(json.message || 'อัปโหลดภาพ Capture ไม่สำเร็จ');
+    }
+    return json.url;
+  }
+
+  function buildCaptureTargetUrl(rawRoute, viewport) {
+    var r = String(rawRoute || '/desktop').trim();
+    if (!r.startsWith('/')) r = '/' + r;
+    var sep = r.indexOf('?') === -1 ? '?' : '&';
+    return r + sep + 'capture_vp=' + (viewport === 'mobile' ? 'mobile' : 'desktop');
+  }
+
+  async function waitForDocReady(doc) {
+    try {
+      if (doc.fonts && doc.fonts.ready) {
+        await Promise.race([doc.fonts.ready, new Promise(function(r) { setTimeout(r, 2000); })]);
+      }
+    } catch (_) {}
+
+    var imgs = Array.from(doc.querySelectorAll('img')).slice(0, 24);
+    await Promise.race([
+      Promise.all(imgs.map(function(img) {
+        if (img.complete) return Promise.resolve();
+        return new Promise(function(resolve) {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        });
+      })),
+      new Promise(function(r) { setTimeout(r, 2200); })
+    ]);
+  }
+
+  async function captureRouteViaIframe(route, viewport) {
+    await ensureHtml2CanvasLoaded();
+    var isMob = viewport === 'mobile';
+    var w = isMob ? 390 : 1280;
+    var baseH = isMob ? 780 : 840;
+    var targetUrl = buildCaptureTargetUrl(route, viewport);
+    var captureTheme = edState.captureTheme === 'dark' ? 'dark' : 'light';
+    var fullPage = Boolean(edState.captureFull);
+
+    async function renderFromIframe(useSrcdocHtml) {
+      return new Promise(function(resolve, reject) {
+        var iframe = document.createElement('iframe');
+        iframe.className = 'mn-capture-sandbox';
+        iframe.style.width = w + 'px';
+        iframe.style.height = baseH + 'px';
+        var timeoutId = setTimeout(function() {
+          cleanup();
+          reject(new Error('หมดเวลาในการโหลดหน้าเว็บ ' + route));
+        }, 28000);
+
+        function cleanup() {
+          clearTimeout(timeoutId);
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }
+
+        iframe.onload = function() {
+          setTimeout(async function() {
+            try {
+              var doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+              if (!doc || !doc.body) throw new Error('ไม่สามารถเข้าถึง DOM ของหน้า ' + route);
+
+              // Detect redirect to login when cookies are unavailable in third-party iframe
+              var curPath = '';
+              try { curPath = (iframe.contentWindow && iframe.contentWindow.location && iframe.contentWindow.location.pathname) || ''; } catch (_) {}
+              if (!useSrcdocHtml && curPath.indexOf('/login') !== -1 && route.toLowerCase().indexOf('/login') === -1) {
+                cleanup();
+                resolve({ needsAuthFallback: true });
+                return;
+              }
+
+              try {
+                doc.documentElement.setAttribute('data-theme', captureTheme);
+              } catch (_) {}
+
+              // Inject capture helper styles: freeze reveal animations, unfix fixed background, hide splash/toast
+              try {
+                var st = doc.createElement('style');
+                st.textContent =
+                  '*,*::before,*::after{animation-duration:0s !important;animation-delay:0s !important;transition:none !important;}' +
+                  'body{background-attachment:scroll !important;}' +
+                  '#toast-container,.splash-overlay,#splashOverlay{display:none !important;}';
+                if (doc.head) doc.head.appendChild(st);
+              } catch (_) {}
+
+              await waitForDocReady(doc);
+              await new Promise(function(r) { setTimeout(r, 450); });
+
+              var targetH = baseH;
+              if (fullPage) {
+                var scrollH = Math.max(doc.body.scrollHeight || 0, doc.documentElement.scrollHeight || 0);
+                targetH = Math.min(1560, Math.max(baseH, scrollH));
+                iframe.style.height = targetH + 'px';
+              }
+
+              var canvas = await window.html2canvas(doc.body, {
+                useCORS: true,
+                allowTaint: false,
+                scale: 1,
+                width: w,
+                height: targetH,
+                windowWidth: w,
+                windowHeight: targetH,
+                scrollX: 0,
+                scrollY: 0,
+                backgroundColor: captureTheme === 'dark' ? '#000000' : '#fafafa',
+                ignoreElements: function(el) {
+                  return el && el.classList && (el.classList.contains('modal-backdrop') || el.classList.contains('mn-capture-sandbox'));
+                }
+              });
+
+              var dataUrl = canvas.toDataURL('image/webp', 0.9);
+              if (!dataUrl || dataUrl.indexOf('data:image/webp') !== 0) {
+                dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+              }
+              cleanup();
+              resolve({ dataUrl: dataUrl });
+            } catch (err) {
+              cleanup();
+              reject(err);
+            }
+          }, 950);
+        };
+        iframe.onerror = function() {
+          cleanup();
+          reject(new Error('โหลดหน้าเว็บ ' + route + ' ไม่สำเร็จ'));
+        };
+
+        document.body.appendChild(iframe);
+        if (useSrcdocHtml) {
+          iframe.srcdoc = useSrcdocHtml;
+        } else {
+          iframe.src = targetUrl;
+        }
+      });
+    }
+
+    var firstPass = await renderFromIframe(null);
+    if (firstPass && firstPass.needsAuthFallback) {
+      var sid = getStoredSid();
+      var fetchHeaders = { 'Accept': 'text/html' };
+      if (sid) fetchHeaders['X-Session-Id'] = sid;
+      var resp = await fetch(targetUrl, { credentials: 'same-origin', headers: fetchHeaders });
+      if (!resp.ok) throw new Error('ไม่สามารถเปิดหน้า ' + route + ' ได้ (HTTP ' + resp.status + ')');
+      if (resp.url && resp.url.indexOf('/login') !== -1 && route.toLowerCase().indexOf('/login') === -1) {
+        throw new Error('หน้า ' + route + ' ถูกเปลี่ยนเส้นทางไปเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่');
+      }
+      var html = await resp.text();
+      if (!/<base\s/i.test(html)) {
+        html = html.replace(/<head(\s[^>]*)?>/i, function(m) { return m + '<base href="' + window.location.origin + '/">'; });
+      }
+      var secondPass = await renderFromIframe(html);
+      return secondPass.dataUrl;
+    }
+    return firstPass.dataUrl;
+  }
+
+  window.edCaptureCurrentShot = async function() {
+    var ch = getSelectedChapter();
+    var shot = ch && ch.screenshots[edState.shotIdx];
+    if (!shot) return;
+    var route = (shot.source_route || '/desktop').trim();
+    var btn = document.getElementById('edCaptureNowBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> กำลัง Capture...'; }
+    setStatus('กำลังโหลดหน้า ' + route + ' (' + (shot.viewport === 'mobile' ? 'Mobile' : 'Desktop') + ') และสร้างภาพหน้าจอ...');
+    try {
+      var dataUrl = await captureRouteViaIframe(route, shot.viewport || 'desktop');
+      var uploadedUrl = await uploadDataUrlToManual(dataUrl, route.replace(/[^a-z0-9]/gi, '_'));
+      shot.image_url = uploadedUrl;
+      shot.captured_at = new Date().toLocaleString('th-TH', { hour12: false });
+      markDirty();
+      setStatus('Capture หน้า ' + route + ' เรียบร้อยแล้ว (กดบันทึกข้อมูล เพื่อเก็บถาวร)');
+      showToast('Capture หน้า ' + route + ' สำเร็จแล้ว', 'success');
+      renderEditor();
+    } catch (err) {
+      var msg = err && err.message ? err.message : 'Capture หน้าเว็บไม่สำเร็จ';
+      setStatus(msg, true);
+      showToast(msg, 'danger');
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-camera-fill me-1"></i> Capture หน้าเว็บจริงทันที'; }
+    }
+  };
+
+  window.edCancelBatchCapture = function() {
+    edState.batchCancelRequested = true;
+    setStatus('กำลังหยุด Batch Capture หลังภาพปัจจุบันเสร็จ...');
+  };
+
+  function syncBatchProgressInPlace() {
+    var doneEl = document.getElementById('edBatchDoneCount');
+    var lblEl = document.getElementById('edBatchCurLabel');
+    var barEl = document.getElementById('edBatchBarFill');
+    if (doneEl) doneEl.textContent = String(edState.batchProgress.done);
+    if (lblEl) lblEl.textContent = edState.batchProgress.currentLabel || '';
+    if (barEl) {
+      var pct = edState.batchProgress.total > 0
+        ? Math.round((edState.batchProgress.done / edState.batchProgress.total) * 100)
+        : 0;
+      barEl.style.width = pct + '%';
+    }
+  }
+
+  window.edBatchCaptureAll = async function() {
+    if (edState.batchActive) return;
+    var jobs = [];
+    edState.manual.chapters.forEach(function(ch) {
+      (ch.screenshots || []).forEach(function(ss) {
+        if (ss.source_route) jobs.push({ ch: ch, ss: ss });
+      });
+    });
+    if (jobs.length === 0) return;
+
+    if (edState.mobileToolsOpen) {
+      edState.mobileToolsOpen = false;
+      var dr = document.getElementById('edMobileToolsDrawer');
+      if (dr) dr.classList.remove('is-open');
+    }
+
+    edState.batchActive = true;
+    edState.batchCancelRequested = false;
+    edState.batchProgress = { done: 0, total: jobs.length, ok: 0, fail: 0, currentLabel: jobs[0].ss.source_route };
+    var btnD = document.getElementById('edBatchCaptureBtn');
+    var btnM = document.getElementById('edBatchCaptureBtnMob');
+    if (btnD) btnD.disabled = true;
+    if (btnM) btnM.disabled = true;
+    renderEditor();
+
+    for (var i = 0; i < jobs.length; i++) {
+      if (edState.batchCancelRequested) break;
+      var job = jobs[i];
+      edState.batchProgress.currentLabel = job.ss.source_route;
+      setStatus('กำลัง Capture อัตโนมัติ (' + (i + 1) + '/' + jobs.length + '): ' + job.ss.source_route);
+      syncBatchProgressInPlace();
+      try {
+        var dataUrl = await captureRouteViaIframe(job.ss.source_route, job.ss.viewport || 'desktop');
+        var uploadedUrl = await uploadDataUrlToManual(dataUrl, job.ss.source_route.replace(/[^a-z0-9]/gi, '_'));
+        job.ss.image_url = uploadedUrl;
+        job.ss.captured_at = new Date().toLocaleString('th-TH', { hour12: false });
+        edState.batchProgress.ok++;
+        markDirty();
+      } catch (e) {
+        edState.batchProgress.fail++;
+        console.warn('Capture skip:', job.ss.source_route, e);
+      }
+      edState.batchProgress.done = i + 1;
+      syncBatchProgressInPlace();
+      renderEditorSidebar();
+    }
+
+    edState.batchActive = false;
+    if (btnD) btnD.disabled = false;
+    if (btnM) btnM.disabled = false;
+    renderEditor();
+    var summary = 'Capture อัตโนมัติสำเร็จ ' + edState.batchProgress.ok + '/' + jobs.length + ' ภาพ' +
+      (edState.batchProgress.fail > 0 ? ' (ข้าม ' + edState.batchProgress.fail + ')' : '') +
+      ' — กด "บันทึกข้อมูล" เพื่อเก็บถาวร';
+    setStatus(summary);
+    showToast('Capture อัตโนมัติสำเร็จ ' + edState.batchProgress.ok + '/' + jobs.length + ' ภาพ', edState.batchProgress.ok > 0 ? 'success' : 'danger');
+  };
+
+  async function uploadBlobFileToManual(file) {
+    var ch = getSelectedChapter();
+    var shot = ch && ch.screenshots[edState.shotIdx];
+    if (!shot) return;
+    setStatus('กำลังอัปโหลดรูปภาพประกอบ...');
+    var fd = new FormData();
+    fd.append('image', file);
+    var headers = {};
+    var sid = getStoredSid();
+    if (sid) headers['X-Session-Id'] = sid;
+    var resp = await fetch('/api/manual/upload-screenshot', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: headers,
+      body: fd
+    });
+    var json = await resp.json();
+    if (!resp.ok || !json.ok || !json.url) throw new Error(json.message || 'อัปโหลดรูปไม่สำเร็จ');
+    shot.image_url = json.url;
+    shot.captured_at = new Date().toLocaleString('th-TH', { hour12: false });
+    markDirty();
+    setStatus('อัปโหลดรูปภาพเรียบร้อยแล้ว (กดบันทึกข้อมูล เพื่อยืนยัน)');
+    showToast('อัปโหลดภาพประกอบสำเร็จ', 'success');
+    renderEditor();
+  }
+
+  window.edUploadShotFile = async function(inputEl) {
+    var file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+    try {
+      await uploadBlobFileToManual(file);
+    } catch (err) {
+      var msg = err && err.message ? err.message : 'อัปโหลดรูปไม่สำเร็จ';
+      setStatus(msg, true);
+      showToast(msg, 'danger');
+    } finally {
+      inputEl.value = '';
+    }
+  };
+
+  window.edPasteClipboardBtn = async function() {
+    if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
+      showToast('เบราว์เซอร์นี้ไม่รองรับปุ่มอ่าน Clipboard โดยตรง — กรุณากด Ctrl+V / Cmd+V แทน', 'info');
+      return;
+    }
+    try {
+      var items = await navigator.clipboard.read();
+      for (var i = 0; i < items.length; i++) {
+        var imgType = items[i].types.find(function(t) { return t.indexOf('image/') === 0; });
+        if (imgType) {
+          var blob = await items[i].getType(imgType);
+          var f = new File([blob], 'clipboard.png', { type: imgType });
+          await uploadBlobFileToManual(f);
+          return;
+        }
+      }
+      showToast('ไม่พบรูปภาพใน Clipboard กรุณาคัดลอกภาพก่อนวาง', 'info');
+    } catch (err) {
+      showToast('ไม่สามารถอ่าน Clipboard ได้ (ลองใช้ Ctrl+V หรืออัปโหลดไฟล์ภาพแทน)', 'info');
+    }
+  };
+
+  // Support Ctrl+V image paste when Screenshots tab is active
+  document.addEventListener('paste', async function(ev) {
+    var modalEl = document.getElementById('mnEditorModal');
+    if (!modalEl || !modalEl.classList.contains('show')) return;
+    if (edState.selectedMode !== 'chapter' || edState.tab !== 'screenshots') return;
+    var items = ev.clipboardData && ev.clipboardData.items;
+    if (!items) return;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type && items[i].type.indexOf('image/') === 0) {
+        var blob = items[i].getAsFile();
+        if (!blob) continue;
+        var ch = getSelectedChapter();
+        var shot = ch && ch.screenshots[edState.shotIdx];
+        if (!shot) return;
+        setStatus('กำลังอัปโหลดภาพจาก Clipboard...');
+        var reader = new FileReader();
+        reader.onload = async function() {
+          try {
+            var url = await uploadDataUrlToManual(String(reader.result || ''), 'clipboard_paste');
+            shot.image_url = url;
+            shot.captured_at = new Date().toLocaleString('th-TH', { hour12: false });
+            markDirty();
+            setStatus('วางภาพจาก Clipboard สำเร็จแล้ว');
+            showToast('วางภาพจาก Clipboard สำเร็จ', 'success');
+            renderEditor();
+          } catch (e) {
+            setStatus(e.message || 'วางภาพไม่สำเร็จ', true);
+          }
+        };
+        reader.readAsDataURL(blob);
+        break;
+      }
+    }
+  });
+
+  window.edSaveManual = async function() {
+    var btn = document.getElementById('edSaveBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> กำลังบันทึก...'; }
+    setStatus('กำลังบันทึกข้อมูล...');
+    try {
+      var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+      var sid = getStoredSid();
+      if (sid) headers['X-Session-Id'] = sid;
+      var resp = await fetch('/api/manual/save', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: headers,
+        body: JSON.stringify(edState.manual)
+      });
+      var json = await resp.json();
+      if (!resp.ok || !json.ok) throw new Error(json.message || 'บันทึกข้อมูลไม่สำเร็จ');
+      if (json.mysqlConfigured && !json.mysqlSaved) {
+        throw new Error('บันทึกข้อมูลลงฐานข้อมูล MySQL ไม่สำเร็จ' + (json.mysqlError ? ': ' + json.mysqlError : ''));
+      }
+      clearDirty();
+      setStatus(json.message || 'บันทึกข้อมูลเรียบร้อยแล้ว');
+      showToast(json.message || 'บันทึกข้อมูลเรียบร้อยแล้ว', json.mysqlSaved ? 'success' : 'info');
+      setTimeout(function() { window.location.reload(); }, 600);
+    } catch (err) {
+      var msg = err && err.message ? err.message : 'บันทึกข้อมูลไม่สำเร็จ';
+      setStatus(msg, true);
+      showToast(msg, 'danger');
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-floppy me-1"></i> บันทึกข้อมูล'; }
+    }
+  };
+
+  var _resetArmed = false;
+  var _resetArmTimer = null;
+  window.edResetDefaults = async function() {
+    var btns = [document.getElementById('edResetBtn'), document.getElementById('edResetBtnMob')].filter(Boolean);
+    if (!_resetArmed) {
+      _resetArmed = true;
+      btns.forEach(function(btn) {
+        btn.classList.remove('btn-outline-danger');
+        btn.classList.add('btn-danger');
+        btn.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i> คลิกอีกครั้งเพื่อยืนยันรีเซ็ต';
+      });
+      setStatus('คำเตือน: กดปุ่มยืนยันอีกครั้งภายใน 5 วินาทีเพื่อรีเซ็ตคู่มือทั้งหมดเป็นค่าเริ่มต้น', true);
+      clearTimeout(_resetArmTimer);
+      _resetArmTimer = setTimeout(function() {
+        _resetArmed = false;
+        btns.forEach(function(btn) {
+          btn.classList.remove('btn-danger');
+          btn.classList.add('btn-outline-danger');
+          btn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i> รีเซ็ตคู่มือค่าเริ่มต้น';
+        });
+      }, 5000);
+      return;
+    }
+    _resetArmed = false;
+    clearTimeout(_resetArmTimer);
+    setStatus('กำลังรีเซ็ตคู่มือเป็นค่าเริ่มต้น...');
+    try {
+      var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+      var sid = getStoredSid();
+      if (sid) headers['X-Session-Id'] = sid;
+      var resp = await fetch('/api/manual/reset', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: headers
+      });
+      var json = await resp.json();
+      if (!resp.ok || !json.ok) throw new Error(json.message || 'รีเซ็ตไม่สำเร็จ');
+      if (json.mysqlConfigured && !json.mysqlSaved) {
+        throw new Error('รีเซ็ตคู่มือลงฐานข้อมูล MySQL ไม่สำเร็จ' + (json.mysqlError ? ': ' + json.mysqlError : ''));
+      }
+      clearDirty();
+      setStatus(json.message || 'รีเซ็ตคู่มือเรียบร้อยแล้ว');
+      showToast(json.message || 'รีเซ็ตคู่มือเรียบร้อยแล้ว', json.mysqlSaved ? 'success' : 'info');
+      setTimeout(function() { window.location.reload(); }, 600);
+    } catch (err) {
+      var msg = err && err.message ? err.message : 'รีเซ็ตไม่สำเร็จ';
+      setStatus(msg, true);
+      showToast(msg, 'danger');
+    }
+  };
+})();
+</script>
+<% } %>
+</body>
+</html>

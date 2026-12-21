@@ -1,0 +1,3293 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'ศูนย์สำรองและกู้คืนข้อมูล (.tar)' %> — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="<%= (typeof isMobile !== 'undefined' && isMobile) ? 'mobile' : 'desktop' %>" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/status_dashboard_styles') %>
+
+<style>
+/* ── Modern Backup Center Layout ── */
+.backup-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+/* Hero Section */
+.backup-hero {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+}
+.backup-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.backup-hero-text {
+  min-width: 0;
+  flex: 1;
+}
+.backup-hero-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(30, 111, 217, 0.12);
+  color: var(--brand-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .backup-hero-icon {
+  background: rgba(56, 194, 255, 0.16);
+  color: var(--accent-sky);
+}
+.backup-hero-title {
+  font-size: clamp(1.06rem, 1.8vw, 1.24rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 0.25rem;
+  line-height: 1.3;
+  text-wrap: balance;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.backup-hero-sub {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  flex-wrap: wrap;
+  line-height: 1.45;
+}
+.backup-hero-sub .dot-sep {
+  opacity: 0.45;
+  user-select: none;
+}
+.backup-meta-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex-wrap: wrap;
+}
+
+/* Hero Action Links (Desktop Segmented Strip / Mobile Balanced Grid) */
+.backup-hero-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.3rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.04);
+  border: 1px solid var(--border);
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .backup-hero-actions {
+  background: rgba(255, 255, 255, 0.04);
+}
+.backup-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.44rem 0.85rem;
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.backup-hero-btn:hover {
+  color: var(--brand-600);
+  background: var(--bg-surface);
+  border-color: var(--border);
+}
+[data-theme="dark"] .backup-hero-btn:hover {
+  color: var(--accent-sky);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* KPI Overview Strip (4 Columns Desktop / 2x2 Tablet & Mobile) */
+.bk-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+@media (max-width: 1080px) {
+  .bk-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.bk-kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md, 14px);
+  padding: 0.95rem 1.1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.bk-kpi-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(30, 111, 217, 0.4);
+}
+.bk-kpi-card:focus-visible,
+.backup-hero-btn:focus-visible,
+.bk-tab-btn:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+.bk-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.bk-kpi-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bk-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.02rem;
+  flex-shrink: 0;
+}
+.bk-kpi-icon.blue { background: rgba(30, 111, 217, 0.12); color: var(--brand-500); }
+.bk-kpi-icon.teal { background: rgba(13, 148, 136, 0.12); color: #0d9488; }
+.bk-kpi-icon.green { background: rgba(16, 185, 129, 0.12); color: #059669; }
+.bk-kpi-icon.amber { background: rgba(217, 119, 6, 0.12); color: #d97706; }
+[data-theme="dark"] .bk-kpi-icon.blue { background: rgba(56, 194, 255, 0.16); color: var(--accent-sky); }
+[data-theme="dark"] .bk-kpi-icon.teal { background: rgba(45, 212, 191, 0.16); color: #2dd4bf; }
+[data-theme="dark"] .bk-kpi-icon.green { background: rgba(52, 211, 153, 0.16); color: #34d399; }
+[data-theme="dark"] .bk-kpi-icon.amber { background: rgba(251, 191, 36, 0.16); color: #fcd34d; }
+
+.bk-kpi-value {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bk-kpi-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Master Workspace Container & Segmented Tabs */
+.bk-workspace {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg, 16px);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.bk-ws-header {
+  padding: 0.85rem 1.35rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+/* Tabs */
+.bk-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md, 12px);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.bk-tabs::-webkit-scrollbar { display: none; }
+.bk-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 7px 14px;
+  min-height: 38px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  white-space: nowrap;
+}
+.bk-tab-btn:hover {
+  color: var(--text-primary);
+  background: rgba(0,0,0,0.03);
+}
+[data-theme="dark"] .bk-tab-btn:hover {
+  background: rgba(255,255,255,0.05);
+}
+.bk-tab-btn.active {
+  background: var(--brand-500);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(30, 111, 217, 0.28);
+}
+[data-theme="dark"] .bk-tab-btn.active {
+  background: var(--brand-600);
+}
+.bk-tab-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(0,0,0,0.08);
+}
+.bk-tab-btn.active .bk-tab-badge {
+  background: rgba(255,255,255,0.25);
+  color: #fff;
+}
+
+/* Tab Panels */
+.bk-pane {
+  display: none;
+  padding: 1.35rem;
+}
+.bk-pane.active {
+  display: block;
+}
+
+/* Scope Preset Cards (Interactive 3 Options) */
+.bk-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+@media (max-width: 768px) {
+  .bk-scope-grid { grid-template-columns: 1fr; }
+}
+.bk-scope-card {
+  position: relative;
+  background: var(--bg-elevated);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--r-md, 12px);
+  padding: 1rem 1.15rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  transition: all 0.18s ease;
+  text-align: left;
+}
+.bk-scope-card:hover {
+  border-color: var(--brand-400);
+}
+.bk-scope-card.selected {
+  border-color: var(--brand-500);
+  background: rgba(30, 111, 217, 0.06);
+  box-shadow: 0 0 0 3px rgba(30, 111, 217, 0.12);
+}
+[data-theme="dark"] .bk-scope-card.selected {
+  border-color: var(--accent-sky);
+  background: rgba(56, 194, 255, 0.08);
+  box-shadow: 0 0 0 3px rgba(56, 194, 255, 0.16);
+}
+.bk-scope-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.bk-scope-card.selected .bk-scope-title {
+  color: var(--brand-600);
+}
+[data-theme="dark"] .bk-scope-card.selected .bk-scope-title {
+  color: var(--accent-sky);
+}
+.bk-scope-desc {
+  font-size: 0.77rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.bk-scope-check {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 1.1rem;
+  color: var(--brand-500);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: all 0.18s ease;
+}
+.bk-scope-card.selected .bk-scope-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Feature Checkboxes Strip */
+.bk-check-strip {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.bk-chk-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+.bk-chk-item input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  accent-color: var(--brand-500);
+}
+
+/* Toggle Switches */
+.switch-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: #cbd5e1;
+  border-radius: 999px;
+  transition: 0.2s;
+}
+.toggle-slider::before {
+  content: "";
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.toggle-switch input:checked + .toggle-slider { background: #059669; }
+.toggle-switch input:checked + .toggle-slider.brand { background: var(--brand-500); }
+.toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); }
+[data-theme="dark"] .toggle-slider { background: rgba(255,255,255,0.22); }
+
+/* Progress / Result Banner */
+.bk-result-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.2rem;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  font-size: 0.84rem;
+  color: var(--text-primary);
+  animation: fadeIn 0.25s ease;
+}
+[data-theme="dark"] .bk-result-banner {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+/* Vault Table & Cards */
+.bk-vault-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.bk-search-input {
+  max-width: 320px;
+  min-width: 220px;
+}
+
+/* Google Drive Vault Status & Badges */
+.bk-drive-folder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: rgba(30, 111, 217, 0.08);
+  color: var(--brand-600);
+  border: 1px solid rgba(30, 111, 217, 0.18);
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-theme="dark"] .bk-drive-folder-chip {
+  background: rgba(56, 194, 255, 0.12);
+  color: var(--accent-sky);
+  border-color: rgba(56, 194, 255, 0.25);
+}
+.bk-drive-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.1rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  font-size: 0.82rem;
+  background: rgba(217, 119, 6, 0.08);
+  border: 1px solid rgba(217, 119, 6, 0.3);
+  color: var(--text-primary);
+}
+.bk-drive-banner.is-error {
+  background: rgba(220, 38, 38, 0.08);
+  border-color: rgba(220, 38, 38, 0.3);
+}
+[data-theme="dark"] .bk-drive-banner {
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.32);
+}
+[data-theme="dark"] .bk-drive-banner.is-error {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+.bk-drive-id-meta {
+  font-family: var(--su-mono, 'JetBrains Mono', monospace);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+.bk-modal-stat-card {
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+
+/* Schedule Card Grid */
+.queue-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+@media (max-width: 900px) {
+  .queue-grid { grid-template-columns: 1fr; }
+}
+.queue-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md, 12px);
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.queue-card:hover {
+  border-color: var(--brand-400);
+  transform: translateY(-1px);
+}
+.queue-card.paused {
+  opacity: 0.75;
+}
+.queue-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.queue-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 2px;
+  line-height: 1.3;
+}
+.queue-meta-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.queue-time-highlight {
+  font-weight: 700;
+  color: var(--brand-600);
+}
+[data-theme="dark"] .queue-time-highlight { color: var(--accent-sky); }
+.queue-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+  margin-top: auto;
+}
+
+/* Restore 3-Column Sources */
+.restore-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+@media (max-width: 1040px) {
+  .restore-grid { grid-template-columns: 1fr; }
+}
+.restore-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md, 12px);
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.restore-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.dropzone-box {
+  border: 2px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 1.4rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  background: var(--bg-surface);
+  transition: all 0.18s ease;
+}
+.dropzone-box:hover, .dropzone-box.dragover {
+  border-color: var(--brand-500);
+  background: rgba(30, 111, 217, 0.05);
+}
+
+/* Inspection Result Card */
+.inspect-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 1.15rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  animation: fadeIn 0.2s ease;
+}
+
+.mono-preview {
+  font-family: var(--su-mono, 'JetBrains Mono', monospace);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  max-height: 150px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Tablet & Mobile Responsive Layout Refinements ── */
+@media (max-width: 991.98px) {
+  .backup-hero {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.1rem 1.15rem;
+    gap: 0.95rem;
+  }
+  .backup-hero-left {
+    flex: none;
+  }
+  .backup-hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.5rem;
+    padding: 0.85rem 0 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+  }
+  [data-theme="dark"] .backup-hero-actions {
+    background: transparent;
+  }
+  .backup-hero-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.65rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .backup-hero-actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .backup-shell {
+    gap: 0.9rem;
+  }
+  .backup-hero {
+    padding: 1rem;
+    border-radius: 14px;
+  }
+  .backup-hero-left {
+    align-items: flex-start;
+    gap: 0.8rem;
+  }
+  .backup-hero-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 1.25rem;
+  }
+  .backup-hero-sub {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.18rem;
+  }
+  .backup-hero-sub .dot-sep-primary {
+    display: none;
+  }
+  .bk-kpi-grid {
+    gap: 0.65rem;
+  }
+  .bk-kpi-card {
+    padding: 0.85rem 0.9rem;
+    gap: 0.4rem;
+  }
+  .bk-ws-header {
+    padding: 0.75rem 0.9rem;
+    gap: 0.65rem;
+  }
+  .bk-tab-btn {
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+  }
+  .bk-pane {
+    padding: 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bk-kpi-card,
+  .backup-hero-btn,
+  .bk-tab-btn,
+  .queue-card {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ── Backup Status Dashboard Enhancements (Attachment 2) ── */
+.csd-status-pill.is-pct {
+  background: rgba(148, 163, 184, 0.16);
+  color: #334155;
+  border-color: rgba(148, 163, 184, 0.25);
+  font-variant-numeric: tabular-nums;
+}
+.csd-status-pill.is-pct::before {
+  display: none;
+}
+.csd-status-pill.is-pct.is-ready {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, 0.24);
+}
+[data-theme="dark"] .csd-status-pill.is-pct {
+  background: rgba(148, 163, 184, 0.18);
+  color: #e2e8f0;
+}
+[data-theme="dark"] .csd-status-pill.is-pct.is-ready {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+.bk-pill-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.48rem;
+  height: 58px;
+  padding: 0 0.25rem;
+  flex-shrink: 0;
+}
+.bk-pill-track {
+  width: 14px;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+[data-theme="dark"] .bk-pill-track {
+  background: rgba(148, 163, 184, 0.14);
+}
+.bk-pill-fill {
+  width: 100%;
+  border-radius: 999px;
+  background: var(--vc-primary-bg);
+  transition: height 0.35s ease;
+}
+.bk-pill-fill.is-muted {
+  background: var(--vc-border-strong);
+}
+
+.bk-vault-main-val {
+  font-size: 1.38rem;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+  line-height: 1.15;
+  margin-bottom: 0.32rem;
+  font-variant-numeric: tabular-nums;
+}
+.bk-vault-mini-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.15rem;
+  flex-wrap: wrap;
+}
+.bk-vault-mini-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+.bk-vault-mini-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+[data-theme="dark"] .bk-vault-mini-label {
+  color: #60a5fa;
+}
+.bk-vault-mini-val {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text-primary, #0f172a);
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-card-strip {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.48rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-secondary, #334155);
+  background: rgba(148, 163, 184, 0.11);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  font-variant-numeric: tabular-nums;
+}
+.bk-card-strip.is-ok {
+  background: rgba(16, 185, 129, 0.11);
+  border-color: rgba(16, 185, 129, 0.22);
+  color: #065f46;
+}
+.bk-card-strip.is-info {
+  background: rgba(37, 99, 235, 0.08);
+  border-color: rgba(37, 99, 235, 0.18);
+  color: #1e3a8a;
+}
+.bk-card-strip.is-warn {
+  background: rgba(245, 158, 11, 0.11);
+  border-color: rgba(245, 158, 11, 0.24);
+  color: #92400e;
+}
+[data-theme="dark"] .bk-card-strip {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+[data-theme="dark"] .bk-card-strip.is-ok {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.28);
+  color: #6ee7b7;
+}
+[data-theme="dark"] .bk-card-strip.is-info {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.25);
+  color: #bae6fd;
+}
+[data-theme="dark"] .bk-card-strip.is-warn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.28);
+  color: #fde68a;
+}
+.bk-strip-icon {
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+}
+.bk-card-strip.is-ok .bk-strip-icon { color: #059669; }
+.bk-card-strip.is-info .bk-strip-icon { color: #2563eb; }
+.bk-card-strip.is-warn .bk-strip-icon { color: #d97706; }
+[data-theme="dark"] .bk-card-strip.is-ok .bk-strip-icon { color: #34d399; }
+[data-theme="dark"] .bk-card-strip.is-info .bk-strip-icon { color: #38bdf8; }
+[data-theme="dark"] .bk-card-strip.is-warn .bk-strip-icon { color: #fbbf24; }
+.bk-card-strip a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.csd-card.bk-csd-card {
+  cursor: default;
+}
+.bk-val-ok {
+  color: #047857 !important;
+}
+[data-theme="dark"] .bk-val-ok {
+  color: #34d399 !important;
+}
+.bk-sub-blue {
+  color: #0284c7 !important;
+  font-weight: 600;
+}
+[data-theme="dark"] .bk-sub-blue {
+  color: #38bdf8 !important;
+}
+.bk-card-strip .switch-inline {
+  margin: 0;
+  cursor: pointer;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 0.65rem;
+}
+#masterToggleText {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+</style>
+</head>
+<body>
+<%- include('partials/dashboard_header', {
+  pageTitle: 'สำรองและกู้คืนข้อมูล (.tar)',
+  pageIcon: 'bi-archive-fill',
+  activeNav: 'backup_center'
+}) %>
+
+<%
+  const _bkSettings = (typeof backupSettings !== 'undefined' && backupSettings) ? backupSettings : {
+    auto_backup_enabled: false,
+    default_retention_count: 14,
+    include_uploads: true,
+    include_web_code: true,
+    include_sql_dump: true,
+  };
+  const _bkSchedules = (typeof backupSchedules !== 'undefined' && Array.isArray(backupSchedules)) ? backupSchedules : [];
+  const _archives = (typeof savedBackups !== 'undefined' && Array.isArray(savedBackups)) ? savedBackups : [];
+  const _bkLogs = (typeof backupLogs !== 'undefined' && Array.isArray(backupLogs)) ? backupLogs : [];
+  const _mysql = (typeof mysqlStatus !== 'undefined' && mysqlStatus) ? mysqlStatus : {};
+  const _driveSummary = (typeof driveConfigSummary !== 'undefined' && driveConfigSummary) ? driveConfigSummary : {
+    hasClientId: false,
+    hasClientSecret: false,
+    hasRefreshToken: false,
+    hasDedicatedDriveToken: false,
+    folderId: '',
+    autoUploadDrive: false,
+    driveRetentionCount: 14
+  };
+  const _excluded = (typeof excludedItems !== 'undefined' && Array.isArray(excludedItems)) ? excludedItems : [];
+  const _activeCount = _bkSchedules.filter(function(s){ return s.enabled; }).length;
+  const _totalArchiveBytes = _archives.reduce(function(acc, a){ return acc + (Number(a.size) || 0); }, 0);
+  function fmtBytes(bytes) {
+    const b = Number(bytes || 0);
+    if (!b || b <= 0) return '0 B';
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+%>
+
+<main class="app-main">
+  <div class="backup-shell">
+
+    <!-- 1. Hero Header -->
+    <header class="backup-hero">
+      <div class="backup-hero-left">
+        <div class="backup-hero-icon" aria-hidden="true">
+          <i class="bi bi-archive-fill"></i>
+        </div>
+        <div class="backup-hero-text">
+          <h1 class="backup-hero-title">ศูนย์สำรองและกู้คืนข้อมูลระบบ (.tar)</h1>
+          <p class="backup-hero-sub">
+            <span class="backup-meta-group">
+              <span>ฐานข้อมูล MySQL (.sql)</span>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <span>ไฟล์ระบบเว็บ</span>
+            </span>
+            <span class="dot-sep dot-sep-primary" aria-hidden="true">·</span>
+            <span class="backup-meta-group">
+              <span>ตั้งเวลาอัตโนมัติ 24 ชม.</span>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <span>ซิงค์ Google Drive</span>
+            </span>
+          </p>
+        </div>
+      </div>
+      <% const _showDriveNav = typeof can === 'function' && can('manage_integrations'); %>
+      <% const _showDupNav = typeof can === 'function' && can('inspect_duplicate_files'); %>
+      <% if (_showDriveNav || _showDupNav) { %>
+      <nav class="backup-hero-actions" aria-label="เมนูด่วนศูนย์สำรองข้อมูล">
+        <% if (_showDriveNav) { %>
+        <a href="/integrations#googleDriveSection" class="backup-hero-btn">
+          <i class="bi bi-google"></i> <span>จัดการ Drive</span>
+        </a>
+        <a href="/integrations" class="backup-hero-btn">
+          <i class="bi bi-broadcast-pin"></i> <span>ศูนย์ตั้งเวลา LINE</span>
+        </a>
+        <% } %>
+        <% if (_showDupNav) { %>
+        <a href="/duplicate-files" class="backup-hero-btn" title="สแกนไฟล์ซ้ำเพื่อประหยัดพื้นที่ดิสก์">
+          <i class="bi bi-files"></i> <span>ตรวจสอบไฟล์ซ้ำ</span>
+        </a>
+        <% } %>
+      </nav>
+      <% } %>
+    </header>
+
+    <%
+      const _bkSchedTot = _bkSchedules.length;
+      const _bkSchedPct = _bkSettings.auto_backup_enabled
+        ? (_bkSchedTot > 0 ? Math.round((_activeCount / _bkSchedTot) * 100) : 100)
+        : 0;
+      const _bkSchedTone = _bkSettings.auto_backup_enabled ? 'emerald' : 'slate';
+      const _bkSchedCirc = 163.36;
+      const _bkSchedDash = (_bkSchedCirc * (1 - ((_bkSchedPct > 0 && _bkSchedPct < 3) ? 3 : _bkSchedPct) / 100)).toFixed(2);
+
+      const _bkMysqlOnline = Boolean(_mysql.connected);
+      const _bkMysqlConfigured = Boolean(_mysql.enabled && _mysql.configured);
+      const _bkMysqlPct = _bkMysqlOnline ? 100 : (_bkMysqlConfigured ? 60 : 0);
+      const _bkMysqlTone = _bkMysqlOnline ? 'emerald' : (_bkMysqlConfigured ? 'amber' : 'slate');
+      const _bkMysqlDash = (_bkSchedCirc * (1 - ((_bkMysqlPct > 0 && _bkMysqlPct < 3) ? 3 : _bkMysqlPct) / 100)).toFixed(2);
+
+      const _bkDriveConnected = Boolean(_driveSummary.hasRefreshToken);
+      const _bkDrivePct = _bkDriveConnected ? 100 : 0;
+      const _bkDriveTone = _bkDriveConnected ? 'emerald' : 'slate';
+      const _bkDriveDash = (_bkSchedCirc * (1 - _bkDrivePct / 100)).toFixed(2);
+
+      const _bkVaultPct = _archives.length > 0 ? 100 : 0;
+      const _bkNowLabel = new Date().toLocaleString('th-TH', {
+        timeZone: 'Asia/Bangkok',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      const _bkLatestArchiveTime = _archives.length > 0 && _archives[0].createdAt ? _archives[0].createdAt : null;
+    %>
+
+    <!-- 2. System Status & Resources Overview (Attachment 2 Layout) -->
+    <section class="csd-shell" aria-label="สถานะระบบและทรัพยากรศูนย์สำรองข้อมูล">
+      <div class="csd-banner">
+        <div class="csd-banner-left">
+          <div class="csd-banner-icon" aria-hidden="true">
+            <i class="bi bi-shield-fill-check"></i>
+          </div>
+          <div class="csd-banner-text">
+            <h2 class="csd-banner-title">สถานะระบบและทรัพยากร</h2>
+            <p class="csd-banner-sub">ภาพรวมการใช้งานระบบแบบเรียลไทม์</p>
+          </div>
+        </div>
+        <div class="csd-banner-right">
+          <div class="csd-banner-sep" aria-hidden="true"></div>
+          <div class="csd-banner-meta">
+            <span class="csd-banner-meta-top">
+              <span class="csd-live-dot" aria-hidden="true"></span>
+              อัปเดตล่าสุด
+            </span>
+            <span class="csd-banner-time" id="bkStatusLastUpdated"><%= _bkNowLabel %></span>
+          </div>
+          <button type="button" class="csd-refresh-btn" onclick="refreshBackupOverview(this)" title="รีเฟรชสถานะระบบและข้อมูล" aria-label="รีเฟรชสถานะระบบและข้อมูล">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="csd-grid">
+        <!-- Card 1: ฐานข้อมูล MySQL -->
+        <article class="csd-card bk-csd-card tone-<%= _bkMysqlTone %>" id="bkKpiMysqlCard">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon" style="color:#0d9488;"><i class="bi bi-database-fill-check"></i></span>
+              <span class="csd-card-title">ฐานข้อมูล MySQL</span>
+            </div>
+            <span class="csd-status-pill <%= _bkMysqlOnline ? 'is-ok' : (_bkMysqlConfigured ? 'is-warn' : 'is-muted') %>">
+              <%= _bkMysqlOnline ? 'ปกติ' : (_bkMysqlConfigured ? 'พร้อมต่อ' : 'Local SQL') %>
+            </span>
+          </div>
+          <div class="csd-card-body">
+            <div class="csd-ring-wrap">
+              <svg class="csd-ring-svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+                <circle class="csd-ring-track" cx="32" cy="32" r="26" stroke-width="6"></circle>
+                <circle class="csd-ring-arc" cx="32" cy="32" r="26" stroke-width="6"
+                  stroke-linecap="round" transform="rotate(-90 32 32)"
+                  stroke-dasharray="<%= _bkSchedCirc %>" stroke-dashoffset="<%= _bkMysqlDash %>"
+                  data-ring-circ="<%= _bkSchedCirc %>"></circle>
+              </svg>
+              <div class="csd-ring-center" data-auto-pct-ring="true"><%= _bkMysqlPct %>%</div>
+            </div>
+            <span class="csd-v-divider" aria-hidden="true"></span>
+            <div class="csd-info">
+              <div class="csd-val <%= _bkMysqlOnline ? 'bk-val-ok' : '' %>" id="kpiMysqlTitle">
+                <%= _bkMysqlOnline ? 'ออนไลน์ พร้อมใช้งาน' : (_bkMysqlConfigured ? 'พร้อมเชื่อมต่อ' : 'ปิดใช้งาน MySQL') %>
+              </div>
+              <div class="csd-sub"><%= _mysql.database || 'dpmpry_edms' %> (<%= _mysql.host || 'localhost' %>)</div>
+            </div>
+          </div>
+          <div class="bk-card-strip <%= _bkMysqlOnline ? 'is-ok' : (_bkMysqlConfigured ? 'is-warn' : '') %>">
+            <span class="bk-strip-icon"><i class="bi <%= _bkMysqlOnline ? 'bi-check-circle-fill' : 'bi-info-circle-fill' %>"></i></span>
+            <span><%= _bkMysqlOnline ? ('เชื่อมต่อสำเร็จล่าสุด : ' + _bkNowLabel) : (_mysql.error || 'พร้อมส่งออก .sql เมื่อสั่งการ') %></span>
+          </div>
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 64 56" width="60" height="52" fill="none">
+              <ellipse cx="32" cy="12" rx="22" ry="7" fill="#0d9488"/>
+              <path d="M10 12v12c0 3.9 9.8 7 22 7s22-3.1 22-7V12c0 3.9-9.8 7-22 7s-22-3.1-22-7z" fill="#0d9488" opacity="0.85"/>
+              <path d="M10 26v12c0 3.9 9.8 7 22 7s22-3.1 22-7V26c0 3.9-9.8 7-22 7s-22-3.1-22-7z" fill="#0d9488" opacity="0.7"/>
+              <path d="M10 40v8c0 3.9 9.8 7 22 7s22-3.1 22-7v-8c0 3.9-9.8 7-22 7s-22-3.1-22-7z" fill="#0d9488" opacity="0.55"/>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Card 2: คลังไฟล์สำรอง -->
+        <article class="csd-card bk-csd-card tone-blue" id="bkKpiVaultCard">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon" style="color:#1d4ed8;"><i class="bi bi-file-earmark-text-fill"></i></span>
+              <span class="csd-card-title">คลังไฟล์สำรอง</span>
+            </div>
+            <span class="csd-status-pill is-pct <%= _archives.length > 0 ? 'is-ready' : '' %>" id="kpiVaultPctBadge"><%= _bkVaultPct %>%</span>
+          </div>
+          <div class="csd-card-body">
+            <div class="bk-pill-bars" aria-hidden="true">
+              <div class="bk-pill-track">
+                <div class="bk-pill-fill is-muted" style="height: 82%;"></div>
+              </div>
+              <div class="bk-pill-track">
+                <div class="bk-pill-fill" style="height: 92%;"></div>
+              </div>
+            </div>
+            <div class="csd-info">
+              <div class="bk-vault-main-val" id="kpiArchivesCount"><%= _archives.length %> ไฟล์</div>
+              <div class="bk-vault-mini-row">
+                <div class="bk-vault-mini-item">
+                  <span class="bk-vault-mini-label"><i class="bi bi-folder-fill"></i> ไฟล์สำรอง</span>
+                  <span class="bk-vault-mini-val" id="kpiVaultFilesMini"><%= _archives.length %> ไฟล์</span>
+                </div>
+                <div class="bk-vault-mini-item">
+                  <span class="bk-vault-mini-label"><i class="bi bi-card-checklist"></i> คิวเปิดใช้</span>
+                  <span class="bk-vault-mini-val" id="kpiVaultSchedMini"><%= _activeCount %>/<%= _bkSchedules.length %></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="bk-card-strip is-info">
+            <span class="bk-strip-icon"><i class="bi bi-info-circle-fill"></i></span>
+            <span id="kpiLatestArchive"><%= _archives.length > 0 ? (fmtBytes(_totalArchiveBytes) + ' · ล่าสุด ' + _bkLatestArchiveTime) : 'ยังไม่มีไฟล์สำรองในระบบ' %></span>
+          </div>
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 64 56" width="60" height="52" fill="none">
+              <path d="M8 14a6 6 0 0 1 6-6h14l5 6h17a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V14z" fill="#2563eb"/>
+              <path d="M32 22v16m0 0-6-6m6 6 6-6" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Card 3: สำรองอัตโนมัติ 24 ชม. -->
+        <article class="csd-card bk-csd-card tone-<%= _bkSchedTone %>" id="bkKpiSchedCard">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon" style="color:#059669;"><i class="bi bi-alarm-fill"></i></span>
+              <span class="csd-card-title">สำรองอัตโนมัติ 24 ชม.</span>
+            </div>
+            <span class="csd-status-pill <%= _bkSettings.auto_backup_enabled ? 'is-ok' : 'is-warn' %>" id="kpiSchedStatusPill">
+              <%= _bkSettings.auto_backup_enabled ? 'เปิดใช้งาน' : 'ปิดอยู่' %>
+            </span>
+          </div>
+          <div class="csd-card-body">
+            <div class="csd-ring-wrap">
+              <svg class="csd-ring-svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+                <circle class="csd-ring-track" cx="32" cy="32" r="26" stroke-width="6"></circle>
+                <circle class="csd-ring-arc" cx="32" cy="32" r="26" stroke-width="6"
+                  stroke-linecap="round" transform="rotate(-90 32 32)"
+                  stroke-dasharray="<%= _bkSchedCirc %>" stroke-dashoffset="<%= _bkSchedDash %>"
+                  data-ring-circ="<%= _bkSchedCirc %>"></circle>
+              </svg>
+              <div class="csd-ring-center" data-auto-pct-ring="true"><%= _bkSchedPct %>%</div>
+            </div>
+            <span class="csd-v-divider" aria-hidden="true"></span>
+            <div class="csd-info">
+              <div class="csd-val <%= _bkSettings.auto_backup_enabled ? 'bk-val-ok' : '' %>" id="kpiSchedulerState">
+                <%= _bkSettings.auto_backup_enabled ? (_activeCount + '/' + _bkSchedules.length + ' คิว') : 'พักชั่วคราว' %>
+              </div>
+              <div class="csd-sub <%= _bkSettings.auto_backup_enabled ? 'bk-sub-blue' : '' %>" id="kpiSchedSubText">
+                <%= _bkSettings.auto_backup_enabled ? 'ทำงานอัตโนมัติ' : 'ปิดทำงานชั่วคราว' %>
+              </div>
+            </div>
+          </div>
+          <div class="bk-card-strip <%= _bkSettings.auto_backup_enabled ? 'is-ok' : 'is-warn' %>" id="bkSchedStrip">
+            <label class="switch-inline" title="เปิด-ปิดระบบสำรองข้อมูลอัตโนมัติ 24 ชม.">
+              <span class="toggle-switch">
+                <input type="checkbox" id="masterToggleHeader" <%= _bkSettings.auto_backup_enabled ? 'checked' : '' %> onchange="handleMasterToggle(this)">
+                <span class="toggle-slider"></span>
+              </span>
+              <span id="masterToggleText"><%= _bkSettings.auto_backup_enabled ? 'เปิดใช้งานการสำรองข้อมูลอัตโนมัติ' : 'ปิดใช้งานการสำรองข้อมูลอัตโนมัติ' %></span>
+            </label>
+          </div>
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 64 56" width="60" height="52" fill="none">
+              <rect x="8" y="10" width="40" height="36" rx="6" fill="#0d9488"/>
+              <rect x="14" y="20" width="28" height="20" rx="3" fill="#ffffff" opacity="0.5"/>
+              <circle cx="44" cy="40" r="12" fill="#06b6d4"/>
+              <path d="M44 34v6l4 2" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Card 4: Google Drive -->
+        <article class="csd-card bk-csd-card tone-<%= _bkDriveTone %>" id="bkKpiDriveCard">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon is-plain" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26">
+                  <path fill="#0066DA" d="M6 19l3-5.2L12 19H6z"/>
+                  <path fill="#00AC47" d="M8.8 4L3 14l3 5.2L11.8 9.2 8.8 4z"/>
+                  <path fill="#EA4335" d="M18 19h3l-3-5.2-3 5.2h3z"/>
+                  <path fill="#FFBA00" d="M15.2 4H8.8l6 10.4h6.4L15.2 4z"/>
+                  <path fill="#2684FC" d="M9 13.8L6 19h12l3-5.2H9z"/>
+                </svg>
+              </span>
+              <span class="csd-card-title">Google Drive</span>
+            </div>
+            <span class="csd-status-pill <%= _driveSummary.hasRefreshToken ? 'is-ok' : 'is-muted' %>" id="kpiDrivePill">
+              <%= _driveSummary.hasRefreshToken ? 'ปกติ' : 'ยังไม่ต่อ' %>
+            </span>
+          </div>
+          <div class="csd-card-body">
+            <div class="csd-ring-wrap">
+              <svg class="csd-ring-svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+                <circle class="csd-ring-track" cx="32" cy="32" r="26" stroke-width="6"></circle>
+                <circle class="csd-ring-arc" cx="32" cy="32" r="26" stroke-width="6"
+                  stroke-linecap="round" transform="rotate(-90 32 32)"
+                  stroke-dasharray="<%= _bkSchedCirc %>" stroke-dashoffset="<%= _bkDriveDash %>"
+                  data-ring-circ="<%= _bkSchedCirc %>"></circle>
+              </svg>
+              <div class="csd-ring-center" data-auto-pct-ring="true"><%= _bkDrivePct %>%</div>
+            </div>
+            <span class="csd-v-divider" aria-hidden="true"></span>
+            <div class="csd-info">
+              <div class="csd-val" id="kpiDriveState"><%= _driveSummary.hasRefreshToken ? 'กำลังดึง...' : 'ยังไม่เชื่อมต่อ' %></div>
+              <div class="csd-sub bk-sub-blue" id="kpiDriveSubText"><%= _driveSummary.autoUploadDrive ? 'อัปโหลดอัตโนมัติเปิด' : 'จัดเก็บได้ปกติ' %></div>
+            </div>
+          </div>
+          <div class="bk-card-strip <%= _driveSummary.hasRefreshToken ? 'is-ok' : '' %>" id="bkDriveStrip">
+            <span class="bk-strip-icon"><i class="bi <%= _driveSummary.hasRefreshToken ? 'bi-check-circle-fill' : 'bi-info-circle-fill' %>"></i></span>
+            <span id="kpiDriveFooterText">
+              <% if (_driveSummary.hasRefreshToken) { %>
+                เชื่อมต่อ Google Drive สำเร็จล่าสุด : <%= _bkNowLabel %>
+              <% } else if (typeof can === 'function' && can('manage_integrations')) { %>
+                <a href="/integrations#googleDriveSection">เชื่อมต่อ Google Drive Token</a>
+              <% } else { %>
+                ยังไม่ได้เชื่อมต่อ Google Drive Token
+              <% } %>
+            </span>
+          </div>
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="54" height="54">
+              <path fill="#00AC47" d="M8.8 4L3 14l3 5.2L11.8 9.2 8.8 4z"/>
+              <path fill="#FFBA00" d="M15.2 4H8.8l6 10.4h6.4L15.2 4z"/>
+              <path fill="#2684FC" d="M9 13.8L6 19h12l3-5.2H9z"/>
+            </svg>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. Master Interactive Workspace with Segmented Tabs -->
+    <section class="bk-workspace" id="backupWorkspacePanel">
+      <div class="bk-ws-header">
+        <nav class="bk-tabs" role="tablist" aria-label="แท็บระบบสำรองและกู้คืนข้อมูล">
+          <button type="button" class="bk-tab-btn active" data-bk-tab="instant" onclick="switchTab('instant')">
+            <i class="bi bi-rocket-takeoff-fill"></i> สำรองข้อมูลทันที
+          </button>
+          <button type="button" class="bk-tab-btn" data-bk-tab="vault" onclick="switchTab('vault')">
+            <i class="bi bi-archive-fill"></i> คลังไฟล์ .tar <span class="bk-tab-badge" id="badgeVaultCount"><%= _archives.length %></span>
+          </button>
+          <button type="button" class="bk-tab-btn" data-bk-tab="drive" onclick="switchTab('drive')">
+            <i class="bi bi-google"></i> คลังไฟล์ Google Drive <span class="bk-tab-badge" id="badgeDriveCount"><%= _driveSummary.hasRefreshToken ? '...' : '0' %></span>
+          </button>
+          <button type="button" class="bk-tab-btn" data-bk-tab="schedules" onclick="switchTab('schedules')">
+            <i class="bi bi-clock-history"></i> ตั้งเวลา 24 ชม. <span class="bk-tab-badge" id="badgeSchedCount"><%= _bkSchedules.length %></span>
+          </button>
+          <% if (typeof can === 'function' ? can('restore_backup') : true) { %>
+          <button type="button" class="bk-tab-btn" data-bk-tab="restore" onclick="switchTab('restore')">
+            <i class="bi bi-arrow-counterclockwise"></i> กู้คืนข้อมูล (Restore)
+          </button>
+          <% } %>
+          <button type="button" class="bk-tab-btn" data-bk-tab="logs" onclick="switchTab('logs')">
+            <i class="bi bi-journal-text"></i> ประวัติการทำงาน <span class="bk-tab-badge" id="badgeLogsCount"><%= _bkLogs.length %></span>
+          </button>
+        </nav>
+
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="tb-btn tb-btn-primary tb-btn-sm" onclick="openScheduleModal()">
+            <i class="bi bi-plus-lg"></i> เพิ่มกำหนดการ 24 ชม.
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: Instant Backup Studio -->
+      <div class="bk-pane active" id="pane-instant">
+        <div class="d-flex flex-column gap-3">
+          <div>
+            <label class="form-label fw-bold mb-2 small text-muted">1. เลือกชุดข้อมูลที่ต้องการบรรจุลงไฟล์ .tar</label>
+            <div class="bk-scope-grid" id="instantScopeGrid">
+              <!-- Full System -->
+              <div class="bk-scope-card selected" data-scope="full" onclick="selectInstantScope('full')">
+                <i class="bi bi-check-circle-fill bk-scope-check"></i>
+                <div class="bk-scope-title">
+                  <i class="bi bi-box-seam-fill text-primary"></i> ครบชุดทั้งระบบ (Full)
+                </div>
+                <div class="bk-scope-desc">
+                  รวมไฟล์เว็บและระบบทั้งหมด + ไฟล์อัปโหลด + ฐานข้อมูล MySQL ทุกตาราง (.sql)
+                </div>
+              </div>
+
+              <!-- Database Only -->
+              <div class="bk-scope-card" data-scope="database_only" onclick="selectInstantScope('database_only')">
+                <i class="bi bi-check-circle-fill bk-scope-check"></i>
+                <div class="bk-scope-title">
+                  <i class="bi bi-database-fill text-teal"></i> เฉพาะ MySQL (.sql)
+                </div>
+                <div class="bk-scope-desc">
+                  ส่งออกฐานข้อมูล MySQL ทุกตารางและข้อมูลทั้งหมด ปลอดภัยและนำเข้าคืนได้ทันที
+                </div>
+              </div>
+
+              <!-- Web Code Only -->
+              <div class="bk-scope-card" data-scope="web_only" onclick="selectInstantScope('web_only')">
+                <i class="bi bi-check-circle-fill bk-scope-check"></i>
+                <div class="bk-scope-title">
+                  <i class="bi bi-code-square text-success"></i> เฉพาะไฟล์เว็บและระบบ
+                </div>
+                <div class="bk-scope-desc">
+                  ไฟล์โค้ด views, src, public, plugins และ uploads (ไม่รวม MySQL .sql)
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Component checklist -->
+          <div>
+            <label class="form-label fw-bold mb-1 small text-muted">2. องค์ประกอบย่อยที่รวมในชุดนี้</label>
+            <div class="bk-check-strip">
+              <label class="bk-chk-item">
+                <input type="checkbox" id="chkIncludeWeb" <%= _bkSettings.include_web_code !== false ? 'checked' : '' %>>
+                <span>ไฟล์เว็บและระบบทั้งหมด (ยกเว้น node_modules)</span>
+              </label>
+              <label class="bk-chk-item">
+                <input type="checkbox" id="chkIncludeUploads" <%= _bkSettings.include_uploads !== false ? 'checked' : '' %>>
+                <span>โฟลเดอร์ไฟล์อัปโหลด</span>
+              </label>
+              <label class="bk-chk-item">
+                <input type="checkbox" id="chkIncludeSql" <%= _bkSettings.include_sql_dump !== false ? 'checked' : '' %>>
+                <span>ฐานข้อมูล MySQL (.sql dump)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Upload Option & CTA -->
+          <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap pt-2 border-top">
+            <label class="switch-inline">
+              <input type="checkbox" id="chkUploadToDriveNow" <%= _driveSummary.hasRefreshToken ? (_driveSummary.autoUploadDrive !== false ? 'checked' : '') : 'disabled' %>>
+              <span><i class="bi bi-google text-danger me-1"></i> อัปโหลดเข้า Google Drive ทันทีหลังสร้างเสร็จ</span>
+            </label>
+
+            <button type="button" class="tb-btn tb-btn-primary" id="btnRunInstantBackup" onclick="runInstantBackup(this)">
+              <i class="bi bi-archive-fill"></i> สร้างไฟล์สำรอง (.tar) ทันที
+            </button>
+          </div>
+
+          <!-- Banner showing recent creation result -->
+          <div id="instantResultBanner" class="bk-result-banner d-none"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Vault Archives -->
+      <div class="bk-pane" id="pane-vault">
+        <div class="bk-vault-toolbar">
+          <div class="input-group input-group-sm bk-search-input">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" class="form-control" id="vaultSearchInput" placeholder="ค้นหาชื่อไฟล์ .tar หรือวันที่..." oninput="filterVaultList()">
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted" id="vaultFilteredCount">แสดง <%= _archives.length %> ไฟล์</span>
+            <% if (typeof can === 'function' && can('manage_integrations')) { %>
+            <a href="/integrations#googleDriveSection" class="tb-btn tb-btn-ghost tb-btn-sm" title="จัดการไฟล์บน Google Drive">
+              <i class="bi bi-google"></i> จัดการ Drive
+            </a>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ชื่อไฟล์สำรอง (.tar)</th>
+                <th>วันที่สร้าง</th>
+                <th>ขนาด</th>
+                <th>รายละเอียดภายใน</th>
+                <th class="text-center">จัดการ / กู้คืน</th>
+              </tr>
+            </thead>
+            <tbody id="vaultTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2.5: Google Drive Vault Archives -->
+      <div class="bk-pane" id="pane-drive">
+        <div class="bk-vault-toolbar">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <div class="input-group input-group-sm bk-search-input">
+              <span class="input-group-text"><i class="bi bi-search"></i></span>
+              <input type="search" class="form-control" id="driveSearchInput" placeholder="ค้นหาชื่อไฟล์บน Google Drive หรือวันที่..." oninput="filterDriveVaultList()">
+            </div>
+            <span class="bk-drive-folder-chip d-none" id="driveFolderBadge" title="โฟลเดอร์สำรองบน Google Drive">
+              <i class="bi bi-folder2-open"></i> <span id="driveFolderBadgeText"></span>
+            </span>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="small text-muted" id="driveFilteredCount">กำลังตรวจสอบรายการ...</span>
+            <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="btnRefreshDriveVault" onclick="refreshDriveBackups(true, this)">
+              <i class="bi bi-arrow-clockwise"></i> รีเฟรช
+            </button>
+            <% if (typeof can === 'function' && can('manage_integrations')) { %>
+            <a href="/integrations?drive_tab=config#googleDriveSection" class="tb-btn tb-btn-ghost tb-btn-sm" title="ตั้งค่าการเชื่อมต่อ Google Drive">
+              <i class="bi bi-gear"></i> ตั้งค่า Drive
+            </a>
+            <% } %>
+          </div>
+        </div>
+
+        <div id="driveVaultStatusBanner" class="bk-drive-banner d-none"></div>
+        <div id="driveRestoreSuccessBanner" class="bk-result-banner d-none mb-3"></div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ชื่อไฟล์สำรองบน Google Drive</th>
+                <th>วันที่อัปโหลด / แก้ไข</th>
+                <th>ขนาด</th>
+                <th class="text-center">จัดการ / กู้คืน</th>
+              </tr>
+            </thead>
+            <tbody id="driveVaultTableBody">
+              <tr>
+                <td colspan="4" class="text-center text-muted py-4">
+                  <span class="spinner-border spinner-border-sm me-2"></span> กำลังดึงรายการไฟล์สำรองจาก Google Drive...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: 24-Hour Automated Schedules -->
+      <div class="bk-pane" id="pane-schedules">
+        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-3 p-3 bg-light rounded-3 border">
+          <div>
+            <div class="fw-bold small text-dark"><i class="bi bi-info-circle text-primary me-1"></i> ระบบตรวจสอบเวลาอัตโนมัติรอบ 24 ชั่วโมง</div>
+            <div class="text-muted" style="font-size:0.76rem;">
+              ระบบจะทำงานในพื้นหลังตามเวลาที่กำหนดโดยไม่ต้องเปิดหน้าเว็บทิ้งไว้ พร้อมลบไฟล์เก่าเกินกำหนด (Retention) อัตโนมัติ
+            </div>
+          </div>
+          <button type="button" class="tb-btn tb-btn-primary tb-btn-sm" onclick="openScheduleModal()">
+            <i class="bi bi-plus-lg"></i> เพิ่มกำหนดการใหม่
+          </button>
+        </div>
+
+        <div class="queue-grid" id="schedulesGrid"></div>
+      </div>
+
+      <!-- TAB 4: Restore Studio -->
+      <% if (typeof can === 'function' ? can('restore_backup') : true) { %>
+      <div class="bk-pane" id="pane-restore">
+        <div class="restore-grid mb-3">
+          <!-- Source 1: Upload from local -->
+          <div class="restore-card">
+            <div class="restore-card-head">
+              <i class="bi bi-upload text-primary"></i> 1. อัปโหลดไฟล์ .tar จากเครื่อง
+            </div>
+            <label class="dropzone-box" id="restoreDropzone" for="restoreFileInput">
+              <i class="bi bi-cloud-arrow-up text-primary fs-3 d-block mb-1"></i>
+              <div class="fw-bold small" id="restoreFileLabel">คลิกหรือลากไฟล์ .tar มาวางที่นี่</div>
+              <div class="text-muted mt-1" style="font-size:0.73rem;">รองรับ .tar / .tar.gz / .tgz</div>
+            </label>
+            <input type="file" id="restoreFileInput" accept=".tar,.tar.gz,.tgz" class="d-none" onchange="onPickedRestoreFile(this)">
+            <button type="button" class="tb-btn tb-btn-ghost mt-auto" id="btnInspectUpload" onclick="inspectRestoreSource('upload', this)" disabled>
+              <i class="bi bi-search"></i> ตรวจสอบไฟล์ที่อัปโหลด
+            </button>
+          </div>
+
+          <!-- Source 2: Pick from server vault -->
+          <div class="restore-card">
+            <div class="restore-card-head">
+              <i class="bi bi-hdd-rack text-success"></i> 2. เลือกจากคลังบนเซิร์ฟเวอร์
+            </div>
+            <label class="form-label small text-muted mb-1">ไฟล์สำรองที่มีในคลัง</label>
+            <select class="form-select form-select-sm mb-2" id="restoreVaultSelect"></select>
+            <div class="text-muted small mt-auto" style="font-size:0.74rem;">
+              ตรวจสอบตาราง SQL และจำนวนไฟล์ก่อนกู้คืนเพื่อความปลอดภัย
+            </div>
+            <button type="button" class="tb-btn tb-btn-ghost mt-2" id="btnInspectVault" onclick="inspectRestoreSource('vault', this)">
+              <i class="bi bi-search"></i> ตรวจสอบไฟล์จากคลัง
+            </button>
+          </div>
+
+          <!-- Source 3: Pick from Google Drive -->
+          <div class="restore-card">
+            <div class="restore-card-head d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-google text-danger"></i> 3. เลือกจาก Google Drive</span>
+              <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm py-0 px-2" onclick="refreshDriveBackups(true, this)" title="รีเฟรชรายการจากไดรฟ์">
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+            </div>
+            <label class="form-label small text-muted mb-1">ไฟล์สำรองบน Google Drive</label>
+            <select class="form-select form-select-sm mb-2" id="restoreDriveSelect">
+              <option value="">-- กำลังโหลดรายการ Google Drive... --</option>
+            </select>
+            <div class="text-muted small mt-auto" style="font-size:0.74rem;" id="restoreDriveHint">
+              ตรวจสอบไฟล์จาก Google Drive และนำเข้าคลังเซิร์ฟเวอร์เพื่อกู้คืน
+            </div>
+            <button type="button" class="tb-btn tb-btn-ghost mt-2" id="btnInspectDrive" onclick="inspectRestoreSource('drive', this)" disabled>
+              <i class="bi bi-search"></i> ตรวจสอบไฟล์จากไดรฟ์
+            </button>
+          </div>
+        </div>
+
+        <!-- Inspection Result Panel -->
+        <div id="restoreInspectionBox" class="inspect-box d-none"></div>
+
+        <!-- Execution Result Banner -->
+        <div id="restoreSuccessBanner" class="bk-result-banner d-none mt-3"></div>
+      </div>
+      <% } %>
+
+      <!-- TAB 5: Audit & History Logs -->
+      <div class="bk-pane" id="pane-logs">
+        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-3">
+          <div class="meta-inline small" id="logsSummaryMeta"></div>
+          <% if (typeof can === 'function' ? can('restore_backup') : true) { %>
+          <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="btnClearLogs" onclick="confirmClearLogs()">
+            <i class="bi bi-trash3"></i> ล้างประวัติ
+          </button>
+          <% } %>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>วัน-เวลา</th>
+                <th>ประเภทการทำงาน</th>
+                <th>ไฟล์สำรอง</th>
+                <th>รายละเอียด</th>
+                <th>ผู้ดำเนินการ</th>
+                <th>สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Add / Edit Schedule Modal -->
+<div class="modal fade" id="scheduleModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:18px;">
+      <div class="modal-header border-bottom px-4 py-3">
+        <h5 class="modal-title fw-bold" id="schedModalTitle">
+          <i class="bi bi-clock-history text-primary me-2"></i> ตั้งเวลาสำรองข้อมูลอัตโนมัติ
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form id="scheduleForm" onsubmit="submitScheduleForm(event)">
+        <input type="hidden" id="schedId" value="">
+        <div class="modal-body px-4 py-3">
+          <div class="mb-3">
+            <label class="form-label small fw-bold">ชื่อกำหนดการ <span class="text-danger">*</span></label>
+            <input type="text" class="form-control form-control-sm" id="schedName" required placeholder="เช่น สำรองข้อมูลครบชุดทุกเที่ยงคืน">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold">ขอบเขตข้อมูลที่สำรอง</label>
+            <select class="form-select form-select-sm" id="schedScope">
+              <option value="full">ครบชุด (Full): เว็บทั้งหมด + อัปโหลด + MySQL (.sql)</option>
+              <option value="database_only">เฉพาะฐานข้อมูล MySQL (.sql dump)</option>
+              <option value="web_only">เฉพาะไฟล์เว็บและโฟลเดอร์อัปโหลด</option>
+            </select>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label small fw-bold">ความถี่</label>
+              <select class="form-select form-select-sm" id="schedFreq" onchange="toggleSchedWeekday()">
+                <option value="daily">ทุกวัน (Daily)</option>
+                <option value="weekdays">วันทำการ (จันทร์-ศุกร์)</option>
+                <option value="weekends">วันหยุด (เสาร์-อาทิตย์)</option>
+                <option value="weekly">รายสัปดาห์ (เลือกวัน)</option>
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-bold">เวลาที่ทำงาน (24 ชม.)</label>
+              <div class="input-group input-group-sm">
+                <select class="form-select" id="schedHour" aria-label="ชั่วโมง">
+                  <% for (let h = 0; h < 24; h++) { const hh = String(h).padStart(2, '0'); %>
+                    <option value="<%= hh %>"><%= hh %></option>
+                  <% } %>
+                </select>
+                <span class="input-group-text">:</span>
+                <select class="form-select" id="schedMinute" aria-label="นาที">
+                  <% for (let m = 0; m < 60; m++) { const mm = String(m).padStart(2, '0'); %>
+                    <option value="<%= mm %>"><%= mm %></option>
+                  <% } %>
+                </select>
+                <span class="input-group-text">น.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-sm-6" id="schedWeekdayWrap" style="display:none;">
+              <label class="form-label small fw-bold">วันประจำสัปดาห์</label>
+              <select class="form-select form-select-sm" id="schedWeekday">
+                <option value="0">วันอาทิตย์</option>
+                <option value="1">วันจันทร์</option>
+                <option value="2">วันอังคาร</option>
+                <option value="3">วันพุธ</option>
+                <option value="4">วันพฤหัสบดี</option>
+                <option value="5">วันศุกร์</option>
+                <option value="6">วันเสาร์</option>
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label small fw-bold">เก็บย้อนหลังสูงสุด (Retention)</label>
+              <input type="number" class="form-control form-control-sm" id="schedRetention" min="1" max="200" value="14">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-bold">คำอธิบายเพิ่มเติม</label>
+            <input type="text" class="form-control form-control-sm" id="schedDesc" placeholder="รายละเอียดของรอบสำรองนี้...">
+          </div>
+
+          <div class="form-check form-switch p-0 d-flex align-items-center justify-content-between">
+            <label class="form-check-label small fw-bold" for="schedEnabled">เปิดใช้งานกำหนดการนี้ทันที</label>
+            <input class="form-check-input ms-0" type="checkbox" id="schedEnabled" checked style="width:40px;height:20px;">
+          </div>
+        </div>
+        <div class="modal-footer border-top px-4 py-2">
+          <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="tb-btn tb-btn-primary tb-btn-sm" id="btnSubmitSchedule">
+            <i class="bi bi-check2"></i> บันทึกข้อมูล
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Google Drive Direct Restore Modal -->
+<div class="modal fade" id="driveRestoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:18px;">
+      <div class="modal-header border-bottom px-4 py-3">
+        <h5 class="modal-title fw-bold">
+          <i class="bi bi-arrow-counterclockwise text-primary me-2"></i> กู้คืนข้อมูลจาก Google Drive
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body px-4 py-3 d-flex flex-column gap-3">
+        <div class="p-3 rounded-3 border" style="background:var(--bg-elevated);">
+          <div class="d-flex align-items-start justify-content-between gap-2 flex-wrap">
+            <div style="min-width:0;">
+              <div class="small text-muted mb-1"><i class="bi bi-google text-danger me-1"></i> ไฟล์สำรองที่เลือกบน Google Drive</div>
+              <div class="fw-bold font-monospace text-primary text-break" id="driveRestoreFileName">-</div>
+              <div class="bk-drive-id-meta mt-1" id="driveRestoreFileMeta">-</div>
+            </div>
+            <span class="badge bg-secondary-subtle text-secondary border" id="driveRestoreStatusBadge">รอตรวจสอบ</span>
+          </div>
+        </div>
+
+        <div id="driveRestoreInspectLoading" class="text-center py-4 text-muted small">
+          <div class="spinner-border spinner-border-sm text-primary me-2"></div>
+          กำลังดาวน์โหลดและตรวจสอบเนื้อหาภายในไฟล์ .tar จาก Google Drive...
+        </div>
+
+        <div id="driveRestoreInspectError" class="alert alert-danger d-none mb-0 small"></div>
+
+        <div id="driveRestoreInspectContent" class="d-none d-flex flex-column gap-3">
+          <div class="row g-2">
+            <div class="col-sm-4">
+              <div class="bk-modal-stat-card">
+                <div class="text-muted">ไฟล์เว็บและระบบ</div>
+                <div class="fw-bold fs-6" id="driveRestoreWebCount">0 ไฟล์</div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="bk-modal-stat-card">
+                <div class="text-muted">ไฟล์อัปโหลด</div>
+                <div class="fw-bold fs-6" id="driveRestoreUploadsCount">0 ไฟล์</div>
+              </div>
+            </div>
+            <div class="col-sm-4">
+              <div class="bk-modal-stat-card">
+                <div class="text-muted">ฐานข้อมูล MySQL (.sql)</div>
+                <div class="fw-bold text-truncate" id="driveRestoreSqlInfo">ไม่มีไฟล์ .sql</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label small fw-bold text-muted mb-1">ตัวอย่างโครงสร้างไฟล์ภายใน</label>
+            <div class="mono-preview" id="driveRestoreSampleEntries">-</div>
+          </div>
+
+          <div>
+            <label class="form-label small fw-bold text-muted mb-1">เลือกส่วนที่ต้องการกู้คืน</label>
+            <div class="bk-check-strip">
+              <label class="bk-chk-item">
+                <input type="checkbox" id="driveResOptWeb" checked>
+                <span>กู้คืนไฟล์เว็บและระบบ</span>
+              </label>
+              <label class="bk-chk-item">
+                <input type="checkbox" id="driveResOptUploads" checked>
+                <span>กู้คืนไฟล์อัปโหลด</span>
+              </label>
+              <label class="bk-chk-item">
+                <input type="checkbox" id="driveResOptSql" checked>
+                <span>นำเข้าข้อมูล MySQL (.sql)</span>
+              </label>
+            </div>
+          </div>
+
+          <label class="bk-chk-item small">
+            <input type="checkbox" id="driveResOptSaveVault">
+            <span class="text-muted fw-normal">เก็บสำเนาไฟล์ .tar นี้ลงในคลังเซิร์ฟเวอร์ด้วย</span>
+          </label>
+
+          <div class="alert alert-warning mb-0 small py-2 px-3">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            <strong>คำเตือน:</strong> ข้อมูลเดิมในส่วนที่เลือกจะถูกเขียนทับด้วยชุดข้อมูลสำรองจาก Google Drive นี้ (ระบบไม่เขียนทับ <code>node_modules</code> หรือไฟล์กุญแจสำคัญ)
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top px-4 py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="btnRetryDriveInspect" onclick="inspectDriveModalFile()" style="display:none;">
+          <i class="bi bi-arrow-clockwise"></i> ตรวจสอบอีกครั้ง
+        </button>
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" data-bs-dismiss="modal" id="btnCancelDriveRestore">ยกเลิก</button>
+          <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" id="btnConfirmDriveRestore" onclick="confirmDriveRestore()" disabled>
+            <i class="bi bi-arrow-counterclockwise"></i> ยืนยันกู้คืนข้อมูลทันที
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Google Drive Delete Confirmation Modal -->
+<div class="modal fade" id="driveDeleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:18px;">
+      <div class="modal-header border-bottom px-4 py-3">
+        <h5 class="modal-title fw-bold text-danger">
+          <i class="bi bi-trash3-fill me-2"></i> ยืนยันลบไฟล์จาก Google Drive
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body px-4 py-3">
+        <p class="small mb-2">คุณต้องการลบไฟล์สำรองข้อมูลนี้ออกจาก Google Drive ถาวรใช่หรือไม่?</p>
+        <div class="p-3 rounded-3 border mb-3" style="background:var(--bg-elevated);">
+          <div class="fw-bold font-monospace text-break" id="driveDeleteFileName">-</div>
+          <div class="bk-drive-id-meta mt-1" id="driveDeleteFileMeta">-</div>
+        </div>
+        <div class="small text-muted">
+          <i class="bi bi-info-circle me-1"></i> การลบนี้จะลบไฟล์บน Google Drive เท่านั้น ไม่มีผลกับไฟล์สำรองที่เก็บไว้ในคลังเซิร์ฟเวอร์ (.tar)
+        </div>
+      </div>
+      <div class="modal-footer border-top px-4 py-2">
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" data-bs-dismiss="modal" id="btnCancelDriveDelete">ยกเลิก</button>
+        <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" id="btnConfirmDriveDelete" onclick="confirmDriveDelete()">
+          <i class="bi bi-trash3"></i> ลบไฟล์จาก Google Drive
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function() {
+  var state = {
+    settings: <%- JSON.stringify(_bkSettings) %>,
+    schedules: <%- JSON.stringify(_bkSchedules) %>,
+    archives: <%- JSON.stringify(_archives) %>,
+    logs: <%- JSON.stringify(_bkLogs) %>,
+    mysql: <%- JSON.stringify(_mysql) %>,
+    drive: <%- JSON.stringify(_driveSummary) %>,
+    driveFiles: [],
+    driveLoaded: false,
+    driveLoading: false,
+    driveError: '',
+    driveNeedsReauth: false,
+    driveFolderName: '',
+    driveFolderId: '',
+    driveRestoreTarget: null,
+    driveRestoreInspection: null,
+    driveDeleteTarget: null,
+    selectedInstantScope: 'full',
+    inspectType: null,
+    inspectTargetName: '',
+    inspectDriveId: '',
+    inspectResult: null
+  };
+
+  var schedModal = null;
+  var driveRestoreModal = null;
+  var driveDeleteModal = null;
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.bootstrap && window.bootstrap.Modal) {
+      var modalEl = document.getElementById('scheduleModal');
+      if (modalEl) schedModal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+      var drModalEl = document.getElementById('driveRestoreModal');
+      if (drModalEl) driveRestoreModal = window.bootstrap.Modal.getOrCreateInstance(drModalEl);
+      var ddModalEl = document.getElementById('driveDeleteModal');
+      if (ddModalEl) driveDeleteModal = window.bootstrap.Modal.getOrCreateInstance(ddModalEl);
+    }
+
+    var driveTbody = document.getElementById('driveVaultTableBody');
+    if (driveTbody) {
+      driveTbody.addEventListener('click', function(ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('button[data-drive-action]') : null;
+        if (!btn) return;
+        var action = btn.getAttribute('data-drive-action');
+        var fileId = btn.getAttribute('data-file-id');
+        if (!fileId) return;
+        if (action === 'restore') {
+          window.openDriveRestoreModal(fileId);
+        } else if (action === 'download-vault') {
+          window.pullDriveFileToVault(fileId, btn);
+        } else if (action === 'delete') {
+          window.openDriveDeleteModal(fileId);
+        }
+      });
+    }
+  });
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatBytes(bytes) {
+    var b = Number(bytes || 0);
+    if (!Number.isFinite(b) || b <= 0) return '0 B';
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+    return (b / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function formatDriveDate(iso) {
+    if (!iso) return '-';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    try {
+      return d.toLocaleString('th-TH', {
+        timeZone: 'Asia/Bangkok',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+    } catch (_e) {
+      return d.toISOString().replace('T', ' ').slice(0, 16);
+    }
+  }
+
+  function findDriveFileById(fileId) {
+    return (state.driveFiles || []).find(function(f) { return f && f.id === fileId; }) || null;
+  }
+
+  function getScopeBadge(sc) {
+    if (sc === 'database_only') return '<span class="badge bg-info-subtle text-info border border-info-subtle">เฉพาะ MySQL</span>';
+    if (sc === 'web_only') return '<span class="badge bg-success-subtle text-success border border-success-subtle">เฉพาะไฟล์เว็บ</span>';
+    return '<span class="badge bg-primary-subtle text-primary border border-primary-subtle">ครบชุด Full</span>';
+  }
+
+  function getFreqText(freq, weekday) {
+    if (freq === 'weekdays') return 'วันทำการ (จันทร์-ศุกร์)';
+    if (freq === 'weekends') return 'วันหยุด (เสาร์-อาทิตย์)';
+    if (freq === 'weekly') {
+      var days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+      return 'ทุกวัน' + (days[Number(weekday || 0)] || 'อาทิตย์');
+    }
+    return 'ทุกวัน (Daily)';
+  }
+
+  window.switchTab = function(tabKey) {
+    document.querySelectorAll('.bk-tab-btn').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-bk-tab') === tabKey);
+    });
+    document.querySelectorAll('.bk-pane').forEach(function(p) {
+      p.classList.toggle('active', p.id === 'pane-' + tabKey);
+    });
+    if ((tabKey === 'drive' || tabKey === 'restore') && !state.driveLoaded && !state.driveLoading) {
+      window.refreshDriveBackups(false);
+    }
+  };
+
+  window.selectInstantScope = function(sc) {
+    state.selectedInstantScope = sc;
+    document.querySelectorAll('#instantScopeGrid .bk-scope-card').forEach(function(c) {
+      c.classList.toggle('selected', c.getAttribute('data-scope') === sc);
+    });
+    var web = document.getElementById('chkIncludeWeb');
+    var up = document.getElementById('chkIncludeUploads');
+    var sql = document.getElementById('chkIncludeSql');
+    if (sc === 'database_only') {
+      web.checked = false; up.checked = false; sql.checked = true;
+    } else if (sc === 'web_only') {
+      web.checked = true; up.checked = true; sql.checked = false;
+    } else {
+      web.checked = true; up.checked = true; sql.checked = true;
+    }
+  };
+
+  window.handleMasterToggle = async function(el) {
+    var checked = Boolean(el.checked);
+    try {
+      var resp = await fetch('/api/backup/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auto_backup_enabled: checked }),
+      });
+      var data = await resp.json();
+      if (!data.success) throw new Error(data.message || 'เปลี่ยนสถานะไม่สำเร็จ');
+      state.settings = data.settings;
+      renderKPIs();
+      window.showToast(checked ? 'เปิดระบบสำรองข้อมูลอัตโนมัติ 24 ชม. แล้ว' : 'พักระบบสำรองข้อมูลชั่วคราวแล้ว', 'success');
+    } catch (err) {
+      el.checked = !checked;
+      window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+    }
+  };
+
+  var inFlightOps = {
+    createBackup: false,
+    schedules: {},
+    driveUploads: {},
+  };
+
+  window.runInstantBackup = async function(btn) {
+    if (inFlightOps.createBackup) {
+      window.showToast('กำลังดำเนินการสำรองข้อมูลอยู่แล้ว กรุณารอสักครู่', 'warning');
+      return;
+    }
+    inFlightOps.createBackup = true;
+    var orig = btn.innerHTML;
+    var uploadDrive = Boolean(document.getElementById('chkUploadToDriveNow').checked);
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังสร้างไฟล์ .tar...';
+    try {
+      var payload = {
+        scope: state.selectedInstantScope,
+        include_web_code: document.getElementById('chkIncludeWeb').checked,
+        include_uploads: document.getElementById('chkIncludeUploads').checked,
+        include_sql_dump: document.getElementById('chkIncludeSql').checked,
+        uploadToDrive: uploadDrive,
+      };
+      var resp = await fetch('/api/backup/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      var data = await resp.json();
+      if (!data.success) throw new Error(data.message || 'สร้างไฟล์สำรองล้มเหลว');
+
+      state.archives = data.archives || state.archives;
+      state.logs = data.logs || state.logs;
+      renderAll();
+      if (data.driveUploaded) {
+        window.refreshDriveBackups(false);
+      }
+
+      var banner = document.getElementById('instantResultBanner');
+      banner.classList.remove('d-none');
+      banner.innerHTML =
+        '<div>' +
+          '<div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i> สร้างไฟล์สำรองสำเร็จ!</div>' +
+          '<div class="text-muted small">' + esc(data.archiveName) + ' (' + formatBytes(data.archiveSize) + ')' +
+          (data.driveUploaded ? ' · <span class="badge bg-success ms-1"><i class="bi bi-google me-1"></i> อัปโหลด Drive แล้ว</span>' : '') +
+          '</div>' +
+          (data.warning ? '<div class="text-warning small mt-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> ' + esc(data.warning) + '</div>' : '') +
+        '</div>' +
+        '<div class="d-flex align-items-center gap-2">' +
+          '<a href="' + esc(data.downloadUrl) + '" class="tb-btn tb-btn-success tb-btn-sm"><i class="bi bi-download"></i> ดาวน์โหลด .tar</a>' +
+        '</div>';
+
+      window.showToast(data.warning ? (data.message + ' (' + data.warning + ')') : data.message, data.warning ? 'warning' : 'success');
+    } catch (err) {
+      window.showToast(err.message || 'ไม่สามารถสร้างไฟล์สำรองได้', 'danger');
+    } finally {
+      inFlightOps.createBackup = false;
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  };
+
+  function renderKPIs() {
+    var activeCount = state.schedules.filter(function(s) { return s.enabled; }).length;
+    var totalBytes = state.archives.reduce(function(acc, a) { return acc + (Number(a.size) || 0); }, 0);
+
+    var archEl = document.getElementById('kpiArchivesCount');
+    if (archEl) archEl.textContent = state.archives.length + ' ไฟล์';
+    var miniFilesEl = document.getElementById('kpiVaultFilesMini');
+    if (miniFilesEl) miniFilesEl.textContent = state.archives.length + ' ไฟล์';
+    var miniSchedEl = document.getElementById('kpiVaultSchedMini');
+    if (miniSchedEl) miniSchedEl.textContent = activeCount + '/' + state.schedules.length;
+    var vaultPctEl = document.getElementById('kpiVaultPctBadge');
+    if (vaultPctEl) {
+      vaultPctEl.textContent = state.archives.length > 0 ? '100%' : '0%';
+      vaultPctEl.classList.toggle('is-ready', state.archives.length > 0);
+    }
+
+    var latestEl = document.getElementById('kpiLatestArchive');
+    if (latestEl) {
+      latestEl.textContent = state.archives.length > 0
+        ? (formatBytes(totalBytes) + ' · ล่าสุด ' + (state.archives[0].createdAt || '-'))
+        : 'ยังไม่มีไฟล์สำรองในระบบ';
+    }
+    document.getElementById('badgeVaultCount').textContent = String(state.archives.length);
+    document.getElementById('badgeSchedCount').textContent = String(state.schedules.length);
+    document.getElementById('badgeLogsCount').textContent = String(state.logs.length);
+
+    var autoOn = Boolean(state.settings && state.settings.auto_backup_enabled);
+    var masterInput = document.getElementById('masterToggleHeader');
+    if (masterInput) masterInput.checked = autoOn;
+    var masterTxt = document.getElementById('masterToggleText');
+    if (masterTxt) {
+      masterTxt.textContent = autoOn ? 'เปิดใช้งานการสำรองข้อมูลอัตโนมัติ' : 'ปิดใช้งานการสำรองข้อมูลอัตโนมัติ';
+    }
+    var schedStrip = document.getElementById('bkSchedStrip');
+    if (schedStrip) {
+      schedStrip.classList.toggle('is-ok', autoOn);
+      schedStrip.classList.toggle('is-warn', !autoOn);
+    }
+    var schedPill = document.getElementById('kpiSchedStatusPill');
+    if (schedPill) {
+      schedPill.textContent = autoOn ? 'เปิดใช้งาน' : 'ปิดอยู่';
+      schedPill.classList.toggle('is-ok', autoOn);
+      schedPill.classList.toggle('is-warn', !autoOn);
+    }
+    var schedState = document.getElementById('kpiSchedulerState');
+    if (schedState) {
+      schedState.textContent = autoOn ? (activeCount + '/' + state.schedules.length + ' คิว') : 'พักชั่วคราว';
+      schedState.classList.toggle('bk-val-ok', autoOn);
+      schedState.style.color = autoOn ? '' : 'var(--text-primary)';
+    }
+    var schedSub = document.getElementById('kpiSchedSubText');
+    if (schedSub) {
+      schedSub.textContent = autoOn ? 'ทำงานอัตโนมัติ' : 'ปิดทำงานชั่วคราว';
+      schedSub.classList.toggle('bk-sub-blue', autoOn);
+      schedSub.style.color = autoOn ? '' : 'var(--text-muted)';
+    }
+    if (typeof window.setRingKpiProgress === 'function') {
+      var schedPct = autoOn
+        ? (state.schedules.length > 0 ? Math.round((activeCount / state.schedules.length) * 100) : 100)
+        : 0;
+      window.setRingKpiProgress('bkKpiSchedCard', schedPct, autoOn ? 'emerald' : 'slate');
+    }
+  }
+
+  function renderVault() {
+    var tbody = document.getElementById('vaultTableBody');
+    var selectEl = document.getElementById('restoreVaultSelect');
+    var query = (document.getElementById('vaultSearchInput').value || '').trim().toLowerCase();
+
+    var filtered = state.archives.filter(function(a) {
+      if (!query) return true;
+      return (a.filename || '').toLowerCase().includes(query) || (a.createdAt || '').toLowerCase().includes(query);
+    });
+
+    document.getElementById('vaultFilteredCount').textContent = 'แสดง ' + filtered.length + ' จาก ' + state.archives.length + ' ไฟล์';
+
+    if (selectEl) {
+      if (!state.archives.length) {
+        selectEl.innerHTML = '<option value="">-- ยังไม่มีไฟล์ในคลัง --</option>';
+      } else {
+        selectEl.innerHTML = state.archives.map(function(a) {
+          return '<option value="' + esc(a.filename) + '">' + esc(a.filename) + ' (' + formatBytes(a.size) + ' · ' + esc(a.createdAt) + ')</option>';
+        }).join('');
+      }
+    }
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">ไม่พบไฟล์สำรองที่ตรงกับเงื่อนไข</td></tr>';
+      return;
+    }
+
+    var driveNames = {};
+    (state.driveFiles || []).forEach(function(df) {
+      if (df && df.name) driveNames[df.name] = true;
+    });
+
+    tbody.innerHTML = filtered.map(function(a) {
+      var m = a.manifest || {};
+      var compParts = [];
+      if (m.webFilesCount) compParts.push('เว็บ ' + m.webFilesCount + ' ไฟล์');
+      if (m.uploadsFilesCount) compParts.push('อัปโหลด ' + m.uploadsFilesCount + ' ไฟล์');
+      if (m.sqlFilePath) compParts.push('MySQL .sql (' + (m.sqlTablesCount || 0) + ' ตาราง)');
+      if (!compParts.length) compParts.push('ไฟล์สำรอง .tar มาตรฐาน');
+      var onDrive = Boolean(driveNames[a.filename]);
+
+      return '<tr>' +
+        '<td>' +
+          '<div class="fw-bold font-monospace text-primary text-break"><i class="bi bi-file-earmark-zip-fill me-1"></i>' + esc(a.filename) + '</div>' +
+          '<div class="mt-1 d-flex align-items-center gap-1 flex-wrap">' +
+            getScopeBadge(m.scope) +
+            (onDrive ? ' <span class="badge bg-success-subtle text-success border"><i class="bi bi-google me-1"></i>อยู่บน Drive แล้ว</span>' : '') +
+          '</div>' +
+        '</td>' +
+        '<td class="font-monospace small white-space-nowrap">' + esc(a.createdAt) + '</td>' +
+        '<td class="td-num small">' + formatBytes(a.size) + '</td>' +
+        '<td class="small text-muted">' + esc(compParts.join(' · ')) + '</td>' +
+        '<td class="text-end">' +
+          '<div class="d-inline-flex gap-1 flex-wrap justify-content-end">' +
+            '<a href="/api/backup/download/' + encodeURIComponent(a.filename) + '" class="tb-btn tb-btn-ghost tb-btn-sm py-1 px-2" title="ดาวน์โหลด .tar"><i class="bi bi-download"></i></a>' +
+            '<button type="button" class="tb-btn ' + (onDrive ? 'tb-btn-ghost' : 'tb-btn-success') + ' tb-btn-sm py-1 px-2" onclick="uploadArchiveToDrive(\'' + esc(a.filename) + '\', this)" title="' + (onDrive ? 'มีอยู่บน Google Drive แล้ว (คลิกเพื่อตรวจสอบ)' : 'อัปโหลดขึ้น Google Drive') + '"><i class="bi bi-google"></i></button>' +
+            (<%= (typeof can === 'function' ? can('restore_backup') : true) ? 'true' : 'false' %>
+              ? ('<button type="button" class="tb-btn tb-btn-primary tb-btn-sm py-1 px-2" onclick="prepareRestoreFromVault(\'' + esc(a.filename) + '\')" title="ตรวจสอบ & กู้คืน"><i class="bi bi-arrow-counterclockwise"></i> กู้คืน</button>' +
+                 '<button type="button" class="tb-btn tb-btn-danger tb-btn-sm py-1 px-2" onclick="deleteArchive(\'' + esc(a.filename) + '\')" title="ลบไฟล์"><i class="bi bi-trash3"></i></button>')
+              : '') +
+          '</div>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  window.filterVaultList = function() {
+    renderVault();
+  };
+
+  function renderDriveVault() {
+    var tbody = document.getElementById('driveVaultTableBody');
+    var countEl = document.getElementById('driveFilteredCount');
+    var badgeEl = document.getElementById('badgeDriveCount');
+    var folderChip = document.getElementById('driveFolderBadge');
+    var folderText = document.getElementById('driveFolderBadgeText');
+    var bannerEl = document.getElementById('driveVaultStatusBanner');
+    var searchEl = document.getElementById('driveSearchInput');
+
+    if (badgeEl) {
+      badgeEl.textContent = state.driveLoading && !state.driveLoaded
+        ? '...'
+        : String((state.driveFiles || []).length);
+    }
+
+    if (folderChip && folderText) {
+      if (state.driveFolderName) {
+        folderText.textContent = 'โฟลเดอร์: ' + state.driveFolderName;
+        folderChip.classList.remove('d-none');
+      } else {
+        folderChip.classList.add('d-none');
+      }
+    }
+
+    if (bannerEl) {
+      var hasToken = Boolean(state.drive && state.drive.hasRefreshToken);
+      if (!hasToken) {
+        bannerEl.className = 'bk-drive-banner';
+        bannerEl.innerHTML =
+          '<div><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i><strong>ยังไม่ได้เชื่อมต่อ Google Drive Token</strong> — กรุณาตั้งค่าการเชื่อมต่อ Google Drive ก่อนจึงจะดูรายการและกู้คืนไฟล์จากไดรฟ์ได้</div>' +
+          '<% if (typeof can === "function" && can("manage_integrations")) { %><a href="/integrations?drive_tab=config#googleDriveSection" class="tb-btn tb-btn-primary tb-btn-sm"><i class="bi bi-gear"></i> ตั้งค่า Google Drive</a><% } %>';
+      } else if (state.driveError) {
+        bannerEl.className = 'bk-drive-banner is-error';
+        bannerEl.innerHTML =
+          '<div><i class="bi bi-x-circle-fill text-danger me-2"></i>' + esc(state.driveError) + '</div>' +
+          '<div class="d-flex align-items-center gap-2">' +
+            '<button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="refreshDriveBackups(true, this)"><i class="bi bi-arrow-clockwise"></i> ลองใหม่</button>' +
+            (state.driveNeedsReauth ? '<% if (typeof can === "function" && can("manage_integrations")) { %><a href="/integrations?drive_tab=config#googleDriveSection" class="tb-btn tb-btn-primary tb-btn-sm"><i class="bi bi-key"></i> ต่อสิทธิ์ใหม่</a><% } %>' : '') +
+          '</div>';
+      } else {
+        bannerEl.className = 'bk-drive-banner d-none';
+        bannerEl.innerHTML = '';
+      }
+    }
+
+    if (!tbody) return;
+
+    if (state.driveLoading && !state.driveLoaded) {
+      if (countEl) countEl.textContent = 'กำลังดึงรายการ...';
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span> กำลังดึงรายการไฟล์สำรองจาก Google Drive...</td></tr>';
+      return;
+    }
+
+    var query = (searchEl ? searchEl.value : '').trim().toLowerCase();
+    var allFiles = state.driveFiles || [];
+    var filtered = allFiles.filter(function(f) {
+      if (!query) return true;
+      var dateStr = formatDriveDate(f.modifiedTime || f.createdTime).toLowerCase();
+      return (f.name || '').toLowerCase().includes(query) ||
+        dateStr.includes(query) ||
+        (f.id || '').toLowerCase().includes(query) ||
+        (f.description || '').toLowerCase().includes(query);
+    });
+
+    if (countEl) {
+      countEl.textContent = 'แสดง ' + filtered.length + ' จาก ' + allFiles.length + ' ไฟล์';
+    }
+
+    if (!filtered.length) {
+      var emptyMsg = !allFiles.length
+        ? (state.drive && state.drive.hasRefreshToken
+            ? 'ยังไม่มีไฟล์สำรอง (.tar) บน Google Drive ในโฟลเดอร์ที่กำหนด'
+            : 'ยังไม่ได้เชื่อมต่อ Google Drive')
+        : 'ไม่พบไฟล์สำรองบน Google Drive ที่ตรงกับคำค้นหา';
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-cloud-slash fs-4 d-block mb-1 opacity-50"></i>' + esc(emptyMsg) + '</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(function(f) {
+      var displayDate = formatDriveDate(f.modifiedTime || f.createdTime);
+      var descHtml = f.description
+        ? '<div class="small text-muted mt-1">' + esc(f.description) + '</div>'
+        : '';
+      return '<tr>' +
+        '<td>' +
+          '<div class="fw-bold font-monospace text-primary text-break"><i class="bi bi-cloud-check-fill text-success me-1"></i>' + esc(f.name) + '</div>' +
+          '<div class="bk-drive-id-meta mt-1">ID: ' + esc(f.id) + '</div>' +
+          descHtml +
+        '</td>' +
+        '<td class="font-monospace small white-space-nowrap">' + esc(displayDate) + '</td>' +
+        '<td class="td-num small">' + formatBytes(f.size) + '</td>' +
+        '<td class="text-end">' +
+          '<div class="d-inline-flex gap-1 flex-wrap justify-content-end">' +
+            '<button type="button" class="tb-btn tb-btn-ghost tb-btn-sm py-1 px-2" data-drive-action="download-vault" data-file-id="' + esc(f.id) + '" title="ดึงไฟล์มาเก็บลงคลัง .tar ในเซิร์ฟเวอร์"><i class="bi bi-cloud-arrow-down"></i></button>' +
+            (<%= (typeof can === 'function' ? can('restore_backup') : true) ? 'true' : 'false' %>
+              ? ('<button type="button" class="tb-btn tb-btn-primary tb-btn-sm py-1 px-2" data-drive-action="restore" data-file-id="' + esc(f.id) + '" title="ตรวจสอบและกู้คืนข้อมูลจาก Google Drive"><i class="bi bi-arrow-counterclockwise"></i> กู้คืน</button>' +
+                 '<button type="button" class="tb-btn tb-btn-danger tb-btn-sm py-1 px-2" data-drive-action="delete" data-file-id="' + esc(f.id) + '" title="ลบไฟล์ออกจาก Google Drive"><i class="bi bi-trash3"></i> ลบ</button>')
+              : '') +
+          '</div>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  window.filterDriveVaultList = function() {
+    renderDriveVault();
+  };
+
+  function renderSchedules() {
+    var grid = document.getElementById('schedulesGrid');
+    if (!state.schedules.length) {
+      grid.innerHTML = '<div class="text-center text-muted py-5 col-12"><i class="bi bi-clock fs-2 d-block mb-2 opacity-50"></i>ยังไม่มีกำหนดการสำรองข้อมูล 24 ชั่วโมง</div>';
+      return;
+    }
+
+    grid.innerHTML = state.schedules.map(function(q) {
+      return '<article class="queue-card ' + (q.enabled ? '' : 'paused') + '">' +
+        '<div class="queue-top">' +
+          '<div style="min-width:0">' +
+            '<h3 class="queue-title">' + esc(q.name) + '</h3>' +
+            '<div class="queue-meta-line">' +
+              '<span class="queue-time-highlight"><i class="bi bi-clock-fill me-1"></i>' + esc(q.time) + ' น.</span>' +
+              '<span>·</span>' +
+              '<span>' + esc(getFreqText(q.frequency, q.weekday)) + '</span>' +
+              '<span>·</span>' +
+              '<span>เก็บ ' + Number(q.retention_count || 14) + ' ไฟล์</span>' +
+            '</div>' +
+          '</div>' +
+          '<div>' + getScopeBadge(q.scope) + '</div>' +
+        '</div>' +
+        '<div class="small text-muted">' +
+          esc(q.description || 'สำรองข้อมูลอัตโนมัติ') +
+          (q.last_run_at ? '<div class="mt-1" style="font-size:0.72rem;">รันล่าสุด: ' + esc(q.last_run_at) + ' (' + esc(q.last_run_status || '-') + ')</div>' : '') +
+        '</div>' +
+        '<div class="queue-foot">' +
+          '<label class="switch-inline">' +
+            '<span class="toggle-switch">' +
+              '<input type="checkbox" ' + (q.enabled ? 'checked' : '') + ' onchange="toggleSchedule(' + q.id + ', this.checked)">' +
+              '<span class="toggle-slider"></span>' +
+            '</span>' +
+            '<span class="small">' + (q.enabled ? 'เปิดทำงาน' : 'พักชั่วคราว') + '</span>' +
+          '</label>' +
+          '<div class="d-flex align-items-center gap-1">' +
+            '<button type="button" class="btn btn-outline-success btn-sm py-1 px-2" title="รันเดี๋ยวนี้" onclick="runScheduleNow(' + q.id + ', this)"><i class="bi bi-play-fill"></i></button>' +
+            '<button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2" title="แก้ไข" onclick="editSchedule(' + q.id + ')"><i class="bi bi-pencil-square"></i></button>' +
+            '<button type="button" class="btn btn-outline-danger btn-sm py-1 px-2" title="ลบ" onclick="deleteSchedule(' + q.id + ', \'' + esc(q.name) + '\')"><i class="bi bi-trash3"></i></button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function renderLogs() {
+    var tbody = document.getElementById('logsTableBody');
+    var logs = state.logs || [];
+    var okCount = logs.filter(function(l) { return l.status === 'success'; }).length;
+    var failCount = logs.filter(function(l) { return l.status === 'failed'; }).length;
+
+    document.getElementById('logsSummaryMeta').innerHTML =
+      '<span>ทั้งหมด <strong>' + logs.length + '</strong> รายการ</span> · ' +
+      '<span class="text-success">สำเร็จ <strong>' + okCount + '</strong></span> · ' +
+      '<span class="text-danger">ล้มเหลว <strong>' + failCount + '</strong></span>';
+
+    if (!logs.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">ยังไม่มีประวัติการทำงาน</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = logs.map(function(l) {
+      var isRestore = l.operation === 'restore';
+      return '<tr>' +
+        '<td class="font-monospace small white-space-nowrap">' + esc(l.created_at) + '</td>' +
+        '<td>' +
+          '<span class="badge ' + (isRestore ? 'bg-warning-subtle text-warning border' : 'bg-primary-subtle text-primary border') + '">' +
+            (isRestore ? 'กู้คืน Restore' : 'สำรอง Backup') +
+          '</span>' +
+          '<div class="text-muted" style="font-size:0.72rem;">' + (l.trigger === 'scheduled' ? 'ตั้งเวลา 24 ชม.' : 'สั่งการเอง') + '</div>' +
+        '</td>' +
+        '<td>' +
+          '<div class="font-monospace small text-break">' + esc(l.archive_name) + '</div>' +
+          '<div class="text-muted" style="font-size:0.72rem;">' + formatBytes(l.archive_size) + '</div>' +
+        '</td>' +
+        '<td class="small">' + esc(l.detail) + '</td>' +
+        '<td class="small">' + esc(l.actor_name) + '</td>' +
+        '<td>' +
+          '<span class="badge ' + (l.status === 'success' ? 'bg-success' : 'bg-danger') + '">' +
+            (l.status === 'success' ? 'สำเร็จ' : 'ล้มเหลว') +
+          '</span>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function renderAll() {
+    renderKPIs();
+    renderVault();
+    renderSchedules();
+    renderLogs();
+  }
+
+  // Schedule Modal Handlers
+  window.openScheduleModal = function(item) {
+    var isEdit = Boolean(item && item.id);
+    document.getElementById('schedModalTitle').innerHTML = isEdit
+      ? '<i class="bi bi-pencil-square text-primary me-2"></i> แก้ไขกำหนดการสำรองข้อมูล'
+      : '<i class="bi bi-clock-history text-primary me-2"></i> ตั้งเวลาสำรองข้อมูลอัตโนมัติ';
+    document.getElementById('schedId').value = isEdit ? String(item.id) : '';
+    document.getElementById('schedName').value = isEdit ? (item.name || '') : '';
+    document.getElementById('schedScope').value = isEdit ? (item.scope || 'full') : 'full';
+    document.getElementById('schedFreq').value = isEdit ? (item.frequency || 'daily') : 'daily';
+    window.toggleSchedWeekday();
+    document.getElementById('schedWeekday').value = isEdit ? String(item.weekday ?? 0) : '0';
+    var timeParts = (isEdit && item.time ? item.time : '02:00').split(':');
+    document.getElementById('schedHour').value = (timeParts[0] || '02').padStart(2, '0');
+    document.getElementById('schedMinute').value = (timeParts[1] || '00').padStart(2, '0');
+    document.getElementById('schedRetention').value = String(isEdit ? (item.retention_count || 14) : 14);
+    document.getElementById('schedDesc').value = isEdit ? (item.description || '') : '';
+    document.getElementById('schedEnabled').checked = isEdit ? Boolean(item.enabled) : true;
+
+    if (schedModal) schedModal.show();
+  };
+
+  window.toggleSchedWeekday = function() {
+    var freq = document.getElementById('schedFreq').value;
+    document.getElementById('schedWeekdayWrap').style.display = freq === 'weekly' ? '' : 'none';
+  };
+
+  window.submitScheduleForm = async function(ev) {
+    ev.preventDefault();
+    var btn = document.getElementById('btnSubmitSchedule');
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> บันทึก...';
+    try {
+      var idVal = document.getElementById('schedId').value;
+      var payload = {
+        id: idVal ? Number(idVal) : undefined,
+        name: document.getElementById('schedName').value.trim(),
+        scope: document.getElementById('schedScope').value,
+        frequency: document.getElementById('schedFreq').value,
+        weekday: Number(document.getElementById('schedWeekday').value || 0),
+        time: document.getElementById('schedHour').value + ':' + document.getElementById('schedMinute').value,
+        retention_count: Number(document.getElementById('schedRetention').value || 14),
+        description: document.getElementById('schedDesc').value.trim(),
+        enabled: document.getElementById('schedEnabled').checked,
+      };
+      var resp = await fetch('/api/backup/schedules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      var data = await resp.json();
+      if (!data.success) throw new Error(data.message || 'บันทึกกำหนดการไม่สำเร็จ');
+      state.schedules = data.schedules || [];
+      renderAll();
+      if (schedModal) schedModal.hide();
+      window.showToast('บันทึกกำหนดการสำรองข้อมูลเรียบร้อยแล้ว', 'success');
+    } catch (err) {
+      window.showToast(err.message || 'บันทึกกำหนดการล้มเหลว', 'danger');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  };
+
+  window.editSchedule = function(id) {
+    var it = state.schedules.find(function(s) { return s.id === id; });
+    if (it) window.openScheduleModal(it);
+  };
+
+  window.toggleSchedule = async function(id, enabled) {
+    try {
+      var resp = await fetch('/api/backup/schedules/' + id + '/toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: enabled })
+      });
+      var data = await resp.json();
+      if (!data.success) throw new Error(data.message || 'เปลี่ยนสถานะไม่สำเร็จ');
+      state.schedules = data.schedules || [];
+      renderAll();
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+    }
+  };
+
+  window.runScheduleNow = async function(id, btn) {
+    if (inFlightOps.createBackup || inFlightOps.schedules[id]) {
+      window.showToast('กำลังดำเนินการสำรองข้อมูลอยู่แล้ว กรุณารอสักครู่', 'warning');
+      return;
+    }
+    inFlightOps.createBackup = true;
+    inFlightOps.schedules[id] = true;
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    try {
+      var resp = await fetch('/api/backup/schedules/' + id + '/run', { method: 'POST' });
+      var data = await resp.json();
+      if (!data.success) throw new Error(data.message || 'รันกำหนดการไม่สำเร็จ');
+      state.schedules = data.schedules || state.schedules;
+      state.archives = data.archives || state.archives;
+      state.logs = data.logs || state.logs;
+      renderAll();
+      window.refreshDriveBackups(false);
+      window.showToast(data.message, 'success');
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+    } finally {
+      delete inFlightOps.schedules[id];
+      inFlightOps.createBackup = false;
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  };
+
+  window.deleteSchedule = async function(id, name) {
+    if (!confirm('ต้องการลบกำหนดการ "' + name + '" หรือไม่?')) return;
+    try {
+      var resp = await fetch('/api/backup/schedules/' + id, { method: 'DELETE' });
+      var data = await resp.json();
+      if (!data.success) throw new Error(data.message || 'ลบไม่สำเร็จ');
+      state.schedules = data.schedules || [];
+      renderAll();
+      window.showToast('ลบกำหนดการเรียบร้อยแล้ว', 'success');
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+    }
+  };
+
+  window.deleteArchive = async function(filename) {
+    if (!confirm('ยืนยันลบไฟล์สำรอง "' + filename + '" ถาวรหรือไม่?')) return;
+    try {
+      var resp = await fetch('/api/backup/archives/' + encodeURIComponent(filename), { method: 'DELETE' });
+      var data = await resp.json();
+      if (!data.success) throw new Error(data.message || 'ลบไฟล์ไม่สำเร็จ');
+      state.archives = data.archives || [];
+      renderAll();
+      window.showToast('ลบไฟล์สำรองเรียบร้อยแล้ว', 'success');
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+    }
+  };
+
+  window.uploadArchiveToDrive = async function(filename, btn) {
+    if (inFlightOps.driveUploads[filename]) {
+      window.showToast('กำลังอัปโหลดไฟล์นี้ขึ้น Google Drive อยู่แล้ว', 'warning');
+      return;
+    }
+    inFlightOps.driveUploads[filename] = true;
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    try {
+      var resp = await fetch('/api/backup/drive/upload/' + encodeURIComponent(filename), { method: 'POST' });
+      var data = await resp.json();
+      if (!data.success) throw new Error(data.message || 'อัปโหลดไดรฟ์ล้มเหลว');
+      window.showToast(data.message, data.alreadyExists ? 'info' : 'success');
+      window.refreshDriveBackups(false);
+    } catch (err) {
+      window.showToast(err.message || 'อัปโหลดขึ้น Google Drive ไม่สำเร็จ', 'danger');
+    } finally {
+      delete inFlightOps.driveUploads[filename];
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  };
+
+  window.openDriveRestoreModal = function(fileId) {
+    var file = findDriveFileById(fileId);
+    if (!file) {
+      window.showToast('ไม่พบข้อมูลไฟล์บน Google Drive กรุณารีเฟรชรายการ', 'warning');
+      return;
+    }
+    state.driveRestoreTarget = file;
+    state.driveRestoreInspection = null;
+
+    var nameEl = document.getElementById('driveRestoreFileName');
+    var metaEl = document.getElementById('driveRestoreFileMeta');
+    if (nameEl) nameEl.textContent = file.name || 'gdrive_backup.tar';
+    if (metaEl) {
+      metaEl.textContent = 'ขนาด ' + formatBytes(file.size) + ' · อัปเดต ' + formatDriveDate(file.modifiedTime || file.createdTime) + ' · ID: ' + file.id;
+    }
+
+    var saveVaultChk = document.getElementById('driveResOptSaveVault');
+    if (saveVaultChk) saveVaultChk.checked = false;
+
+    if (driveRestoreModal) driveRestoreModal.show();
+    window.inspectDriveModalFile();
+  };
+
+  window.inspectDriveModalFile = async function() {
+    var file = state.driveRestoreTarget;
+    if (!file) return;
+
+    var loadingEl = document.getElementById('driveRestoreInspectLoading');
+    var errEl = document.getElementById('driveRestoreInspectError');
+    var contentEl = document.getElementById('driveRestoreInspectContent');
+    var statusBadge = document.getElementById('driveRestoreStatusBadge');
+    var confirmBtn = document.getElementById('btnConfirmDriveRestore');
+    var retryBtn = document.getElementById('btnRetryDriveInspect');
+
+    if (loadingEl) loadingEl.classList.remove('d-none');
+    if (errEl) { errEl.classList.add('d-none'); errEl.textContent = ''; }
+    if (contentEl) contentEl.classList.add('d-none');
+    if (retryBtn) retryBtn.style.display = 'none';
+    if (confirmBtn) confirmBtn.disabled = true;
+    if (statusBadge) {
+      statusBadge.className = 'badge bg-secondary-subtle text-secondary border';
+      statusBadge.textContent = 'กำลังตรวจสอบ...';
+    }
+
+    try {
+      var resp = await fetch('/api/backup/drive/inspect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileId: file.id, fileName: file.name })
+      });
+      var data = await resp.json();
+      if (!resp.ok || !data.success || !data.inspection) {
+        throw new Error(data.message || 'ไม่สามารถตรวจสอบเนื้อหาไฟล์จาก Google Drive ได้');
+      }
+
+      var ins = data.inspection;
+      state.driveRestoreInspection = ins;
+
+      var hasWeb = (ins.webFilesCount || 0) > 0;
+      var hasUploads = (ins.uploadsFilesCount || 0) > 0;
+      var hasSql = (ins.sqlFiles || []).length > 0;
+
+      document.getElementById('driveRestoreWebCount').textContent = (ins.webFilesCount || 0) + ' ไฟล์';
+      document.getElementById('driveRestoreUploadsCount').textContent = (ins.uploadsFilesCount || 0) + ' ไฟล์';
+      document.getElementById('driveRestoreSqlInfo').textContent = hasSql
+        ? (ins.sqlFiles || []).map(function(s) { return s.path + ' (' + formatBytes(s.size) + ')'; }).join(', ')
+        : 'ไม่มีไฟล์ .sql';
+      document.getElementById('driveRestoreSampleEntries').innerHTML =
+        (ins.sampleEntries || []).map(esc).join('<br>') || '-';
+
+      document.getElementById('driveResOptWeb').checked = hasWeb;
+      document.getElementById('driveResOptUploads').checked = hasUploads;
+      document.getElementById('driveResOptSql').checked = hasSql;
+
+      if (loadingEl) loadingEl.classList.add('d-none');
+      if (contentEl) contentEl.classList.remove('d-none');
+      if (statusBadge) {
+        statusBadge.className = ins.valid ? 'badge bg-success' : 'badge bg-danger';
+        statusBadge.textContent = ins.valid ? 'ไฟล์พร้อมกู้คืน' : 'ไฟล์ไม่สมบูรณ์';
+      }
+      if (confirmBtn) confirmBtn.disabled = !ins.valid;
+    } catch (err) {
+      if (loadingEl) loadingEl.classList.add('d-none');
+      if (errEl) {
+        errEl.textContent = err.message || 'เกิดข้อผิดพลาดในการตรวจสอบไฟล์';
+        errEl.classList.remove('d-none');
+      }
+      if (statusBadge) {
+        statusBadge.className = 'badge bg-danger';
+        statusBadge.textContent = 'ตรวจสอบไม่สำเร็จ';
+      }
+      if (retryBtn) retryBtn.style.display = '';
+    }
+  };
+
+  window.confirmDriveRestore = async function() {
+    var file = state.driveRestoreTarget;
+    if (!file) return;
+
+    var rWeb = Boolean(document.getElementById('driveResOptWeb').checked);
+    var rUp = Boolean(document.getElementById('driveResOptUploads').checked);
+    var rSql = Boolean(document.getElementById('driveResOptSql').checked);
+    var saveToVault = Boolean(document.getElementById('driveResOptSaveVault').checked);
+
+    if (!rWeb && !rUp && !rSql) {
+      window.showToast('กรุณาเลือกอย่างน้อย 1 ส่วนที่ต้องการกู้คืน', 'danger');
+      return;
+    }
+
+    var btn = document.getElementById('btnConfirmDriveRestore');
+    var cancelBtn = document.getElementById('btnCancelDriveRestore');
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    if (cancelBtn) cancelBtn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังดาวน์โหลดและกู้คืน...';
+
+    try {
+      var resp = await fetch('/api/backup/drive/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileId: file.id,
+          fileName: file.name,
+          restoreWeb: rWeb,
+          restoreUploads: rUp,
+          restoreSql: rSql,
+          saveToVault: saveToVault
+        })
+      });
+      var data = await resp.json();
+      if (!resp.ok || !data.success) {
+        throw new Error(data.message || 'กู้คืนข้อมูลจาก Google Drive ไม่สำเร็จ');
+      }
+
+      if (Array.isArray(data.archives)) state.archives = data.archives;
+      if (Array.isArray(data.logs)) state.logs = data.logs;
+      renderAll();
+
+      var res = data.result || {};
+      var banner = document.getElementById('driveRestoreSuccessBanner');
+      if (banner) {
+        banner.classList.remove('d-none');
+        banner.innerHTML =
+          '<div>' +
+            '<div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i> ' + esc(res.message || 'กู้คืนระบบจาก Google Drive สำเร็จแล้ว') + '</div>' +
+            '<div class="small text-muted mt-1">' +
+              'ไฟล์ต้นทาง: ' + esc(file.name) + ' · ' +
+              'กู้คืนไฟล์เว็บ: ' + (res.restoredWebFiles || 0) + ' · ' +
+              'ไฟล์อัปโหลด: ' + (res.restoredUploadFiles || 0) + ' · ' +
+              'คำสั่ง SQL: ' + (res.executedSqlStatements || 0) +
+              (data.savedVaultArchiveName ? ' · บันทึกสำเนาลงคลังเครื่องแล้ว (' + esc(data.savedVaultArchiveName) + ')' : '') +
+            '</div>' +
+          '</div>';
+      }
+
+      if (driveRestoreModal) driveRestoreModal.hide();
+      window.showToast(res.message || 'กู้คืนระบบจาก Google Drive สำเร็จแล้ว', 'success');
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาดในการกู้คืนจาก Google Drive', 'danger');
+    } finally {
+      btn.disabled = false;
+      if (cancelBtn) cancelBtn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  };
+
+  window.pullDriveFileToVault = async function(fileId, btn) {
+    var file = findDriveFileById(fileId);
+    if (!file) return;
+    var orig = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    }
+    try {
+      var resp = await fetch('/api/backup/drive/download-to-vault', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileId: file.id, fileName: file.name })
+      });
+      var data = await resp.json();
+      if (!resp.ok || !data.success) {
+        throw new Error(data.message || 'ดึงไฟล์ลงคลังเซิร์ฟเวอร์ไม่สำเร็จ');
+      }
+      if (Array.isArray(data.archives)) state.archives = data.archives;
+      renderAll();
+      window.showToast(data.message || 'ดึงไฟล์ลงคลัง .tar ในเซิร์ฟเวอร์เรียบร้อยแล้ว', 'success');
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาดในการดึงไฟล์ลงคลัง', 'danger');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+  };
+
+  window.openDriveDeleteModal = function(fileId) {
+    var file = findDriveFileById(fileId);
+    if (!file) {
+      window.showToast('ไม่พบข้อมูลไฟล์บน Google Drive กรุณารีเฟรชรายการ', 'warning');
+      return;
+    }
+    state.driveDeleteTarget = file;
+    var nameEl = document.getElementById('driveDeleteFileName');
+    var metaEl = document.getElementById('driveDeleteFileMeta');
+    if (nameEl) nameEl.textContent = file.name || file.id;
+    if (metaEl) {
+      metaEl.textContent = 'ขนาด ' + formatBytes(file.size) + ' · อัปเดต ' + formatDriveDate(file.modifiedTime || file.createdTime) + ' · ID: ' + file.id;
+    }
+    if (!driveDeleteModal && window.bootstrap && window.bootstrap.Modal) {
+      var ddModalEl = document.getElementById('driveDeleteModal');
+      if (ddModalEl) driveDeleteModal = window.bootstrap.Modal.getOrCreateInstance(ddModalEl);
+    }
+    if (driveDeleteModal) {
+      driveDeleteModal.show();
+    } else {
+      window.showToast('ไม่สามารถเปิดหน้าต่างยืนยันการลบได้ กรุณารีเฟรชหน้าเว็บ', 'danger');
+    }
+  };
+
+  window.confirmDriveDelete = async function() {
+    var file = state.driveDeleteTarget;
+    if (!file) return;
+    var btn = document.getElementById('btnConfirmDriveDelete');
+    var cancelBtn = document.getElementById('btnCancelDriveDelete');
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    if (cancelBtn) cancelBtn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังลบ...';
+
+    try {
+      var resp = await fetch('/api/backup/drive/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileId: file.id })
+      });
+      var rawText = await resp.text();
+      var data = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch (parseErr) {
+        data = null;
+      }
+      if (!resp.ok || !data || !data.success) {
+        throw new Error((data && data.message) || ('ลบไฟล์จาก Google Drive ไม่สำเร็จ (HTTP ' + resp.status + ')'));
+      }
+      if (!window.__recentlyDeletedDriveIds) window.__recentlyDeletedDriveIds = {};
+      window.__recentlyDeletedDriveIds[file.id] = Date.now();
+      state.driveFiles = (state.driveFiles || []).filter(function(f) { return f.id !== file.id; });
+      state.driveDeleteTarget = null;
+      syncDriveSelectorsAndKpi();
+      renderDriveVault();
+      if (driveDeleteModal) driveDeleteModal.hide();
+      window.showToast(data.message || 'ลบไฟล์ออกจาก Google Drive เรียบร้อยแล้ว', data.alreadyDeleted ? 'info' : 'success');
+      if (typeof window.refreshDriveBackups === 'function') {
+        window.refreshDriveBackups(false);
+      }
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาดในการลบไฟล์จาก Google Drive', 'danger');
+    } finally {
+      btn.disabled = false;
+      if (cancelBtn) cancelBtn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  };
+
+  // Restore flow & Inspection
+  var restoreFileInput = document.getElementById('restoreFileInput');
+  var restoreDropzone = document.getElementById('restoreDropzone');
+
+  window.onPickedRestoreFile = function(inp) {
+    var f = inp && inp.files && inp.files[0];
+    if (f) {
+      document.getElementById('restoreFileLabel').textContent = f.name + ' (' + formatBytes(f.size) + ')';
+      document.getElementById('btnInspectUpload').disabled = false;
+    }
+  };
+
+  if (restoreDropzone) {
+    restoreDropzone.addEventListener('dragover', function(e) { e.preventDefault(); restoreDropzone.classList.add('dragover'); });
+    restoreDropzone.addEventListener('dragleave', function() { restoreDropzone.classList.remove('dragover'); });
+    restoreDropzone.addEventListener('drop', function(e) {
+      e.preventDefault(); restoreDropzone.classList.remove('dragover');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        restoreFileInput.files = e.dataTransfer.files;
+        window.onPickedRestoreFile(restoreFileInput);
+      }
+    });
+  }
+
+  window.prepareRestoreFromVault = function(filename) {
+    window.switchTab('restore');
+    var sel = document.getElementById('restoreVaultSelect');
+    if (sel) sel.value = filename;
+    window.inspectRestoreSource('vault', document.getElementById('btnInspectVault'));
+  };
+
+  window.inspectRestoreSource = async function(type, btn) {
+    var orig = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> ตรวจสอบ...';
+    }
+    try {
+      var resp;
+      if (type === 'upload') {
+        var f = restoreFileInput.files && restoreFileInput.files[0];
+        if (!f) throw new Error('กรุณาเลือกไฟล์ .tar ก่อน');
+        var fd = new FormData();
+        fd.append('tar_file', f);
+        resp = await fetch('/api/backup/inspect', { method: 'POST', body: fd });
+        state.inspectType = 'upload';
+        state.inspectTargetName = '';
+        state.inspectDriveId = '';
+      } else if (type === 'drive') {
+        var sel = document.getElementById('restoreDriveSelect');
+        var fileId = sel ? sel.value : '';
+        var opt = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+        var fName = (opt && opt.getAttribute('data-name')) || 'gdrive_backup.tar';
+        if (!fileId) throw new Error('กรุณาเลือกไฟล์ .tar จาก Google Drive');
+        resp = await fetch('/api/backup/drive/inspect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileId: fileId, fileName: fName })
+        });
+        state.inspectType = 'drive';
+        state.inspectDriveId = fileId;
+        state.inspectTargetName = fName;
+      } else {
+        var vName = document.getElementById('restoreVaultSelect').value;
+        if (!vName) throw new Error('กรุณาเลือกไฟล์จากคลังก่อน');
+        resp = await fetch('/api/backup/inspect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ archiveName: vName })
+        });
+        state.inspectType = 'vault';
+        state.inspectTargetName = vName;
+        state.inspectDriveId = '';
+      }
+
+      var data = await resp.json();
+      if (!data.success) throw new Error(data.message || 'ตรวจสอบไฟล์ไม่สำเร็จ');
+      state.inspectResult = data.inspection;
+      renderInspectionBox(data.inspection);
+      window.showToast('ตรวจสอบเนื้อหาไฟล์สำเร็จ', 'success');
+    } catch (err) {
+      window.showToast(err.message || 'ไม่สามารถตรวจสอบไฟล์ได้', 'danger');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+  };
+
+  function renderInspectionBox(ins) {
+    var box = document.getElementById('restoreInspectionBox');
+    box.classList.remove('d-none');
+    var hasSql = (ins.sqlFiles || []).length > 0;
+    var hasWeb = (ins.webFilesCount || 0) > 0;
+    var hasUploads = (ins.uploadsFilesCount || 0) > 0;
+    var sqlList = (ins.sqlFiles || []).map(function(s) {
+      return esc(s.path) + ' (' + formatBytes(s.size) + ')';
+    }).join(', ') || 'ไม่มีไฟล์ .sql';
+
+    var sampleLines = (ins.sampleEntries || []).map(esc).join('<br>') || '-';
+
+    var isDriveSource = state.inspectType === 'drive';
+    var checkStripHtml =
+      '<div class="bk-check-strip">' +
+        '<label class="bk-chk-item"><input type="checkbox" id="resOptWeb" ' + (hasWeb ? 'checked' : '') + '> <span>กู้คืนไฟล์เว็บและระบบ</span></label>' +
+        '<label class="bk-chk-item"><input type="checkbox" id="resOptUploads" ' + (hasUploads ? 'checked' : '') + '> <span>กู้คืนไฟล์อัปโหลด</span></label>' +
+        '<label class="bk-chk-item"><input type="checkbox" id="resOptSql" ' + (hasSql ? 'checked' : '') + '> <span>นำเข้าข้อมูล MySQL (.sql)</span></label>' +
+        (isDriveSource ? '<label class="bk-chk-item"><input type="checkbox" id="resOptSaveVault"> <span>เก็บสำเนาลงคลังเครื่องด้วย</span></label>' : '') +
+      '</div>';
+    var actionBtnHtml =
+      '<div class="d-flex align-items-center gap-2 flex-wrap">' +
+        (isDriveSource
+          ? '<button type="button" class="tb-btn tb-btn-ghost" onclick="downloadInspectedDriveToVault(this)" ' + (!ins.valid ? 'disabled' : '') + '>' +
+              '<i class="bi bi-cloud-download"></i> เก็บลงคลังเซิร์ฟเวอร์เท่านั้น' +
+            '</button>'
+          : '') +
+        '<button type="button" class="tb-btn tb-btn-danger" onclick="executeRestoreConfirmed(this)" ' + (!ins.valid ? 'disabled' : '') + '>' +
+          '<i class="bi bi-arrow-counterclockwise"></i> ยืนยันกู้คืนระบบจากชุดนี้' +
+        '</button>' +
+      '</div>';
+
+    box.innerHTML =
+      '<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">' +
+        '<div>' +
+          '<h5 class="fw-bold m-0"><i class="bi bi-box-seam text-primary me-2"></i>ผลการตรวจสอบ: ' + esc(ins.archiveName) + '</h5>' +
+          '<div class="text-muted small mt-1">' +
+            'ขนาด ' + formatBytes(ins.archiveSize) + ' · รวม ' + ins.totalEntries + ' รายการ' +
+            (ins.excludedOrSkippedCount > 0 ? ' · ข้ามไฟล์ระบบ ' + ins.excludedOrSkippedCount + ' รายการ' : '') +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<span class="badge ' + (ins.valid ? 'bg-success' : 'bg-danger') + ' px-3 py-2">' +
+            (ins.valid ? '<i class="bi bi-check-circle me-1"></i> ไฟล์พร้อมกู้คืน' : 'ไฟล์ไม่สมบูรณ์') +
+          '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="row g-2 mt-1">' +
+        '<div class="col-sm-4">' +
+          '<div class="p-2 border rounded bg-light small">' +
+            '<div class="text-muted">ไฟล์เว็บ/ระบบ:</div><div class="fw-bold">' + ins.webFilesCount + ' ไฟล์</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="col-sm-4">' +
+          '<div class="p-2 border rounded bg-light small">' +
+            '<div class="text-muted">ไฟล์อัปโหลด:</div><div class="fw-bold">' + ins.uploadsFilesCount + ' ไฟล์</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="col-sm-4">' +
+          '<div class="p-2 border rounded bg-light small">' +
+            '<div class="text-muted">MySQL .sql:</div><div class="fw-bold text-truncate">' + sqlList + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<label class="form-label small fw-bold text-muted mb-1">ตัวอย่างโครงสร้างไฟล์ภายใน</label>' +
+        '<div class="mono-preview">' + sampleLines + '</div>' +
+      '</div>' +
+      checkStripHtml +
+      '<div class="d-flex align-items-center justify-content-between gap-3 flex-wrap pt-2 border-top">' +
+        '<span class="small text-muted"><i class="bi bi-shield-check text-success me-1"></i> ระบบปลอดภัย ไม่เขียนทับ node_modules หรือไฟล์กุญแจสำคัญ</span>' +
+        actionBtnHtml +
+      '</div>';
+  }
+
+  window.downloadInspectedDriveToVault = async function(btn) {
+    if (!state.inspectDriveId) return;
+    var orig = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังดาวน์โหลด...';
+    }
+    try {
+      var dlResp = await fetch('/api/backup/drive/download-to-vault', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileId: state.inspectDriveId,
+          fileName: state.inspectTargetName,
+        })
+      });
+      var dlData = await dlResp.json();
+      if (!dlResp.ok || !dlData.success) {
+        throw new Error(dlData.message || 'ดาวน์โหลดไฟล์จาก Google Drive เข้าคลังไม่สำเร็จ');
+      }
+      if (Array.isArray(dlData.archives)) {
+        state.archives = dlData.archives;
+      }
+      renderAll();
+      var vaultSel = document.getElementById('restoreVaultSelect');
+      if (vaultSel && dlData.archiveName) {
+        vaultSel.value = dlData.archiveName;
+      }
+      var bannerDrive = document.getElementById('restoreSuccessBanner');
+      if (bannerDrive) {
+        bannerDrive.classList.remove('d-none');
+        bannerDrive.innerHTML =
+          '<div>' +
+            '<div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i> ' + esc(dlData.message || 'นำเข้าไฟล์จาก Google Drive ลงคลังเซิร์ฟเวอร์แล้ว') + '</div>' +
+            '<div class="small text-muted mt-1">ไฟล์ถูกเลือกไว้ที่ <strong>2. เลือกจากคลังบนเซิร์ฟเวอร์</strong> แล้ว</div>' +
+          '</div>';
+      }
+      window.showToast(dlData.message || 'ดาวน์โหลดเข้าคลังเซิร์ฟเวอร์เรียบร้อยแล้ว', 'success');
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาดในการดาวน์โหลดจาก Google Drive', 'danger');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+  };
+
+  window.executeRestoreConfirmed = async function(btn) {
+    if (!state.inspectResult) return;
+
+    var rWeb = document.getElementById('resOptWeb').checked;
+    var rUp = document.getElementById('resOptUploads').checked;
+    var rSql = document.getElementById('resOptSql').checked;
+    if (!rWeb && !rUp && !rSql) {
+      window.showToast('กรุณาเลือกอย่างน้อย 1 ส่วนเพื่อกู้คืน', 'danger');
+      return;
+    }
+
+    var orig = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังกู้คืนข้อมูล...';
+    }
+
+    try {
+      var resp;
+      if (state.inspectType === 'drive') {
+        var saveToVaultEl = document.getElementById('resOptSaveVault');
+        resp = await fetch('/api/backup/drive/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fileId: state.inspectDriveId,
+            fileName: state.inspectTargetName,
+            restoreWeb: rWeb,
+            restoreUploads: rUp,
+            restoreSql: rSql,
+            saveToVault: Boolean(saveToVaultEl && saveToVaultEl.checked),
+          })
+        });
+      } else if (state.inspectType === 'upload') {
+        var fd = new FormData();
+        fd.append('tar_file', restoreFileInput.files[0]);
+        fd.append('restoreWeb', rWeb ? '1' : '0');
+        fd.append('restoreUploads', rUp ? '1' : '0');
+        fd.append('restoreSql', rSql ? '1' : '0');
+        resp = await fetch('/api/backup/restore', { method: 'POST', body: fd });
+      } else {
+        resp = await fetch('/api/backup/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            archiveName: state.inspectTargetName,
+            restoreWeb: rWeb,
+            restoreUploads: rUp,
+            restoreSql: rSql,
+          })
+        });
+      }
+
+      var data = await resp.json();
+      if (!resp.ok || !data.success) throw new Error(data.message || 'กู้คืนข้อมูลล้มเหลว');
+
+      if (Array.isArray(data.archives)) state.archives = data.archives;
+      state.logs = data.logs || state.logs;
+      renderAll();
+
+      var banner = document.getElementById('restoreSuccessBanner');
+      banner.classList.remove('d-none');
+      var res = data.result || {};
+      banner.innerHTML =
+        '<div>' +
+          '<div class="fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i> ' + esc(res.message || 'กู้คืนระบบสำเร็จ') + '</div>' +
+          '<div class="small text-muted mt-1">' +
+            'กู้คืนไฟล์เว็บ: ' + (res.restoredWebFiles || 0) + ' · ' +
+            'ไฟล์อัปโหลด: ' + (res.restoredUploadFiles || 0) + ' · ' +
+            'คำสั่ง SQL: ' + (res.executedSqlStatements || 0) +
+          '</div>' +
+        '</div>';
+
+      window.showToast(res.message || 'กู้คืนระบบสำเร็จแล้ว', 'success');
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาดในการกู้คืน', 'danger');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+  };
+
+  function syncDriveSelectorsAndKpi() {
+    var sel = document.getElementById('restoreDriveSelect');
+    var inspectBtn = document.getElementById('btnInspectDrive');
+    var hint = document.getElementById('restoreDriveHint');
+    var kpiDriveState = document.getElementById('kpiDriveState');
+    var kpiDriveSubText = document.getElementById('kpiDriveSubText');
+    var kpiDriveFooterText = document.getElementById('kpiDriveFooterText');
+    var kpiDrivePill = document.getElementById('kpiDrivePill');
+    var bkDriveStrip = document.getElementById('bkDriveStrip');
+    var totalDriveBytes = (state.driveFiles || []).reduce(function(acc, f) { return acc + (Number(f.size) || 0); }, 0);
+
+    if (sel) {
+      if (!state.driveFiles.length) {
+        sel.innerHTML = '<option value="">-- ไม่พบไฟล์สำรองบน Google Drive --</option>';
+      } else {
+        sel.innerHTML = state.driveFiles.map(function(f) {
+          return '<option value="' + esc(f.id) + '" data-name="' + esc(f.name) + '">' + esc(f.name) + ' (' + formatBytes(f.size) + ')</option>';
+        }).join('');
+      }
+      if (inspectBtn) inspectBtn.disabled = state.driveFiles.length === 0;
+    }
+
+    if (hint) {
+      if (state.driveError) {
+        hint.innerHTML = '<span class="text-danger">' + esc(state.driveError) + '</span>';
+      } else {
+        hint.textContent = 'ตรวจสอบไฟล์จาก Google Drive และสั่งกู้คืนได้โดยตรง';
+      }
+    }
+
+    var hasTok = Boolean(state.drive && state.drive.hasRefreshToken);
+    if (kpiDriveState && state.driveLoaded && !state.driveError && hasTok) {
+      kpiDriveState.textContent = state.driveFiles.length + ' ไฟล์';
+    }
+    if (kpiDriveSubText && state.driveLoaded && !state.driveError) {
+      kpiDriveSubText.textContent = formatBytes(totalDriveBytes) + ' · ' +
+        (state.drive && state.drive.autoUploadDrive ? 'จัดเก็บอัตโนมัติเปิด' : 'จัดเก็บได้ปกติ');
+    }
+    if (kpiDrivePill && state.driveLoaded) {
+      kpiDrivePill.textContent = state.driveError ? 'ขัดข้อง' : (hasTok ? 'ปกติ' : 'ยังไม่ต่อ');
+      kpiDrivePill.className = 'csd-status-pill ' + (state.driveError ? 'is-warn' : (hasTok ? 'is-ok' : 'is-muted'));
+    }
+    if (bkDriveStrip && state.driveLoaded) {
+      bkDriveStrip.className = 'bk-card-strip ' + (state.driveError ? 'is-warn' : (hasTok ? 'is-ok' : ''));
+    }
+    if (kpiDriveFooterText && state.driveLoaded) {
+      if (state.driveError) {
+        kpiDriveFooterText.textContent = state.driveError;
+      } else if (hasTok) {
+        var nowStr = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+        kpiDriveFooterText.textContent = 'เชื่อมต่อ Google Drive สำเร็จล่าสุด : ' + nowStr;
+      }
+    }
+    if (typeof window.setRingKpiProgress === 'function' && state.driveLoaded && !state.driveError) {
+      window.setRingKpiProgress('bkKpiDriveCard', hasTok ? (state.driveFiles.length > 0 ? 100 : 70) : 0, hasTok ? 'emerald' : 'slate');
+    }
+  }
+
+  window.refreshBackupOverview = async function(btn) {
+    var tsEl = document.getElementById('bkStatusLastUpdated');
+    if (tsEl) {
+      tsEl.textContent = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    }
+    renderKPIs();
+    if (state.drive && state.drive.hasRefreshToken) {
+      await window.refreshDriveBackups(true, btn);
+    } else {
+      window.showToast('อัปเดตสถานะระบบและทรัพยากรล่าสุดแล้ว', 'success');
+    }
+  };
+
+  var _driveListReqSeq = 0;
+  window.refreshDriveBackups = async function(notify, btn) {
+    var reqId = ++_driveListReqSeq;
+    var orig = btn ? btn.innerHTML : '';
+    state.driveLoading = true;
+    renderDriveVault();
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    }
+    try {
+      var resp = await fetch('/api/backup/drive/list?_t=' + Date.now(), {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' }
+      });
+      var data = await resp.json();
+      if (reqId !== _driveListReqSeq) return;
+      state.driveLoaded = true;
+      state.driveLoading = false;
+      if (data.configSummary) state.drive = data.configSummary;
+      var delMap = window.__recentlyDeletedDriveIds || {};
+      var nowTs = Date.now();
+      state.driveFiles = (Array.isArray(data.files) ? data.files : []).filter(function(f) {
+        if (!f || !f.id) return false;
+        var delAt = delMap[f.id];
+        if (delAt && nowTs - delAt < 60000) return false;
+        if (delAt) delete delMap[f.id];
+        return true;
+      });
+      state.driveError = data.success ? '' : (data.error || data.message || 'ไม่สามารถดึงรายการจาก Google Drive ได้');
+      state.driveNeedsReauth = Boolean(data.needsReauth);
+      state.driveFolderName = data.folderName || '';
+      state.driveFolderId = data.folderId || '';
+
+      syncDriveSelectorsAndKpi();
+      renderDriveVault();
+      renderVault();
+
+      if (notify) {
+        window.showToast(
+          data.success ? ('พบ ' + state.driveFiles.length + ' ไฟล์บน Google Drive') : state.driveError,
+          data.success ? 'success' : 'warning'
+        );
+      }
+    } catch (err) {
+      state.driveLoaded = true;
+      state.driveLoading = false;
+      state.driveError = (err && err.message) || 'เชื่อมต่อ Google Drive ไม่สำเร็จ';
+      syncDriveSelectorsAndKpi();
+      renderDriveVault();
+      if (notify) window.showToast(state.driveError, 'danger');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+  };
+
+  window.confirmClearLogs = async function() {
+    if (!confirm('ต้องการล้างประวัติการทำงานทั้งหมดหรือไม่?')) return;
+    try {
+      var resp = await fetch('/api/backup/logs', { method: 'DELETE' });
+      var data = await resp.json();
+      if (!data.success) throw new Error('ล้างประวัติล้มเหลว');
+      state.logs = [];
+      renderAll();
+      window.showToast('ล้างประวัติเรียบร้อยแล้ว', 'success');
+    } catch (err) {
+      window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+    }
+  };
+
+  renderAll();
+  if (state.drive && state.drive.hasRefreshToken) {
+    window.refreshDriveBackups(false);
+  } else {
+    state.driveLoaded = true;
+    renderDriveVault();
+  }
+})();
+</script>
+</body>
+</html>

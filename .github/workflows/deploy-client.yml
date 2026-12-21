@@ -1,0 +1,49 @@
+name: Deploy Client to Plesk (Production)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package.json'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production # กำหนด Protection Rule (Manual Approval) ใน GitHub Repo Settings -> Environments
+      url: https://your-domain.go.th
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build Frontend SPA
+        run: npm run build
+        env:
+          VITE_APP_ENV: production
+
+      - name: Deploy to Plesk via rsync over SSH
+        uses: easingthemes/ssh-deploy@main
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PLESK_SSH_PRIVATE_KEY }}
+          ARGS: "-rlgoDzc --delete"
+          SOURCE: "dist/"
+          REMOTE_HOST: ${{ secrets.PLESK_HOST }}
+          REMOTE_USER: ${{ secrets.PLESK_USER }}
+          TARGET: "/var/www/vhosts/${{ secrets.PLESK_DOMAIN }}/httpdocs"
+          EXCLUDE: "/uploads/, /backups/, .htaccess, .env"

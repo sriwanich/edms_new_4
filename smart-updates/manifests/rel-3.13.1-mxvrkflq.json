@@ -1,0 +1,1400 @@
+{
+  "version": "3.13.1",
+  "release_id": "rel-3.13.1-mxvrkflq",
+  "created_at": "2026-12-20T11:29:41.630Z",
+  "description": "Incremental workspace synchronization check",
+  "frontend": {
+    "version": "3.13.1",
+    "strategy": "incremental"
+  },
+  "backend": {
+    "version": "3.13.1",
+    "strategy": "none"
+  },
+  "compatibility": {
+    "minNodeVersion": "20.0.0",
+    "appName": "dpmpry-schedule"
+  },
+  "files": [
+    {
+      "path": "public/apple-touch-icon-precomposed.png",
+      "sha256": "ab25ecd11863b3feb40fbc53350b2b3544d0f77d1728e2db524cecaaede4f235",
+      "size": 89656,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/apple-touch-icon.png",
+      "sha256": "ab25ecd11863b3feb40fbc53350b2b3544d0f77d1728e2db524cecaaede4f235",
+      "size": 89656,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/design-system.css",
+      "sha256": "457e8c331a5cb8cb65f38549da61ba538eb8a3f2cf3b8975455e3439da20bb63",
+      "size": 32019,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/device-switch.js",
+      "sha256": "8f3d06ba56eb6bdaade0a01dd9e0874ba40879734439d93338c86edb77d1a07e",
+      "size": 6615,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/favicon.ico",
+      "sha256": "e369d708728983e2fc698663e091737a8895daac7a5d33b3b76f47984644a349",
+      "size": 132122,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/20251016_180644.jpg",
+      "sha256": "086c28ea8e84a325af84993e807d37573466fb3d325790f88b780254d98143fd",
+      "size": 43323,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/20251016_184353.jpg",
+      "sha256": "f2635a4709e2baba5508332b8e37fa055413b2fefb67222c4cf9830ccca9aa0f",
+      "size": 151965,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/20251016_184734.jpg",
+      "sha256": "f324678e4a4ecdfc428f8305ecf6df8341fdac1af44319fd2e75362becce3ea5",
+      "size": 104883,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/20251016_185039.jpg",
+      "sha256": "630a80b3d7b646b8bcba6580806735401e2e0d7a282d43eb318a4aaa5b1c2281",
+      "size": 97753,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/20251016_185703.jpg",
+      "sha256": "bdf903118b3b50369db9080b13443fd227ef2b1a30f831b290421f339724fcbc",
+      "size": 133997,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/20251016_185927.jpg",
+      "sha256": "8afc54731d52ebeb4422b416c568a43999d91116cfc43a6df79875aaf8c90521",
+      "size": 85148,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/apple-touch-icon-120x120.png",
+      "sha256": "1aaae4e46fb647e7eeaceb9ec9d8865757528c73d09f9fb7c162fb16052be28d",
+      "size": 42995,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/apple-touch-icon-152x152.png",
+      "sha256": "a8650ada943214d90f0e1bf664e22416b63b11a113cd2e7a5b8ed918777b646c",
+      "size": 66236,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/apple-touch-icon-167x167.png",
+      "sha256": "8379aac1d9cc3a7226126c2c070d97cb31d4ac2f2ec34ccbee37c0173efb6d42",
+      "size": 78135,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/apple-touch-icon-180x180.png",
+      "sha256": "ab25ecd11863b3feb40fbc53350b2b3544d0f77d1728e2db524cecaaede4f235",
+      "size": 89656,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/bell.png",
+      "sha256": "ca7e0676779d85aac36d6e90aa365f0395ad0c7fbe14797439a19ce9d4b4a48e",
+      "size": 183605,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/favicon.ico",
+      "sha256": "e369d708728983e2fc698663e091737a8895daac7a5d33b3b76f47984644a349",
+      "size": 132122,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/google.png",
+      "sha256": "7c47545caaa3fb8123bbdb2e606d1f5967a9f2ddfc7fcdd765c112b5c32aa952",
+      "size": 69559,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-128x128.png",
+      "sha256": "e54052c8a0e1d02fef3782ac33ca4aad7a3d1f853ca67ddb6e9599f3dd766c13",
+      "size": 48971,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-144x144.png",
+      "sha256": "6e99579d1263912f49e4febfba4b449d208663082d5cd3d17e034f42d228de1a",
+      "size": 60717,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-152x152.png",
+      "sha256": "05f145e5c7c3195457135a48e25c6fdd79f614c6af4a38541a74b4c436c3236b",
+      "size": 66758,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-192x192.png",
+      "sha256": "7c8f7e6a6e6d79c35dfbba9250b4bcfca7895ec11a3352bd43abd75569ead948",
+      "size": 101529,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-384x384.png",
+      "sha256": "3d5b33a5f61bcfcdbd53894fed476373780bd31475a0da52435f327b26869199",
+      "size": 358446,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-512x512.png",
+      "sha256": "a349e7769e4095de32690c90aaf36b77b8a6106e26997bf57fbe39eda20b7083",
+      "size": 612225,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-72x72.png",
+      "sha256": "0aea1bb5401498bd9842d04e600b2974bec0da91f98aabb2f5d61400deba1cb8",
+      "size": 16861,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-96x96.png",
+      "sha256": "ad7c5eab1aa8f943d72e7ad571caefce60408fd92e294272bd8f23648c0922bb",
+      "size": 28955,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-maskable-192x192.png",
+      "sha256": "16761f89619f6b1b54dea2dda2ca8b482b8752cc00ab4cadcfd7f59d11c6ce7b",
+      "size": 69158,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/icon-maskable-512x512.png",
+      "sha256": "f4cfc226bf60628a9fcab8f53471705ec738f9fffd1b31e297d129abd4b83e5f",
+      "size": 409411,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/khrot.png",
+      "sha256": "3a34b1fd5ea29b1e19cbb6df448f379041efd6069c57c0ac9dc24f7a8fb8f1b0",
+      "size": 18978,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/logo-login.webp",
+      "sha256": "880672df0bf8509eaeed50a21ddc857f2677dc3371e018c8623e9a2f39d2bffc",
+      "size": 6696,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/logo.jpg",
+      "sha256": "5d8648ac1a67015c9ab74684be72d09fd39ac72e1ec8fe80daa2963e2a96d9e3",
+      "size": 11129,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/logo.webp",
+      "sha256": "af751d3fee2438d8abfb4c5a551dc28cc9eaf2347dd44e4cf4f931322a7bb322",
+      "size": 300474,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_calendar.webp",
+      "sha256": "46ffd9e8713be7987b2b4d88b8164ad1d9ba2a3d1ee435dbb29a7715534a3d16",
+      "size": 44020,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_calendar_mobile.webp",
+      "sha256": "95b45786494f05cb761f4b5351728697242188d052e8a48184f2d41a3fdd9fe6",
+      "size": 27786,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_cards.webp",
+      "sha256": "cb3c5bf6192327f7d35c4dbd4ca5e89d2bc9f1956ca1490b544b529d4effa9ba",
+      "size": 51840,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_cards_mobile.webp",
+      "sha256": "a4d2e8de83bfc5fc14ccf3bce54594c97c0d457cfb3a72995ba7a828cfd83a03",
+      "size": 50558,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_desktop.webp",
+      "sha256": "d53a6c77076aa109b7631ec766b14556aa2fbd39cc1b75a5cb24bc25bb352c64",
+      "size": 66590,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_login.webp",
+      "sha256": "1f98f9be1ded0a4ede5410b3b003efaf69d5f33aa7d978593c178bff65cd4b17",
+      "size": 23166,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_login_mobile.webp",
+      "sha256": "632dea16995362e04d2865a726c5a73fe415385a87061f78111bb333f3b97e50",
+      "size": 29810,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_mobile.webp",
+      "sha256": "78dbdea04cb704b1d456f5f290f3b0761e0a9cd11e467fbdff65abde452a0fac",
+      "size": 37756,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_privacy.webp",
+      "sha256": "c6bb030cdd9b97d4659e07120d7757863bd1767424e0411e5c53f401624ac76b",
+      "size": 79826,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch01_shows.webp",
+      "sha256": "2147a5a6a613242b5ce07d20c397cdde9a9153392efdb140f417b39b4b5b192d",
+      "size": 73334,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch02_forgot_password.webp",
+      "sha256": "975c011c6b4acbf900725288ea1f6c15edf7cb19b4ffddeb27c2429771d80941",
+      "size": 23632,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch02_forgot_password_mobile.webp",
+      "sha256": "7ce7e82d19a37c5b4470ef6cb9aeb33a3ab80d5ab387ed5103c3bfe686b8f439",
+      "size": 26330,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch02_mobile.webp",
+      "sha256": "a21c1882bc6a1e1651d35b9acdc50378629e8fb1254684ec2734214b58347f1d",
+      "size": 39526,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch02_mobile_drawer.webp",
+      "sha256": "725e25087d97222ef735b6f720b580b2878c7703e6167fefc39a2af8de13e23a",
+      "size": 18998,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch02_profile_edit.webp",
+      "sha256": "b7b67bfc082f2284b1ae2891ff3e736896ffa281a2c3252ddaa5cbabf8cfe867",
+      "size": 29646,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch02_profile_edit_mobile.webp",
+      "sha256": "d43ed18c5dcbb1abacbf87512b86a8e135177c956e4c39914ca758e6724d308e",
+      "size": 31466,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch03_dashboard.webp",
+      "sha256": "45d2080212e78a31f29cababc2d1057d56f16fc62335826bc57266d2c820a42d",
+      "size": 52014,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch03_dashboard_mobile.webp",
+      "sha256": "689069f96dc07783e75c9dde649c58b41c934bbf775630b8275de67fa9aff0e2",
+      "size": 37318,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch03_dashboard_system.webp",
+      "sha256": "0d66098802b9dbf9e3cf7a4ea07a995914b98be6d51362e5a06b00de03503919",
+      "size": 63794,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch03_dashboard_system_mobile.webp",
+      "sha256": "495e3d412a5b3d16bbda19dbef0cd1dfa914ff3b9dcbc5fcc5f4c7307967a5c2",
+      "size": 44568,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch03_shows_private.webp",
+      "sha256": "98d1dfe8b0ca2e00c8709ddf199ae2f411dd65f4ea23785175c017f45ecd9003",
+      "size": 75922,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch04_addevent.webp",
+      "sha256": "49bd5a53f51e7bf05d406fe30f479001087cd5f1f6b81571b19954f6051c2f93",
+      "size": 49066,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch04_addevent_mobile.webp",
+      "sha256": "94b988cea63b345c59a774cbf64a331c5b12a5dea3ae4056f42f7c2f2dbafdbc",
+      "size": 31048,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch04_editevent.webp",
+      "sha256": "70430a5dbdb7474292f5955d6c35c609d36d8e99bb1314667aac6704ad55d816",
+      "size": 58464,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch04_manage.webp",
+      "sha256": "56e85c1cd60970e074d0f03a246c4ef29cf38809aabfbbbfb2656f820d63d66b",
+      "size": 68848,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch04_manage_mobile.webp",
+      "sha256": "a33e681e0f8e16386e04de09a549a3b5c68ce7c72d20ffcf38ad6f27c3ed5fa1",
+      "size": 56770,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch04_oldevents.webp",
+      "sha256": "e98438f8c9bc4124a77ce0a4f46867ed7eec3f65c71fbf87fcfd77d698822929",
+      "size": 58438,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch04_oldevents_mobile.webp",
+      "sha256": "ae80162bb971e3d4c2a1c2eb1ce545763f62ed66baa9abd960422c701ee83af1",
+      "size": 35072,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch04_trash.webp",
+      "sha256": "14326b7d90dc681c531de73a18ee0e55f331b70efb1a6297c484b353ecaae3ad",
+      "size": 33086,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch05_report.webp",
+      "sha256": "e3f1296cdc6bbae04f67c249c9f2426783a477a97860ef179cb21cb86db9e1c1",
+      "size": 71582,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch05_report_compact.webp",
+      "sha256": "3845bdfa6f55af9b9e33aabe0b6025b245d43c056688030aba4eabba44c224de",
+      "size": 55534,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch05_report_compact_mobile.webp",
+      "sha256": "a6075347e063d45ce5f7006004eda1feed4413769c5b9278909eb2c2ed857834",
+      "size": 30866,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch05_report_mobile.webp",
+      "sha256": "f92072d90d0a0b0ede349195c9252b31e64a3d58be120dbf1e9b1e20a3e84351",
+      "size": 29314,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch06_ceremonial.webp",
+      "sha256": "47e21dd47d3bd367994ca1fee92469d434de2cf92d2cbd3d00fc9fb34e484685",
+      "size": 72700,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch06_dutystatus.webp",
+      "sha256": "9c874f95c3beeae4bc4bf3397f8f045bd4f553a8e73ca426f711c0510319a68f",
+      "size": 40192,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch06_dutystatus_mobile.webp",
+      "sha256": "dcaa67e1b3f8fe3479366b782e766bc63f320ca3c8710f93d9d204e31e5cf4ac",
+      "size": 32748,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch06_persons.webp",
+      "sha256": "1c4d96f535b8761981ec748ff6034cc506586e515b58d72db27562aa3fd47eb0",
+      "size": 54286,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch06_persons_mobile.webp",
+      "sha256": "0e1d2ae2c59c70c285d4a18e50e42eb90bba2b337a985bd478d177e26600d020",
+      "size": 37066,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch06_positions.webp",
+      "sha256": "00b5387e885084e118292607087991db2d5284baf595e59d5fadc8d3d6d65c93",
+      "size": 50348,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch07_categories.webp",
+      "sha256": "835b0744c414e0ba7602f1d98e060d1aff3db9c917c99b388f18406703042876",
+      "size": 50240,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch07_chairman.webp",
+      "sha256": "ebdda1f90c30e054ab0ff9c49e36224aa15ac6db97daa0cce60288619929c152",
+      "size": 43454,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch07_departments.webp",
+      "sha256": "56b27afb180bf357d563926375af066a2bb8acc940861fbb5a2b5b98193aad0f",
+      "size": 44444,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch07_departments_mobile.webp",
+      "sha256": "39874474b528290da9e64941000ab90c5428d142df921092e3f39411378c0bc4",
+      "size": 36082,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch07_dress.webp",
+      "sha256": "f905095d9f768e55f4eb7a16ad6ff8199f07399b2b1be40028d9bd7a3a4e3eed",
+      "size": 42726,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch08_integrations.webp",
+      "sha256": "bce3b6d93a55dec80bdc83edf94045dc1653bc305eb22fe3f7206bb7d3fa60d5",
+      "size": 56948,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch08_integrations_drive.webp",
+      "sha256": "4c849bc39198da8ddf34123d4882a914f691d7fee6b285294aa98cc017a3f7b2",
+      "size": 56774,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch08_integrations_line.webp",
+      "sha256": "880e94f40249a501a50df3a78b30c942a4e15b4ad3c00dafc4349603d5e9821d",
+      "size": 56766,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch08_integrations_mobile.webp",
+      "sha256": "bc85316c6552c2e77a36c39d0c167b2e449ee8e19de5cd34c4ce8a5464d36b80",
+      "size": 38406,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch08_integrations_sync.webp",
+      "sha256": "7b928abc371227b04fe9ca82637d88a472b3778b5616eff7d5bb44f3ca00e0c6",
+      "size": 56878,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch09_api_docs_tester.webp",
+      "sha256": "a3642b1f998608e16b9627ab0df7c4a21a159fe335cae5b61621d150759b7dae",
+      "size": 65476,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch09_api_keys.webp",
+      "sha256": "b2bb226c402e6eb131f5f5e73d671b3439109ef186d39d4e6582a9040579ea72",
+      "size": 48022,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch09_api_management.webp",
+      "sha256": "7138ddf035c04f763f859740a5aa30e0ddd793c06b123dad04afa2fc5bc7b251",
+      "size": 55210,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch09_api_mobile.webp",
+      "sha256": "e368ebda28bd64ee93145f9f466e582bf40c0899e6bc0d976024d11deaee9f8c",
+      "size": 41468,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch09_api_webhooks.webp",
+      "sha256": "fa41ef3882a2c955486cb54329dcc3a88372afb8aa4ac52f962208a76060882b",
+      "size": 38856,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch09_audit.webp",
+      "sha256": "f7f7bb3d4e90bb8b5d2e9f7f1b4005c68d72b479e904a18293568c257d57efe9",
+      "size": 54036,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch09_onlineusers.webp",
+      "sha256": "26020ff9d5974fbd71c7a3523832190135c3d37af63cc6bdaa6ffdf15d2d312f",
+      "size": 70924,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch09_permissions.webp",
+      "sha256": "7b74c5287f627f9a5e89d5abc2aac131b839a8ae8ad674c212c051b6d4f45762",
+      "size": 73580,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch09_setting.webp",
+      "sha256": "96beea9c8ba5da022b45ea92f3003bbad6f11261dca745dcb4a54b6696ba07c7",
+      "size": 59456,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_add_changelog.webp",
+      "sha256": "3929bda574b1db0acbd92fd5d47c916b931110379797e133310203df8783bc8a",
+      "size": 63306,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_audit_mobile.webp",
+      "sha256": "5ef39ea291f14e15597251b06be5b9828ebd69d6b21a953cd3a9ea8d318128c3",
+      "size": 44576,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_backup.webp",
+      "sha256": "6653f9dff5efc79f74a235fc8a8763b62ede22792516f22087d35e9c74bb08df",
+      "size": 49768,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_changelogs.webp",
+      "sha256": "ea7eb9e95eb7a8e504b50005889cbe6ed998681c68d3963168d4cc839fedd2fe",
+      "size": 66052,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_duplicatefiles.webp",
+      "sha256": "066fb52ebc4d95a23f9c555ae9cd144a0a1ad176a44ae071034632e207f3ca89",
+      "size": 42128,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_manual_editor.webp",
+      "sha256": "711106690c19602d41a0e0204633ab73f7cdfa85b76f4f61d97de04f9ee2f80e",
+      "size": 82610,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_manual_studio.webp",
+      "sha256": "01f8b7a515fd8306298a8548ec2271cb968ada433bc73595c2235ad4ae8eed09",
+      "size": 79270,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_setting_mobile.webp",
+      "sha256": "326127e135726763b4dd4707e2e106e69ec342313858f933c038310f9753daf6",
+      "size": 38690,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_smartupdates.webp",
+      "sha256": "5ff7a8613afa3b8789bed4fb970fd8d1a48df3d25e5cec872294b0c6a9c6a8d4",
+      "size": 72416,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_systemsettings.webp",
+      "sha256": "2dbf3c93a629eb2ceedb0f5fc843fbb04a383f7e70075c32b3ef293e85b6af88",
+      "size": 69372,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_systemsettings_fail2ban.webp",
+      "sha256": "eecda9bb92adae7e94003f873b25459bad17684bfa259606bb70fa7283be5199",
+      "size": 59786,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch10_systemsettings_totp.webp",
+      "sha256": "68453f06d8caa4779d460bfb93bd44b35bfa67e1b832c726de142d2eba7b922b",
+      "size": 53710,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch11_backup_mobile.webp",
+      "sha256": "1454fc4761e887cd61e1084b96ef71d96988b0bd1d747fc976b11c13065d9dfb",
+      "size": 33994,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch11_manual_mobile.webp",
+      "sha256": "fcf0c4cfb722c93c50e3162a05e799bbb8dbee00fed1558894a75018fa27e59b",
+      "size": 42900,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/manual/ch11_systemsettings_mobile.webp",
+      "sha256": "44762b3f51deed25b352bb75ad6799f48899b676dff71d6d66e2559062a98e87",
+      "size": 45390,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/preview.png",
+      "sha256": "d0818ea307d592cdd390e4bc246abb218ac9c7b3826a15e9b236086febef6197",
+      "size": 11643,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/thai-flag.jpg",
+      "sha256": "b7707ed07495ddefb27a0a51eceb5820a7db7606a013536f979bd0a7b27db77c",
+      "size": 336275,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/images/zoom.png",
+      "sha256": "bc3cf6a20e84f0bec9e1bcbaa240d72e3ff42dae4263af88f2d925e2b2a515bd",
+      "size": 325215,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/manifest.json",
+      "sha256": "a628657fef452e3003392c8ea8a0f6fb2825376398078c58ac2c737367d49e2c",
+      "size": 1897,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/offline.html",
+      "sha256": "3354c39b4370db64b5245940b36b3f845e2fb6cfacadb7e1d74593e71de01fcf",
+      "size": 3920,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/passkey-client.js",
+      "sha256": "8f7dba796725195afde5eba09526cca05067cf8a28bd6d795fc5d303e2666b65",
+      "size": 15381,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/service-worker.js",
+      "sha256": "4a6c83f9435213e5955518f2772872f0260498090f20725d4ccae344123f3aaf",
+      "size": 4812,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/smart-update-client.js",
+      "sha256": "b0cb424ced4522f7bb50477d1b5aa6f118f38e76a67ac11f9d90124a735e03a5",
+      "size": 24770,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/sw.js",
+      "sha256": "7ded9c4245d9641e35a8f32abfcc68b823b62b0eb97da5a2fba32641a0503833",
+      "size": 816,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/theme.js",
+      "sha256": "140d8d83fd202b21234433cd30658c8f967e721124978a770613feb997d4ec7f",
+      "size": 8627,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/vendor/quill/quill.min.js",
+      "sha256": "c675f57388d3598637c4e0f9fe154bd61dfb1c2086271f944a0bb2b9b059b074",
+      "size": 216333,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/vendor/quill/quill.snow.css",
+      "sha256": "8f222e44c583fabcfb2dda567f26cef14e8303ae4909592382bb77d4516c9c01",
+      "size": 24743,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "public/webp-upload.js",
+      "sha256": "d68252f21c7d22d5b1647697615923bf1271f82174800fd8883fdd081aaa2623",
+      "size": 8691,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/add_changelog.ejs",
+      "sha256": "b5880d5f327e015d815020f688f120f003bb8592acce928252eb8b9fe06f05f0",
+      "size": 75074,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/api_management.ejs",
+      "sha256": "7226f813df2f605b5d6c51ee4c41ad32651a6b14ffc7b56b8b6336eb3cfc8910",
+      "size": 223567,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/audit.ejs",
+      "sha256": "444dc8e6c60711a2697965af5b4819fdc9ec9fb4bdce9c8a374a5cf6e2b026cb",
+      "size": 14477,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/backup_center.ejs",
+      "sha256": "085e9a5a5ba5afb38205210b2dd6d015f053ca43342f50e96518c2be3bc431b7",
+      "size": 146325,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/calendar.ejs",
+      "sha256": "65660238d9d5d3387facab2c39aec4e89daccb567a81eb5da0f7d5e4884a68bb",
+      "size": 24463,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/cardview.ejs",
+      "sha256": "4a271e62c34c65a6dfeaa6f000c44c51b5b38664ee2f91074c3af749c38023ab",
+      "size": 12613,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/categories.ejs",
+      "sha256": "971ee7d0055f050dfb5aad2b9aa49d0e1f7f9dcc5383467ca50e6144323464f8",
+      "size": 58544,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/ceremonial_teams.ejs",
+      "sha256": "53f9b86aa52fe6099463910013219302c334412b611b125b0d06583ce9d427d0",
+      "size": 29556,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/chairman.ejs",
+      "sha256": "b7d71fee69fbc2b2ec0147f5404b31f7cbe009380364b0cb2d78a52ebcd2c60b",
+      "size": 31850,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/changelog.ejs",
+      "sha256": "1bcd169b670e2bcb54d2e5ac5f7bffe556befb11bd3a13a101cfec84dde9a83b",
+      "size": 48064,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/dashboard.ejs",
+      "sha256": "ce19ad12f8efb53d47b7f30e935a0844c960f805885d45c9a92c21eb8c464792",
+      "size": 200919,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/dashboard_mobile.ejs",
+      "sha256": "632057144f105c31bd720286c3fa8b1fcaf86eeb834abd2bc1e1ad161cd62145",
+      "size": 157037,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/departments.ejs",
+      "sha256": "4d895bca3507f8097a4df0db436c13fed3da319bb920982fc1e4e3967edb438d",
+      "size": 32614,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/dress.ejs",
+      "sha256": "aeaa170479b803c7c923fe76b04bdcef3f9f45ffed3d9da008a79114c285602f",
+      "size": 12905,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/duplicate_files.ejs",
+      "sha256": "6e53ed8185cf88289e6070a0d59189c5b9fb11ba4804335c27b23f7900db4833",
+      "size": 56817,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/duty_status.ejs",
+      "sha256": "73b4347cd83ddf6faedd09a08ec393a09fb152811fd8d7edc624a5d84eab9650",
+      "size": 69940,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/edit.ejs",
+      "sha256": "2fd2ae580e704877fe941a724320490d28456ac5fb4f98060375662389deb4ed",
+      "size": 131071,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/forgot_password.ejs",
+      "sha256": "763751962dd0bb98ee1a6d2f51d7a3acba6e9d1e9f5751d74b7d9864f6f5c184",
+      "size": 20064,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/form.ejs",
+      "sha256": "390023968e6f7d1d6076382e15d2a041083ea46241dcbdd1dc4514f1a4284ada",
+      "size": 134819,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/index.ejs",
+      "sha256": "a54a4f16129480f34a8f3bad0edc4e6fca8593d8535e19f9f064aa942c86fe00",
+      "size": 23056,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/index_desktop.ejs",
+      "sha256": "920ffef5dfb70a9578a8c7e998881bf323189a02a1d4c92cd43e8dfe2816165c",
+      "size": 174306,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/index_mobile.ejs",
+      "sha256": "faa698a49704ac26fcd51d71ba4531c57fe5dc81382309290bb3e882ec0b4ea1",
+      "size": 273534,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/integrations.ejs",
+      "sha256": "c5682f4e9fca5d9429ab95f47695ab693ba01ce381dda72a593ae5a416dfcba1",
+      "size": 132711,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/legal_document.ejs",
+      "sha256": "a9f2fdc6ee49ad25885792194c2bae302643f13ff3b87641c8c7af92ddc0e338",
+      "size": 29133,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/login.ejs",
+      "sha256": "efc9a17d6048251d94e8264fd9a860e7f87857e42ae0f3eb2c8f241f87b5e4ee",
+      "size": 133557,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/m_audit.ejs",
+      "sha256": "d3e776b731a3c6c1eb31f735dbac5b5d855b980bcdd017a659851cab7b20a254",
+      "size": 26658,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/m_old_events.ejs",
+      "sha256": "9150effb3675d8a5ca72c3928b3bf4cf3b987dadbfadbfd239376c51209abd66",
+      "size": 32151,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/manage.ejs",
+      "sha256": "228ef979d329b252292fd75be55d742ab024d6b102c3d0e21c17510d36b0aba8",
+      "size": 55525,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/manage_mobile.ejs",
+      "sha256": "11900d213a4d7dfda2749dbc969b5379db071a5b32fd18c656426239d09d2002",
+      "size": 48521,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/manual.ejs",
+      "sha256": "cc8b4947a82d45468d5106a4bc7cad718b5d1a8054ad041f01436067598f59d0",
+      "size": 154431,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/old_events.ejs",
+      "sha256": "f26e9bcf4aee7f208ec7aa2b7ff3172a736dfd3cc2f36d8bd39a899bd9a4645a",
+      "size": 15984,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/online_users.ejs",
+      "sha256": "1e9580c1437c7c69c82756b844d0b3778c278fdc63b0e1832ba6625c1a3c5549",
+      "size": 74614,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/admin_page_styles.ejs",
+      "sha256": "60ae2aa05a31218225ca12406d0bbd48534ec308ed61e708b90e399ea01388ea",
+      "size": 15509,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/agenda_overview_dashboard.ejs",
+      "sha256": "d0a72a0db2c5acf43782796766c64fd09a4f93536614ff58fbf6f58083f64145",
+      "size": 85169,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/dashboard_footer.ejs",
+      "sha256": "721f65270fa4b70e6cb010683021cb82589d0817fe789fb72b4d7eae9e072c7c",
+      "size": 117723,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/dashboard_header.ejs",
+      "sha256": "87e07c6191d95424775ba73278d922c71cb71898885ab7efd69ac042824b6d3f",
+      "size": 36452,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/dashboard_styles.ejs",
+      "sha256": "b1d20a1b736fe071c5a3072961d54cdf3aa840369408c2bada98387a67266cdc",
+      "size": 88617,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/mobile_hero_kpi_cards.ejs",
+      "sha256": "c35e5c54302cfbf275c89160b6e837eb269b0d405d817a7fcb7a29348e0424f7",
+      "size": 35506,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/mobile_main_menu.ejs",
+      "sha256": "145f04db8b9ff26fa8bfab329b6be669ec503aecaeeb46a6d152998a2b8f69fb",
+      "size": 46939,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/profile_readonly_info.ejs",
+      "sha256": "f77eb39169212670d9833390776839349c6b8f445493937e5fc43690bab5ccb3",
+      "size": 55659,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/pwa_head.ejs",
+      "sha256": "136bffb13304f3a76b34ed705771f6903aaf25de11ce19856e58460c68b94f9a",
+      "size": 897,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/ring_kpi_card.ejs",
+      "sha256": "b372ff22d6c719c2c48fd78fba3cc323d3c7258ff85d934744b1eb60ebe53005",
+      "size": 31626,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/seo_meta.ejs",
+      "sha256": "10b4f8769ba78e6518bdd8967291d3cb1b85a76f2eccdaae2c61e71dde044283",
+      "size": 3198,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/server_resources_styles.ejs",
+      "sha256": "7cc4a2e8ce1ea444f44ca253dbb8c643bda38c0b8827efe76f64ccabbf33482f",
+      "size": 29504,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/partials/status_dashboard_styles.ejs",
+      "sha256": "fc385f1699217e7486139808c116ed2af2c921abc21ceab197ea40de54fa96c2",
+      "size": 16893,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/permissions.ejs",
+      "sha256": "c44d4dd368c8fc9cd826262663a9a82fd463a9f8522ae9cbaf18460ac85d8bcf",
+      "size": 93512,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/persons.ejs",
+      "sha256": "e60089a4926203751dcd352cd2030d1938e9ffbb6400f5a0708ecd7e68ac65bf",
+      "size": 83783,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/positions.ejs",
+      "sha256": "c42dddf454564d9b40fe44f08a771d4179656da72b596aeb77effce1c8bacafc",
+      "size": 12144,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/preview.ejs",
+      "sha256": "ff132752d812af50a4c403d50300c7feacc4a027a04c524d245bc69b66c01b9e",
+      "size": 69700,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/report.ejs",
+      "sha256": "e5590df98baa05693f2ffde8842cf19b1ccf8a34ddc146c2ca54a684eb3622ad",
+      "size": 129084,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/setting.ejs",
+      "sha256": "8ca6d7d3075209d2dbc2ab355608cfef581abab623ce5414521107ce0c5fd9f4",
+      "size": 142811,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/smart_updates.ejs",
+      "sha256": "323dce1965178af14b9043515f0da5766723fd352228c4eb4ac869f6a0d2438c",
+      "size": 330830,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/system_settings.ejs",
+      "sha256": "96a6f9bafa95170f94b9bf8580bce2b5b0cc78efa0e89600f9ed079052186b4b",
+      "size": 217778,
+      "action": "modify",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    },
+    {
+      "path": "views/trash.ejs",
+      "sha256": "055705987a945d5b792f4c3bd91f017ee5788bfeb70634e32bfff459f05403bd",
+      "size": 34093,
+      "action": "unchanged",
+      "category": "A_STATIC_NO_BUILD",
+      "target": "frontend"
+    }
+  ],
+  "rollback": true,
+  "signatureAlgorithm": "hmac-sha256",
+  "signedAt": "2026-12-20T11:29:41.630Z",
+  "signature": "08785bb97da79884564cbf609aa8673de5786a3d1723a878fcdd2b2c2e092bd0"
+}

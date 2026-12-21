@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สถานะการปฏิบัติราชการ — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/admin_page_styles') %>
+<style>
+.duty-control-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem 1.25rem;
+  flex-wrap: wrap;
+  padding: .9rem 1.2rem;
+  background: rgba(15, 23, 42, .02);
+  border-bottom: 1px solid var(--border);
+}
+[data-theme="dark"] .duty-control-top {
+  background: rgba(255, 255, 255, .025);
+}
+.duty-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+.duty-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  min-height: 36px;
+  border-radius: 7px;
+  font-size: .83rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: background .16s var(--ease-out), color .16s var(--ease-out);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.duty-tab:hover {
+  color: var(--text-primary);
+  background: rgba(30, 111, 217, .07);
+}
+.duty-tab.active {
+  background: var(--brand-600);
+  color: #fff;
+}
+[data-theme="dark"] .duty-tab.active {
+  background: var(--brand-500);
+  color: #fff;
+}
+.duty-tab-count {
+  font-variant-numeric: tabular-nums;
+  font-size: .77rem;
+  opacity: .88;
+}
+.duty-result-summary {
+  display: flex;
+  align-items: center;
+  gap: .48rem;
+  flex-wrap: wrap;
+  font-size: .81rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.duty-result-summary strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.duty-filter-body {
+  padding: 1rem 1.2rem;
+}
+.duty-filter-grid {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(170px, 1.2fr) minmax(170px, 1.1fr) auto;
+  gap: .8rem;
+  align-items: end;
+}
+.duty-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.duty-filter-actions .tb-btn {
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+.duty-person-cell {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+}
+.duty-person-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+.duty-multi-count {
+  font-size: .76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-left: .25rem;
+  font-variant-numeric: tabular-nums;
+}
+.row-meta-sub {
+  font-size: .77rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+.sub-type-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  font-size: .84rem;
+  white-space: nowrap;
+}
+.sub-type-leave { color: #b91c1c; }
+.sub-type-travel { color: #b45309; }
+.sub-type-normal { color: #047857; }
+[data-theme="dark"] .sub-type-leave { color: #fca5a5; }
+[data-theme="dark"] .sub-type-travel { color: #fcd34d; }
+[data-theme="dark"] .sub-type-normal { color: #6ee7b7; }
+
+.duty-date-cell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.duty-date-main {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: .85rem;
+}
+.duty-detail-wrap {
+  max-width: 300px;
+  line-height: 1.45;
+}
+.duty-mobile-details {
+  display: grid;
+  gap: .3rem;
+  font-size: .82rem;
+  color: var(--text-primary);
+}
+.duty-mobile-detail-row {
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+  line-height: 1.45;
+}
+.duty-mobile-detail-label {
+  color: var(--text-muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+/* Multi-Person Modal Picker */
+.multi-picker-box {
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.multi-picker-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  flex-wrap: wrap;
+  padding: .65rem .85rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, .025);
+}
+.multi-picker-search {
+  flex: 1;
+  min-width: 180px;
+}
+.multi-picker-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  font-size: .8rem;
+}
+.multi-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: .75rem .85rem;
+}
+.multi-person-item {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  padding: .55rem .65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+  background: var(--bg-surface);
+  margin: 0;
+}
+.multi-person-item:hover { border-color: var(--brand-400); }
+.multi-person-item.selected {
+  border-color: var(--brand-500);
+  background: rgba(30, 111, 217, .08);
+}
+.multi-person-item input[type="checkbox"] {
+  margin-top: 3px;
+  flex-shrink: 0;
+  accent-color: var(--brand-500);
+}
+.multi-person-name { font-size: .85rem; font-weight: 600; color: var(--text-primary); line-height: 1.3; }
+.multi-person-pos { font-size: .73rem; color: var(--text-muted); line-height: 1.35; margin-top: 2px; }
+
+@media (max-width: 1024px) {
+  .duty-filter-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .duty-filter-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 768px) {
+  .adm-head-actions.cols-3-head .tb-btn:first-child {
+    grid-column: 1 / -1;
+  }
+  .duty-control-top {
+    padding: .85rem 1rem;
+  }
+  .duty-filter-body {
+    padding: .9rem 1rem;
+  }
+  .duty-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .duty-tab {
+    justify-content: center;
+    text-align: center;
+    padding: 8px 6px;
+    font-size: .79rem;
+    min-height: 42px;
+  }
+  .duty-filter-grid {
+    grid-template-columns: 1fr;
+  }
+  .duty-filter-actions {
+    justify-content: stretch;
+  }
+  .duty-filter-actions .tb-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .multi-picker-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 360px) {
+  .duty-tabs {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'สถานะการปฏิบัติราชการ',
+  pageIcon: 'bi-calendar2-check-fill',
+  activeNav: 'duty_status'
+}) %>
+
+<%
+  function _isHiddenDutyEntry(item) {
+    const n = String((item && item.name) || '').trim();
+    const pos = String((item && item.position) || '').trim();
+    const compact = n.replace(/\s+/g, '');
+    if (!n) return true;
+    if (
+      n.includes('ทุกท่าน') ||
+      n.startsWith('เจ้าหน้าที่กลุ่ม') ||
+      n.startsWith('เจ้าหน้าที่ฝ่าย') ||
+      n.startsWith('ชุดพิธี') ||
+      n.startsWith('ชุดเวร') ||
+      n.startsWith('กลุ่มคณะทำงาน') ||
+      n.startsWith('คณะทำงาน') ||
+      n.startsWith('สรุปรวม') ||
+      n.startsWith('รายการสรุปรวม') ||
+      n.startsWith('รวมบุคลากร') ||
+      n.startsWith('รวมข้าราชการ') ||
+      n.startsWith('รวมพนักงาน') ||
+      compact === 'อิสระ' ||
+      n.startsWith('อิสระ ') ||
+      n.startsWith('อิสระ(')
+    ) return true;
+    if (
+      pos === 'อิสระ' ||
+      pos.startsWith('กลุ่มคณะทำงาน') ||
+      pos.startsWith('คณะทำงาน') ||
+      pos.startsWith('ชุดเวร') ||
+      pos.startsWith('ชุดพิธี') ||
+      pos.startsWith('รวมบุคลากร') ||
+      pos.startsWith('รวมข้าราชการ') ||
+      pos.startsWith('รวมพนักงาน') ||
+      pos.startsWith('สรุปรวม') ||
+      pos.startsWith('รายการสรุปรวม')
+    ) return true;
+    return false;
+  }
+  const _visibleLeaveRecords = (leaveRecords || []).filter(function(r) { return !_isHiddenDutyEntry(r); });
+  const _visibleTravelRecords = (travelRecords || []).filter(function(r) { return !_isHiddenDutyEntry(r); });
+  const _visibleNormalRecords = (normalRecords || []).filter(function(r) { return !_isHiddenDutyEntry(r); });
+  const _visibleAllPersons = (allPersons || []).filter(function(p) { return !_isHiddenDutyEntry(p); });
+%>
+
+<%
+  const _canDutyEdit = typeof can === 'function' ? can('manage_duty_status') : true;
+  const _canPagePersons = typeof canPage === 'function' ? canPage('page_persons') : true;
+  const _canEditEvent = typeof can === 'function' ? can('edit_event') : true;
+%>
+<main class="app-main adm-main adm-main-wide">
+  <!-- Formal Institutional Header -->
+  <header class="adm-head">
+    <div class="adm-head-body">
+      <div class="adm-kicker"><i class="bi bi-calendar2-check" aria-hidden="true"></i> ทะเบียนปฏิบัติราชการบุคลากร · <%= typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สนง.ปภ.จ.ระยอง' %></div>
+      <h1 class="adm-title"><i class="bi bi-calendar2-check-fill" aria-hidden="true"></i> สถานะการปฏิบัติราชการ</h1>
+      <p class="adm-desc">บันทึกและติดตามการลา ไปราชการ และการปฏิบัติงานปกติรายบุคคล (ปรับสถานะอัตโนมัติเมื่อครบกำหนดเวลา)</p>
+    </div>
+    <% if (_canPagePersons || _canDutyEdit) { %>
+    <div class="adm-head-actions cols-3-head">
+      <% if (_canPagePersons) { %>
+      <a href="/persons" class="tb-btn tb-btn-ghost">
+        <i class="bi bi-person-badge"></i> ข้อมูลบุคลากร
+      </a>
+      <% } %>
+      <% if (_canDutyEdit) { %>
+      <button type="button" class="tb-btn tb-btn-danger" onclick="openLeaveModal()">
+        <i class="bi bi-calendar-x"></i> บันทึกการลา
+      </button>
+      <button type="button" class="tb-btn tb-btn-gold" onclick="openTravelModal()">
+        <i class="bi bi-geo-alt-fill"></i> บันทึกไปราชการ
+      </button>
+      <% } %>
+    </div>
+    <% } %>
+  </header>
+
+  <% if (!_canDutyEdit) { %>
+  <div class="adm-alert is-info" role="status">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-eye-fill"></i></div>
+      <div>
+        <div class="adm-alert-title">โหมดดูข้อมูลอย่างเดียว</div>
+        <div class="adm-alert-sub">บทบาทของคุณสามารถติดตามสถานะการลาและไปราชการได้ แต่ไม่มีสิทธิ์บันทึก แก้ไข หรือลบรายการ</div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- 4-Column Interactive Ring KPI Summary -->
+  <!-- Unified Tabs + Search & Filter Panel -->
+  <section class="adm-panel" aria-label="ตัวกรองและหมวดหมู่สถานะ">
+    <div class="duty-control-top">
+      <div class="duty-tabs" role="tablist" aria-label="หมวดหมู่สถานะการปฏิบัติราชการ">
+        <a href="/duty-status?tab=all" class="duty-tab <%= activeTab === 'all' ? 'active' : '' %>">
+          <i class="bi bi-grid"></i> ภาพรวมทั้งหมด <span class="duty-tab-count">(<%= stats.total %>)</span>
+        </a>
+        <a href="/duty-status?tab=leave" class="duty-tab <%= activeTab === 'leave' ? 'active' : '' %>">
+          <i class="bi bi-calendar-x"></i> การลา <span class="duty-tab-count">(<%= stats.leaveCount %>)</span>
+        </a>
+        <a href="/duty-status?tab=travel" class="duty-tab <%= activeTab === 'travel' ? 'active' : '' %>">
+          <i class="bi bi-geo-alt"></i> ไปราชการ <span class="duty-tab-count">(<%= stats.travelCount %>)</span>
+        </a>
+        <a href="/duty-status?tab=normal" class="duty-tab <%= activeTab === 'normal' ? 'active' : '' %>">
+          <i class="bi bi-person-check"></i> ปฏิบัติราชการปกติ <span class="duty-tab-count">(<%= stats.normalCount %>)</span>
+        </a>
+      </div>
+      <div class="duty-result-summary">
+        <span>แสดงผล:</span>
+        <span>การลา <strong><%= _visibleLeaveRecords.length %></strong></span>
+        <span aria-hidden="true">·</span>
+        <span>ไปราชการ <strong><%= _visibleTravelRecords.length %></strong></span>
+        <span aria-hidden="true">·</span>
+        <span>ปกติ <strong><%= _visibleNormalRecords.length %></strong></span>
+      </div>
+    </div>
+    <div class="duty-filter-body">
+      <form method="GET" action="/duty-status" class="duty-filter-grid">
+        <input type="hidden" name="tab" value="<%= activeTab %>">
+        <div>
+          <label class="form-label-ent" for="dutySearchInput">คำค้นหา (ชื่อ ตำแหน่ง สถานที่ หรือรายละเอียด)</label>
+          <input type="text" id="dutySearchInput" name="search" class="form-control" placeholder="พิมพ์ชื่อ สถานที่ หรือหมายเหตุ..." value="<%= search %>">
+        </div>
+        <div>
+          <label class="form-label-ent" for="dutySubTypeSelect">ประเภทย่อย</label>
+          <select id="dutySubTypeSelect" name="sub_type" class="form-select">
+            <option value="">ทุกประเภท</option>
+            <% if (activeTab !== 'travel') { %>
+              <optgroup label="ประเภทการลา">
+                <% leaveTypeOptions.forEach(function(opt) { %>
+                  <option value="<%= opt %>" <%= subType === opt ? 'selected' : '' %>><%= opt %></option>
+                <% }); %>
+              </optgroup>
+            <% } %>
+            <% if (activeTab !== 'leave') { %>
+              <optgroup label="ประเภทไปราชการ">
+                <% travelTypeOptions.forEach(function(opt) { %>
+                  <option value="<%= opt %>" <%= subType === opt ? 'selected' : '' %>><%= opt %></option>
+                <% }); %>
+              </optgroup>
+            <% } %>
+          </select>
+        </div>
+        <div>
+          <label class="form-label-ent" for="dutyGroupSelect">กลุ่ม / ฝ่าย</label>
+          <select id="dutyGroupSelect" name="group" class="form-select">
+            <option value="-1">ทุกกลุ่ม / ฝ่าย</option>
+            <% groupOptions.forEach(function(g) { %>
+              <option value="<%= g.id %>" <%= filterGroup === String(g.id) ? 'selected' : '' %>><%= g.name %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="duty-filter-actions">
+          <button type="submit" class="tb-btn tb-btn-primary">
+            <i class="bi bi-search"></i> กรองข้อมูล
+          </button>
+          <% if (search || subType || filterGroup !== '-1') { %>
+            <a href="/duty-status?tab=<%= activeTab %>" class="tb-btn tb-btn-ghost" title="ล้างตัวกรอง">
+              <i class="bi bi-arrow-counterclockwise"></i> ล้าง
+            </a>
+          <% } %>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Section 1: ข้อมูลการลา -->
+  <% if (activeTab === 'all' || activeTab === 'leave') { %>
+  <section class="adm-panel" aria-label="ข้อมูลการลา">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title">
+        <i class="bi bi-calendar-x text-danger" aria-hidden="true"></i>
+        <span>ข้อมูลการลา</span>
+        <span class="adm-panel-meta">· <%= _visibleLeaveRecords.length %> รายการ</span>
+      </h2>
+      <% if (_canDutyEdit) { %>
+      <div class="adm-panel-actions">
+        <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="openLeaveModal()">
+          <i class="bi bi-plus-lg"></i> บันทึกการลา
+        </button>
+      </div>
+      <% } %>
+    </div>
+    <% if (!_visibleLeaveRecords.length) { %>
+      <div class="empty-state">
+        <i class="bi bi-calendar-check"></i>
+        <h5>ไม่มีรายการบุคลากรลางานในขณะนี้</h5>
+        <% if (_canDutyEdit) { %>
+        <button type="button" class="tb-btn tb-btn-danger mt-2" onclick="openLeaveModal()">
+          <i class="bi bi-plus-circle"></i> บันทึกการลา
+        </button>
+        <% } %>
+      </div>
+    <% } else { %>
+      <div class="adm-desktop-table">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>บุคลากร</th>
+              <th>ประเภทการลา</th>
+              <th>ช่วงวันที่ลา</th>
+              <th>สถานที่ติดต่อ / หมายเหตุ</th>
+              <% if (_canDutyEdit) { %><th class="right">จัดการ</th><% } %>
+            </tr>
+          </thead>
+          <tbody>
+            <% _visibleLeaveRecords.forEach(function(rec) { %>
+              <% const _dsLeaveAvatar = (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: rec.person_id, name: rec.name }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(rec.name) : ''); %>
+              <tr>
+                <td>
+                  <div class="duty-person-cell">
+                    <% if (_dsLeaveAvatar) { %>
+                      <img src="<%= _dsLeaveAvatar %>" alt="<%= rec.name %>" class="inline-avatar-md">
+                    <% } else { %>
+                      <span class="inline-avatar-fallback" style="width:36px;height:36px;font-size:.86rem;"><%= rec.name ? rec.name.charAt(0) : 'P' %></span>
+                    <% } %>
+                    <div style="min-width:0">
+                      <div class="duty-person-name">
+                        <%= rec.name %>
+                        <% if (rec.personRecordCount > 1) { %>
+                          <span class="duty-multi-count">· <%= rec.personRecordCount %> รายการ</span>
+                        <% } %>
+                      </div>
+                      <div class="row-meta-sub"><%= rec.position || 'ไม่ระบุตำแหน่ง' %> · <%= rec.groupName %></div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="sub-type-text sub-type-leave">
+                    <i class="bi bi-calendar-x" aria-hidden="true"></i> <%= rec.leave_type %>
+                  </span>
+                </td>
+                <td class="duty-date-cell">
+                  <div class="duty-date-main"><%= rec.startLabel || '-' %> – <%= rec.endLabel || '-' %></div>
+                  <% if (rec.startTimeLabel || rec.endTimeLabel) { %>
+                    <div class="row-meta-sub"><%= rec.startTimeLabel %> – <%= rec.endTimeLabel %> น.</div>
+                  <% } %>
+                </td>
+                <td>
+                  <div class="duty-detail-wrap">
+                    <div><%= rec.location || '-' %></div>
+                    <% if (rec.details) { %><div class="row-meta-sub"><%= rec.details %></div><% } %>
+                  </div>
+                </td>
+                <% if (_canDutyEdit) { %>
+                <td class="right">
+                  <div class="adm-row-actions">
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="openLeaveModal(<%= rec.person_id %>)" title="เพิ่มรายการลาอีกสำหรับบุคคลนี้">
+                      <i class="bi bi-plus-circle"></i> เพิ่มลา
+                    </button>
+                    <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editLeave(<%= rec.id %>)" title="แก้ไขการลา">
+                      <i class="bi bi-pencil"></i> แก้ไข
+                    </button>
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm text-danger" onclick="deleteLeaveRecord(<%= rec.id %>, <%= JSON.stringify(rec.name) %>, <%= JSON.stringify(rec.leave_type) %>)" title="ลบรายการการลานี้">
+                      <i class="bi bi-trash"></i> ลบ
+                    </button>
+                  </div>
+                </td>
+                <% } %>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked List -->
+      <div class="adm-mobile-list">
+        <% _visibleLeaveRecords.forEach(function(rec) { %>
+          <% const _dsLeaveAvatarM = (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: rec.person_id, name: rec.name }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(rec.name) : ''); %>
+          <div class="adm-mobile-item">
+            <div class="adm-mobile-top">
+              <div class="duty-person-cell">
+                <% if (_dsLeaveAvatarM) { %>
+                  <img src="<%= _dsLeaveAvatarM %>" alt="<%= rec.name %>" class="inline-avatar-md">
+                <% } else { %>
+                  <span class="inline-avatar-fallback" style="width:36px;height:36px;font-size:.86rem;"><%= rec.name ? rec.name.charAt(0) : 'P' %></span>
+                <% } %>
+                <div style="min-width:0">
+                  <div class="duty-person-name">
+                    <%= rec.name %>
+                    <% if (rec.personRecordCount > 1) { %>
+                      <span class="duty-multi-count">· <%= rec.personRecordCount %> รายการ</span>
+                    <% } %>
+                  </div>
+                  <div class="row-meta-sub"><%= rec.position || 'ไม่ระบุตำแหน่ง' %> · <%= rec.groupName %></div>
+                </div>
+              </div>
+              <span class="adm-tag adm-tag-danger"><%= rec.leave_type %></span>
+            </div>
+            <div class="duty-mobile-details">
+              <div class="duty-mobile-detail-row">
+                <span class="duty-mobile-detail-label">ช่วงเวลา:</span>
+                <span class="tabular-nums"><%= rec.startLabel || '-' %> – <%= rec.endLabel || '-' %><%= (rec.startTimeLabel || rec.endTimeLabel) ? ` (${rec.startTimeLabel}–${rec.endTimeLabel} น.)` : '' %></span>
+              </div>
+              <% if (rec.location || rec.details) { %>
+              <div class="duty-mobile-detail-row">
+                <span class="duty-mobile-detail-label">รายละเอียด:</span>
+                <span><%= [rec.location, rec.details].filter(Boolean).join(' · ') %></span>
+              </div>
+              <% } %>
+            </div>
+            <% if (_canDutyEdit) { %>
+            <div class="adm-mobile-actions cols-3">
+              <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="openLeaveModal(<%= rec.person_id %>)">
+                <i class="bi bi-plus-circle"></i> เพิ่มลา
+              </button>
+              <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editLeave(<%= rec.id %>)">
+                <i class="bi bi-pencil"></i> แก้ไข
+              </button>
+              <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="deleteLeaveRecord(<%= rec.id %>, <%= JSON.stringify(rec.name) %>, <%= JSON.stringify(rec.leave_type) %>)">
+                <i class="bi bi-trash"></i> ลบ
+              </button>
+            </div>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
+  <% } %>
+
+  <!-- Section 2: ข้อมูลไปราชการ -->
+  <% if (activeTab === 'all' || activeTab === 'travel') { %>
+  <section class="adm-panel" aria-label="ข้อมูลไปราชการ">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title">
+        <i class="bi bi-geo-alt-fill text-warning" aria-hidden="true"></i>
+        <span>ข้อมูลไปราชการ</span>
+        <span class="adm-panel-meta">· <%= _visibleTravelRecords.length %> รายการ</span>
+      </h2>
+      <% if (_canDutyEdit) { %>
+      <div class="adm-panel-actions">
+        <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="openTravelModal()">
+          <i class="bi bi-plus-lg"></i> บันทึกไปราชการ
+        </button>
+      </div>
+      <% } %>
+    </div>
+    <% if (!_visibleTravelRecords.length) { %>
+      <div class="empty-state">
+        <i class="bi bi-briefcase"></i>
+        <h5>ไม่มีรายการบุคลากรไปราชการในขณะนี้</h5>
+        <% if (_canDutyEdit) { %>
+        <button type="button" class="tb-btn tb-btn-gold mt-2" onclick="openTravelModal()">
+          <i class="bi bi-plus-circle"></i> บันทึกไปราชการ
+        </button>
+        <% } %>
+      </div>
+    <% } else { %>
+      <div class="adm-desktop-table">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>บุคลากร</th>
+              <th>ประเภทไปราชการ</th>
+              <th>สถานที่ไปราชการ</th>
+              <th>ช่วงวันที่</th>
+              <th>รายละเอียดภารกิจ</th>
+              <% if (_canDutyEdit) { %><th class="right">จัดการ</th><% } %>
+            </tr>
+          </thead>
+          <tbody>
+            <% _visibleTravelRecords.forEach(function(rec) { %>
+              <% const _dsTravelAvatar = (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: rec.person_id, name: rec.name }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(rec.name) : ''); %>
+              <tr>
+                <td>
+                  <div class="duty-person-cell">
+                    <% if (_dsTravelAvatar) { %>
+                      <img src="<%= _dsTravelAvatar %>" alt="<%= rec.name %>" class="inline-avatar-md">
+                    <% } else { %>
+                      <span class="inline-avatar-fallback" style="width:36px;height:36px;font-size:.86rem;"><%= rec.name ? rec.name.charAt(0) : 'P' %></span>
+                    <% } %>
+                    <div style="min-width:0">
+                      <div class="duty-person-name">
+                        <%= rec.name %>
+                        <% if (rec.personRecordCount > 1) { %>
+                          <span class="duty-multi-count">· <%= rec.personRecordCount %> รายการ</span>
+                        <% } %>
+                      </div>
+                      <div class="row-meta-sub"><%= rec.position || 'ไม่ระบุตำแหน่ง' %> · <%= rec.groupName %></div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="sub-type-text sub-type-travel">
+                    <i class="bi bi-geo-alt" aria-hidden="true"></i> <%= rec.leave_type %>
+                  </span>
+                  <% if (rec.source_event_id) { %>
+                    <div class="mt-1">
+                      <% if (_canEditEvent) { %>
+                      <a href="/editEvent?id=<%= rec.source_event_id %>" class="badge text-decoration-none" style="background:var(--vc-surface-subtle);color:var(--vc-text-secondary);font-weight:600;border:1px solid var(--vc-border);" title="เชื่อมโยงอัตโนมัติจากวาระงาน #<%= rec.source_event_id %>">
+                        <i class="bi bi-link-45deg"></i> อัตโนมัติจากวาระงาน #<%= rec.source_event_id %>
+                      </a>
+                      <% } else { %>
+                      <span class="badge" style="background:var(--vc-surface-subtle);color:var(--vc-text-secondary);font-weight:600;border:1px solid var(--vc-border);">
+                        <i class="bi bi-link-45deg"></i> อัตโนมัติจากวาระงาน #<%= rec.source_event_id %>
+                      </span>
+                      <% } %>
+                    </div>
+                  <% } %>
+                </td>
+                <td><div class="duty-detail-wrap"><%= rec.location || '-' %></div></td>
+                <td class="duty-date-cell">
+                  <div class="duty-date-main"><%= rec.startLabel || '-' %> – <%= rec.endLabel || '-' %></div>
+                  <% if (rec.startTimeLabel || rec.endTimeLabel) { %>
+                    <div class="row-meta-sub"><%= rec.startTimeLabel %> – <%= rec.endTimeLabel %> น.</div>
+                  <% } %>
+                </td>
+                <td><div class="duty-detail-wrap"><%= rec.details || '-' %></div></td>
+                <% if (_canDutyEdit) { %>
+                <td class="right">
+                  <div class="adm-row-actions">
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="openTravelModal(<%= rec.person_id %>)" title="เพิ่มรายการไปราชการอีกสำหรับบุคคลนี้">
+                      <i class="bi bi-plus-circle"></i> เพิ่ม
+                    </button>
+                    <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editTravel(<%= rec.id %>)" title="แก้ไขไปราชการ">
+                      <i class="bi bi-pencil"></i> แก้ไข
+                    </button>
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm text-danger" onclick="deleteTravelRecord(<%= rec.id %>, <%= JSON.stringify(rec.name) %>, <%= JSON.stringify(rec.leave_type) %>)" title="ลบรายการไปราชการนี้">
+                      <i class="bi bi-trash"></i> ลบ
+                    </button>
+                  </div>
+                </td>
+                <% } %>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked List -->
+      <div class="adm-mobile-list">
+        <% _visibleTravelRecords.forEach(function(rec) { %>
+          <% const _dsTravelAvatarM = (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: rec.person_id, name: rec.name }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(rec.name) : ''); %>
+          <div class="adm-mobile-item">
+            <div class="adm-mobile-top">
+              <div class="duty-person-cell">
+                <% if (_dsTravelAvatarM) { %>
+                  <img src="<%= _dsTravelAvatarM %>" alt="<%= rec.name %>" class="inline-avatar-md">
+                <% } else { %>
+                  <span class="inline-avatar-fallback" style="width:36px;height:36px;font-size:.86rem;"><%= rec.name ? rec.name.charAt(0) : 'P' %></span>
+                <% } %>
+                <div style="min-width:0">
+                  <div class="duty-person-name">
+                    <%= rec.name %>
+                    <% if (rec.personRecordCount > 1) { %>
+                      <span class="duty-multi-count">· <%= rec.personRecordCount %> รายการ</span>
+                    <% } %>
+                  </div>
+                  <div class="row-meta-sub"><%= rec.position || 'ไม่ระบุตำแหน่ง' %> · <%= rec.groupName %></div>
+                </div>
+              </div>
+              <div class="d-flex flex-column align-items-end gap-1">
+                <span class="adm-tag adm-tag-warning"><%= rec.leave_type %></span>
+                <% if (rec.source_event_id) { %>
+                  <% if (_canEditEvent) { %>
+                  <a href="/editEvent?id=<%= rec.source_event_id %>" class="badge text-decoration-none" style="background:var(--vc-surface-subtle);color:var(--vc-text-secondary);font-weight:600;border:1px solid var(--vc-border);">
+                    <i class="bi bi-link-45deg"></i> วาระงาน #<%= rec.source_event_id %>
+                  </a>
+                  <% } else { %>
+                  <span class="badge" style="background:var(--vc-surface-subtle);color:var(--vc-text-secondary);font-weight:600;border:1px solid var(--vc-border);">
+                    <i class="bi bi-link-45deg"></i> วาระงาน #<%= rec.source_event_id %>
+                  </span>
+                  <% } %>
+                <% } %>
+              </div>
+            </div>
+            <div class="duty-mobile-details">
+              <div class="duty-mobile-detail-row">
+                <span class="duty-mobile-detail-label">ช่วงเวลา:</span>
+                <span class="tabular-nums"><%= rec.startLabel || '-' %> – <%= rec.endLabel || '-' %><%= (rec.startTimeLabel || rec.endTimeLabel) ? ` (${rec.startTimeLabel}–${rec.endTimeLabel} น.)` : '' %></span>
+              </div>
+              <% if (rec.location) { %>
+              <div class="duty-mobile-detail-row">
+                <span class="duty-mobile-detail-label">สถานที่:</span>
+                <span><%= rec.location %></span>
+              </div>
+              <% } %>
+              <% if (rec.details) { %>
+              <div class="duty-mobile-detail-row">
+                <span class="duty-mobile-detail-label">ภารกิจ:</span>
+                <span><%= rec.details %></span>
+              </div>
+              <% } %>
+            </div>
+            <% if (_canDutyEdit) { %>
+            <div class="adm-mobile-actions cols-3">
+              <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="openTravelModal(<%= rec.person_id %>)">
+                <i class="bi bi-plus-circle"></i> เพิ่ม
+              </button>
+              <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editTravel(<%= rec.id %>)">
+                <i class="bi bi-pencil"></i> แก้ไข
+              </button>
+              <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="deleteTravelRecord(<%= rec.id %>, <%= JSON.stringify(rec.name) %>, <%= JSON.stringify(rec.leave_type) %>)">
+                <i class="bi bi-trash"></i> ลบ
+              </button>
+            </div>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
+  <% } %>
+
+  <!-- Section 3: บุคลากรปฏิบัติราชการปกติ -->
+  <% if (activeTab === 'all' || activeTab === 'normal') { %>
+  <section class="adm-panel" aria-label="บุคลากรปฏิบัติราชการปกติ">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title">
+        <i class="bi bi-person-check-fill text-success" aria-hidden="true"></i>
+        <span>บุคลากรปฏิบัติราชการปกติ</span>
+        <span class="adm-panel-meta">· <%= _visibleNormalRecords.length %> ราย</span>
+      </h2>
+      <% if (_canPagePersons) { %>
+      <div class="adm-panel-actions">
+        <a href="/persons" class="tb-btn tb-btn-ghost tb-btn-sm">
+          <i class="bi bi-person-badge"></i> แก้ไขทะเบียนบุคลากร
+        </a>
+      </div>
+      <% } %>
+    </div>
+    <% if (!_visibleNormalRecords.length) { %>
+      <div class="empty-state">
+        <i class="bi bi-people"></i>
+        <h5>ไม่พบรายชื่อบุคลากรในกลุ่มสถานะนี้</h5>
+      </div>
+    <% } else { %>
+      <div class="adm-desktop-table">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>ชื่อ - นามสกุล</th>
+              <th>ตำแหน่ง</th>
+              <th>กลุ่ม / ฝ่าย</th>
+              <th>สถานะ</th>
+              <% if (_canDutyEdit) { %><th class="right">บันทึกสถานะ</th><% } %>
+            </tr>
+          </thead>
+          <tbody>
+            <% _visibleNormalRecords.forEach(function(rec) { %>
+              <% const _dsNormAvatar = (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: rec.id, name: rec.name }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(rec.name) : ''); %>
+              <tr>
+                <td>
+                  <div class="duty-person-cell">
+                    <% if (_dsNormAvatar) { %>
+                      <img src="<%= _dsNormAvatar %>" alt="<%= rec.name %>" class="inline-avatar-md">
+                    <% } else { %>
+                      <span class="inline-avatar-fallback" style="width:36px;height:36px;font-size:.86rem;"><%= rec.name ? rec.name.charAt(0) : 'P' %></span>
+                    <% } %>
+                    <div style="min-width:0">
+                      <div class="duty-person-name"><%= rec.name %></div>
+                      <% if (rec.phone || rec.email) { %>
+                        <div class="row-meta-sub tabular-nums" style="font-weight:400"><%= [rec.phone, rec.email].filter(Boolean).join(' · ') %></div>
+                      <% } %>
+                    </div>
+                  </div>
+                </td>
+                <td><%= rec.position || 'ไม่ระบุตำแหน่ง' %></td>
+                <td><%= rec.groupName %></td>
+                <td>
+                  <span class="sub-type-text sub-type-normal">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i> ปฏิบัติราชการปกติ
+                  </span>
+                </td>
+                <% if (_canDutyEdit) { %>
+                <td class="right">
+                  <div class="adm-row-actions">
+                    <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="openLeaveModal(<%= rec.id %>)">
+                      <i class="bi bi-calendar-x"></i> บันทึกการลา
+                    </button>
+                    <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="openTravelModal(<%= rec.id %>)">
+                      <i class="bi bi-geo-alt"></i> บันทึกไปราชการ
+                    </button>
+                  </div>
+                </td>
+                <% } %>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked List -->
+      <div class="adm-mobile-list">
+        <% _visibleNormalRecords.forEach(function(rec) { %>
+          <% const _dsNormAvatarM = (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: rec.id, name: rec.name }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(rec.name) : ''); %>
+          <div class="adm-mobile-item">
+            <div class="adm-mobile-top">
+              <div class="duty-person-cell">
+                <% if (_dsNormAvatarM) { %>
+                  <img src="<%= _dsNormAvatarM %>" alt="<%= rec.name %>" class="inline-avatar-md">
+                <% } else { %>
+                  <span class="inline-avatar-fallback" style="width:36px;height:36px;font-size:.86rem;"><%= rec.name ? rec.name.charAt(0) : 'P' %></span>
+                <% } %>
+                <div style="min-width:0">
+                  <div class="duty-person-name"><%= rec.name %></div>
+                  <div class="row-meta-sub"><%= rec.position || 'ไม่ระบุตำแหน่ง' %> · <%= rec.groupName %></div>
+                </div>
+              </div>
+              <span class="adm-tag adm-tag-success">ปกติ</span>
+            </div>
+            <% if (rec.phone || rec.email) { %>
+            <div class="duty-mobile-details">
+              <div class="duty-mobile-detail-row">
+                <span class="duty-mobile-detail-label">ติดต่อ:</span>
+                <span class="tabular-nums" style="font-weight:400"><%= [rec.phone, rec.email].filter(Boolean).join(' · ') %></span>
+              </div>
+            </div>
+            <% } %>
+            <% if (_canDutyEdit) { %>
+            <div class="adm-mobile-actions">
+              <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="openLeaveModal(<%= rec.id %>)">
+                <i class="bi bi-calendar-x"></i> บันทึกการลา
+              </button>
+              <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="openTravelModal(<%= rec.id %>)">
+                <i class="bi bi-geo-alt"></i> บันทึกไปราชการ
+              </button>
+            </div>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
+  <% } %>
+</main>
+
+<% if (_canDutyEdit) { %>
+<!-- Modal 1: บันทึก / แก้ไขข้อมูลการลา -->
+<div class="modal fade" id="leaveModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="leaveModalTitle"><i class="bi bi-calendar-x me-2 text-danger"></i>บันทึกข้อมูลการลา</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form method="POST" action="/duty-status" id="leaveForm" onsubmit="return validateLeaveForm(event)">
+          <input type="hidden" name="action" value="save_leave">
+          <input type="hidden" name="leave_id" id="leave_record_id" value="">
+          <input type="hidden" name="return_tab" value="<%= activeTab %>">
+          <div class="row g-3">
+            <div class="col-12" id="leaveMultiWrap">
+              <div class="d-flex align-items-center justify-content-between mb-1 flex-wrap gap-2">
+                <label class="form-label m-0">เลือกบุคลากรที่ต้องการบันทึกการลา (เพิ่มได้หลายรายการต่อคน) <span class="text-danger">*</span></label>
+                <span class="adm-panel-meta">เลือกแล้ว <strong id="leaveSelectedCount">0</strong> คน</span>
+              </div>
+              <div class="multi-picker-box">
+                <div class="multi-picker-toolbar">
+                  <input type="text" id="leavePersonSearch" class="form-control form-control-sm multi-picker-search" placeholder="ค้นหาชื่อ หรือตำแหน่ง..." oninput="filterLeavePersons()">
+                  <div class="multi-picker-actions">
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="selectAllVisibleLeavePersons()">เลือกทั้งหมด</button>
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="clearAllLeavePersons()">ล้างที่เลือก</button>
+                  </div>
+                </div>
+                <div class="multi-picker-grid" id="leavePersonList">
+                  <% _visibleAllPersons.forEach(function(p) { %>
+                    <% const _lpName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson(p) : '') || p.name; %>
+                    <% const _lpAvatar = p.avatar || (typeof getAvatarForPerson === 'function' ? getAvatarForPerson(p) : ''); %>
+                    <label class="multi-person-item" data-search="<%= (_lpName + ' ' + (p.position || '') + ' ' + (p.groupName || '')).toLowerCase() %>">
+                      <input type="checkbox" class="form-check-input leave-person-cb" name="person_ids[]" value="<%= p.id %>" onchange="syncLeaveSelectionUI()">
+                      <% if (_lpAvatar) { %>
+                        <img src="<%= _lpAvatar %>" alt="<%= _lpName %>" class="inline-avatar-xs" style="margin-top:2px;">
+                      <% } else { %>
+                        <span class="inline-avatar-fallback" style="width:22px;height:22px;font-size:.66rem;margin-top:2px;"><%= _lpName ? _lpName.charAt(0) : 'P' %></span>
+                      <% } %>
+                      <div style="min-width:0">
+                        <div class="multi-person-name">
+                          <%= _lpName %>
+                          <% if (p.leaveRecordCount > 0) { %>
+                            <span class="duty-multi-count" style="color:#dc2626">· ลา <%= p.leaveRecordCount %></span>
+                          <% } %>
+                        </div>
+                        <div class="multi-person-pos"><%= p.position || 'ไม่ระบุตำแหน่ง' %> · <%= p.groupName %></div>
+                      </div>
+                    </label>
+                  <% }); %>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6" id="leaveSingleWrap" style="display:none;">
+              <label class="form-label">บุคลากร <span class="text-danger">*</span></label>
+              <select class="form-select" name="person_id" id="leave_person_id">
+                <option value="">-- เลือกบุคลากร --</option>
+                <% _visibleAllPersons.forEach(function(p) { %>
+                  <% const _lsName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson(p) : '') || p.name; %>
+                  <option value="<%= p.id %>"><%= _lsName %><%= p.position ? ' (' + p.position + ')' : '' %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-6" id="leaveSubTypeCol">
+              <label class="form-label">ประเภทการลา <span class="text-danger">*</span></label>
+              <select class="form-select" name="leave_type" id="leave_sub_type" required>
+                <% leaveTypeOptions.forEach(function(opt) { %>
+                  <option value="<%= opt %>"><%= opt %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-6" id="leaveLocationCol">
+              <label class="form-label">สถานที่ติดต่อระหว่างลา</label>
+              <input type="text" class="form-control" name="location" id="leave_location" placeholder="เช่น จังหวัดระยอง / เบอร์ติดต่อฉุกเฉิน">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">วันเวลาเริ่มต้น <span class="text-danger">*</span></label>
+              <input type="datetime-local" class="form-control" name="start_datetime" id="leave_start" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">วันเวลาสิ้นสุด <span class="text-danger">*</span></label>
+              <input type="datetime-local" class="form-control" name="end_datetime" id="leave_end" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">เหตุผลการลา / หมายเหตุเพิ่มเติม</label>
+              <textarea class="form-control" name="details" id="leave_details" rows="3" placeholder="ระบุรายละเอียดเพิ่มเติม (ถ้ามี)"></textarea>
+            </div>
+          </div>
+          <div class="mt-4 d-flex gap-2 justify-content-end">
+            <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" class="tb-btn tb-btn-danger"><i class="bi bi-save"></i> บันทึกข้อมูล</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal 2: บันทึก / แก้ไขข้อมูลไปราชการ -->
+<div class="modal fade" id="travelModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="travelModalTitle"><i class="bi bi-geo-alt-fill me-2 text-warning"></i>บันทึกข้อมูลไปราชการ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form method="POST" action="/duty-status" id="travelForm" onsubmit="return validateTravelForm(event)">
+          <input type="hidden" name="action" value="save_travel">
+          <input type="hidden" name="travel_id" id="travel_record_id" value="">
+          <input type="hidden" name="return_tab" value="<%= activeTab %>">
+          <div class="row g-3">
+            <div class="col-12" id="travelMultiWrap">
+              <div class="d-flex align-items-center justify-content-between mb-1 flex-wrap gap-2">
+                <label class="form-label m-0">เลือกบุคลากรไปราชการ (เพิ่มได้หลายรายการต่อคน และเลือกได้มากกว่า 1 คน) <span class="text-danger">*</span></label>
+                <span class="adm-panel-meta">เลือกแล้ว <strong id="travelSelectedCount">0</strong> คน</span>
+              </div>
+              <div class="multi-picker-box">
+                <div class="multi-picker-toolbar">
+                  <input type="text" id="travelPersonSearch" class="form-control form-control-sm multi-picker-search" placeholder="ค้นหาชื่อ หรือตำแหน่ง..." oninput="filterTravelPersons()">
+                  <div class="multi-picker-actions">
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="selectAllVisibleTravelPersons()">เลือกทั้งหมด</button>
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="clearAllTravelPersons()">ล้างที่เลือก</button>
+                  </div>
+                </div>
+                <div class="multi-picker-grid" id="travelPersonList">
+                  <% _visibleAllPersons.forEach(function(p) { %>
+                    <% const _tpName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson(p) : '') || p.name; %>
+                    <% const _tpAvatar = p.avatar || (typeof getAvatarForPerson === 'function' ? getAvatarForPerson(p) : ''); %>
+                    <label class="multi-person-item" data-search="<%= (_tpName + ' ' + (p.position || '') + ' ' + (p.groupName || '')).toLowerCase() %>">
+                      <input type="checkbox" class="form-check-input travel-person-cb" name="person_ids[]" value="<%= p.id %>" onchange="syncTravelSelectionUI()">
+                      <% if (_tpAvatar) { %>
+                        <img src="<%= _tpAvatar %>" alt="<%= _tpName %>" class="inline-avatar-xs" style="margin-top:2px;">
+                      <% } else { %>
+                        <span class="inline-avatar-fallback" style="width:22px;height:22px;font-size:.66rem;margin-top:2px;"><%= _tpName ? _tpName.charAt(0) : 'P' %></span>
+                      <% } %>
+                      <div style="min-width:0">
+                        <div class="multi-person-name">
+                          <%= _tpName %>
+                          <% if (p.travelRecordCount > 0) { %>
+                            <span class="duty-multi-count" style="color:#b45309">· ไปราชการ <%= p.travelRecordCount %></span>
+                          <% } %>
+                        </div>
+                        <div class="multi-person-pos"><%= p.position || 'ไม่ระบุตำแหน่ง' %> · <%= p.groupName %></div>
+                      </div>
+                    </label>
+                  <% }); %>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6" id="travelSingleWrap" style="display:none;">
+              <label class="form-label">บุคลากร <span class="text-danger">*</span></label>
+              <select class="form-select" name="person_id" id="travel_person_id">
+                <option value="">-- เลือกบุคลากร --</option>
+                <% _visibleAllPersons.forEach(function(p) { %>
+                  <% const _tsName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson(p) : '') || p.name; %>
+                  <option value="<%= p.id %>"><%= _tsName %><%= p.position ? ' (' + p.position + ')' : '' %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">ประเภทการไปราชการ <span class="text-danger">*</span></label>
+              <select class="form-select" name="leave_type" id="travel_sub_type" required>
+                <% travelTypeOptions.forEach(function(opt) { %>
+                  <option value="<%= opt %>"><%= opt %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-6" id="travelLocationCol">
+              <label class="form-label">สถานที่ไปราชการ</label>
+              <input type="text" class="form-control" name="location" id="travel_location" placeholder="เช่น กรมป้องกันและบรรเทาสาธารณภัย / ศูนย์ ปภ.เขต 17 จันทบุรี">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">วันเวลาเริ่มต้น <span class="text-danger">*</span></label>
+              <input type="datetime-local" class="form-control" name="start_datetime" id="travel_start" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">วันเวลาสิ้นสุด <span class="text-danger">*</span></label>
+              <input type="datetime-local" class="form-control" name="end_datetime" id="travel_end" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">รายละเอียดภารกิจ / เลขที่คำสั่ง</label>
+              <textarea class="form-control" name="details" id="travel_details" rows="3" placeholder="ระบุเรื่องที่ไปราชการหรือเลขที่คำสั่งไปราชการ"></textarea>
+            </div>
+          </div>
+          <div class="mt-4 d-flex gap-2 justify-content-end">
+            <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" class="tb-btn tb-btn-gold"><i class="bi bi-save"></i> บันทึกข้อมูล</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form id="clearStatusForm" method="POST" action="/duty-status" style="display:none;">
+  <input type="hidden" name="action" value="clear_status">
+  <input type="hidden" name="person_id" id="clear_person_id">
+  <input type="hidden" name="return_tab" value="<%= activeTab %>">
+</form>
+
+<form id="deleteLeaveForm" method="POST" action="/duty-status" style="display:none;">
+  <input type="hidden" name="action" value="delete_leave">
+  <input type="hidden" name="leave_id" id="delete_leave_id">
+  <input type="hidden" name="return_tab" value="<%= activeTab %>">
+</form>
+
+<form id="deleteTravelForm" method="POST" action="/duty-status" style="display:none;">
+  <input type="hidden" name="action" value="delete_travel">
+  <input type="hidden" name="travel_id" id="delete_travel_id">
+  <input type="hidden" name="return_tab" value="<%= activeTab %>">
+</form>
+<% } %>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+const dutyPersons = <%- JSON.stringify(_visibleAllPersons) %>;
+const leaveRecordsData = <%- JSON.stringify(_visibleLeaveRecords) %>;
+const travelRecordsData = <%- JSON.stringify(_visibleTravelRecords) %>;
+const defaultToday = <%- JSON.stringify(today) %>;
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toLocalInput(str, fallbackTime) {
+  if (!str) return `${defaultToday}T${fallbackTime}`;
+  return str.replace(' ', 'T').slice(0, 16);
+}
+
+function syncLeaveSelectionUI() {
+  const cbs = document.querySelectorAll('.leave-person-cb');
+  let count = 0;
+  cbs.forEach((cb) => {
+    const item = cb.closest('.multi-person-item');
+    if (cb.checked) {
+      count++;
+      if (item) item.classList.add('selected');
+    } else if (item) {
+      item.classList.remove('selected');
+    }
+  });
+  const countEl = document.getElementById('leaveSelectedCount');
+  if (countEl) countEl.textContent = String(count);
+}
+
+function filterLeavePersons() {
+  const q = (document.getElementById('leavePersonSearch').value || '').trim().toLowerCase();
+  document.querySelectorAll('#leavePersonList .multi-person-item').forEach((item) => {
+    const text = item.getAttribute('data-search') || '';
+    item.style.display = !q || text.includes(q) ? '' : 'none';
+  });
+}
+
+function selectAllVisibleLeavePersons() {
+  document.querySelectorAll('#leavePersonList .multi-person-item').forEach((item) => {
+    if (item.style.display !== 'none') {
+      const cb = item.querySelector('.leave-person-cb');
+      if (cb) cb.checked = true;
+    }
+  });
+  syncLeaveSelectionUI();
+}
+
+function clearAllLeavePersons() {
+  document.querySelectorAll('.leave-person-cb').forEach((cb) => {
+    cb.checked = false;
+  });
+  syncLeaveSelectionUI();
+}
+
+function setLeaveSelectedIds(ids) {
+  const idSet = new Set((ids || []).map(String));
+  document.querySelectorAll('.leave-person-cb').forEach((cb) => {
+    cb.checked = idSet.has(String(cb.value));
+  });
+  const searchEl = document.getElementById('leavePersonSearch');
+  if (searchEl) {
+    searchEl.value = '';
+    filterLeavePersons();
+  }
+  syncLeaveSelectionUI();
+}
+
+function toggleLeaveModalMode(isEdit) {
+  document.getElementById('leaveMultiWrap').style.display = isEdit ? 'none' : '';
+  document.getElementById('leaveSingleWrap').style.display = isEdit ? '' : 'none';
+  document.getElementById('leave_person_id').required = isEdit;
+  document.getElementById('leaveLocationCol').className = isEdit ? 'col-12' : 'col-md-6';
+}
+
+function validateLeaveForm(e) {
+  const isEdit = Boolean(document.getElementById('leave_record_id').value);
+  if (!isEdit) {
+    const checkedCount = document.querySelectorAll('.leave-person-cb:checked').length;
+    if (checkedCount === 0) {
+      e.preventDefault();
+      Swal.fire({
+        icon: 'warning',
+        title: 'ยังไม่ได้เลือกบุคลากร',
+        text: 'กรุณาเลือกบุคลากรอย่างน้อย 1 คน',
+        confirmButtonColor: '#18181b'
+      });
+      return false;
+    }
+  }
+  const s = document.getElementById('leave_start').value;
+  const end = document.getElementById('leave_end').value;
+  if (s && end && end < s) {
+    e.preventDefault();
+    Swal.fire({
+      icon: 'warning',
+      title: 'ช่วงเวลาไม่ถูกต้อง',
+      text: 'วันเวลาสิ้นสุดต้องไม่น้อยกว่าวันเวลาเริ่มต้น',
+      confirmButtonColor: '#18181b'
+    });
+    return false;
+  }
+  return true;
+}
+
+function openLeaveModal(personId) {
+  document.getElementById('leaveModalTitle').innerHTML = '<i class="bi bi-calendar-x me-2 text-danger"></i>บันทึกข้อมูลการลา';
+  document.getElementById('leave_record_id').value = '';
+  toggleLeaveModalMode(false);
+  setLeaveSelectedIds(personId ? [personId] : []);
+  document.getElementById('leave_person_id').value = personId ? String(personId) : '';
+  document.getElementById('leave_sub_type').selectedIndex = 0;
+  document.getElementById('leave_start').value = `${defaultToday}T08:30`;
+  document.getElementById('leave_end').value = `${defaultToday}T16:30`;
+  document.getElementById('leave_location').value = '';
+  document.getElementById('leave_details').value = '';
+  new bootstrap.Modal(document.getElementById('leaveModal')).show();
+}
+
+function editLeave(leaveId) {
+  const rec = leaveRecordsData.find(x => x.id == leaveId);
+  if (!rec) return;
+  document.getElementById('leaveModalTitle').innerHTML = '<i class="bi bi-pencil-square me-2 text-danger"></i>แก้ไขข้อมูลการลา';
+  document.getElementById('leave_record_id').value = String(rec.id);
+  toggleLeaveModalMode(true);
+  document.getElementById('leave_person_id').value = String(rec.person_id);
+  const sel = document.getElementById('leave_sub_type');
+  if (rec.leave_type && Array.from(sel.options).some(o => o.value === rec.leave_type)) {
+    sel.value = rec.leave_type;
+  }
+  document.getElementById('leave_start').value = toLocalInput(rec.start_datetime, '08:30');
+  document.getElementById('leave_end').value = toLocalInput(rec.end_datetime, '16:30');
+  document.getElementById('leave_location').value = rec.location || '';
+  document.getElementById('leave_details').value = rec.details || '';
+  new bootstrap.Modal(document.getElementById('leaveModal')).show();
+}
+
+function deleteLeaveRecord(leaveId, name, leaveType) {
+  Swal.fire({
+    title: 'ยืนยันลบรายการการลา?',
+    html: `ต้องการลบรายการ <strong>${escapeHtml(leaveType)}</strong> ของ <strong>${escapeHtml(name)}</strong> ใช่หรือไม่?`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ใช่, ลบรายการนี้',
+    cancelButtonText: 'ยกเลิก'
+  }).then((r) => {
+    if (r.isConfirmed) {
+      document.getElementById('delete_leave_id').value = leaveId;
+      document.getElementById('deleteLeaveForm').submit();
+    }
+  });
+}
+
+function syncTravelSelectionUI() {
+  const cbs = document.querySelectorAll('.travel-person-cb');
+  let count = 0;
+  cbs.forEach((cb) => {
+    const item = cb.closest('.multi-person-item');
+    if (cb.checked) {
+      count++;
+      if (item) item.classList.add('selected');
+    } else if (item) {
+      item.classList.remove('selected');
+    }
+  });
+  const countEl = document.getElementById('travelSelectedCount');
+  if (countEl) countEl.textContent = String(count);
+}
+
+function filterTravelPersons() {
+  const q = (document.getElementById('travelPersonSearch').value || '').trim().toLowerCase();
+  document.querySelectorAll('#travelPersonList .multi-person-item').forEach((item) => {
+    const text = item.getAttribute('data-search') || '';
+    item.style.display = !q || text.includes(q) ? '' : 'none';
+  });
+}
+
+function selectAllVisibleTravelPersons() {
+  document.querySelectorAll('#travelPersonList .multi-person-item').forEach((item) => {
+    if (item.style.display !== 'none') {
+      const cb = item.querySelector('.travel-person-cb');
+      if (cb) cb.checked = true;
+    }
+  });
+  syncTravelSelectionUI();
+}
+
+function clearAllTravelPersons() {
+  document.querySelectorAll('.travel-person-cb').forEach((cb) => {
+    cb.checked = false;
+  });
+  syncTravelSelectionUI();
+}
+
+function toggleTravelModalMode(isEdit) {
+  document.getElementById('travelMultiWrap').style.display = isEdit ? 'none' : '';
+  document.getElementById('travelSingleWrap').style.display = isEdit ? '' : 'none';
+  document.getElementById('travel_person_id').required = isEdit;
+  document.getElementById('travelLocationCol').className = isEdit ? 'col-12' : 'col-md-6';
+}
+
+function validateTravelForm(e) {
+  const isEdit = Boolean(document.getElementById('travel_record_id').value);
+  if (!isEdit) {
+    const checkedCount = document.querySelectorAll('.travel-person-cb:checked').length;
+    if (checkedCount === 0) {
+      e.preventDefault();
+      Swal.fire({
+        icon: 'warning',
+        title: 'ยังไม่ได้เลือกบุคลากร',
+        text: 'กรุณาเลือกบุคลากรไปราชการอย่างน้อย 1 คน',
+        confirmButtonColor: '#18181b'
+      });
+      return false;
+    }
+  }
+  const s = document.getElementById('travel_start').value;
+  const end = document.getElementById('travel_end').value;
+  if (s && end && end < s) {
+    e.preventDefault();
+    Swal.fire({
+      icon: 'warning',
+      title: 'ช่วงเวลาไม่ถูกต้อง',
+      text: 'วันเวลาสิ้นสุดต้องไม่น้อยกว่าวันเวลาเริ่มต้น',
+      confirmButtonColor: '#18181b'
+    });
+    return false;
+  }
+  return true;
+}
+
+function setTravelSelectedIds(ids) {
+  const idSet = new Set((ids || []).map(String));
+  document.querySelectorAll('.travel-person-cb').forEach((cb) => {
+    cb.checked = idSet.has(String(cb.value));
+  });
+  const searchEl = document.getElementById('travelPersonSearch');
+  if (searchEl) {
+    searchEl.value = '';
+    filterTravelPersons();
+  }
+  syncTravelSelectionUI();
+}
+
+function openTravelModal(personId) {
+  document.getElementById('travelModalTitle').innerHTML = '<i class="bi bi-geo-alt-fill me-2 text-warning"></i>บันทึกข้อมูลไปราชการ';
+  document.getElementById('travel_record_id').value = '';
+  toggleTravelModalMode(false);
+  setTravelSelectedIds(personId ? [personId] : []);
+  document.getElementById('travel_person_id').value = personId ? String(personId) : '';
+  document.getElementById('travel_sub_type').selectedIndex = 0;
+  document.getElementById('travel_start').value = `${defaultToday}T08:30`;
+  document.getElementById('travel_end').value = `${defaultToday}T16:30`;
+  document.getElementById('travel_location').value = '';
+  document.getElementById('travel_details').value = '';
+  new bootstrap.Modal(document.getElementById('travelModal')).show();
+}
+
+function editTravel(travelId) {
+  const rec = travelRecordsData.find(x => x.id == travelId);
+  if (!rec) return;
+  document.getElementById('travelModalTitle').innerHTML = '<i class="bi bi-pencil-square me-2 text-warning"></i>แก้ไขข้อมูลไปราชการ';
+  document.getElementById('travel_record_id').value = String(rec.id);
+  toggleTravelModalMode(true);
+  document.getElementById('travel_person_id').value = String(rec.person_id);
+  const sel = document.getElementById('travel_sub_type');
+  if (rec.leave_type && Array.from(sel.options).some(o => o.value === rec.leave_type)) {
+    sel.value = rec.leave_type;
+  }
+  document.getElementById('travel_start').value = toLocalInput(rec.start_datetime, '08:30');
+  document.getElementById('travel_end').value = toLocalInput(rec.end_datetime, '16:30');
+  document.getElementById('travel_location').value = rec.location || '';
+  document.getElementById('travel_details').value = rec.details || '';
+  new bootstrap.Modal(document.getElementById('travelModal')).show();
+}
+
+function deleteTravelRecord(travelId, name, travelType) {
+  Swal.fire({
+    title: 'ยืนยันลบรายการไปราชการ?',
+    html: `ต้องการลบรายการ <strong>${escapeHtml(travelType)}</strong> ของ <strong>${escapeHtml(name)}</strong> ใช่หรือไม่?`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ใช่, ลบรายการนี้',
+    cancelButtonText: 'ยกเลิก'
+  }).then((r) => {
+    if (r.isConfirmed) {
+      document.getElementById('delete_travel_id').value = travelId;
+      document.getElementById('deleteTravelForm').submit();
+    }
+  });
+}
+
+function clearDutyStatus(personId, name) {
+  Swal.fire({
+    title: 'ยืนยันกลับปฏิบัติราชการปกติ?',
+    html: `ต้องการเปลี่ยนสถานะของ <strong>${escapeHtml(name)}</strong> เป็นปฏิบัติราชการปกติใช่หรือไม่?`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#059669',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ใช่, กลับปฏิบัติราชการปกติ',
+    cancelButtonText: 'ยกเลิก'
+  }).then((r) => {
+    if (r.isConfirmed) {
+      document.getElementById('clear_person_id').value = personId;
+      document.getElementById('clearStatusForm').submit();
+    }
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1698 @@
+<%
+  const _brand = (typeof siteBrand !== 'undefined' && siteBrand) ? siteBrand : {
+    title: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)',
+    subtitle: 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง',
+    shortSubtitle: 'สนง.ปภ.จังหวัดระยอง',
+    logoUrl: '/images/logo.webp',
+  };
+  const _isEmbed = typeof isEmbed !== 'undefined' && Boolean(isEmbed);
+  const _embedShowKpi = typeof embedShowKpi === 'undefined' ? true : Boolean(embedShowKpi);
+  const _embedTheme = (typeof embedTheme !== 'undefined' && (embedTheme === 'light' || embedTheme === 'dark')) ? embedTheme : 'auto';
+  const _initialHtmlTheme = _embedTheme === 'dark' ? 'dark' : 'light';
+  const _isLoggedIn = typeof isLoggedIn !== 'undefined' && Boolean(isLoggedIn);
+  const _hasUser = Boolean(typeof currentUser !== 'undefined' && currentUser);
+  const _isAdmin = Boolean(_hasUser && currentUser.role === 'admin');
+  const _can = (typeof can === 'function') ? can : (() => _isAdmin);
+  const _canPage = (typeof canPage === 'function') ? canPage : _can;
+  const _isMob = typeof isMobile !== 'undefined' && Boolean(isMobile);
+
+  const _leavesList = Array.isArray(leaves) ? leaves : [];
+  const _previewTravelOnly = _leavesList.filter(l => l.status_category === 'travel');
+%>
+<!DOCTYPE html>
+<html lang="th" data-theme="<%= _initialHtmlTheme %>"<% if (_embedTheme !== 'auto') { %> data-forced-theme="<%= _embedTheme %>"<% } %>>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>หน้าจอแสดงผลวาระงาน - <%= _brand.shortSubtitle %></title>
+<%- include('partials/seo_meta', {
+  seoTitle: 'หน้าจอแสดงผลวาระงาน · ' + _brand.shortSubtitle,
+  seoDescription: 'ติดตามตารางภารกิจ นัดหมายราชการ และสถานะปฏิบัติงานแบบเรียลไทม์ ' + _brand.subtitle,
+  seoPath: '/shows',
+  seoRobots: _isEmbed ? 'noindex, nofollow' : 'index, follow'
+}) %>
+<link rel="icon" href="/favicon.ico">
+<%- include('partials/pwa_head') %>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="/theme.js"></script>
+<% if (_embedTheme !== 'auto') { %>
+<script>
+document.documentElement.setAttribute('data-theme', '<%= _embedTheme %>');
+</script>
+<% } %>
+
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" media="print" onload="this.media='all'">
+<noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+</noscript>
+<%- include('partials/dashboard_styles') %>
+<style>
+:root {
+  --lb-surface: var(--vc-surface);
+  --lb-surface-alt: var(--vc-surface-subtle);
+  --lb-border: var(--vc-border);
+  --lb-border-strong: var(--vc-border-strong);
+  --lb-text: var(--vc-text);
+  --lb-text-sub: var(--vc-text-secondary);
+  --lb-text-muted: var(--vc-text-muted);
+
+  --board-primary: #18181b;
+  --board-primary-strong: #0a0a0a;
+  --board-accent: #18181b;
+  --board-gold: var(--vc-warning);
+  --board-canvas: var(--vc-bg);
+  --board-tint: var(--vc-surface-subtle);
+  --board-time-border: var(--vc-border-strong);
+
+  --st-live: var(--vc-success);
+  --st-live-bg: var(--vc-success-bg);
+  --st-live-border: var(--vc-success-border);
+  --st-upcoming: var(--vc-info);
+  --st-upcoming-bg: var(--vc-info-bg);
+  --st-done: var(--vc-text-muted);
+  --st-done-bg: var(--vc-surface-subtle);
+  --st-travel: var(--vc-warning);
+  --st-travel-bg: var(--vc-warning-bg);
+}
+
+[data-theme="dark"] {
+  --board-primary: #27272a;
+  --board-primary-strong: #141417;
+  --board-accent: #ededed;
+}
+
+body.live-board-page {
+  background: var(--vc-bg);
+  background-image: none;
+  color: var(--vc-text);
+}
+
+body.live-board-page .app-header,
+[data-theme="dark"] body.live-board-page .app-header {
+  background: var(--vc-header-bg);
+  border-bottom: 1px solid var(--vc-border);
+}
+
+.lb-shell {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 18px clamp(14px, 1.8vw, 28px) 1cm;
+  flex: 1;
+}
+.lb-shell main > :last-child {
+  margin-bottom: 0;
+}
+
+/* ── Board Masthead ── */
+.board-masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-border);
+  border-top: 4px solid var(--board-primary);
+  border-radius: 12px;
+  padding: 18px 24px;
+  margin-bottom: 16px;
+}
+.board-masthead-info {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.board-masthead-kicker {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--board-primary);
+  margin-bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-theme="dark"] .board-masthead-kicker {
+  color: var(--board-accent);
+}
+.board-masthead-title {
+  font-family: 'Anuphan', sans-serif;
+  font-size: clamp(1.32rem, 1.8vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0;
+  color: var(--lb-text);
+  text-wrap: balance;
+}
+.board-masthead-desc {
+  font-size: 0.86rem;
+  color: var(--lb-text-muted);
+  margin: 4px 0 0;
+}
+.board-masthead-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.board-clock-block {
+  text-align: right;
+  flex-shrink: 0;
+}
+.board-clock-time {
+  font-family: 'Anuphan', sans-serif;
+  font-size: 2.05rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--board-primary);
+}
+[data-theme="dark"] .board-clock-time {
+  color: var(--board-accent);
+}
+.board-clock-date {
+  font-size: 0.8rem;
+  color: var(--lb-text-muted);
+  margin-top: 4px;
+}
+.board-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lb-cmd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  min-height: 38px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid var(--lb-border-strong);
+  background: var(--lb-surface-alt);
+  color: var(--lb-text);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.lb-cmd-btn:hover {
+  background: var(--board-tint);
+  border-color: var(--board-primary);
+  color: var(--lb-text);
+}
+.lb-cmd-btn--primary {
+  background: var(--board-primary);
+  border-color: var(--board-primary);
+  color: #ffffff;
+}
+.lb-cmd-btn--primary:hover {
+  background: var(--board-primary-strong);
+  border-color: var(--board-primary-strong);
+  color: #ffffff;
+}
+
+/* ── Summary KPI Strip ── */
+.lb-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.lb-stat-cell {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+.lb-stat-cell + .lb-stat-cell {
+  border-left: 1px solid var(--lb-border);
+}
+.lb-stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--lb-text-muted);
+}
+.lb-stat-state {
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.lb-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--st-live);
+  display: inline-block;
+}
+.lb-stat-num {
+  font-family: 'Anuphan', sans-serif;
+  font-size: 2.15rem;
+  font-weight: 600;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-text);
+}
+.lb-stat-cell.is-live .lb-stat-num { color: var(--st-live); }
+.lb-stat-cell.is-upcoming .lb-stat-num { color: var(--st-upcoming); }
+.lb-stat-sub {
+  font-size: 0.75rem;
+  color: var(--lb-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.lb-stat-bar {
+  height: 3px;
+  width: 100%;
+  background: var(--lb-border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.lb-stat-bar-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.8s cubic-bezier(.16, 1, .3, 1);
+}
+.lb-stat-cell.is-live .lb-stat-bar-fill { background: var(--st-live); }
+.lb-stat-cell.is-upcoming .lb-stat-bar-fill { background: var(--st-upcoming); }
+.lb-stat-cell.is-done .lb-stat-bar-fill { background: var(--st-done); }
+
+/* ── Day Schedule Panel & Centered Prominent Start Time ── */
+.board-day-panel {
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.board-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  background: var(--board-primary-strong);
+  color: #ffffff;
+  border-bottom: 2px solid rgba(245, 158, 11, 0.7);
+}
+[data-theme="dark"] .board-day-head {
+  background: #083336;
+  border-bottom-color: rgba(45, 212, 191, 0.45);
+}
+.board-day-date {
+  font-family: 'Anuphan', sans-serif;
+  font-size: 1.02rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.board-day-meta {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.88);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.board-event-row {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+  padding: 20px 24px;
+  transition: background 0.15s ease;
+}
+.board-event-row + .board-event-row {
+  border-top: 1px solid var(--lb-border);
+}
+.board-event-row:hover {
+  background: var(--board-tint);
+}
+
+/* Prominent Centered Start-Time Focal Block */
+.board-time-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 16px 14px;
+  border-radius: 12px;
+  background: var(--board-tint);
+  border: 1px solid var(--board-time-border);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.board-time-col.is-ongoing {
+  background: var(--st-live-bg);
+  border-color: var(--st-live-border);
+}
+.board-time-col.is-completed {
+  background: var(--lb-surface-alt);
+  border-color: var(--lb-border);
+}
+.board-time-val {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  font-family: 'Anuphan', sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--board-primary);
+}
+[data-theme="dark"] .board-time-val {
+  color: var(--board-accent);
+}
+.board-time-col.is-ongoing .board-time-val {
+  color: var(--st-live);
+}
+.board-time-col.is-completed .board-time-val {
+  color: var(--st-done);
+}
+.board-time-hm {
+  font-size: clamp(2rem, 2.75vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+.board-time-unit {
+  font-size: clamp(0.95rem, 1.15vw, 1.12rem);
+  font-weight: 600;
+  opacity: 0.85;
+}
+.board-time-unset {
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--lb-text-muted);
+}
+
+.board-state-line {
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.board-state-line.is-ongoing { color: var(--st-live); }
+.board-state-line.is-upcoming { color: var(--st-upcoming); }
+.board-state-line.is-completed { color: var(--st-done); }
+
+.board-content-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.board-kicker-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--lb-text-muted);
+  margin-bottom: 6px;
+}
+.board-cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.board-event-title {
+  font-family: 'Anuphan', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.42;
+  color: var(--lb-text);
+  margin: 0 0 12px;
+}
+.board-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  font-size: 0.86rem;
+  color: var(--lb-text-sub);
+}
+.board-meta-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.board-meta-item.is-wide {
+  grid-column: 1 / -1;
+}
+.board-meta-label {
+  font-weight: 600;
+  color: var(--lb-text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.board-meta-val {
+  color: var(--lb-text);
+  min-width: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.board-assign-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: var(--board-tint);
+  border: 1px solid var(--lb-border);
+  color: var(--board-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin: 1px 4px 1px 0;
+}
+[data-theme="dark"] .board-assign-tag {
+  color: var(--board-accent);
+}
+
+/* Official Duty Travel Panel */
+.board-travel-panel {
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-top: 22px;
+}
+.board-travel-head {
+  padding: 12px 22px;
+  background: var(--lb-surface-alt);
+  border-bottom: 1px solid var(--lb-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.board-travel-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--lb-text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.board-travel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.board-travel-item {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--lb-border);
+  border-right: 1px solid var(--lb-border);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.board-travel-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--lb-text);
+}
+.board-travel-sub {
+  font-size: 0.78rem;
+  color: var(--lb-text-muted);
+  margin-top: 2px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Travel Card inside Modal */
+.leave-card {
+  border: 1px solid var(--lb-border);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  background: var(--lb-surface-alt);
+}
+.leave-card .card-header {
+  background: var(--lb-surface);
+  color: var(--lb-text);
+  font-weight: 600;
+  font-size: 0.84rem;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--lb-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.leave-cat-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.leave-cat-tag--travel { background: var(--st-travel-bg); color: var(--st-travel); }
+.leave-info {
+  font-size: 0.78rem;
+  color: var(--lb-text-sub);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-empty-box {
+  background: var(--lb-surface);
+  border: 1px solid var(--lb-border);
+  border-radius: 12px;
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--lb-text-muted);
+}
+.lb-empty-box i {
+  font-size: 2.2rem;
+  opacity: 0.55;
+  display: block;
+  margin-bottom: 10px;
+}
+
+/* Embed Floating Trigger */
+.leaves-fab-dock {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 1040;
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+.leaves-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #fff;
+  padding: 9px 14px;
+  min-height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid rgba(255,255,255,.18);
+  white-space: nowrap;
+}
+.leaves-fab--travel { background: #b45309; }
+.leaves-count {
+  background: rgba(255,255,255,0.95);
+  border-radius: 4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.leaves-fab--travel .leaves-count { color: #b45309; }
+
+.back-to-top {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 1040;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--board-primary);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+.back-to-top.show { opacity: 1; visibility: visible; }
+
+/* TV / Kiosk Fullscreen Mode */
+body.is-kiosk .app-header,
+body.is-kiosk .app-footer,
+body.is-kiosk .board-actions {
+  display: none !important;
+}
+body.is-kiosk .lb-shell {
+  max-width: none;
+  padding: 20px clamp(16px, 2vw, 32px) 48px;
+}
+.kiosk-exit-btn {
+  display: none;
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 1200;
+  padding: 8px 14px;
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.28);
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+body.is-kiosk .kiosk-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Embed Mode */
+body.is-embed { min-height: 100vh; }
+body.is-embed .lb-shell { padding: 14px 14px 28px; }
+.embed-topbar {
+  background: var(--board-primary-strong);
+  color: #fff;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.embed-topbar-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.embed-topbar-logo { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+.embed-topbar-title { font-size: 0.88rem; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.embed-topbar-date { font-size: 0.72rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.embed-topbar-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.embed-topbar-clock { font-size: 0.84rem; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0.94; }
+.embed-open-full {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: rgba(255,255,255,.16);
+  border: 1px solid rgba(255,255,255,.28);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.embed-open-full:hover { background: rgba(255,255,255,.26); color: #fff; }
+.embed-foot-note { text-align: center; font-size: 0.74rem; color: var(--lb-text-muted); padding: 4px 12px 14px; }
+.embed-foot-note a { color: var(--vc-text); font-weight: 600; text-decoration: underline; }
+
+/* Share Modal & Leave Modal */
+.share-modal .modal-dialog { max-width: 660px; }
+.share-modal .modal-header, .leave-modal .modal-header { background: var(--board-primary-strong); border: none; padding: 16px 22px; }
+.share-modal .modal-title, .leave-modal .modal-title { color: #fff; font-weight: 600; font-size: 1.02rem; }
+.share-modal-sub { font-size: 0.76rem; color: rgba(255,255,255,.82); margin-top: 2px; }
+.share-modal .btn-close, .leave-modal .btn-close { filter: invert(1); }
+.share-modal .modal-body { padding: 18px 22px 22px; }
+
+.share-tabs {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  padding: 4px; background: var(--lb-surface-alt); border: 1px solid var(--lb-border);
+  border-radius: 10px; margin-bottom: 18px;
+}
+.share-tab-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 10px; min-height: 40px; border: none; border-radius: 7px;
+  background: transparent; color: var(--lb-text-muted);
+  font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.share-tab-btn.is-active { background: var(--lb-surface); color: var(--lb-text); border: 1px solid var(--lb-border); }
+.share-pane { display: none; }
+.share-pane.is-active { display: block; }
+.share-sec-label { font-size: 0.78rem; font-weight: 600; color: var(--lb-text); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.share-sec-divider { border: 0; border-top: 1px solid var(--lb-border); margin: 16px 0; }
+.copy-link-row { display: flex; gap: 8px; margin-bottom: 14px; }
+.copy-link-input {
+  flex: 1; min-width: 0; border: 1px solid var(--lb-border-strong); border-radius: 7px;
+  padding: 9px 12px; font-size: 0.82rem; background: var(--lb-surface-alt); color: var(--lb-text); font-variant-numeric: tabular-nums;
+}
+.copy-link-btn {
+  background: var(--board-primary); color: #fff; border: none; border-radius: 7px;
+  padding: 8px 15px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
+}
+.copy-link-btn.is-copied { background: #15803d; color: #fff; }
+.share-icon-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 40px; min-height: 40px; padding: 0 12px; border-radius: 7px;
+  border: 1px solid var(--lb-border-strong); background: var(--lb-surface); color: var(--lb-text);
+  font-size: 0.82rem; font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.share-platforms { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 9px; }
+.share-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 11px 8px; border-radius: 9px; border: 1px solid var(--lb-border-strong); background: var(--lb-surface);
+  cursor: pointer; font-size: 0.76rem; font-weight: 500; color: var(--lb-text); text-decoration: none; min-height: 76px;
+}
+.share-btn__icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.08rem; }
+.share-btn--line .share-btn__icon { background: #e6f9ee; color: #06c755; }
+.share-btn--fb .share-btn__icon { background: #e7f0fe; color: #1877f2; }
+.share-btn--twitter .share-btn__icon { background: #f1f5f9; color: #0f172a; }
+.share-btn--telegram .share-btn__icon { background: #e0f2fe; color: #0284c7; }
+.share-btn--email .share-btn__icon { background: #fff3e0; color: #ea580c; }
+.share-btn--native .share-btn__icon { background: #e3f6f6; color: #006475; }
+.share-export-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-export-chip {
+  flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px 12px; min-height: 40px; border-radius: 7px; border: 1px solid var(--lb-border-strong);
+  background: var(--lb-surface); color: var(--lb-text); font-size: 0.78rem; font-weight: 500; text-decoration: none; cursor: pointer;
+}
+.qr-area { text-align: center; padding: 8px 4px 4px; }
+.qr-frame { display: inline-flex; padding: 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 12px; }
+.qr-img { width: 196px; height: 196px; display: block; object-fit: contain; }
+.qr-caption { font-size: 0.8rem; color: var(--lb-text); margin: 0 0 4px; font-weight: 600; }
+.qr-url-sub { font-size: 0.72rem; color: var(--lb-text-muted); margin: 0 0 14px; word-break: break-all; }
+.qr-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.share-download-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; border-radius: 7px;
+  background: var(--board-primary); color: #fff; padding: 8px 15px; font-size: 0.8rem; font-weight: 600; text-decoration: none; min-height: 40px; cursor: pointer;
+}
+.share-download-btn--ghost { background: var(--lb-surface); color: var(--lb-text); border: 1px solid var(--lb-border-strong); }
+.embed-options-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.embed-field label { display: block; font-size: 0.74rem; font-weight: 600; color: var(--lb-text); margin-bottom: 4px; }
+.embed-field select { width: 100%; border: 1px solid var(--lb-border-strong); border-radius: 7px; padding: 7px 10px; font-size: 0.8rem; background: var(--lb-surface-alt); color: var(--lb-text); min-height: 38px; }
+.embed-check-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.embed-check-label { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--lb-text); cursor: pointer; }
+.embed-check-label input { width: 16px; height: 16px; accent-color: var(--board-primary); cursor: pointer; }
+.embed-code-box { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.75rem; line-height: 1.5; border: 1px solid var(--lb-border-strong); border-radius: 7px; padding: 10px 12px; background: var(--lb-surface-alt); color: var(--lb-text); resize: none; }
+.embed-code-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.embed-preview-wrap { display: none; margin-top: 14px; border: 1px solid var(--lb-border-strong); border-radius: 8px; overflow: hidden; background: var(--lb-surface); }
+.embed-preview-wrap.show { display: block; }
+.embed-preview-bar { padding: 7px 12px; font-size: 0.74rem; font-weight: 600; color: var(--lb-text); border-bottom: 1px solid var(--lb-border); display: flex; align-items: center; justify-content: space-between; }
+.embed-preview-frame { width: 100%; height: 320px; border: 0; display: block; background: transparent; }
+
+/* Responsive Breakpoints */
+@media (max-width: 1080px) {
+  .leaves-fab-dock {
+    display: flex;
+  }
+}
+
+@media (max-width: 900px) {
+  .leaves-fab-dock {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .lb-shell {
+    padding: 12px 12px 84px;
+  }
+  .lb-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lb-stat-cell + .lb-stat-cell {
+    border-left: none;
+  }
+  .lb-stat-cell {
+    border-bottom: 1px solid var(--lb-border);
+    padding: 14px;
+  }
+  .lb-summary-strip .lb-stat-cell:nth-child(3) {
+    grid-column: 1 / -1;
+    border-bottom: none;
+  }
+  .lb-summary-strip .lb-stat-cell:nth-child(1) {
+    border-right: 1px solid var(--lb-border);
+  }
+  .board-masthead {
+    padding: 16px;
+  }
+  .board-masthead-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .board-clock-block {
+    text-align: left;
+  }
+  .board-event-row {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 16px;
+  }
+  .board-time-col {
+    padding: 12px 14px;
+    gap: 6px;
+  }
+  .board-time-hm {
+    font-size: 2rem;
+  }
+  .board-meta-grid,
+  .embed-options-grid {
+    grid-template-columns: 1fr;
+  }
+  .lb-cmd-btn {
+    min-height: 44px;
+  }
+  .share-tabs { grid-template-columns: 1fr; }
+  .copy-link-row { flex-direction: column; }
+  .share-platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-stat-bar-fill, .board-event-row, .board-time-col { transition: none !important; }
+}
+
+@media print {
+  body { background: #fff !important; }
+  .leaves-fab-dock, .back-to-top, .modal, .modal-backdrop, .board-actions, .kiosk-exit-btn { display: none !important; }
+  .board-day-panel, .lb-summary-strip { border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+}
+</style>
+</head>
+<body class="live-board-page<%= _isEmbed ? ' is-embed' : '' %>">
+
+<button type="button" class="kiosk-exit-btn" id="kioskExitBtn" onclick="toggleKioskMode(false)">
+  <i class="bi bi-fullscreen-exit" aria-hidden="true"></i>
+  <span>ออกจากโหมดจอทีวี</span>
+</button>
+
+<% if (!_isEmbed) { %>
+<%- include('partials/dashboard_header', {
+  pageTitle: 'หน้าจอแสดงผลวาระงาน',
+  pageIcon: 'bi-tv',
+  activeNav: 'shows',
+  hideToolbar: true,
+  hideUserMenu: false,
+  headerShareBtn: true,
+  brandHref: '/shows',
+  currentDateThai: typeof todayThai !== 'undefined' ? todayThai : ''
+}) %>
+<% } else { %>
+<div class="embed-topbar">
+  <div class="embed-topbar-brand">
+    <img src="<%= _brand.logoUrl %>" alt="โลโก้ <%= _brand.shortSubtitle %>" class="embed-topbar-logo" width="28" height="28" decoding="async">
+    <div style="min-width:0">
+      <div class="embed-topbar-title">ตารางกิจกรรมและนัดหมาย · <%= _brand.shortSubtitle %></div>
+      <div class="embed-topbar-date"><%= typeof todayThai !== 'undefined' ? todayThai : '' %></div>
+    </div>
+  </div>
+  <div class="embed-topbar-right">
+    <span class="embed-topbar-clock" id="liveClock">--:--:--</span>
+  </div>
+</div>
+<% } %>
+
+<div class="lb-shell">
+  <% if (!_isEmbed) { %>
+  <section class="board-masthead" aria-label="ส่วนหัวหน้าจอแสดงผลวาระงาน">
+    <div class="board-masthead-info">
+      <div class="board-masthead-kicker">
+        <i class="bi bi-display" aria-hidden="true"></i>
+        <span>หน้าจอแสดงผลวาระงาน · <%= _brand.shortSubtitle %></span>
+      </div>
+      <h2 class="board-masthead-title">กำหนดการปฏิบัติงานและนัดหมายราชการ</h2>
+    </div>
+
+    <div class="board-masthead-right">
+      <div class="board-clock-block">
+        <div class="board-clock-time" id="boardLiveClock">--:--:--</div>
+        <div class="board-clock-date"><%= typeof todayThai !== 'undefined' ? todayThai : '' %></div>
+      </div>
+
+      <div class="board-actions">
+        <% if (_isLoggedIn && _canPage('page_manage')) { %>
+          <a href="<%= _isMob ? '/m_manage' : '/manage' %>" class="lb-cmd-btn lb-cmd-btn--primary">
+            <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+            <span>จัดการวาระงาน</span>
+          </a>
+        <% } %>
+        <% if (_isLoggedIn && _canPage('page_dashboard')) { %>
+          <a href="<%= _isMob ? '/m_dashboard' : '/dashboard' %>" class="lb-cmd-btn">
+            <i class="bi bi-speedometer2" aria-hidden="true"></i>
+            <span>แดชบอร์ด</span>
+          </a>
+        <% } %>
+        <button type="button" class="lb-cmd-btn" onclick="toggleKioskMode(true)" title="เปิดโหมดเต็มจอสำหรับทีวีหรือห้องประชุม">
+          <i class="bi bi-tv" aria-hidden="true"></i>
+          <span>โหมดจอทีวี</span>
+        </button>
+      </div>
+    </div>
+  </section>
+  <% } %>
+
+  <main>
+    <% if (!groupedEvents || groupedEvents.length === 0) { %>
+      <div class="lb-empty-box">
+        <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+        <div class="fw-semibold">ไม่มีภารกิจที่กำลังจะมาถึง</div>
+        <div style="font-size:0.82rem;margin-top:4px;">กำหนดการที่นัดหมายไว้จะปรากฏบนหน้าจอนี้โดยอัตโนมัติ</div>
+      </div>
+    <% } else { groupedEvents.forEach(group => { %>
+      <article class="board-day-panel">
+        <header class="board-day-head">
+          <div class="board-day-date">
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            <span><%= group.formattedDate %></span>
+          </div>
+          <div class="board-day-meta">
+            <% if (group.isToday) { %>วันนี้ · <% } %><%= group.events.length %> ภารกิจ
+          </div>
+        </header>
+
+        <% group.events.forEach(ev => { %>
+        <div class="board-event-row event-item">
+          <div class="board-time-col <%= ev.state === 'ongoing' ? 'is-ongoing' : (ev.state === 'completed' ? 'is-completed' : 'is-upcoming') %>">
+            <div class="board-time-val event-time" data-date="<%= ev.date || '' %>" data-end-time="<%= ev.time_to || '23:59:59' %>">
+              <% if (ev.startTimeHM) { %>
+                <span class="board-time-hm"><%= ev.startTimeHM %></span>
+                <span class="board-time-unit">น.</span>
+              <% } else { %>
+                <span class="board-time-unset">ไม่ระบุเวลา</span>
+              <% } %>
+            </div>
+            <% if (ev.state === 'ongoing') { %>
+              <span class="board-state-line is-ongoing status-pill status-pill--ongoing">
+                <i class="bi bi-activity" aria-hidden="true"></i> กำลังดำเนินการ
+              </span>
+            <% } else if (ev.state === 'upcoming') { %>
+              <span class="board-state-line is-upcoming status-pill status-pill--upcoming">
+                <i class="bi bi-alarm" aria-hidden="true"></i> เริ่มใน
+                <span class="countdown" data-date="<%= ev.date %>" data-time="<%= ev.time_from %>">กำลังคำนวณ…</span>
+              </span>
+            <% } else { %>
+              <span class="board-state-line is-completed status-pill status-pill--completed">
+                <i class="bi bi-check-circle" aria-hidden="true"></i> เสร็จสิ้น
+              </span>
+            <% } %>
+          </div>
+
+          <div class="board-content-col">
+            <div class="board-kicker-line">
+              <span class="board-cat-dot" style="background-color:<%= ev.category_color || '#0d9488' %>" aria-hidden="true"></span>
+              <span><%= ev.category_name || 'ภารกิจทั่วไป' %></span>
+              <% if (ev.department) { %>
+                <span aria-hidden="true">·</span>
+                <span><%= ev.department %></span>
+              <% } %>
+            </div>
+
+            <h3 class="board-event-title"><%= ev.title %></h3>
+
+            <div class="board-meta-grid">
+              <% if (ev.location) { %>
+              <div class="board-meta-item">
+                <span class="board-meta-label">สถานที่:</span>
+                <span class="board-meta-val"><%= ev.location %></span>
+              </div>
+              <% } %>
+
+              <% if (ev.chairman) { %>
+              <div class="board-meta-item">
+                <span class="board-meta-label">ประธาน:</span>
+                <span class="board-meta-val"><%= ev.chairman %></span>
+              </div>
+              <% } %>
+
+              <% if (ev.Dress) { %>
+              <div class="board-meta-item">
+                <span class="board-meta-label">การแต่งกาย:</span>
+                <span class="board-meta-val"><%= ev.Dress %></span>
+              </div>
+              <% } %>
+
+              <% if (ev.personTags && ev.personTags.length > 0) { %>
+              <div class="board-meta-item is-wide">
+                <span class="board-meta-label"><%= ev.hasDirector ? 'ลงนัด:' : 'ผู้รับผิดชอบ:' %></span>
+                <span class="board-meta-val">
+                  <% ev.personTags.forEach(item => { %>
+                    <% if (item.showWithPrefix) { %><span style="color:var(--lb-text-muted);margin:0 4px;">พร้อมด้วย</span><% } %>
+                    <span class="board-assign-tag"><%= item.tag %></span>
+                  <% }); %>
+                </span>
+              </div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+        <% }); %>
+      </article>
+    <% }); } %>
+
+    <section class="board-travel-panel" id="boardTravelSection" style="<%= _previewTravelOnly.length > 0 ? '' : 'display:none;' %>">
+      <div class="board-travel-head">
+        <div class="board-travel-title">
+          <i class="bi bi-geo-alt-fill" style="color:var(--st-travel)" aria-hidden="true"></i>
+          <span>เจ้าหน้าที่ปฏิบัติราชการนอกสถานที่ (<span id="boardTravelInlineCount"><%= _previewTravelOnly.length %></span> ราย)</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#leavesModal">
+          ดูรายละเอียด
+        </button>
+      </div>
+      <div class="board-travel-grid" id="boardTravelInlineList">
+        <% _previewTravelOnly.forEach(lv => { %>
+        <% const _pubTName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson({ id: lv.person_id || lv.id, name: lv.name }) : '') || lv.name; %>
+        <% const _pubTAvatar = lv.avatar || (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: lv.person_id || lv.id, name: lv.name }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(lv.name) : ''); %>
+        <div class="board-travel-item">
+          <% if (_pubTAvatar) { %>
+            <img src="<%= _pubTAvatar %>" alt="<%= _pubTName %>" class="inline-avatar-sm" width="30" height="30" loading="lazy" decoding="async">
+          <% } else { %>
+            <span class="inline-avatar-fallback" style="width:32px;height:32px;font-size:.78rem;flex-shrink:0;"><%= String(_pubTName || 'P').trim().charAt(0).toUpperCase() %></span>
+          <% } %>
+          <div style="min-width:0">
+            <div class="board-travel-name"><%= _pubTName %></div>
+            <div class="board-travel-sub">
+              <% if (lv.leave_type) { %><%= lv.leave_type %><% } %>
+              <% if (lv.location) { %> · ณ <%= lv.location %><% } %>
+              <% if (lv.start_datetime) { %><br><%= lv.start_datetime %> — <%= lv.end_datetime || '' %><% } %>
+            </div>
+          </div>
+        </div>
+        <% }); %>
+      </div>
+    </section>
+  </main>
+</div>
+
+<% if (!_isEmbed) { %>
+<%- include('partials/dashboard_footer', {
+  currentYearBE: new Date().getFullYear() + 543,
+  generationTime: (renderMs / 1000).toFixed(3)
+}) %>
+<% } else { %>
+<div class="embed-foot-note">
+  <%= _brand.subtitle %> · <a href="/shows" target="_blank" rel="noopener noreferrer">ดูตารางฉบับเต็ม</a>
+</div>
+<% } %>
+
+<% if (_hasUser && _isEmbed && !_isMob) { %>
+<div class="leaves-fab-dock" id="previewLeavesFabDock" style="<%= _previewTravelOnly.length > 0 ? '' : 'display:none;' %>">
+  <button type="button" class="leaves-fab leaves-fab--travel" id="previewTravelFabBtn" data-bs-toggle="modal" data-bs-target="#leavesModal" style="<%= _previewTravelOnly.length > 0 ? '' : 'display:none;' %>">
+    <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+    <span>ไปราชการ</span>
+    <span class="leaves-count" id="previewTravelCount"><%= _previewTravelOnly.length %></span>
+  </button>
+</div>
+<% } %>
+
+<% if (!_isEmbed) { %>
+<button class="back-to-top" id="backToTop" aria-label="กลับด้านบน"><i class="bi bi-arrow-up"></i></button>
+<% } %>
+
+<!-- Official Travel Modal -->
+<div class="modal fade leave-modal" id="leavesModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title"><i class="bi bi-person-lines-fill me-2"></i>เจ้าหน้าที่ปฏิบัติราชการนอกสถานที่</h5>
+          <div style="font-size:0.76rem;color:rgba(255,255,255,.82);margin-top:2px;" id="previewLeaveSubtitle">
+            ไปราชการ <span id="previewSubTravelCount"><%= _previewTravelOnly.length %></span> ราย
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+      </div>
+      <div class="modal-body p-3">
+        <div class="preview-leave-section" id="previewTravelSection" style="<%= _previewTravelOnly.length > 0 ? '' : 'display:none;' %>">
+          <div class="fw-bold mb-2" style="font-size:0.86rem;color:var(--st-travel);"><i class="bi bi-geo-alt-fill me-1"></i> ไปราชการ (<span id="previewTravelSectionCount"><%= _previewTravelOnly.length %></span> ราย)</div>
+          <div id="previewTravelCardsList">
+          <% _previewTravelOnly.forEach(lv => { %>
+          <% const _pvTravelName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson({ id: lv.person_id || lv.id, name: lv.name }) : '') || lv.name; %>
+          <% const _pvTravelAvatar = lv.avatar || (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: lv.person_id || lv.id, name: lv.name }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(lv.name) : ''); %>
+          <div class="leave-card card">
+            <div class="card-header">
+              <span class="d-inline-flex align-items-center gap-2">
+                <% if (_pvTravelAvatar) { %>
+                  <img src="<%= _pvTravelAvatar %>" alt="<%= _pvTravelName %>" class="inline-avatar-sm" width="30" height="30" loading="lazy" decoding="async">
+                <% } else { %>
+                  <span class="inline-avatar-fallback" style="width:28px;height:28px;font-size:.76rem;"><%= String(_pvTravelName || 'P').trim().charAt(0).toUpperCase() %></span>
+                <% } %>
+                <span><%= _pvTravelName %></span>
+              </span>
+              <span class="d-inline-flex align-items-center gap-1">
+                <% if (lv.leave_type) { %><span class="leave-cat-tag leave-cat-tag--travel"><%= lv.leave_type %></span><% } %>
+              </span>
+            </div>
+            <div class="card-body p-3">
+              <% if (lv.location) { %><div class="leave-info"><strong>สถานที่ไปราชการ:</strong> <%= lv.location %></div><% } %>
+              <% if (lv.start_datetime) { %><div class="leave-info"><strong>วันที่:</strong> <%= lv.start_datetime %> — <%= lv.end_datetime || '' %></div><% } %>
+              <% if (lv.details) { %><div class="leave-info"><strong>ภารกิจ:</strong> <%= lv.details %></div><% } %>
+            </div>
+          </div>
+          <% }); %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (!_isEmbed) { %>
+<div class="modal fade share-modal" id="shareModal" tabindex="-1" aria-labelledby="shareModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title" id="shareModalLabel"><i class="bi bi-share-fill me-2"></i>แชร์หน้าจอแสดงผลวาระงาน</h5>
+          <div class="share-modal-sub"><%= _brand.subtitle %> · ลิงก์ QR Code และโค้ดสำหรับฝังเว็บไซต์</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+      </div>
+      <div class="modal-body">
+        <div class="share-tabs" role="tablist" aria-label="รูปแบบการแชร์">
+          <button type="button" class="share-tab-btn is-active" role="tab" aria-selected="true" data-share-tab="links">
+            <i class="bi bi-link-45deg"></i><span>ลิงก์ &amp; โซเชียล</span>
+          </button>
+          <button type="button" class="share-tab-btn" role="tab" aria-selected="false" data-share-tab="qr">
+            <i class="bi bi-qr-code"></i><span>QR Code</span>
+          </button>
+          <button type="button" class="share-tab-btn" role="tab" aria-selected="false" data-share-tab="embed">
+            <i class="bi bi-code-slash"></i><span>ฝังเว็บไซต์ (Embed)</span>
+          </button>
+        </div>
+
+        <div class="share-pane is-active" data-share-pane="links">
+          <div class="share-sec-label">
+            <span><i class="bi bi-display text-info me-1"></i> ลิงก์หน้าจอแสดงผล</span>
+            <small style="font-size:0.72rem;color:var(--lb-text-muted);">สำหรับเปิดดูผ่านเบราว์เซอร์</small>
+          </div>
+          <div class="copy-link-row">
+            <input type="text" class="copy-link-input" id="shareLinkInput" readonly aria-label="ลิงก์หน้าจอแสดงผล">
+            <button type="button" class="copy-link-btn" id="copyLinkBtn"><i class="bi bi-clipboard"></i> คัดลอกลิงก์</button>
+            <a href="/shows" target="_blank" rel="noopener noreferrer" id="openShareLinkBtn" class="share-icon-action" title="เปิดหน้าจอแสดงผลในแท็บใหม่" aria-label="เปิดหน้าจอแสดงผลในแท็บใหม่">
+              <i class="bi bi-box-arrow-up-right"></i>
+            </a>
+          </div>
+
+          <div class="share-sec-label mt-3"><span>ส่งต่อผ่านช่องทางต่าง ๆ</span></div>
+          <div class="share-platforms">
+            <a class="share-btn share-btn--line" id="shareLineLink" href="#" target="_blank" rel="noopener noreferrer">
+              <span class="share-btn__icon"><i class="bi bi-chat-dots-fill"></i></span>
+              <span>LINE</span>
+            </a>
+            <a class="share-btn share-btn--fb" id="shareFbLink" href="#" target="_blank" rel="noopener noreferrer">
+              <span class="share-btn__icon"><i class="bi bi-facebook"></i></span>
+              <span>Facebook</span>
+            </a>
+            <a class="share-btn share-btn--twitter" id="shareXLink" href="#" target="_blank" rel="noopener noreferrer">
+              <span class="share-btn__icon"><i class="bi bi-twitter-x"></i></span>
+              <span>X (Twitter)</span>
+            </a>
+            <a class="share-btn share-btn--telegram" id="shareTelegramLink" href="#" target="_blank" rel="noopener noreferrer">
+              <span class="share-btn__icon"><i class="bi bi-telegram"></i></span>
+              <span>Telegram</span>
+            </a>
+            <a class="share-btn share-btn--email" id="shareEmailLink" href="#">
+              <span class="share-btn__icon"><i class="bi bi-envelope-fill"></i></span>
+              <span>อีเมล</span>
+            </a>
+            <button type="button" class="share-btn share-btn--native" id="nativeShareBtn" style="display:none;">
+              <span class="share-btn__icon"><i class="bi bi-send-fill"></i></span>
+              <span>แชร์อุปกรณ์</span>
+            </button>
+          </div>
+
+          <hr class="share-sec-divider">
+        </div>
+
+        <div class="share-pane" data-share-pane="qr">
+          <div class="qr-area">
+            <div class="qr-frame">
+              <img id="shareQrImg" class="qr-img" src="" alt="QR Code ตารางกิจกรรม สนง.ปภ.จ.ระยอง">
+            </div>
+            <p class="qr-caption" id="qrCaptionText">สแกน QR Code เพื่อเปิดดูหน้าจอแสดงผลวาระงาน</p>
+            <p class="qr-url-sub" id="qrTargetUrlText"></p>
+            <div class="qr-actions">
+              <a class="share-download-btn" id="downloadQrPngBtn" href="#" download="rayong-ddpm-schedule-qr.png">
+                <i class="bi bi-download"></i> ดาวน์โหลด PNG
+              </a>
+              <a class="share-download-btn share-download-btn--ghost" id="downloadQrSvgBtn" href="#" download="rayong-ddpm-schedule-qr.svg">
+                <i class="bi bi-filetype-svg"></i> ดาวน์โหลด SVG
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="share-pane" data-share-pane="embed">
+          <div class="embed-options-grid">
+            <div class="embed-field">
+              <label for="embedWidthSelect">ความกว้าง</label>
+              <select id="embedWidthSelect">
+                <option value="100%" selected>100% (เต็มพื้นที่)</option>
+                <option value="800px">800px (มาตรฐาน)</option>
+                <option value="600px">600px (ขนาดกลาง)</option>
+                <option value="420px">420px (คอลัมน์แคบ)</option>
+              </select>
+            </div>
+            <div class="embed-field">
+              <label for="embedHeightSelect">ความสูง</label>
+              <select id="embedHeightSelect">
+                <option value="560px">560px (กะทัดรัด)</option>
+                <option value="720px" selected>720px (แนะนำ)</option>
+                <option value="880px">880px (แสดงหลายวัน)</option>
+              </select>
+            </div>
+            <div class="embed-field">
+              <label for="embedThemeSelect">ธีมแสดงผล</label>
+              <select id="embedThemeSelect">
+                <option value="auto" selected>ตามระบบ (Auto)</option>
+                <option value="light">โหมดสว่าง (Light)</option>
+                <option value="dark">โหมดมืด (Dark)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="embed-check-row" style="justify-content:flex-end;">
+            <a href="/shows?embed=1" target="_blank" rel="noopener noreferrer" id="openEmbedTestLink" class="share-icon-action" style="min-height:34px;font-size:0.76rem;padding:0 10px;">
+              <i class="bi bi-box-arrow-up-right"></i> ทดสอบหน้า Embed
+            </a>
+          </div>
+
+          <div class="share-sec-label"><span>โค้ด HTML สำหรับนำไปฝังในเว็บไซต์ (iframe)</span></div>
+          <textarea class="embed-code-box" id="embedCodeInput" rows="4" readonly aria-label="โค้ด iframe สำหรับฝังเว็บไซต์"></textarea>
+
+          <div class="embed-code-actions">
+            <button type="button" class="copy-link-btn" id="copyEmbedBtn">
+              <i class="bi bi-clipboard"></i> คัดลอกโค้ด Embed
+            </button>
+            <button type="button" class="share-icon-action" id="toggleEmbedPreviewBtn" aria-expanded="false">
+              <i class="bi bi-eye"></i> <span>ดูตัวอย่าง Embed</span>
+            </button>
+          </div>
+
+          <div class="embed-preview-wrap" id="embedPreviewWrap">
+            <div class="embed-preview-bar">
+              <span><i class="bi bi-window me-1"></i> ตัวอย่างการแสดงผลเมื่อฝังบนเว็บไซต์</span>
+              <span id="embedPreviewDims" style="opacity:0.7;font-variant-numeric:tabular-nums;"></span>
+            </div>
+            <iframe class="embed-preview-frame" id="embedPreviewFrame" title="ตัวอย่างตารางกิจกรรมแบบฝังเว็บไซต์" loading="lazy"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer crossorigin="anonymous"></script>
+<script>
+(function () {
+  'use strict';
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function getBangkokTodayStr() {
+    try {
+      return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+    } catch {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
+  function tickBoardClocks() {
+    const tStr = new Date().toLocaleTimeString('th-TH', { hour12: false, timeZone: 'Asia/Bangkok' });
+    const boardClock = document.getElementById('boardLiveClock');
+    if (boardClock) boardClock.textContent = tStr;
+    const embClock = document.getElementById('liveClock');
+    if (embClock && document.body.classList.contains('is-embed')) embClock.textContent = tStr;
+  }
+  tickBoardClocks();
+  setInterval(tickBoardClocks, 1000);
+
+  window.toggleKioskMode = function (forceState) {
+    const next = typeof forceState === 'boolean' ? forceState : !document.body.classList.contains('is-kiosk');
+    document.body.classList.toggle('is-kiosk', next);
+    if (next && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  };
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.body.classList.contains('is-kiosk')) {
+      document.body.classList.remove('is-kiosk');
+    }
+  });
+
+  function updateCountdowns() {
+    const now = Date.now();
+    const todayStr = getBangkokTodayStr();
+    document.querySelectorAll('.countdown').forEach(el => {
+      const date = el.dataset.date, time = el.dataset.time;
+      if (!date || !time) return;
+      const diff = new Date(`${date}T${time}+07:00`).getTime() - now;
+      const pillEl = el.closest('.status-pill');
+      const timeCol = el.closest('.board-time-col');
+      if (diff <= 0) {
+        if (pillEl && pillEl.classList.contains('status-pill--upcoming')) {
+          pillEl.classList.remove('status-pill--upcoming', 'is-upcoming');
+          pillEl.classList.add('status-pill--ongoing', 'is-ongoing');
+          pillEl.innerHTML = '<i class="bi bi-activity" aria-hidden="true"></i> กำลังดำเนินการ';
+        }
+        if (timeCol) {
+          timeCol.classList.remove('is-upcoming', 'is-completed');
+          timeCol.classList.add('is-ongoing');
+        }
+        return;
+      }
+      if (date !== todayStr) {
+        if (pillEl) pillEl.style.display = 'none';
+        return;
+      }
+      const totalSec = Math.floor(diff / 1000);
+      const h = Math.floor(totalSec / 3600), m = Math.floor((totalSec % 3600) / 60), s = totalSec % 60;
+      el.textContent = h > 0 ? `${h} ชม. ${pad(m)} น. ${pad(s)} ว.` : m > 0 ? `${pad(m)} น. ${pad(s)} ว.` : `${pad(s)} ว.`;
+    });
+
+    document.querySelectorAll('.event-item').forEach(item => {
+      const timeEl = item.querySelector('.event-time');
+      if (!timeEl) return;
+      const date = timeEl.dataset.date || '';
+      const endTime = timeEl.dataset.endTime || '';
+      if (!date || date !== todayStr || !endTime) return;
+      const endMs = new Date(`${date}T${endTime}+07:00`).getTime();
+      if (!Number.isNaN(endMs) && now > endMs) {
+        const pillEl = item.querySelector('.status-pill');
+        const timeCol = item.querySelector('.board-time-col');
+        if (pillEl && !pillEl.classList.contains('status-pill--completed')) {
+          pillEl.classList.remove('status-pill--ongoing', 'status-pill--upcoming', 'is-ongoing', 'is-upcoming');
+          pillEl.classList.add('status-pill--completed', 'is-completed');
+          pillEl.innerHTML = '<i class="bi bi-check-circle" aria-hidden="true"></i> เสร็จสิ้น';
+        }
+        if (timeCol && !timeCol.classList.contains('is-completed')) {
+          timeCol.classList.remove('is-ongoing', 'is-upcoming');
+          timeCol.classList.add('is-completed');
+        }
+      }
+    });
+  }
+  updateCountdowns();
+  setInterval(updateCountdowns, 1000);
+
+  function animKpi() {
+    document.querySelectorAll('.kpi-count[data-target]').forEach(el => {
+      const target = parseInt(el.dataset.target, 10) || 0;
+      let start = null;
+      function step(ts) {
+        if (!start) start = ts;
+        const p = Math.min((ts - start) / 700, 1);
+        el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(step);
+        else el.textContent = target;
+      }
+      requestAnimationFrame(step);
+    });
+    document.querySelectorAll('.ring-kpi-arc[data-ring-pct]').forEach(arc => {
+      const circ = parseFloat(arc.getAttribute('data-ring-circ') || '414.69') || 414.69;
+      const pct = parseFloat(arc.getAttribute('data-ring-pct') || '0') || 0;
+      const visualPct = (pct > 0 && pct < 3) ? 3 : pct;
+      arc.style.strokeDashoffset = circ.toFixed(2);
+      setTimeout(() => {
+        arc.style.strokeDashoffset = (circ * (1 - visualPct / 100)).toFixed(2);
+      }, 120);
+    });
+    setTimeout(() => {
+      document.querySelectorAll('.kpi-bar[data-pct]').forEach(bar => { bar.style.width = bar.dataset.pct + '%'; });
+    }, 150);
+  }
+  setTimeout(animKpi, 220);
+
+  const btt = document.getElementById('backToTop');
+  if (btt) {
+    window.addEventListener('scroll', () => btt.classList.toggle('show', window.scrollY > 280), { passive: true });
+    btt.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  }
+
+  async function copyTextSafe(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // fallback below
+      }
+    }
+    const tmp = document.createElement('textarea');
+    tmp.value = text;
+    tmp.setAttribute('readonly', '');
+    tmp.style.position = 'fixed';
+    tmp.style.opacity = '0';
+    tmp.style.pointerEvents = 'none';
+    document.body.appendChild(tmp);
+    tmp.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    document.body.removeChild(tmp);
+    return ok;
+  }
+
+  const shareModal = document.getElementById('shareModal');
+  if (shareModal) {
+    const baseOrigin = window.location.origin;
+    const boardUrl = new URL('/shows', baseOrigin).toString();
+
+    const linkInput = document.getElementById('shareLinkInput');
+    const openShareLinkBtn = document.getElementById('openShareLinkBtn');
+    const qrImg = document.getElementById('shareQrImg');
+    const qrCaptionText = document.getElementById('qrCaptionText');
+    const qrTargetUrlText = document.getElementById('qrTargetUrlText');
+    const downloadQrPngBtn = document.getElementById('downloadQrPngBtn');
+    const downloadQrSvgBtn = document.getElementById('downloadQrSvgBtn');
+    const lineLink = document.getElementById('shareLineLink');
+    const fbLink = document.getElementById('shareFbLink');
+    const xLink = document.getElementById('shareXLink');
+    const telegramLink = document.getElementById('shareTelegramLink');
+    const emailLink = document.getElementById('shareEmailLink');
+    const nativeShareBtn = document.getElementById('nativeShareBtn');
+    const shareTitle = 'วาระงาน สนง.ปภ.จ.ระยอง';
+
+    if (linkInput) linkInput.value = boardUrl;
+
+    function updateShareQr() {
+      if (qrImg) qrImg.src = `/api/qr?format=png&url=${encodeURIComponent(boardUrl)}`;
+      if (downloadQrPngBtn) downloadQrPngBtn.href = `/api/qr?format=png&download=1&url=${encodeURIComponent(boardUrl)}`;
+      if (downloadQrSvgBtn) downloadQrSvgBtn.href = `/api/qr?format=svg&download=1&url=${encodeURIComponent(boardUrl)}`;
+      if (qrTargetUrlText) qrTargetUrlText.textContent = boardUrl;
+      if (qrCaptionText) qrCaptionText.textContent = 'สแกน QR Code เพื่อเปิดดูวาระงาน';
+    }
+    updateShareQr();
+
+    const embedWidthSelect = document.getElementById('embedWidthSelect');
+    const embedHeightSelect = document.getElementById('embedHeightSelect');
+    const embedThemeSelect = document.getElementById('embedThemeSelect');
+    const embedKpiCheck = document.getElementById('embedKpiCheck');
+    const embedCodeInput = document.getElementById('embedCodeInput');
+    const openEmbedTestLink = document.getElementById('openEmbedTestLink');
+    const toggleEmbedPreviewBtn = document.getElementById('toggleEmbedPreviewBtn');
+    const embedPreviewWrap = document.getElementById('embedPreviewWrap');
+    const embedPreviewFrame = document.getElementById('embedPreviewFrame');
+    const embedPreviewDims = document.getElementById('embedPreviewDims');
+
+    function setShareTab(tabKey) {
+      shareModal.querySelectorAll('[data-share-tab]').forEach(btn => {
+        const active = btn.getAttribute('data-share-tab') === tabKey;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      shareModal.querySelectorAll('[data-share-pane]').forEach(pane => {
+        pane.classList.toggle('is-active', pane.getAttribute('data-share-pane') === tabKey);
+      });
+      if (tabKey === 'qr') updateShareQr();
+    }
+
+    shareModal.querySelectorAll('[data-share-tab]').forEach(btn => {
+      btn.addEventListener('click', () => setShareTab(btn.getAttribute('data-share-tab') || 'links'));
+    });
+
+    function buildEmbedUrl() {
+      const u = new URL(boardUrl);
+      u.searchParams.set('embed', '1');
+      if (embedKpiCheck && !embedKpiCheck.checked) u.searchParams.set('kpi', '0');
+      const themeVal = embedThemeSelect ? embedThemeSelect.value : 'auto';
+      if (themeVal === 'light' || themeVal === 'dark') u.searchParams.set('theme', themeVal);
+      return u.toString();
+    }
+
+    function updateEmbedBuilder() {
+      const w = embedWidthSelect ? embedWidthSelect.value : '100%';
+      const h = embedHeightSelect ? embedHeightSelect.value : '720px';
+      const embedUrl = buildEmbedUrl();
+      const snippet = `<iframe src="${embedUrl}" title="${shareTitle}" width="${w}" height="${h}" style="border:0;border-radius:12px;overflow:hidden;" loading="lazy"></iframe>`;
+      if (embedCodeInput) embedCodeInput.value = snippet;
+      if (openEmbedTestLink) openEmbedTestLink.href = embedUrl;
+      if (embedPreviewDims) embedPreviewDims.textContent = `${w} × ${h}`;
+      if (embedPreviewWrap && embedPreviewWrap.classList.contains('show') && embedPreviewFrame) {
+        embedPreviewFrame.src = embedUrl;
+      }
+    }
+
+    [embedWidthSelect, embedHeightSelect, embedThemeSelect, embedKpiCheck].forEach(el => {
+      el?.addEventListener('change', updateEmbedBuilder);
+    });
+
+    toggleEmbedPreviewBtn?.addEventListener('click', () => {
+      const isOpen = embedPreviewWrap?.classList.toggle('show');
+      toggleEmbedPreviewBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (isOpen && embedPreviewFrame) {
+        embedPreviewFrame.src = buildEmbedUrl();
+        toggleEmbedPreviewBtn.innerHTML = '<i class="bi bi-eye-slash"></i> <span>ซ่อนตัวอย่าง</span>';
+      } else {
+        toggleEmbedPreviewBtn.innerHTML = '<i class="bi bi-eye"></i> <span>ดูตัวอย่าง Embed</span>';
+      }
+    });
+
+    function bindCopyButton(btn, getTextFn, defaultHtml) {
+      btn?.addEventListener('click', async function () {
+        const ok = await copyTextSafe(getTextFn());
+        if (!ok) return;
+        this.classList.add('is-copied');
+        this.innerHTML = '<i class="bi bi-check-lg"></i> คัดลอกแล้ว';
+        setTimeout(() => {
+          this.classList.remove('is-copied');
+          this.innerHTML = defaultHtml;
+        }, 2000);
+      });
+    }
+
+    bindCopyButton(document.getElementById('copyLinkBtn'), () => boardUrl, '<i class="bi bi-clipboard"></i> คัดลอกลิงก์');
+    bindCopyButton(document.getElementById('copyEmbedBtn'), () => embedCodeInput ? embedCodeInput.value : '', '<i class="bi bi-clipboard"></i> คัดลอกโค้ด Embed');
+
+    document.getElementById('sharePrintBtn')?.addEventListener('click', () => {
+      const modalInstance = bootstrap.Modal.getInstance(shareModal);
+      modalInstance?.hide();
+      setTimeout(() => window.print(), 280);
+    });
+
+    if (nativeShareBtn && typeof navigator.share === 'function') {
+      nativeShareBtn.style.display = 'flex';
+      nativeShareBtn.addEventListener('click', async () => {
+        try {
+          await navigator.share({ title: shareTitle, text: shareTitle, url: boardUrl });
+        } catch {}
+      });
+    }
+
+    shareModal.addEventListener('show.bs.modal', () => {
+      const shareText = `${shareTitle}\n${boardUrl}`;
+      if (linkInput) linkInput.value = boardUrl;
+      if (openShareLinkBtn) openShareLinkBtn.href = boardUrl;
+      updateShareQr();
+      if (lineLink) lineLink.href = `https://line.me/R/share?text=${encodeURIComponent(shareText)}`;
+      if (fbLink) fbLink.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(boardUrl)}`;
+      if (xLink) xLink.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareTitle)}&url=${encodeURIComponent(boardUrl)}`;
+      if (telegramLink) telegramLink.href = `https://t.me/share/url?url=${encodeURIComponent(boardUrl)}&text=${encodeURIComponent(shareTitle)}`;
+      if (emailLink) emailLink.href = `mailto:?subject=${encodeURIComponent(shareTitle)}&body=${encodeURIComponent(shareText)}`;
+      updateEmbedBuilder();
+    });
+  }
+
+  function escapeLeaveHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+  }
+
+  function renderTravelModalCard(lv) {
+    const avatar = lv.avatar
+      ? `<img src="${escapeLeaveHtml(lv.avatar)}" alt="${escapeLeaveHtml(lv.name)}" class="inline-avatar-sm" width="30" height="30" loading="lazy" decoding="async">`
+      : `<span class="inline-avatar-fallback" style="width:28px;height:28px;font-size:.76rem;">${escapeLeaveHtml(String(lv.name || 'P').trim().charAt(0).toUpperCase())}</span>`;
+    const tagHtml = lv.leave_type ? `<span class="leave-cat-tag leave-cat-tag--travel">${escapeLeaveHtml(lv.leave_type)}</span>` : '';
+    const upcomingHtml = lv.is_upcoming ? `<div class="leave-info" style="color:var(--st-travel);font-weight:600;">ล่วงหน้า 1 วัน</div>` : '';
+    return `
+      <div class="leave-card card">
+        <div class="card-header">
+          <span class="d-inline-flex align-items-center gap-2">
+            ${avatar}
+            <span>${escapeLeaveHtml(lv.name)}</span>
+          </span>
+          <span class="d-inline-flex align-items-center gap-1">${tagHtml}</span>
+        </div>
+        <div class="card-body p-3">
+          ${upcomingHtml}
+          ${lv.location ? `<div class="leave-info"><strong>สถานที่ไปราชการ:</strong> ${escapeLeaveHtml(lv.location)}</div>` : ''}
+          ${lv.start_datetime ? `<div class="leave-info"><strong>วันที่:</strong> ${escapeLeaveHtml(lv.start_datetime)} — ${escapeLeaveHtml(lv.end_datetime || '')}</div>` : ''}
+          ${lv.details ? `<div class="leave-info"><strong>ภารกิจ:</strong> ${escapeLeaveHtml(lv.details)}</div>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBoardTravelInlineItem(lv) {
+    const avatar = lv.avatar
+      ? `<img src="${escapeLeaveHtml(lv.avatar)}" alt="${escapeLeaveHtml(lv.name)}" class="inline-avatar-sm" width="30" height="30" loading="lazy" decoding="async">`
+      : `<span class="inline-avatar-fallback" style="width:32px;height:32px;font-size:.78rem;flex-shrink:0;">${escapeLeaveHtml(String(lv.name || 'P').trim().charAt(0).toUpperCase())}</span>`;
+    return `
+      <div class="board-travel-item">
+        ${avatar}
+        <div style="min-width:0">
+          <div class="board-travel-name">${escapeLeaveHtml(lv.name)}</div>
+          <div class="board-travel-sub">
+            ${lv.leave_type ? escapeLeaveHtml(lv.leave_type) : ''}
+            ${lv.location ? ` · ณ ${escapeLeaveHtml(lv.location)}` : ''}
+            ${lv.start_datetime ? `<br>${escapeLeaveHtml(lv.start_datetime)} — ${escapeLeaveHtml(lv.end_datetime || '')}` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function pollPreviewTravels() {
+    try {
+      const res = await fetch('/api/leaves?board=1&scope=public', {
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) return;
+      const rawData = await res.json();
+      if (!Array.isArray(rawData)) return;
+
+      const travelOnly = rawData.filter(l => l.status_category === 'travel');
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+
+      setTxt('previewTravelCount', travelOnly.length);
+      setTxt('previewSubTravelCount', travelOnly.length);
+      setTxt('previewTravelSectionCount', travelOnly.length);
+      setTxt('boardTravelInlineCount', travelOnly.length);
+
+      const dock = document.getElementById('previewLeavesFabDock');
+      const travelBtn = document.getElementById('previewTravelFabBtn');
+      if (travelBtn) travelBtn.style.display = travelOnly.length > 0 ? '' : 'none';
+      if (dock) dock.style.display = travelOnly.length > 0 ? '' : 'none';
+
+      const travelSec = document.getElementById('previewTravelSection');
+      if (travelSec) travelSec.style.display = travelOnly.length > 0 ? '' : 'none';
+
+      const travelListEl = document.getElementById('previewTravelCardsList');
+      if (travelListEl) travelListEl.innerHTML = travelOnly.map(l => renderTravelModalCard(l)).join('');
+
+      const boardTravelSec = document.getElementById('boardTravelSection');
+      const boardTravelList = document.getElementById('boardTravelInlineList');
+      if (boardTravelSec) boardTravelSec.style.display = travelOnly.length > 0 ? '' : 'none';
+      if (boardTravelList) boardTravelList.innerHTML = travelOnly.map(l => renderBoardTravelInlineItem(l)).join('');
+    } catch {
+      // silent
+    }
+  }
+  setInterval(pollPreviewTravels, 30000);
+})();
+</script>
+</body>
+</html>

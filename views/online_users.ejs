@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ผู้ใช้ออนไลน์ในระบบ — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+/* ── Live Telemetry Hero ── */
+.radar-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--vc-radius-xl, 12px);
+  padding: 1.15rem 1.4rem;
+  margin-bottom: 1.25rem;
+  background: var(--vc-surface, #ffffff);
+  color: var(--vc-text, #0a0a0a);
+  border: 1px solid var(--vc-border, #eaeaea);
+}
+.radar-sweep-ring { display: none; }
+.radar-hero-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+}
+.radar-hero-copy { flex: 1 1 360px; min-width: 0; }
+.radar-badge-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 10px;
+  border-radius: var(--vc-radius-full, 9999px);
+  background: var(--vc-success-bg, #ecfdf5);
+  border: 1px solid var(--vc-success-border, #a7f3d0);
+  color: var(--vc-success, #047857);
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  margin-bottom: .5rem;
+}
+.radar-badge-live.paused {
+  background: var(--vc-warning-bg, #fffbeb);
+  border-color: var(--vc-warning-border, #fde68a);
+  color: var(--vc-warning, #92400e);
+}
+.live-sonar {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.live-sonar .sonar-core {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+.live-sonar .sonar-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid #34d399;
+  animation: sonarRipple 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.radar-badge-live.paused .sonar-core { background: #fbbf24; box-shadow: none; }
+.radar-badge-live.paused .sonar-ring { display: none; }
+@keyframes sonarRipple {
+  0% { transform: scale(.75); opacity: .95; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+.radar-hero-title { font-size: 1.25rem; font-weight: 700; margin: 0 0 .2rem; letter-spacing: -.015em; color: var(--vc-text, #0a0a0a); }
+.radar-hero-sub { font-size: .84rem; color: var(--vc-text-muted, #52525b); margin: 0; }
+.radar-controls { display: flex; flex-direction: column; align-items: flex-end; gap: .55rem; }
+.radar-btn-row { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.radar-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border-radius: var(--vc-radius-sm, 6px); border: 1px solid var(--vc-border-strong, #d4d4d8);
+  background: var(--vc-surface, #ffffff); color: var(--vc-text, #0a0a0a);
+  font-family: var(--vc-font-sans, 'Anuphan', sans-serif); font-size: .79rem; font-weight: 600;
+  cursor: pointer; transition: background .15s, border-color .15s, color .15s; text-decoration: none;
+}
+.radar-btn:hover { background: var(--vc-surface-hover, #f4f4f5); border-color: var(--vc-border-hover, #a1a1aa); color: var(--vc-text, #0a0a0a); }
+.radar-btn.danger { background: var(--vc-danger-bg, #fef2f2); border-color: var(--vc-danger-border, #fecaca); color: var(--vc-danger, #b91c1c); }
+.radar-btn.danger:hover { background: var(--vc-danger-solid, #dc2626); border-color: var(--vc-danger-solid, #dc2626); color: #fff; }
+.radar-btn:disabled { opacity: .45; cursor: not-allowed; }
+.stream-indicator-pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
+  border-radius: var(--vc-radius-full, 9999px); background: var(--vc-success-bg, #ecfdf5);
+  border: 1px solid var(--vc-success-border, #a7f3d0); color: var(--vc-success, #047857);
+  font-size: .76rem; font-weight: 600; user-select: none;
+}
+.stream-indicator-pill.paused { background: var(--vc-warning-bg, #fffbeb); border-color: var(--vc-warning-border, #fde68a); color: var(--vc-warning, #92400e); }
+.stream-indicator-pill.reconnecting { background: var(--vc-danger-bg, #fef2f2); border-color: var(--vc-danger-border, #fecaca); color: var(--vc-danger, #b91c1c); }
+.stream-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--vc-success-dot, #10b981); animation: pulseGreen 1.8s infinite; }
+.stream-indicator-pill.paused .stream-dot { background: var(--vc-warning-dot, #f59e0b); animation: none; }
+.stream-indicator-pill.reconnecting .stream-dot { background: var(--vc-danger-dot, #ef4444); animation: none; }
+.radar-sync-meta { display: flex; align-items: center; gap: .75rem; font-size: .75rem; color: var(--vc-text-muted, #52525b); font-variant-numeric: tabular-nums; }
+.live-stream-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+}
+.live-stream-wave .wave-bar {
+  width: 3px;
+  border-radius: 2px;
+  background: #34d399;
+  animation: wavePulse 1.2s ease-in-out infinite alternate;
+}
+.live-stream-wave .wave-bar.b1 { height: 6px; animation-delay: 0s; }
+.live-stream-wave .wave-bar.b2 { height: 13px; animation-delay: 0.18s; }
+.live-stream-wave .wave-bar.b3 { height: 16px; animation-delay: 0.36s; }
+.live-stream-wave .wave-bar.b4 { height: 9px; animation-delay: 0.54s; }
+@keyframes wavePulse {
+  0% { transform: scaleY(0.35); opacity: 0.5; }
+  100% { transform: scaleY(1.15); opacity: 1; }
+}
+.live-stream-wave.paused .wave-bar {
+  animation: none;
+  background: #fbbf24;
+  height: 4px !important;
+  opacity: 0.5;
+}
+.live-stream-wave.reconnecting .wave-bar {
+  animation: none;
+  background: #f87171;
+  height: 4px !important;
+  opacity: 0.5;
+}
+.spin-icon {
+  animation: radarSpin .75s linear infinite;
+}
+
+/* ── Hotspot Pages Strip ── */
+.hotspot-bar {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  padding: .95rem 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .7rem;
+}
+.hotspot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  flex-wrap: wrap;
+}
+.hotspot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.hotspot-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+.hotspot-hint {
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+.hotspot-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(30, 111, 217, 0.25);
+  background: rgba(30, 111, 217, 0.08);
+  color: var(--brand-600);
+  font-size: .75rem;
+  font-weight: 600;
+  font-family: 'Anuphan', sans-serif;
+  cursor: pointer;
+  transition: all .18s var(--ease-out);
+}
+.hotspot-reset-btn:hover {
+  background: rgba(30, 111, 217, 0.14);
+}
+[data-theme="dark"] .hotspot-reset-btn {
+  color: var(--accent-sky);
+  border-color: rgba(56, 194, 255, 0.3);
+  background: rgba(56, 194, 255, 0.12);
+}
+.hotspot-chips {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .45rem;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+}
+.hotspot-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  height: 36px;
+  max-width: 100%;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: .8rem;
+  font-weight: 600;
+  font-family: 'Anuphan', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all .18s var(--ease-out);
+}
+.hotspot-chip > i {
+  flex-shrink: 0;
+  font-size: .84rem;
+  opacity: .85;
+}
+.hotspot-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.hotspot-chip:hover {
+  border-color: var(--brand-500);
+  color: var(--brand-500);
+  transform: translateY(-1px);
+}
+.hotspot-chip.active {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(30, 111, 217, 0.25);
+}
+.hotspot-chip.active > i {
+  opacity: 1;
+}
+.hotspot-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: rgba(30, 111, 217, 0.12);
+  color: var(--brand-600);
+  font-size: .72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hotspot-chip.active .hotspot-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+[data-theme="dark"] .hotspot-count {
+  background: rgba(56, 194, 255, 0.18);
+  color: var(--accent-sky);
+}
+
+/* ── Control Toolbar ── */
+.monitor-toolbar {
+  padding: .95rem 1.25rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  flex-wrap: wrap;
+}
+.seg-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.seg-tabs::-webkit-scrollbar { display: none; }
+.seg-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: .8rem;
+  font-weight: 600;
+  font-family: 'Anuphan', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all .18s var(--ease-out);
+}
+.seg-tab:hover { color: var(--text-primary); }
+.seg-tab.active {
+  background: var(--brand-500);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+.toolbar-right-tools {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: nowrap;
+  margin-left: auto;
+}
+.search-box-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.search-box-wrap i {
+  position: absolute;
+  left: 11px;
+  color: var(--text-muted);
+  font-size: .86rem;
+  pointer-events: none;
+}
+.search-box-wrap .form-input {
+  padding-left: 33px;
+  padding-right: 12px;
+  height: 38px;
+  min-width: 240px;
+  font-size: .83rem;
+}
+.view-switch-group {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 38px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  gap: 2px;
+}
+.view-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: .79rem;
+  font-weight: 600;
+  font-family: 'Anuphan', sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all .18s;
+}
+.view-switch-btn.active {
+  background: var(--brand-500);
+  color: #fff;
+}
+
+/* ── Modern User Session Cards (Grid View) ── */
+.sessions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 335px), 1fr));
+  gap: 1.05rem;
+  padding: 1.25rem;
+}
+.session-card {
+  position: relative;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  padding: 1.15rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: .9rem;
+  transition: transform .26s var(--ease-spring), box-shadow .26s var(--ease-out), border-color .22s ease, opacity .25s ease;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.session-card.card-enter {
+  animation: cardReveal .35s var(--ease-out) both;
+}
+.session-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--vc-border-strong, #d4d4d8);
+}
+.session-card.role-admin::before { background: var(--vc-danger-solid, #dc2626); }
+.session-card.role-editor::before { background: var(--vc-warning-solid, #d97706); }
+.session-card.is-self { border-color: var(--vc-success-border, #a7f3d0); }
+.session-card:hover { border-color: var(--vc-border-hover, #a1a1aa); }
+.session-card.removing {
+  opacity: 0;
+  transform: scale(.94);
+  pointer-events: none;
+}
+
+.session-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.session-user-wrap {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  min-width: 0;
+  flex: 1;
+}
+.avatar-presence-box {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+.session-avatar-img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--border-strong);
+  cursor: pointer;
+  transition: transform .2s var(--ease-spring);
+}
+.session-avatar-img:hover { transform: scale(1.06); }
+.session-avatar-fallback {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--vc-primary-bg, #0a0a0a); color: var(--vc-primary-text, #ffffff);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1.05rem; border: 1px solid var(--vc-border-strong, #d4d4d8);
+}
+.presence-dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2.5px solid var(--bg-elevated);
+  background: #22c55e;
+}
+.presence-dot.active {
+  background: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65);
+  animation: pulseGreen 2s infinite;
+}
+.presence-dot.idle { background: #f59e0b; }
+.presence-dot.away { background: #94a3b8; }
+@keyframes pulseGreen {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+  70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+.session-user-meta {
+  min-width: 0;
+  flex: 1;
+}
+.session-user-name {
+  font-size: .96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.self-tag {
+  font-size: .66rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: var(--r-pill);
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+[data-theme="dark"] .self-tag { color: #6ee7b7; }
+.session-user-sub {
+  font-size: .78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.role-pill-tag {
+  font-size: .7rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.role-pill-tag.admin { background: rgba(224, 82, 82, 0.14); color: #dc2626; border: 1px solid rgba(224, 82, 82, 0.28); }
+.role-pill-tag.editor { background: rgba(232, 160, 32, 0.16); color: #b45309; border: 1px solid rgba(232, 160, 32, 0.32); }
+.role-pill-tag.user { background: rgba(30, 111, 217, 0.12); color: var(--brand-600); border: 1px solid rgba(30, 111, 217, 0.25); }
+[data-theme="dark"] .role-pill-tag.admin { color: #fca5a5; }
+[data-theme="dark"] .role-pill-tag.editor { color: #fcd34d; }
+[data-theme="dark"] .role-pill-tag.user { color: var(--accent-sky); }
+
+/* ── Live Activity Box Inside Card ── */
+.activity-live-box {
+  background: rgba(30, 111, 217, 0.05);
+  border: 1px solid rgba(30, 111, 217, 0.14);
+  border-radius: var(--r-md);
+  padding: .75rem .9rem;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  transition: background-color .45s ease, border-color .45s ease, box-shadow .45s ease;
+}
+[data-theme="dark"] .activity-live-box {
+  background: rgba(56, 194, 255, 0.06);
+  border-color: rgba(56, 194, 255, 0.16);
+}
+.activity-live-box.activity-flash {
+  background: rgba(16, 185, 129, 0.13);
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+[data-theme="dark"] .activity-live-box.activity-flash {
+  background: rgba(52, 211, 153, 0.15);
+  border-color: rgba(52, 211, 153, 0.48);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14);
+}
+.activity-top-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-width: 0;
+}
+.activity-page-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .86rem;
+  font-weight: 700;
+  color: var(--brand-600);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.activity-page-title > i {
+  flex-shrink: 0;
+}
+.activity-page-title .js-page-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-theme="dark"] .activity-page-title { color: var(--accent-sky); }
+.activity-vis-pill {
+  font-size: .68rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.activity-vis-pill.visible { background: rgba(16, 185, 129, 0.14); color: #059669; }
+.activity-vis-pill.hidden { background: rgba(245, 158, 11, 0.15); color: #b45309; }
+[data-theme="dark"] .activity-vis-pill.visible { color: #6ee7b7; }
+[data-theme="dark"] .activity-vis-pill.hidden { color: #fcd34d; }
+.activity-desc {
+  font-size: .82rem;
+  color: var(--text-primary);
+}
+.activity-path-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .74rem;
+  color: var(--text-muted);
+  min-width: 0;
+}
+.activity-path-row .js-page-duration {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.page-path-code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--brand-600);
+  font-size: .73rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-theme="dark"] .page-path-code {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--accent-sky);
+}
+
+/* ── Device & Telemetry Strip ── */
+.device-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  flex-wrap: wrap;
+  font-size: .77rem;
+  color: var(--text-muted);
+  padding: 0 .1rem;
+}
+.device-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.session-card-foot {
+  margin-top: auto;
+  padding-top: .7rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.session-timing {
+  font-size: .74rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.session-actions {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+/* ── Timeline inside Inspector Modal ── */
+.trail-timeline {
+  position: relative;
+  padding-left: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+}
+.trail-timeline::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--border-strong);
+}
+.trail-item {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: .6rem .85rem;
+}
+.trail-item::before {
+  content: '';
+  position: absolute;
+  left: -1.4rem;
+  top: .85rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--brand-500);
+  border: 2px solid var(--bg-elevated);
+}
+.trail-item.first::before {
+  background: #22c55e;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.2);
+}
+
+/* ── Table Helpers ── */
+.inline-avatar-sm {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--border-strong);
+}
+.inline-avatar-fallback {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--vc-primary-bg, #0a0a0a); color: var(--vc-primary-text, #ffffff);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: .85rem;
+}
+
+@media (max-width: 991.98px) {
+  .radar-hero-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .75rem;
+  }
+  .radar-hero-copy {
+    flex: none;
+    width: 100%;
+  }
+  .radar-sweep-ring { display: none; }
+  .radar-controls {
+    flex: none;
+    align-items: stretch;
+    width: 100%;
+    gap: .45rem;
+  }
+  .radar-sync-meta {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .monitor-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .65rem;
+    padding: .85rem 1rem;
+  }
+  .seg-tabs {
+    width: 100%;
+  }
+  .toolbar-right-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .5rem;
+    width: 100%;
+    margin-left: 0;
+    align-items: center;
+  }
+  .search-box-wrap,
+  .search-box-wrap .form-input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 768px) {
+  .radar-hero { padding: .9rem 1rem; margin-bottom: 1rem; border-radius: var(--r-lg); }
+  .radar-badge-live { padding: 3px 10px; font-size: .68rem; margin-bottom: .35rem; }
+  .radar-hero-title { font-size: 1.1rem; margin-bottom: .15rem; }
+  .radar-hero-sub { font-size: .78rem; line-height: 1.38; }
+  .radar-btn-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .4rem;
+    width: 100%;
+  }
+  .radar-btn-row .stream-indicator-pill {
+    grid-column: 1 / -1;
+    justify-content: center;
+    min-height: 34px;
+    padding: 4px 12px;
+    font-size: .76rem;
+  }
+  .radar-btn-row .radar-btn {
+    width: 100%;
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: .76rem;
+    border-radius: 9px;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .radar-btn-row > :last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+  .radar-sync-meta {
+    font-size: .71rem;
+    gap: .5rem;
+  }
+  .hotspot-bar {
+    padding: .85rem 1rem;
+    gap: .6rem;
+    margin-bottom: 1rem;
+  }
+  .hotspot-chip {
+    height: 34px;
+    padding: 0 10px;
+    font-size: .77rem;
+  }
+  .sessions-grid { grid-template-columns: 1fr; padding: .95rem; gap: .85rem; }
+  .data-table { min-width: 820px; }
+}
+.online-kpi-grid {
+  margin-bottom: 1.25rem;
+}
+.online-kpi-grid .kpi-card {
+  align-items: stretch;
+}
+.online-kpi-grid .kpi-body {
+  display: flex;
+  flex-direction: column;
+}
+.online-kpi-grid .kpi-trend {
+  margin-top: auto;
+  padding: 4px 10px;
+  border-radius: 8px;
+  width: fit-content;
+  max-width: 100%;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.online-kpi-grid .kpi-trend > i {
+  flex-shrink: 0;
+}
+.online-kpi-grid .kpi-trend > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .online-kpi-grid {
+    gap: .65rem;
+    margin-bottom: 1rem;
+  }
+  .online-kpi-grid .kpi-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "num icon"
+      "label label"
+      "trend trend";
+    align-items: center;
+    gap: .35rem .5rem;
+    padding: .85rem .9rem;
+    border-radius: var(--r-md);
+  }
+  .online-kpi-grid .kpi-body {
+    display: contents;
+  }
+  .online-kpi-grid .kpi-icon {
+    grid-area: icon;
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+    border-radius: 10px;
+    justify-self: end;
+  }
+  .online-kpi-grid .kpi-number {
+    grid-area: num;
+    font-size: 1.58rem;
+    line-height: 1.05;
+  }
+  .online-kpi-grid .kpi-label {
+    grid-area: label;
+    margin-top: 0;
+    font-size: .76rem;
+    line-height: 1.35;
+  }
+  .online-kpi-grid .kpi-trend {
+    grid-area: trend;
+    align-self: end;
+    width: 100%;
+    margin-top: .2rem;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: .71rem;
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 440px) {
+  .session-actions {
+    width: 100%;
+  }
+  .session-actions .tb-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 38px;
+  }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'ผู้ใช้ออนไลน์ในระบบ (Live Telemetry)',
+  pageIcon: 'bi-broadcast',
+  activeNav: 'online_users'
+}) %>
+
+<main class="app-main">
+  <!-- Live Radar Command Hero -->
+  <section class="radar-hero">
+    <div class="radar-sweep-ring" aria-hidden="true"><div class="radar-sweep-arm"></div></div>
+    <div class="radar-hero-inner">
+      <div class="radar-hero-copy">
+        <div class="radar-badge-live" id="liveRadarBadge">
+          <span class="live-sonar"><span class="sonar-ring"></span><span class="sonar-core"></span></span>
+          <span id="liveRadarStatusText">REAL-TIME STREAMING</span>
+        </div>
+        <h2 class="radar-hero-title">ศูนย์ติดตามผู้ใช้งานออนไลน์แบบเรียลไทม์</h2>
+        <p class="radar-hero-sub">ติดตามผู้ใช้งานและหน้าที่กำลังเปิดดูแบบสตรีมสดต่อเนื่อง อัปเดตเฉพาะจุดที่มีความเคลื่อนไหวโดยไม่มีการรีเฟรช</p>
+      </div>
+
+      <div class="radar-controls">
+        <div class="radar-btn-row">
+          <div class="stream-indicator-pill" id="streamIndicatorPill" title="สถานะการเชื่อมต่อสตรีมข้อมูลสดเรียลไทม์">
+            <span class="stream-dot"></span>
+            <span id="streamStatusLabel">สตรีมสดอัตโนมัติ (Live)</span>
+          </div>
+          <button type="button" class="radar-btn" id="toggleStreamBtn" title="ตรึงหน้าจอเพื่อตรวจสอบ หรือเปิดสตรีมสดต่อ">
+            <i class="bi bi-pause-fill" id="toggleStreamIcon"></i>
+            <span id="toggleStreamLabel">ตรึงหน้าจอ</span>
+          </button>
+          <% if (typeof canManageSystemSettings !== 'undefined' && canManageSystemSettings && (typeof canPage !== 'function' || canPage('page_system_settings'))) { %>
+          <a href="/system-settings#tab-fail2ban" class="radar-btn" title="ตั้งค่า Fail2Ban และจัดการแบน / ปลดแบน IP">
+            <i class="bi bi-shield-lock-fill"></i>
+            <span>Fail2Ban (แบน/ปลดแบน IP)</span>
+          </a>
+          <% } %>
+          <% if (canViewAudit && (typeof canPage !== 'function' || canPage('page_audit'))) { %>
+          <a href="/audit" class="radar-btn">
+            <i class="bi bi-journal-check"></i>
+            <span>Audit Log</span>
+          </a>
+          <% } %>
+          <% if (canKickSessions) { %>
+          <button type="button" class="radar-btn danger" id="kickOthersBtn" title="ยุติเซสชันผู้ใช้งานอื่นทั้งหมด">
+            <i class="bi bi-shield-slash"></i>
+            <span>ยุติเซสชันอื่นทั้งหมด</span>
+          </button>
+          <% } %>
+        </div>
+        <div class="radar-sync-meta">
+          <span id="streamEventMeta">เชื่อมต่อสตรีมสดต่อเนื่อง · เปลี่ยนแปลงเฉพาะรายการที่เคลื่อนไหว</span>
+          <div class="live-stream-wave" id="liveStreamWave" title="สตรีมสดทำงานต่อเนื่องอัตโนมัติ">
+            <span class="wave-bar b1"></span>
+            <span class="wave-bar b2"></span>
+            <span class="wave-bar b3"></span>
+            <span class="wave-bar b4"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Active Page Hotspots -->
+  <section class="hotspot-bar" aria-label="หน้าเว็บที่กำลังเปิดใช้งาน">
+    <div class="hotspot-head">
+      <div class="hotspot-label">
+        <i class="bi bi-fire text-danger" aria-hidden="true"></i>
+        <span>หน้าเว็บที่กำลังเปิดใช้งาน</span>
+      </div>
+      <div class="hotspot-head-right">
+        <span class="hotspot-hint" id="hotspotFilterHint">คลิกเพื่อกรองตามหน้า</span>
+        <button type="button" class="hotspot-reset-btn" id="hotspotResetBtn" style="display:none">
+          <i class="bi bi-x-circle"></i> ล้างตัวกรองหน้า
+        </button>
+      </div>
+    </div>
+    <div class="hotspot-chips" id="hotspotChipsWrap"></div>
+  </section>
+
+  <!-- Main Monitor Panel -->
+  <div class="surface-card">
+    <div class="monitor-toolbar">
+      <div class="seg-tabs" id="filterTabs">
+        <button type="button" class="seg-tab active" data-filter="all">ทั้งหมด <span id="tabCountAll">(<%= stats.totalSessions %>)</span></button>
+        <button type="button" class="seg-tab" data-filter="active"><i class="bi bi-circle-fill text-success" style="font-size:.55rem"></i> Active</button>
+        <button type="button" class="seg-tab" data-filter="idle"><i class="bi bi-moon-fill text-warning" style="font-size:.7rem"></i> พักหน้าจอ</button>
+        <button type="button" class="seg-tab" data-filter="admin">Admin</button>
+        <button type="button" class="seg-tab" data-filter="staff">Editor &amp; User</button>
+        <button type="button" class="seg-tab" data-filter="mobile"><i class="bi bi-phone"></i> มือถือ</button>
+      </div>
+
+      <div class="toolbar-right-tools">
+        <div class="search-box-wrap">
+          <i class="bi bi-search"></i>
+          <input type="text" id="onlineSearchInput" class="form-input" placeholder="ค้นหาชื่อ, @username, หน้าเว็บ, IP...">
+        </div>
+        <div class="view-switch-group" role="group" aria-label="สลับรูปแบบการแสดงผล">
+          <button type="button" class="view-switch-btn active" id="viewGridBtn" data-view="grid"><i class="bi bi-grid-fill"></i> การ์ด</button>
+          <button type="button" class="view-switch-btn" id="viewTableBtn" data-view="table"><i class="bi bi-table"></i> ตาราง</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grid View Container -->
+    <div id="gridViewContainer" class="sessions-grid"></div>
+
+    <!-- Table View Container -->
+    <div id="tableViewContainer" style="display:none;overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:240px">ผู้ใช้งาน</th>
+            <th style="width:120px">สิทธิ์ / สถานะ</th>
+            <th style="width:270px">หน้าเว็บ &amp; กิจกรรมปัจจุบัน</th>
+            <th style="width:185px">อุปกรณ์ &amp; IP</th>
+            <th style="width:155px">ระยะเวลา / ล่าสุด</th>
+            <th class="center" style="width:170px">จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="onlineTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- Session Activity Inspector Modal -->
+<div class="modal fade" id="sessionInspectorModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-radar me-2"></i>รายละเอียดเซสชันและเส้นทางกิจกรรม</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+      </div>
+      <div class="modal-body p-4" id="inspectorModalBody"></div>
+      <div class="modal-footer" id="inspectorModalFooter">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Terminate Modal -->
+<div class="modal fade" id="confirmTerminateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>ยืนยันการตัดการเชื่อมต่อเซสชัน</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p class="mb-2 fw-semibold" id="confirmTerminateMessage">คุณต้องการยุติเซสชันผู้ใช้งานนี้ใช่หรือไม่?</p>
+        <p class="small mb-0" style="color:var(--text-muted)">ผู้ใช้เป้าหมายจะถูกออกจากระบบทันทีและต้องเข้าสู่ระบบใหม่อีกครั้ง การดำเนินการนี้จะถูกบันทึกไว้ใน Audit Log</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="tb-btn tb-btn-danger" id="confirmTerminateActionBtn">
+          <i class="bi bi-power"></i> ยืนยันตัดการเชื่อมต่อ
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+(function() {
+  var INITIAL_USERS = <%- JSON.stringify(onlineUsers || []) %>;
+  var INITIAL_STATS = <%- JSON.stringify(stats || {}) %>;
+  var INITIAL_SERVER_NOW = <%= Number(typeof serverNow !== 'undefined' ? serverNow : Date.now()) %>;
+  var CAN_KICK = <%= canKickSessions ? 'true' : 'false' %>;
+  var CAN_AUDIT = <%= canViewAudit ? 'true' : 'false' %>;
+
+  var state = {
+    users: INITIAL_USERS,
+    stats: INITIAL_STATS,
+    filter: 'all',
+    hotspotPath: '',
+    search: '',
+    viewMode: sessionStorage.getItem('online_users_view_mode') || 'grid',
+    paused: false,
+    sseConnected: false,
+    serverOffsetMs: INITIAL_SERVER_NOW - Date.now(),
+    pendingTerminateMode: null, // 'single' | 'others'
+    pendingTerminateSid: ''
+  };
+
+  var usersBySid = {};
+  var knownSids = {};
+  (INITIAL_USERS || []).forEach(function(u) {
+    usersBySid[u.fullSessionId] = u;
+    knownSids[u.fullSessionId] = true;
+  });
+
+  var gridEl = document.getElementById('gridViewContainer');
+  var tableContainerEl = document.getElementById('tableViewContainer');
+  var tableBodyEl = document.getElementById('onlineTableBody');
+  var hotspotWrapEl = document.getElementById('hotspotChipsWrap');
+  var searchInputEl = document.getElementById('onlineSearchInput');
+  var streamPillEl = document.getElementById('streamIndicatorPill');
+  var streamLabelEl = document.getElementById('streamStatusLabel');
+  var streamWaveEl = document.getElementById('liveStreamWave');
+  var streamEventMetaEl = document.getElementById('streamEventMeta');
+  var toggleStreamBtn = document.getElementById('toggleStreamBtn');
+  var toggleStreamIcon = document.getElementById('toggleStreamIcon');
+  var toggleStreamLabel = document.getElementById('toggleStreamLabel');
+
+  function esc(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function roleLabel(role) {
+    if (role === 'admin') return 'Admin';
+    if (role === 'editor') return 'Editor';
+    return 'User';
+  }
+
+  function deviceIcon(type) {
+    if (type === 'mobile') return 'bi-phone-fill';
+    if (type === 'tablet') return 'bi-tablet-fill';
+    return 'bi-laptop-fill';
+  }
+
+  function getFilteredUsers() {
+    var q = state.search.trim().toLowerCase();
+    return state.users.filter(function(u) {
+      if (state.hotspotPath && (u.currentPageLabel || u.currentPage) !== state.hotspotPath) return false;
+      if (state.filter === 'active' && u.status !== 'active') return false;
+      if (state.filter === 'idle' && u.status === 'active') return false;
+      if (state.filter === 'admin' && u.role !== 'admin') return false;
+      if (state.filter === 'staff' && u.role === 'admin') return false;
+      if (state.filter === 'mobile' && u.deviceType !== 'mobile' && u.deviceType !== 'tablet') return false;
+      if (q) {
+        var hay = [
+          u.fullName, u.username, u.department, u.position,
+          u.currentPage, u.currentPageLabel, u.currentAction,
+          u.ipAddress, u.browser, u.os
+        ].join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderKPIs() {
+    var s = state.stats || {};
+    var tabCountEl = document.getElementById('tabCountAll');
+    if (tabCountEl) tabCountEl.textContent = '(' + (s.totalSessions || 0) + ')';
+
+    var kickBtn = document.getElementById('kickOthersBtn');
+    if (kickBtn) {
+      var others = state.users.filter(function(u) { return !u.isCurrentSession; }).length;
+      kickBtn.disabled = others === 0;
+    }
+  }
+
+  function setTextIfChanged(el, val) {
+    if (!el) return;
+    var next = String(val === null || val === undefined ? '' : val);
+    if (el.textContent !== next) el.textContent = next;
+  }
+
+  var lastHotspotHtml = '';
+  function renderHotspots() {
+    var list = (state.stats && state.stats.hotspots) || [];
+    var html = '<button type="button" class="hotspot-chip ' + (!state.hotspotPath ? 'active' : '') + '" data-hotspot="">' +
+      '<i class="bi bi-grid"></i><span class="hotspot-chip-label">ทุกหน้า</span><span class="hotspot-count">' + (state.stats.totalSessions || 0) + '</span></button>';
+    list.forEach(function(h) {
+      var isAct = state.hotspotPath === h.label;
+      html += '<button type="button" class="hotspot-chip ' + (isAct ? 'active' : '') + '" data-hotspot="' + esc(h.label) + '" title="' + esc(h.label) + '">' +
+        '<i class="bi ' + esc(h.icon || 'bi-compass') + '"></i><span class="hotspot-chip-label">' + esc(h.label) + '</span>' +
+        '<span class="hotspot-count">' + h.count + '</span></button>';
+    });
+    if (html !== lastHotspotHtml) {
+      lastHotspotHtml = html;
+      hotspotWrapEl.innerHTML = html;
+    }
+    var resetBtn = document.getElementById('hotspotResetBtn');
+    var hintEl = document.getElementById('hotspotFilterHint');
+    if (resetBtn && hintEl) {
+      var hasHotspot = Boolean(state.hotspotPath);
+      resetBtn.style.display = hasHotspot ? 'inline-flex' : 'none';
+      hintEl.textContent = hasHotspot ? ('กำลังกรอง: ' + state.hotspotPath) : 'คลิกเพื่อกรองตามหน้า';
+    }
+  }
+
+  function formatDurationThaiClient(diffMs) {
+    var sec = Math.max(0, Math.floor(diffMs / 1000));
+    if (sec < 10) return 'เมื่อสักครู่';
+    if (sec < 60) return sec + ' วินาที';
+    var mins = Math.floor(sec / 60);
+    if (mins < 60) return mins + ' นาที';
+    var hrs = Math.floor(mins / 60);
+    var remMins = mins % 60;
+    return remMins > 0 ? (hrs + ' ชม. ' + remMins + ' น.') : (hrs + ' ชั่วโมง');
+  }
+
+  function formatAgoThaiClient(diffMs) {
+    var sec = Math.max(0, Math.floor(diffMs / 1000));
+    if (sec <= 8) return 'กำลังใช้งาน (สด)';
+    if (sec < 60) return sec + ' วินาทีที่แล้ว';
+    var mins = Math.floor(sec / 60);
+    if (mins < 60) return mins + ' นาทีที่แล้ว';
+    var hrs = Math.floor(mins / 60);
+    return hrs + ' ชั่วโมงที่แล้ว';
+  }
+
+  function computeLiveLastActiveText(u, serverNow) {
+    if (u.status === 'active' && u.visibilityState === 'visible') {
+      return 'กำลังใช้งาน (สด)';
+    }
+    var baseAt = Number(u.lastActiveAt || serverNow);
+    return formatAgoThaiClient(Math.max(0, serverNow - baseAt));
+  }
+
+  function activitySig(u) {
+    return (u.currentPage || '') + '|' + (u.visibilityState || '') + '|' + (u.status || '');
+  }
+
+  function flashActivityBox(cardEl) {
+    var box = cardEl ? cardEl.querySelector('.activity-live-box') : null;
+    if (!box) return;
+    box.classList.add('activity-flash');
+    clearTimeout(box._flashTimer);
+    box._flashTimer = setTimeout(function() {
+      box.classList.remove('activity-flash');
+    }, 950);
+  }
+
+  function buildCardMarkup(u, idx, animateEnter) {
+    var initial = (u.fullName || u.username || 'U').charAt(0).toUpperCase();
+    var avatarHtml = u.avatar
+      ? '<img src="' + esc(u.avatar) + '" alt="' + esc(u.fullName) + '" class="session-avatar-img" data-avatar-name="' + esc(u.fullName) + '" data-avatar-role="' + esc(roleLabel(u.role)) + '">'
+      : '<div class="session-avatar-fallback">' + esc(initial) + '</div>';
+    var selfTag = u.isCurrentSession ? '<span class="self-tag"><i class="bi bi-check-circle-fill"></i> คุณ</span>' : '';
+    var visClass = u.visibilityState === 'hidden' ? 'hidden' : 'visible';
+    var visIcon = u.visibilityState === 'hidden' ? 'bi-eye-slash-fill' : 'bi-eye-fill';
+    var visText = u.visibilityState === 'hidden' ? 'สลับแท็บ/พับจอ' : 'กำลังเปิดดู';
+    var kickBtnHtml = '';
+    if (CAN_KICK) {
+      if (u.isCurrentSession) {
+        kickBtnHtml = '<button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" disabled title="ไม่สามารถตัดเซสชันปัจจุบันของคุณเองได้"><i class="bi bi-lock-fill"></i> เซสชันคุณ</button>';
+      } else {
+        kickBtnHtml = '<button type="button" class="tb-btn tb-btn-danger tb-btn-sm js-kick-btn" data-sid="' + esc(u.fullSessionId) + '" data-name="' + esc(u.fullName) + '"><i class="bi bi-power"></i> ตัดการเชื่อมต่อ</button>';
+      }
+    }
+    var trailCount = Array.isArray(u.recentPages) ? u.recentPages.length : 0;
+    var enterCls = animateEnter ? ' card-enter' : '';
+    var delayStyle = animateEnter ? (' style="animation-delay:' + Math.min(idx * 35, 160) + 'ms"') : '';
+    var nowEst = Date.now() + state.serverOffsetMs;
+    var pageDurTxt = u.pageEnteredAt ? formatDurationThaiClient(nowEst - Number(u.pageEnteredAt)) : (u.pageDurationFormatted || '');
+    var sessDurTxt = u.loginAt ? formatDurationThaiClient(nowEst - Number(u.loginAt)) : (u.sessionDurationFormatted || '');
+    var lastActTxt = computeLiveLastActiveText(u, nowEst);
+
+    return '<article class="session-card role-' + esc(u.role) + (u.isCurrentSession ? ' is-self' : '') + enterCls + '" data-sid="' + esc(u.fullSessionId) + '"' + delayStyle + '>' +
+      '<div class="session-card-head">' +
+        '<div class="session-user-wrap">' +
+          '<div class="avatar-presence-box">' + avatarHtml + '<span class="presence-dot ' + esc(u.status) + '" title="' + esc(u.statusLabel) + '"></span></div>' +
+          '<div class="session-user-meta">' +
+            '<div class="session-user-name">' + esc(u.fullName) + selfTag + '</div>' +
+            '<div class="session-user-sub">@' + esc(u.username) + ' · ' + esc(u.department) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<span class="role-pill-tag ' + esc(u.role) + '">' + esc(roleLabel(u.role)) + '</span>' +
+      '</div>' +
+      '<div class="activity-live-box">' +
+        '<div class="activity-top-line">' +
+          '<span class="activity-page-title"><i class="bi ' + esc(u.currentPageIcon) + '"></i> <span class="js-page-label">' + esc(u.currentPageLabel) + '</span></span>' +
+          '<span class="activity-vis-pill ' + visClass + '"><i class="bi ' + visIcon + '"></i> <span class="js-vis-text">' + visText + '</span></span>' +
+        '</div>' +
+        '<div class="activity-desc js-action-desc">' + esc(u.currentAction) + '</div>' +
+        '<div class="activity-path-row">' +
+          '<code class="page-path-code js-page-path">' + esc(u.currentPage) + '</code>' +
+          '<span class="js-page-duration">อยู่หน้านี้ ' + esc(pageDurTxt) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="device-strip">' +
+        '<span class="device-chip js-device-chip"><i class="bi ' + deviceIcon(u.deviceType) + '"></i> ' + esc(u.deviceLabel) + ' · ' + esc(u.os) + ' · ' + esc(u.browser) + '</span>' +
+        '<span class="device-chip js-ip-chip"><i class="bi bi-hdd-network"></i> ' + esc(u.ipAddress) + '</span>' +
+      '</div>' +
+      '<div class="session-card-foot">' +
+        '<div class="session-timing">' +
+          '<span><i class="bi bi-clock"></i> <span class="js-session-duration">ออนไลน์มาแล้ว ' + esc(sessDurTxt) + '</span></span>' +
+          '<span><i class="bi bi-activity"></i> ล่าสุด: <strong class="js-last-active">' + esc(lastActTxt) + '</strong></span>' +
+        '</div>' +
+        '<div class="session-actions">' +
+          '<button type="button" class="tb-btn tb-btn-ghost tb-btn-sm js-inspect-btn" data-sid="' + esc(u.fullSessionId) + '" title="ดูเส้นทางกิจกรรมย้อนหลัง">' +
+            '<i class="bi bi-diagram-3"></i> <span class="js-trail-label">เส้นทาง (' + trailCount + ')</span>' +
+          '</button>' +
+          kickBtnHtml +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function patchExistingCard(cardEl, u) {
+    var nextSig = activitySig(u);
+    var changed = Boolean(cardEl._prevSig && cardEl._prevSig !== nextSig);
+    cardEl._prevSig = nextSig;
+
+    var dot = cardEl.querySelector('.presence-dot');
+    if (dot) {
+      var nextDotCls = 'presence-dot ' + u.status;
+      if (dot.className !== nextDotCls) dot.className = nextDotCls;
+      if (dot.title !== (u.statusLabel || '')) dot.title = u.statusLabel || '';
+    }
+
+    var pageTitleIcon = cardEl.querySelector('.activity-page-title i');
+    if (pageTitleIcon) {
+      var nextIconCls = 'bi ' + (u.currentPageIcon || 'bi-compass');
+      if (pageTitleIcon.className !== nextIconCls) pageTitleIcon.className = nextIconCls;
+    }
+    setTextIfChanged(cardEl.querySelector('.js-page-label'), u.currentPageLabel);
+
+    var visClass = u.visibilityState === 'hidden' ? 'hidden' : 'visible';
+    var visIconCls = 'bi ' + (u.visibilityState === 'hidden' ? 'bi-eye-slash-fill' : 'bi-eye-fill');
+    var visText = u.visibilityState === 'hidden' ? 'สลับแท็บ/พับจอ' : 'กำลังเปิดดู';
+    var visPill = cardEl.querySelector('.activity-vis-pill');
+    if (visPill) {
+      var nextVisCls = 'activity-vis-pill ' + visClass;
+      if (visPill.className !== nextVisCls) visPill.className = nextVisCls;
+      var visI = visPill.querySelector('i');
+      if (visI && visI.className !== visIconCls) visI.className = visIconCls;
+      setTextIfChanged(visPill.querySelector('.js-vis-text'), visText);
+    }
+
+    setTextIfChanged(cardEl.querySelector('.js-action-desc'), u.currentAction);
+    setTextIfChanged(cardEl.querySelector('.js-page-path'), u.currentPage);
+
+    var nowEst = Date.now() + state.serverOffsetMs;
+    var pageDurTxt = u.pageEnteredAt ? formatDurationThaiClient(nowEst - Number(u.pageEnteredAt)) : (u.pageDurationFormatted || '');
+    var sessDurTxt = u.loginAt ? formatDurationThaiClient(nowEst - Number(u.loginAt)) : (u.sessionDurationFormatted || '');
+    var lastActTxt = computeLiveLastActiveText(u, nowEst);
+    setTextIfChanged(cardEl.querySelector('.js-page-duration'), 'อยู่หน้านี้ ' + pageDurTxt);
+    setTextIfChanged(cardEl.querySelector('.js-session-duration'), 'ออนไลน์มาแล้ว ' + sessDurTxt);
+    setTextIfChanged(cardEl.querySelector('.js-last-active'), lastActTxt);
+
+    var trailCount = Array.isArray(u.recentPages) ? u.recentPages.length : 0;
+    setTextIfChanged(cardEl.querySelector('.js-trail-label'), 'เส้นทาง (' + trailCount + ')');
+
+    if (changed) {
+      flashActivityBox(cardEl);
+    }
+  }
+
+  var hasInitialCardsRendered = false;
+
+  function renderCards(items) {
+    if (!items.length) {
+      var emptyHtml = '<div class="empty-state" style="grid-column:1/-1">' +
+        '<i class="bi bi-broadcast-pin"></i>' +
+        '<div class="fw-semibold mb-1">ไม่พบผู้ใช้งานที่ตรงกับเงื่อนไขการกรอง</div>' +
+        '<div class="small">ลองปรับคำค้นหา หรือเลือกตัวกรองทั้งหมด</div></div>';
+      if (!gridEl.querySelector('.empty-state')) {
+        gridEl.innerHTML = emptyHtml;
+      }
+      hasInitialCardsRendered = true;
+      return;
+    }
+
+    var emptyNode = gridEl.querySelector('.empty-state');
+    if (emptyNode) emptyNode.remove();
+
+    var existingMap = {};
+    gridEl.querySelectorAll('.session-card[data-sid]').forEach(function(el) {
+      existingMap[el.getAttribute('data-sid')] = el;
+    });
+
+    var keepSids = {};
+    items.forEach(function(u) {
+      keepSids[u.fullSessionId] = true;
+    });
+
+    // Remove sessions that are no longer in filtered list
+    Object.keys(existingMap).forEach(function(sid) {
+      if (!keepSids[sid]) {
+        existingMap[sid].remove();
+        delete existingMap[sid];
+      }
+    });
+
+    // Update existing cards in-place or insert brand-new live arrivals smoothly
+    items.forEach(function(u, idx) {
+      var sid = u.fullSessionId;
+      var card = existingMap[sid];
+      if (card) {
+        patchExistingCard(card, u);
+      } else {
+        var isNewLiveArrival = hasInitialCardsRendered && !knownSids[sid];
+        var wrap = document.createElement('div');
+        wrap.innerHTML = buildCardMarkup(u, idx, isNewLiveArrival);
+        card = wrap.firstElementChild;
+        card._prevSig = activitySig(u);
+        if (isNewLiveArrival) {
+          card.addEventListener('animationend', function() {
+            card.classList.remove('card-enter');
+            card.style.animationDelay = '';
+          }, { once: true });
+        }
+      }
+      var currentChildAtIdx = gridEl.children[idx];
+      if (currentChildAtIdx !== card) {
+        gridEl.insertBefore(card, currentChildAtIdx || null);
+      }
+    });
+
+    hasInitialCardsRendered = true;
+  }
+
+  function buildRowCellsMarkup(u) {
+    var initial = (u.fullName || u.username || 'U').charAt(0).toUpperCase();
+    var avatarHtml = u.avatar
+      ? '<img src="' + esc(u.avatar) + '" alt="' + esc(u.fullName) + '" class="inline-avatar-sm" data-avatar-name="' + esc(u.fullName) + '">'
+      : '<span class="inline-avatar-fallback">' + esc(initial) + '</span>';
+    var selfTag = u.isCurrentSession ? ' <span class="self-tag">คุณ</span>' : '';
+    var statusBadge = u.status === 'active'
+      ? '<span class="kpi-trend up mt-1"><i class="bi bi-circle-fill" style="font-size:.5rem"></i> Active</span>'
+      : '<span class="kpi-trend warn mt-1"><i class="bi bi-moon-fill" style="font-size:.65rem"></i> ' + esc(u.statusLabel) + '</span>';
+    var kickBtn = CAN_KICK
+      ? (u.isCurrentSession
+        ? '<button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" disabled><i class="bi bi-lock-fill"></i></button>'
+        : '<button type="button" class="tb-btn tb-btn-danger tb-btn-sm js-kick-btn" data-sid="' + esc(u.fullSessionId) + '" data-name="' + esc(u.fullName) + '" title="ตัดการเชื่อมต่อ"><i class="bi bi-power"></i></button>')
+      : '';
+    return '<td><div class="d-flex align-items-center gap-2">' + avatarHtml +
+        '<div><div class="fw-semibold">' + esc(u.fullName) + selfTag + '</div>' +
+        '<div class="small" style="color:var(--text-muted)">@' + esc(u.username) + ' · ' + esc(u.department) + '</div></div></div></td>' +
+      '<td class="js-td-status"><div><span class="role-pill-tag ' + esc(u.role) + '">' + esc(roleLabel(u.role)) + '</span></div>' + statusBadge + '</td>' +
+      '<td class="js-td-activity"><div class="fw-semibold" style="color:var(--brand-500)"><i class="bi ' + esc(u.currentPageIcon) + '"></i> ' + esc(u.currentPageLabel) + '</div>' +
+        '<div class="small">' + esc(u.currentAction) + '</div>' +
+        '<code class="page-path-code">' + esc(u.currentPage) + '</code></td>' +
+      '<td><div class="small fw-semibold"><i class="bi ' + deviceIcon(u.deviceType) + '"></i> ' + esc(u.os) + ' · ' + esc(u.browser) + '</div>' +
+        '<div class="small" style="color:var(--text-muted)">IP: ' + esc(u.ipAddress) + '</div></td>' +
+      '<td class="small js-td-timing"><div>ออนไลน์: <strong class="js-tr-sess-dur">' + esc(u.sessionDurationFormatted) + '</strong></div>' +
+        '<div class="js-tr-last-act" style="color:var(--text-muted)">ล่าสุด: ' + esc(u.lastActiveFormatted) + '</div></td>' +
+      '<td class="center"><div class="d-inline-flex gap-1">' +
+        '<button type="button" class="tb-btn tb-btn-ghost tb-btn-sm js-inspect-btn" data-sid="' + esc(u.fullSessionId) + '" title="ดูเส้นทางกิจกรรม"><i class="bi bi-diagram-3"></i></button>' +
+        kickBtn +
+      '</div></td>';
+  }
+
+  function renderTable(items) {
+    if (!items.length) {
+      if (!tableBodyEl.querySelector('.js-empty-row')) {
+        tableBodyEl.innerHTML = '<tr class="js-empty-row"><td colspan="6" class="text-center py-5" style="color:var(--text-muted)">ไม่พบผู้ใช้งานที่ตรงกับเงื่อนไขการกรอง</td></tr>';
+      }
+      return;
+    }
+
+    var emptyRow = tableBodyEl.querySelector('.js-empty-row');
+    if (emptyRow) emptyRow.remove();
+
+    var existingRows = {};
+    tableBodyEl.querySelectorAll('tr[data-sid]').forEach(function(tr) {
+      existingRows[tr.getAttribute('data-sid')] = tr;
+    });
+
+    var keepSids = {};
+    items.forEach(function(u) { keepSids[u.fullSessionId] = true; });
+    Object.keys(existingRows).forEach(function(sid) {
+      if (!keepSids[sid]) {
+        existingRows[sid].remove();
+        delete existingRows[sid];
+      }
+    });
+
+    items.forEach(function(u, idx) {
+      var sid = u.fullSessionId;
+      var tr = existingRows[sid];
+      if (tr) {
+        // Patch only dynamic columns (status, activity, timing) so avatar cell never blinks
+        var statusTd = tr.querySelector('.js-td-status');
+        var nextStatusHtml = '<div><span class="role-pill-tag ' + esc(u.role) + '">' + esc(roleLabel(u.role)) + '</span></div>' +
+          (u.status === 'active'
+            ? '<span class="kpi-trend up mt-1"><i class="bi bi-circle-fill" style="font-size:.5rem"></i> Active</span>'
+            : '<span class="kpi-trend warn mt-1"><i class="bi bi-moon-fill" style="font-size:.65rem"></i> ' + esc(u.statusLabel) + '</span>');
+        if (statusTd && statusTd.innerHTML !== nextStatusHtml) statusTd.innerHTML = nextStatusHtml;
+
+        var actTd = tr.querySelector('.js-td-activity');
+        var nextActHtml = '<div class="fw-semibold" style="color:var(--brand-500)"><i class="bi ' + esc(u.currentPageIcon) + '"></i> ' + esc(u.currentPageLabel) + '</div>' +
+          '<div class="small">' + esc(u.currentAction) + '</div>' +
+          '<code class="page-path-code">' + esc(u.currentPage) + '</code>';
+        if (actTd && actTd.innerHTML !== nextActHtml) actTd.innerHTML = nextActHtml;
+
+        var nowEst = Date.now() + state.serverOffsetMs;
+        var sessDurTxt = u.loginAt ? formatDurationThaiClient(nowEst - Number(u.loginAt)) : u.sessionDurationFormatted;
+        var lastActTxt = computeLiveLastActiveText(u, nowEst);
+        setTextIfChanged(tr.querySelector('.js-tr-sess-dur'), sessDurTxt);
+        setTextIfChanged(tr.querySelector('.js-tr-last-act'), 'ล่าสุด: ' + lastActTxt);
+      } else {
+        tr = document.createElement('tr');
+        tr.setAttribute('data-sid', sid);
+        tr.innerHTML = buildRowCellsMarkup(u);
+      }
+      var currentRow = tableBodyEl.children[idx];
+      if (currentRow !== tr) {
+        tableBodyEl.insertBefore(tr, currentRow || null);
+      }
+    });
+  }
+
+  function tickLiveDurations() {
+    if (state.paused || document.visibilityState !== 'visible') return;
+    var nowEst = Date.now() + state.serverOffsetMs;
+
+    gridEl.querySelectorAll('.session-card[data-sid]').forEach(function(cardEl) {
+      var u = usersBySid[cardEl.getAttribute('data-sid')];
+      if (!u) return;
+      if (u.pageEnteredAt) {
+        setTextIfChanged(cardEl.querySelector('.js-page-duration'), 'อยู่หน้านี้ ' + formatDurationThaiClient(nowEst - Number(u.pageEnteredAt)));
+      }
+      if (u.loginAt) {
+        setTextIfChanged(cardEl.querySelector('.js-session-duration'), 'ออนไลน์มาแล้ว ' + formatDurationThaiClient(nowEst - Number(u.loginAt)));
+      }
+      setTextIfChanged(cardEl.querySelector('.js-last-active'), computeLiveLastActiveText(u, nowEst));
+    });
+
+    tableBodyEl.querySelectorAll('tr[data-sid]').forEach(function(tr) {
+      var u = usersBySid[tr.getAttribute('data-sid')];
+      if (!u) return;
+      if (u.loginAt) {
+        setTextIfChanged(tr.querySelector('.js-tr-sess-dur'), formatDurationThaiClient(nowEst - Number(u.loginAt)));
+      }
+      setTextIfChanged(tr.querySelector('.js-tr-last-act'), 'ล่าสุด: ' + computeLiveLastActiveText(u, nowEst));
+    });
+  }
+
+  function renderAll() {
+    renderKPIs();
+    renderHotspots();
+    var filtered = getFilteredUsers();
+    if (state.viewMode === 'table') {
+      gridEl.style.display = 'none';
+      tableContainerEl.style.display = 'block';
+      renderTable(filtered);
+    } else {
+      tableContainerEl.style.display = 'none';
+      gridEl.style.display = 'grid';
+      renderCards(filtered);
+    }
+  }
+
+  function applyViewMode(mode) {
+    state.viewMode = mode === 'table' ? 'table' : 'grid';
+    sessionStorage.setItem('online_users_view_mode', state.viewMode);
+    document.getElementById('viewGridBtn').classList.toggle('active', state.viewMode === 'grid');
+    document.getElementById('viewTableBtn').classList.toggle('active', state.viewMode === 'table');
+    renderAll();
+  }
+
+  var streamAbortController = null;
+  var reconnectTimeout = null;
+  var fallbackTimer = null;
+  var hasReceivedInitialStream = false;
+
+  function updateStreamUI(status) {
+    if (state.paused) {
+      if (streamPillEl) streamPillEl.className = 'stream-indicator-pill paused';
+      if (streamLabelEl) streamLabelEl.textContent = 'ตรึงหน้าจอ (หยุดชั่วคราว)';
+      if (streamWaveEl) streamWaveEl.className = 'live-stream-wave paused';
+      if (streamEventMetaEl) streamEventMetaEl.textContent = 'หยุดรับความเคลื่อนไหวชั่วคราว (ตรึงหน้าจอไว้)';
+      if (toggleStreamIcon) toggleStreamIcon.className = 'bi bi-play-fill';
+      if (toggleStreamLabel) toggleStreamLabel.textContent = 'สตรีมสดต่อ';
+      var badge = document.getElementById('liveRadarBadge');
+      if (badge) badge.classList.add('paused');
+      var txt = document.getElementById('liveRadarStatusText');
+      if (txt) txt.textContent = 'FROZEN / PAUSED';
+      return;
+    }
+
+    if (toggleStreamIcon) toggleStreamIcon.className = 'bi bi-pause-fill';
+    if (toggleStreamLabel) toggleStreamLabel.textContent = 'ตรึงหน้าจอ';
+    var badge2 = document.getElementById('liveRadarBadge');
+    if (badge2) badge2.classList.remove('paused');
+    var txt2 = document.getElementById('liveRadarStatusText');
+    if (txt2) txt2.textContent = 'REAL-TIME STREAMING';
+
+    if (status === 'connected') {
+      if (streamPillEl) streamPillEl.className = 'stream-indicator-pill';
+      if (streamLabelEl) streamLabelEl.textContent = 'สตรีมสดอัตโนมัติ (Live)';
+      if (streamWaveEl) streamWaveEl.className = 'live-stream-wave';
+      if (streamEventMetaEl && streamEventMetaEl.textContent.indexOf('หยุดรับ') !== -1) {
+        streamEventMetaEl.textContent = 'เชื่อมต่อสตรีมสดต่อเนื่อง · เปลี่ยนแปลงเฉพาะรายการที่เคลื่อนไหว';
+      }
+    } else if (status === 'connecting' || status === 'reconnecting') {
+      if (streamPillEl) streamPillEl.className = 'stream-indicator-pill reconnecting';
+      if (streamLabelEl) streamLabelEl.textContent = 'กำลังเชื่อมต่อสตรีม...';
+      if (streamWaveEl) streamWaveEl.className = 'live-stream-wave reconnecting';
+    }
+  }
+
+  function handleStreamData(payload, isLiveEvent) {
+    if (state.paused) return;
+    if (!payload || !payload.ok) return;
+    if (typeof payload.serverNow === 'number') {
+      state.serverOffsetMs = payload.serverNow - Date.now();
+    }
+    state.users = payload.onlineUsers || [];
+    state.stats = payload.stats || {};
+
+    usersBySid = {};
+    state.users.forEach(function(u) {
+      usersBySid[u.fullSessionId] = u;
+    });
+
+    renderAll();
+
+    // Record known session IDs after rendering so newly arriving live sessions animate smoothly once
+    var nextKnown = {};
+    state.users.forEach(function(u) {
+      nextKnown[u.fullSessionId] = true;
+    });
+    knownSids = nextKnown;
+
+    if (isLiveEvent && payload.updatedAt && streamEventMetaEl) {
+      streamEventMetaEl.textContent = 'อัปเดตความเคลื่อนไหวล่าสุดเวลา ' + payload.updatedAt + ' น.';
+    }
+  }
+
+  function closeRealtimeStream() {
+    clearTimeout(reconnectTimeout);
+    if (streamAbortController) {
+      try { streamAbortController.abort(); } catch (e) {}
+      streamAbortController = null;
+    }
+    state.sseConnected = false;
+  }
+
+  function scheduleStreamReconnect() {
+    clearTimeout(reconnectTimeout);
+    reconnectTimeout = setTimeout(function() {
+      if (!state.paused) {
+        connectRealtimeStream();
+      }
+    }, 3000);
+  }
+
+  function connectRealtimeStream() {
+    closeRealtimeStream();
+    if (state.paused) return;
+
+    if (typeof AbortController === 'undefined' || typeof TextDecoder === 'undefined' || typeof ReadableStream === 'undefined') {
+      startFallbackPolling();
+      return;
+    }
+
+    streamAbortController = new AbortController();
+    var controller = streamAbortController;
+    var firstSnapshotReceivedOnConn = false;
+
+    if (!state.sseConnected) {
+      updateStreamUI('connecting');
+    }
+
+    fetch('/api/online-users/stream', {
+      method: 'GET',
+      headers: { 'Accept': 'text/event-stream' },
+      cache: 'no-store',
+      signal: controller.signal
+    }).then(function(res) {
+      var ctype = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || !res.body || ctype.indexOf('text/event-stream') === -1) {
+        throw new Error('stream unavailable');
+      }
+
+      state.sseConnected = true;
+      if (!state.paused) updateStreamUI('connected');
+
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder('utf-8');
+      var buffer = '';
+
+      function pump() {
+        return reader.read().then(function(result) {
+          if (controller.signal.aborted) return;
+          if (result.done) {
+            state.sseConnected = false;
+            if (!state.paused) {
+              updateStreamUI('reconnecting');
+              scheduleStreamReconnect();
+            }
+            return;
+          }
+
+          buffer += decoder.decode(result.value, { stream: true });
+          var normalized = buffer.replace(/\r\n/g, '\n');
+          var frames = normalized.split('\n\n');
+          buffer = frames.pop() || '';
+
+          frames.forEach(function(frame) {
+            if (!frame) return;
+            var dataLines = [];
+            frame.split('\n').forEach(function(line) {
+              if (line.indexOf('data:') === 0) {
+                dataLines.push(line.slice(5).trimStart());
+              }
+            });
+            if (!dataLines.length) return;
+            try {
+              var parsed = JSON.parse(dataLines.join('\n'));
+              var isSubsequentEvent = hasReceivedInitialStream && firstSnapshotReceivedOnConn;
+              hasReceivedInitialStream = true;
+              firstSnapshotReceivedOnConn = true;
+              handleStreamData(parsed, isSubsequentEvent);
+            } catch (err) {}
+          });
+
+          return pump();
+        });
+      }
+
+      return pump();
+    }).catch(function(err) {
+      if (controller.signal.aborted) return;
+      state.sseConnected = false;
+      if (!state.paused) {
+        updateStreamUI('reconnecting');
+        scheduleStreamReconnect();
+      }
+    });
+  }
+
+  function startFallbackPolling() {
+    if (fallbackTimer) return;
+    updateStreamUI('connected');
+    fallbackTimer = setInterval(function() {
+      if (!state.paused && document.visibilityState === 'visible') {
+        fetchLiveSnapshot();
+      }
+    }, 10000);
+  }
+
+  function fetchLiveSnapshot() {
+    fetch('/api/online-users', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (res && res.ok) {
+          handleStreamData(res, true);
+        }
+      })
+      .catch(function() {});
+  }
+
+  function openInspectorModal(sid) {
+    var u = state.users.find(function(item) { return item.fullSessionId === sid; });
+    if (!u) return;
+    var trail = Array.isArray(u.recentPages) && u.recentPages.length
+      ? u.recentPages
+      : [{ path: u.currentPage, label: u.currentPageLabel, action: u.currentAction, icon: u.currentPageIcon, timeLabel: '-', agoLabel: u.lastActiveFormatted }];
+
+    var bodyHtml = '<div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">' +
+      (u.avatar
+        ? '<img src="' + esc(u.avatar) + '" class="session-avatar-img" style="width:58px;height:58px">'
+        : '<div class="session-avatar-fallback" style="width:58px;height:58px;font-size:1.3rem">' + esc((u.fullName || 'U').charAt(0).toUpperCase()) + '</div>') +
+      '<div class="flex-grow-1">' +
+        '<div class="d-flex align-items-center gap-2 flex-wrap">' +
+          '<h5 class="mb-0 fw-bold">' + esc(u.fullName) + '</h5>' +
+          '<span class="role-pill-tag ' + esc(u.role) + '">' + esc(roleLabel(u.role)) + '</span>' +
+        '</div>' +
+        '<div class="small mt-1" style="color:var(--text-muted)">@' + esc(u.username) + ' · ' + esc(u.position) + ' · ' + esc(u.department) + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="row g-2 mb-4">' +
+      '<div class="col-6 col-md-4"><div class="p-2 rounded border bg-opacity-10"><div class="small text-muted">อุปกรณ์ / OS</div><div class="fw-semibold small">' + esc(u.deviceLabel) + ' · ' + esc(u.os) + '</div></div></div>' +
+      '<div class="col-6 col-md-4"><div class="p-2 rounded border bg-opacity-10"><div class="small text-muted">เบราว์เซอร์ &amp; IP</div><div class="fw-semibold small">' + esc(u.browser) + ' · ' + esc(u.ipAddress) + '</div></div></div>' +
+      '<div class="col-12 col-md-4"><div class="p-2 rounded border bg-opacity-10"><div class="small text-muted">Session ID &amp; ระยะเวลา</div><div class="fw-semibold small"><code>' + esc(u.sessionId) + '</code> · ' + esc(u.sessionDurationFormatted) + '</div></div></div>' +
+    '</div>' +
+    '<h6 class="fw-bold mb-3"><i class="bi bi-signpost-split me-1 text-primary"></i> เส้นทางหน้าที่เปิดดูล่าสุด (Activity Trail)</h6>' +
+    '<div class="trail-timeline">' +
+      trail.map(function(t, i) {
+        return '<div class="trail-item ' + (i === 0 ? 'first' : '') + '">' +
+          '<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">' +
+            '<div class="fw-semibold" style="color:var(--brand-500)"><i class="bi ' + esc(t.icon || 'bi-compass') + '"></i> ' + esc(t.label) + '</div>' +
+            '<span class="small" style="color:var(--text-muted)">' + esc(t.timeLabel || '') + ' (' + esc(t.agoLabel || '') + ')</span>' +
+          '</div>' +
+          '<div class="small mt-1">' + esc(t.action) + ' <code class="page-path-code ms-1">' + esc(t.path) + '</code></div>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+
+    document.getElementById('inspectorModalBody').innerHTML = bodyHtml;
+
+    var footerHtml = '<button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ปิดหน้าต่าง</button>';
+    if (CAN_AUDIT) {
+      footerHtml = '<a href="/audit?q=' + encodeURIComponent(u.username) + '" class="tb-btn tb-btn-primary"><i class="bi bi-journal-text"></i> ดู Audit Log ของผู้ใช้นี้</a>' + footerHtml;
+    }
+    document.getElementById('inspectorModalFooter').innerHTML = footerHtml;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('sessionInspectorModal')).show();
+  }
+
+  function askTerminateSingle(sid, name) {
+    state.pendingTerminateMode = 'single';
+    state.pendingTerminateSid = sid;
+    document.getElementById('confirmTerminateMessage').textContent = 'คุณต้องการยุติเซสชันของ "' + name + '" ใช่หรือไม่?';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmTerminateModal')).show();
+  }
+
+  function askTerminateOthers() {
+    state.pendingTerminateMode = 'others';
+    state.pendingTerminateSid = '';
+    document.getElementById('confirmTerminateMessage').textContent = 'คุณต้องการยุติเซสชันของผู้ใช้งานอื่นทั้งหมด (ยกเว้นเซสชันของคุณ) ใช่หรือไม่?';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmTerminateModal')).show();
+  }
+
+  document.getElementById('confirmTerminateActionBtn').addEventListener('click', function() {
+    var modalEl = document.getElementById('confirmTerminateModal');
+    var modalInst = bootstrap.Modal.getInstance(modalEl);
+    var url = state.pendingTerminateMode === 'others' ? '/api/online-users/terminate-others' : '/online-users/terminate';
+    var payload = state.pendingTerminateMode === 'others' ? {} : { session_id: state.pendingTerminateSid };
+
+    if (state.pendingTerminateMode === 'single' && state.pendingTerminateSid) {
+      var targetEl = document.querySelector('[data-sid="' + CSS.escape(state.pendingTerminateSid) + '"]');
+      if (targetEl) targetEl.classList.add('removing');
+    }
+
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (modalInst) modalInst.hide();
+        if (typeof window.showToast === 'function') {
+          window.showToast(res.message || 'ดำเนินการเรียบร้อย', res.ok ? 'success' : 'danger');
+        }
+        fetchLiveSnapshot();
+      })
+      .catch(function() {
+        if (modalInst) modalInst.hide();
+        if (typeof window.showToast === 'function') {
+          window.showToast('ไม่สามารถดำเนินการได้ในขณะนี้', 'danger');
+        }
+      });
+  });
+
+  // Event Listeners
+  document.getElementById('filterTabs').addEventListener('click', function(e) {
+    var btn = e.target.closest('.seg-tab');
+    if (!btn) return;
+    document.querySelectorAll('#filterTabs .seg-tab').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    state.filter = btn.getAttribute('data-filter') || 'all';
+    renderAll();
+  });
+
+  hotspotWrapEl.addEventListener('click', function(e) {
+    var chip = e.target.closest('.hotspot-chip');
+    if (!chip) return;
+    var val = chip.getAttribute('data-hotspot') || '';
+    state.hotspotPath = (state.hotspotPath === val) ? '' : val;
+    renderAll();
+  });
+
+  var hotspotResetBtn = document.getElementById('hotspotResetBtn');
+  if (hotspotResetBtn) {
+    hotspotResetBtn.addEventListener('click', function() {
+      state.hotspotPath = '';
+      renderAll();
+    });
+  }
+
+  searchInputEl.addEventListener('input', function() {
+    state.search = this.value;
+    renderAll();
+  });
+
+  document.getElementById('viewGridBtn').addEventListener('click', function() { applyViewMode('grid'); });
+  document.getElementById('viewTableBtn').addEventListener('click', function() { applyViewMode('table'); });
+
+  if (toggleStreamBtn) {
+    toggleStreamBtn.addEventListener('click', function() {
+      state.paused = !state.paused;
+      if (state.paused) {
+        closeRealtimeStream();
+        updateStreamUI('paused');
+      } else {
+        updateStreamUI('connecting');
+        connectRealtimeStream();
+      }
+    });
+  }
+
+  var kickOthersBtn = document.getElementById('kickOthersBtn');
+  if (kickOthersBtn) {
+    kickOthersBtn.addEventListener('click', askTerminateOthers);
+  }
+
+  document.addEventListener('click', function(e) {
+    var inspectBtn = e.target.closest('.js-inspect-btn');
+    if (inspectBtn) {
+      openInspectorModal(inspectBtn.getAttribute('data-sid'));
+      return;
+    }
+    var kickBtn = e.target.closest('.js-kick-btn');
+    if (kickBtn) {
+      askTerminateSingle(kickBtn.getAttribute('data-sid'), kickBtn.getAttribute('data-name') || 'ผู้ใช้งาน');
+    }
+  });
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible' && !state.paused) {
+      tickLiveDurations();
+      if (!state.sseConnected) {
+        connectRealtimeStream();
+      }
+    }
+  });
+
+  window.addEventListener('beforeunload', closeRealtimeStream);
+
+  // Initial render, smooth client-side 1s duration counter, and event-driven fetch stream
+  applyViewMode(state.viewMode);
+  setInterval(tickLiveDurations, 1000);
+  connectRealtimeStream();
+})();
+</script>
+</body>
+</html>

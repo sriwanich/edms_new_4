@@ -1,0 +1,607 @@
+<%
+  const _rkTag = (typeof tag !== 'undefined' && tag) ? String(tag) : 'article';
+  const _rkTone = (typeof tone !== 'undefined' && tone) ? String(tone) : 'blue';
+  const _rkVariantRaw = (typeof variant !== 'undefined' && variant) ? String(variant) : 'gradient-ring';
+  const _rkAllowedVariants = [
+    'gradient-ring', 'segmented-gauge', 'arc-meter',
+    'pill-bars', 'area-spark', 'h-bars', 'concentric-rings',
+    'status-ring', 'stat-tile'
+  ];
+  const _rkVariant = _rkAllowedVariants.includes(_rkVariantRaw) ? _rkVariantRaw : 'gradient-ring';
+
+  const _rkRawPct = (typeof pct !== 'undefined' && pct !== null && !Number.isNaN(Number(pct)))
+    ? Math.max(0, Math.min(100, Number(pct)))
+    : 0;
+  const _rkVisualPct = (_rkRawPct > 0 && _rkRawPct < 3) ? 3 : _rkRawPct;
+  const _rkValStr = (typeof value !== 'undefined' && value !== null) ? String(value) : '0';
+  const _rkAutoTextVal = (typeof isTextVal !== 'undefined')
+    ? Boolean(isTextVal)
+    : (!/^[\d,.\s/%+-]+$/.test(_rkValStr) || _rkValStr.length > 8);
+
+  const _rkClasses = ['ring-kpi-card', 'variant-' + _rkVariant, 'tone-' + _rkTone];
+  if (typeof isLink !== 'undefined' && isLink) _rkClasses.push('is-link');
+  if (typeof isActive !== 'undefined' && isActive) _rkClasses.push('is-active');
+  if (typeof extraClass !== 'undefined' && extraClass) _rkClasses.push(String(extraClass));
+
+  const _rkCharLen = _rkValStr.length;
+  const _rkNumClasses = ['ring-kpi-num'];
+  if (_rkAutoTextVal) _rkNumClasses.push('is-text-val');
+  if (_rkCharLen >= 18) _rkNumClasses.push('is-xlong-val');
+  else if (_rkCharLen >= 11) _rkNumClasses.push('is-long-val');
+  else if (_rkCharLen >= 7) _rkNumClasses.push('is-med-val');
+  if (typeof valClass !== 'undefined' && valClass) _rkNumClasses.push(String(valClass));
+
+  const _rkLabelStr = (typeof label !== 'undefined' && label !== null) ? String(label) : '';
+  const _rkSubStr = (typeof sub !== 'undefined' && sub !== null) ? String(sub) : '';
+  const _rkAria = (typeof ariaLabel !== 'undefined' && ariaLabel) ? String(ariaLabel) : (_rkLabelStr + ' ' + _rkValStr);
+  const _rkIcon = (typeof icon !== 'undefined' && icon) ? String(icon) : 'bi-activity';
+  const _rkHasLive = typeof liveDot !== 'undefined' && Boolean(liveDot);
+  const _rkCustomBadge = (typeof badge !== 'undefined' && badge !== null && badge !== '');
+  const _rkBadge = _rkCustomBadge ? String(badge) : (Math.round(_rkRawPct) + '%');
+  const _rkAutoBadge = !_rkCustomBadge;
+  const _rkUid = 'k' + Math.random().toString(36).slice(2, 9);
+%>
+<<%= _rkTag %>
+  class="<%= _rkClasses.join(' ') %>"
+  <% if (typeof cardId !== 'undefined' && cardId) { %>id="<%= cardId %>"<% } %>
+  <% if (_rkTag === 'a' && typeof href !== 'undefined' && href) { %>href="<%= href %>"<% } %>
+  <% if (_rkTag === 'button') { %>type="<%= (typeof btnType !== 'undefined' && btnType) ? btnType : 'button' %>"<% } %>
+  <% if (typeof onclick !== 'undefined' && onclick) { %>onclick="<%= onclick %>"<% } %>
+  <% if (typeof role !== 'undefined' && role) { %>role="<%= role %>"<% } %>
+  <% if (typeof dataJumpTab !== 'undefined' && dataJumpTab) { %>data-jump-tab="<%= dataJumpTab %>"<% } %>
+  <% if (typeof dataTab !== 'undefined' && dataTab) { %>data-tab="<%= dataTab %>"<% } %>
+  <% if (typeof title !== 'undefined' && title) { %>title="<%= title %>"<% } %>
+  aria-label="<%= _rkAria %>"
+>
+  <% if (_rkVariant === 'status-ring') {
+    const _srCirc = 150.80;
+    const _srOffset = (_srCirc * (1 - _rkVisualPct / 100)).toFixed(2);
+    const _srRingText = (typeof ringLabel !== 'undefined' && ringLabel !== null && ringLabel !== '')
+      ? String(ringLabel)
+      : (Math.round(_rkRawPct) + '%');
+    const _srAutoRingText = !(typeof ringLabel !== 'undefined' && ringLabel !== null && ringLabel !== '');
+  %>
+    <div class="kpi-card-top">
+      <div class="kpi-card-title-wrap">
+        <span class="kpi-icon-badge" aria-hidden="true"><i class="bi <%= _rkIcon %>"></i></span>
+        <div class="ring-kpi-label"<% if (typeof labelId !== 'undefined' && labelId) { %> id="<%= labelId %>"<% } %>><%= _rkLabelStr %></div>
+      </div>
+      <% if (_rkHasLive || _rkCustomBadge) { %>
+      <span class="kpi-pct-pill<%= _rkHasLive ? ' is-live' : '' %>"<% if (_rkAutoBadge) { %> data-auto-pct="true"<% } %>>
+        <% if (_rkHasLive) { %><span class="ring-live-dot" aria-hidden="true"></span><% } %>
+        <%= _rkBadge %>
+      </span>
+      <% } %>
+    </div>
+    <div class="kpi-status-ring-body">
+      <div class="kpi-sring-wrap">
+        <svg class="kpi-sring-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="gSRing_<%= _rkUid %>" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="var(--ring-color)" />
+              <stop offset="100%" stop-color="var(--ring-color-end)" />
+            </linearGradient>
+          </defs>
+          <circle class="kpi-sring-track" cx="32" cy="32" r="24"></circle>
+          <circle
+            class="kpi-sring-arc ring-kpi-arc"
+            <% if (typeof ringId !== 'undefined' && ringId) { %>id="<%= ringId %>"<% } %>
+            cx="32" cy="32" r="24"
+            stroke="url(#gSRing_<%= _rkUid %>)"
+            data-ring-circ="<%= _srCirc %>"
+            data-ring-pct="<%= _rkRawPct.toFixed(1) %>"
+            style="stroke:url(#gSRing_<%= _rkUid %>);stroke-dasharray:<%= _srCirc %>;stroke-dashoffset:<%= _srOffset %>;"
+          ></circle>
+        </svg>
+        <span class="kpi-sring-pct"<% if (_srAutoRingText) { %> data-auto-pct-ring="true"<% } %>><%= _srRingText %></span>
+      </div>
+      <div class="kpi-sring-info">
+        <div
+          class="<%= _rkNumClasses.join(' ') %>"
+          <% if (typeof valId !== 'undefined' && valId) { %>id="<%= valId %>"<% } %>
+          <% if (typeof dataTarget !== 'undefined' && dataTarget !== null && dataTarget !== '') { %>data-target="<%= dataTarget %>"<% } %>
+        ><%= _rkValStr %></div>
+        <% if (_rkSubStr || (typeof subId !== 'undefined' && subId)) { %>
+        <div class="ring-kpi-sub"<% if (typeof subId !== 'undefined' && subId) { %> id="<%= subId %>"<% } %>>
+          <% if (typeof subHtml !== 'undefined' && subHtml) { %><%- subHtml %><% } else { %><%= _rkSubStr %><% } %>
+        </div>
+        <% } %>
+      </div>
+    </div>
+
+  <% } else if (_rkVariant === 'stat-tile') {
+    let _stItems = [];
+    if (typeof stats !== 'undefined' && Array.isArray(stats) && stats.length > 0) {
+      _stItems = stats.slice(0, 3).map(function(s, idx) {
+        return {
+          label: String(s.label || ''),
+          val: (s.val !== undefined && s.val !== null) ? String(s.val) : '0',
+          pct: Math.max(10, Math.min(100, Number(s.pct) || 0)),
+          tone: s.tone ? String(s.tone) : (idx === 0 ? _rkTone : 'slate'),
+          primary: idx === 0
+        };
+      });
+    } else {
+      const _stP = Math.max(10, Math.min(100, Math.round(_rkRawPct)));
+      const _stRem = Math.max(10, 100 - Math.round(_rkRawPct));
+      _stItems = [
+        { label: 'สัดส่วนหลัก', val: Math.round(_rkRawPct) + '%', pct: _stP, tone: _rkTone, primary: true },
+        { label: 'ส่วนที่เหลือ', val: Math.max(0, 100 - Math.round(_rkRawPct)) + '%', pct: _stRem, tone: 'slate', primary: false }
+      ];
+    }
+  %>
+    <div class="kpi-card-top">
+      <div class="kpi-card-title-wrap">
+        <span class="kpi-icon-badge" aria-hidden="true"><i class="bi <%= _rkIcon %>"></i></span>
+        <div class="ring-kpi-label"<% if (typeof labelId !== 'undefined' && labelId) { %> id="<%= labelId %>"<% } %>><%= _rkLabelStr %></div>
+      </div>
+      <span class="kpi-pct-pill<%= _rkHasLive ? ' is-live' : '' %>"<% if (_rkAutoBadge) { %> data-auto-pct="true"<% } %>>
+        <% if (_rkHasLive) { %><span class="ring-live-dot" aria-hidden="true"></span><% } %>
+        <%= _rkBadge %>
+      </span>
+    </div>
+    <div class="kpi-stat-tile-body">
+      <div class="kpi-stat-bars" aria-hidden="true">
+        <% _stItems.forEach(function(item) { %>
+        <div class="kpi-stat-bar-track">
+          <div class="kpi-stat-fill tone-<%= item.tone %>"<%= item.primary ? ' data-primary="true"' : '' %> style="height:<%= item.pct %>%"></div>
+        </div>
+        <% }); %>
+      </div>
+      <div class="kpi-stat-content">
+        <div
+          class="<%= _rkNumClasses.join(' ') %>"
+          <% if (typeof valId !== 'undefined' && valId) { %>id="<%= valId %>"<% } %>
+          <% if (typeof dataTarget !== 'undefined' && dataTarget !== null && dataTarget !== '') { %>data-target="<%= dataTarget %>"<% } %>
+        ><%= _rkValStr %></div>
+        <% if (typeof stats !== 'undefined' && Array.isArray(stats) && stats.length > 0) { %>
+        <div class="kpi-stat-pairs">
+          <% _stItems.forEach(function(item) { %>
+          <div class="kpi-stat-pair">
+            <span class="kpi-stat-pair-lbl"><%= item.label %></span>
+            <span class="kpi-stat-pair-val"><%= item.val %></span>
+          </div>
+          <% }); %>
+        </div>
+        <% } %>
+      </div>
+    </div>
+    <% if (_rkSubStr || (typeof subId !== 'undefined' && subId)) { %>
+    <div class="ring-kpi-sub"<% if (typeof subId !== 'undefined' && subId) { %> id="<%= subId %>"<% } %>>
+      <% if (typeof subHtml !== 'undefined' && subHtml) { %><%- subHtml %><% } else { %><%= _rkSubStr %><% } %>
+    </div>
+    <% } %>
+
+  <% } else if (_rkVariant === 'gradient-ring') {
+    const _rkCirc = 389.56;
+    const _rkOffset = (_rkCirc * (1 - _rkVisualPct / 100)).toFixed(2);
+  %>
+    <div class="kpi-card-top">
+      <div class="kpi-card-title-wrap">
+        <span class="kpi-icon-badge" aria-hidden="true"><i class="bi <%= _rkIcon %>"></i></span>
+        <div class="ring-kpi-label"<% if (typeof labelId !== 'undefined' && labelId) { %> id="<%= labelId %>"<% } %>><%= _rkLabelStr %></div>
+      </div>
+      <span class="kpi-pct-pill<%= _rkHasLive ? ' is-live' : '' %>"<% if (_rkAutoBadge) { %> data-auto-pct="true"<% } %>>
+        <% if (_rkHasLive) { %><span class="ring-live-dot" aria-hidden="true"></span><% } %>
+        <%= _rkBadge %>
+      </span>
+    </div>
+    <div class="ring-kpi-dial">
+      <svg class="ring-kpi-svg" viewBox="0 0 160 160" aria-hidden="true">
+        <defs>
+          <linearGradient id="gRing_<%= _rkUid %>" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="var(--ring-color)" />
+            <stop offset="100%" stop-color="var(--ring-color-end)" />
+          </linearGradient>
+        </defs>
+        <% for (let ti = 0; ti < 12; ti++) {
+          const ang = (ti * 30) * Math.PI / 180;
+          const x1 = (80 + 46 * Math.cos(ang)).toFixed(1);
+          const y1 = (80 + 46 * Math.sin(ang)).toFixed(1);
+          const x2 = (80 + 50 * Math.cos(ang)).toFixed(1);
+          const y2 = (80 + 50 * Math.sin(ang)).toFixed(1);
+        %>
+          <line class="kpi-inner-tick" x1="<%= x1 %>" y1="<%= y1 %>" x2="<%= x2 %>" y2="<%= y2 %>" />
+        <% } %>
+        <circle class="ring-kpi-track" cx="80" cy="80" r="62"></circle>
+        <circle
+          class="ring-kpi-arc"
+          <% if (typeof ringId !== 'undefined' && ringId) { %>id="<%= ringId %>"<% } %>
+          cx="80"
+          cy="80"
+          r="62"
+          stroke="url(#gRing_<%= _rkUid %>)"
+          data-ring-circ="<%= _rkCirc %>"
+          data-ring-pct="<%= _rkRawPct.toFixed(1) %>"
+          style="stroke:url(#gRing_<%= _rkUid %>);stroke-dasharray:<%= _rkCirc %>;stroke-dashoffset:<%= _rkOffset %>;"
+        ></circle>
+      </svg>
+      <div class="ring-kpi-inner">
+        <div
+          class="<%= _rkNumClasses.join(' ') %>"
+          <% if (typeof valId !== 'undefined' && valId) { %>id="<%= valId %>"<% } %>
+          <% if (typeof dataTarget !== 'undefined' && dataTarget !== null && dataTarget !== '') { %>data-target="<%= dataTarget %>"<% } %>
+        ><%= _rkValStr %></div>
+      </div>
+    </div>
+    <div class="kpi-ring-meta">
+      <% if (_rkSubStr || (typeof subId !== 'undefined' && subId)) { %>
+      <div class="ring-kpi-sub"<% if (typeof subId !== 'undefined' && subId) { %> id="<%= subId %>"<% } %>>
+        <% if (typeof subHtml !== 'undefined' && subHtml) { %><%- subHtml %><% } else { %><%= _rkSubStr %><% } %>
+      </div>
+      <% } %>
+      <% if (!(typeof switchControl !== 'undefined' && switchControl)) { %>
+      <div class="kpi-slider-bar" aria-hidden="true">
+        <div class="kpi-slider-fill" style="width:<%= _rkRawPct.toFixed(1) %>%"><span class="kpi-slider-knob"></span></div>
+      </div>
+      <% } %>
+    </div>
+
+  <% } else if (_rkVariant === 'segmented-gauge') {
+    const _segTotal = 26;
+    const _segLit = _rkRawPct > 0 ? Math.max(1, Math.round((_rkRawPct / 100) * _segTotal)) : 0;
+  %>
+    <div class="kpi-card-top">
+      <div class="kpi-card-title-wrap">
+        <span class="kpi-icon-badge" aria-hidden="true"><i class="bi <%= _rkIcon %>"></i></span>
+        <div class="ring-kpi-label"<% if (typeof labelId !== 'undefined' && labelId) { %> id="<%= labelId %>"<% } %>><%= _rkLabelStr %></div>
+      </div>
+      <span class="kpi-pct-pill<%= _rkHasLive ? ' is-live' : '' %>"<% if (_rkAutoBadge) { %> data-auto-pct="true"<% } %>>
+        <% if (_rkHasLive) { %><span class="ring-live-dot" aria-hidden="true"></span><% } %>
+        <%= _rkBadge %>
+      </span>
+    </div>
+    <div class="kpi-seg-stage">
+      <svg class="kpi-seg-svg" viewBox="0 0 180 116" aria-hidden="true">
+        <% for (let si = 0; si < _segTotal; si++) {
+          const ang = (-205 + (si / (_segTotal - 1)) * 230) * Math.PI / 180;
+          const x1 = (90 + 56 * Math.cos(ang)).toFixed(1);
+          const y1 = (84 + 56 * Math.sin(ang)).toFixed(1);
+          const x2 = (90 + 68 * Math.cos(ang)).toFixed(1);
+          const y2 = (84 + 68 * Math.sin(ang)).toFixed(1);
+        %>
+          <line class="kpi-seg-tick<%= si < _segLit ? ' is-on' : '' %>" x1="<%= x1 %>" y1="<%= y1 %>" x2="<%= x2 %>" y2="<%= y2 %>" />
+        <% } %>
+      </svg>
+      <div class="kpi-seg-center">
+        <div
+          class="<%= _rkNumClasses.join(' ') %>"
+          <% if (typeof valId !== 'undefined' && valId) { %>id="<%= valId %>"<% } %>
+          <% if (typeof dataTarget !== 'undefined' && dataTarget !== null && dataTarget !== '') { %>data-target="<%= dataTarget %>"<% } %>
+        ><%= _rkValStr %></div>
+      </div>
+    </div>
+    <% if (_rkSubStr || (typeof subId !== 'undefined' && subId)) { %>
+    <div class="ring-kpi-sub" style="justify-content:center;text-align:center;"<% if (typeof subId !== 'undefined' && subId) { %> id="<%= subId %>"<% } %>>
+      <% if (typeof subHtml !== 'undefined' && subHtml) { %><%- subHtml %><% } else { %><%= _rkSubStr %><% } %>
+    </div>
+    <% } %>
+
+  <% } else if (_rkVariant === 'arc-meter') {
+    const _arcLen = 182.21;
+    const _arcOff = (_arcLen * (1 - _rkVisualPct / 100)).toFixed(2);
+    const _sLabels = (typeof scaleLabels !== 'undefined' && Array.isArray(scaleLabels) && scaleLabels.length >= 3)
+      ? scaleLabels
+      : ['0%', '50%', '100%'];
+  %>
+    <div class="kpi-card-top">
+      <div class="kpi-card-title-wrap">
+        <span class="kpi-icon-badge" aria-hidden="true"><i class="bi <%= _rkIcon %>"></i></span>
+        <div class="ring-kpi-label"<% if (typeof labelId !== 'undefined' && labelId) { %> id="<%= labelId %>"<% } %>><%= _rkLabelStr %></div>
+      </div>
+      <span class="kpi-pct-pill<%= _rkHasLive ? ' is-live' : '' %>"<% if (_rkAutoBadge) { %> data-auto-pct="true"<% } %>>
+        <% if (_rkHasLive) { %><span class="ring-live-dot" aria-hidden="true"></span><% } %>
+        <%= _rkBadge %>
+      </span>
+    </div>
+    <div class="kpi-arc-stage">
+      <svg class="kpi-arc-svg" viewBox="0 0 180 104" aria-hidden="true">
+        <defs>
+          <linearGradient id="gArc_<%= _rkUid %>" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="var(--ring-color)" />
+            <stop offset="100%" stop-color="var(--ring-color-end)" />
+          </linearGradient>
+        </defs>
+        <text class="kpi-arc-scale" x="14" y="92" text-anchor="middle"><%= _sLabels[0] %></text>
+        <text class="kpi-arc-scale" x="90" y="13" text-anchor="middle"><%= _sLabels[1] %></text>
+        <text class="kpi-arc-scale" x="166" y="92" text-anchor="middle"><%= _sLabels[2] %></text>
+        <path class="kpi-arc-track" d="M 32 84 A 58 58 0 0 1 148 84" />
+        <path
+          class="kpi-arc-fill ring-kpi-arc"
+          <% if (typeof ringId !== 'undefined' && ringId) { %>id="<%= ringId %>"<% } %>
+          d="M 32 84 A 58 58 0 0 1 148 84"
+          data-ring-circ="<%= _arcLen %>"
+          data-ring-pct="<%= _rkRawPct.toFixed(1) %>"
+          style="stroke:url(#gArc_<%= _rkUid %>);stroke-dasharray:<%= _arcLen %> 999;stroke-dashoffset:<%= _arcOff %>;"
+        />
+      </svg>
+      <div class="kpi-arc-center">
+        <div
+          class="<%= _rkNumClasses.join(' ') %>"
+          <% if (typeof valId !== 'undefined' && valId) { %>id="<%= valId %>"<% } %>
+          <% if (typeof dataTarget !== 'undefined' && dataTarget !== null && dataTarget !== '') { %>data-target="<%= dataTarget %>"<% } %>
+        ><%= _rkValStr %></div>
+      </div>
+    </div>
+    <% if (_rkSubStr || (typeof subId !== 'undefined' && subId)) { %>
+    <div class="ring-kpi-sub" style="justify-content:center;text-align:center;"<% if (typeof subId !== 'undefined' && subId) { %> id="<%= subId %>"<% } %>>
+      <% if (typeof subHtml !== 'undefined' && subHtml) { %><%- subHtml %><% } else { %><%= _rkSubStr %><% } %>
+    </div>
+    <% } %>
+
+  <% } else if (_rkVariant === 'pill-bars') {
+    let _pbList = [];
+    if (typeof bars !== 'undefined' && Array.isArray(bars) && bars.length > 0) {
+      _pbList = bars.slice(-6).map(function(b) {
+        return {
+          label: String(b.label || ''),
+          pct: Math.max(8, Math.min(100, Number(b.pct) || 0)),
+          active: Boolean(b.active)
+        };
+      });
+    } else {
+      const _pMain = Math.max(8, Math.min(100, Math.round(_rkRawPct)));
+      const _pRest = Math.max(8, Math.min(100, 100 - Math.round(_rkRawPct)));
+      _pbList = [
+        { label: 'สัดส่วน', pct: _pMain, active: _pMain >= _pRest },
+        { label: 'ส่วนอื่น', pct: _pRest, active: _pRest > _pMain }
+      ];
+    }
+    if (!_pbList.some(function(b) { return b.active; }) && _pbList.length > 0) {
+      let maxIdx = 0;
+      _pbList.forEach(function(b, idx) { if (b.pct >= _pbList[maxIdx].pct) maxIdx = idx; });
+      _pbList[maxIdx].active = true;
+    }
+  %>
+    <div>
+      <div class="kpi-card-top">
+        <div class="kpi-card-title-wrap">
+          <span class="kpi-icon-badge" aria-hidden="true"><i class="bi <%= _rkIcon %>"></i></span>
+          <div class="ring-kpi-label"<% if (typeof labelId !== 'undefined' && labelId) { %> id="<%= labelId %>"<% } %>><%= _rkLabelStr %></div>
+        </div>
+        <span class="kpi-pct-pill<%= _rkHasLive ? ' is-live' : '' %>"<% if (_rkAutoBadge) { %> data-auto-pct="true"<% } %>>
+          <% if (_rkHasLive) { %><span class="ring-live-dot" aria-hidden="true"></span><% } %>
+          <%= _rkBadge %>
+        </span>
+      </div>
+      <div class="kpi-metric-row" style="margin-top:.45rem;">
+        <div
+          class="<%= _rkNumClasses.join(' ') %>"
+          <% if (typeof valId !== 'undefined' && valId) { %>id="<%= valId %>"<% } %>
+          <% if (typeof dataTarget !== 'undefined' && dataTarget !== null && dataTarget !== '') { %>data-target="<%= dataTarget %>"<% } %>
+        ><%= _rkValStr %></div>
+      </div>
+      <% if (_rkSubStr || (typeof subId !== 'undefined' && subId)) { %>
+      <div class="ring-kpi-sub" style="margin-top:.18rem;"<% if (typeof subId !== 'undefined' && subId) { %> id="<%= subId %>"<% } %>>
+        <% if (typeof subHtml !== 'undefined' && subHtml) { %><%- subHtml %><% } else { %><%= _rkSubStr %><% } %>
+      </div>
+      <% } %>
+    </div>
+    <div class="kpi-pillbars-wrap" style="grid-template-columns:repeat(<%= _pbList.length %>, minmax(0, 1fr));" aria-hidden="true">
+      <% _pbList.forEach(function(bar) { %>
+      <div class="kpi-pillbar-col<%= bar.active ? ' is-peak' : '' %>">
+        <div class="kpi-pillbar-track">
+          <div class="kpi-pillbar-fill" style="height:<%= bar.pct %>%"></div>
+        </div>
+        <span class="kpi-pillbar-lbl"><%= bar.label %></span>
+      </div>
+      <% }); %>
+    </div>
+
+  <% } else if (_rkVariant === 'area-spark') {
+    const _hasRealPts = (typeof points !== 'undefined' && Array.isArray(points) && points.length >= 2);
+    const _rawPts = _hasRealPts
+      ? points.slice(0, 10).map(function(v) { return Number(v) || 0; })
+      : [0, Math.round(_rkRawPct)];
+    const _maxPt = Math.max(1, Math.max.apply(null, _rawPts));
+    const _minPt = Math.min.apply(null, _rawPts);
+    const _spanPt = Math.max(1, _maxPt - _minPt);
+    const _coords = _rawPts.map(function(v, idx) {
+      const x = 4 + (idx / Math.max(1, _rawPts.length - 1)) * 192;
+      const norm = (_maxPt === _minPt) ? (_rkRawPct / 100) : ((v - _minPt) / _spanPt);
+      const y = 46 - norm * 34;
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), v: v };
+    });
+    let _lineD = 'M ' + _coords[0].x + ' ' + _coords[0].y;
+    for (let ci = 0; ci < _coords.length - 1; ci++) {
+      const p0 = _coords[ci];
+      const p1 = _coords[ci + 1];
+      const mx = Number(((p0.x + p1.x) / 2).toFixed(1));
+      _lineD += ' C ' + mx + ' ' + p0.y + ', ' + mx + ' ' + p1.y + ', ' + p1.x + ' ' + p1.y;
+    }
+    const _areaD = _lineD + ' L ' + _coords[_coords.length - 1].x + ' 56 L ' + _coords[0].x + ' 56 Z';
+    let _peakIdx = 0;
+    _coords.forEach(function(c, idx) { if (c.y <= _coords[_peakIdx].y) _peakIdx = idx; });
+    const _pk = _coords[_peakIdx];
+  %>
+    <div>
+      <div class="kpi-card-top">
+        <div class="kpi-card-title-wrap">
+          <span class="kpi-icon-badge" aria-hidden="true"><i class="bi <%= _rkIcon %>"></i></span>
+          <div class="ring-kpi-label"<% if (typeof labelId !== 'undefined' && labelId) { %> id="<%= labelId %>"<% } %>><%= _rkLabelStr %></div>
+        </div>
+        <span class="kpi-pct-pill<%= _rkHasLive ? ' is-live' : '' %>"<% if (_rkAutoBadge) { %> data-auto-pct="true"<% } %>>
+          <% if (_rkHasLive) { %><span class="ring-live-dot" aria-hidden="true"></span><% } %>
+          <%= _rkBadge %>
+        </span>
+      </div>
+      <div class="kpi-metric-row" style="margin-top:.45rem;">
+        <div
+          class="<%= _rkNumClasses.join(' ') %>"
+          <% if (typeof valId !== 'undefined' && valId) { %>id="<%= valId %>"<% } %>
+          <% if (typeof dataTarget !== 'undefined' && dataTarget !== null && dataTarget !== '') { %>data-target="<%= dataTarget %>"<% } %>
+        ><%= _rkValStr %></div>
+      </div>
+      <% if (_rkSubStr || (typeof subId !== 'undefined' && subId)) { %>
+      <div class="ring-kpi-sub" style="margin-top:.18rem;"<% if (typeof subId !== 'undefined' && subId) { %> id="<%= subId %>"<% } %>>
+        <% if (typeof subHtml !== 'undefined' && subHtml) { %><%- subHtml %><% } else { %><%= _rkSubStr %><% } %>
+      </div>
+      <% } %>
+    </div>
+    <div class="kpi-spark-stage" aria-hidden="true">
+      <svg class="kpi-spark-svg" viewBox="0 0 200 58" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="gArea_<%= _rkUid %>" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--ring-color)" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="var(--ring-color)" stop-opacity="0.01" />
+          </linearGradient>
+          <linearGradient id="gPillar_<%= _rkUid %>" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--ring-color)" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="var(--ring-color)" stop-opacity="0.03" />
+          </linearGradient>
+        </defs>
+        <path d="<%= _areaD %>" fill="url(#gArea_<%= _rkUid %>)" />
+        <rect x="<%= (_pk.x - 5).toFixed(1) %>" y="<%= _pk.y %>" width="10" height="<%= Math.max(4, 56 - _pk.y).toFixed(1) %>" rx="5" fill="url(#gPillar_<%= _rkUid %>)" />
+        <path d="<%= _lineD %>" fill="none" stroke="var(--ring-color)" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="<%= _pk.x %>" cy="<%= _pk.y %>" r="4.2" fill="var(--vc-surface, #ffffff)" stroke="var(--ring-color)" stroke-width="2.4" />
+      </svg>
+    </div>
+
+  <% } else if (_rkVariant === 'h-bars') {
+    let _hbRows = [];
+    if (typeof rows !== 'undefined' && Array.isArray(rows) && rows.length > 0) {
+      _hbRows = rows.slice(0, 3).map(function(r, idx) {
+        return {
+          label: String(r.label || ''),
+          val: (r.val !== undefined && r.val !== null) ? String(r.val) : (Math.round(Number(r.pct) || 0) + '%'),
+          pct: Math.max(0, Math.min(100, Number(r.pct) || 0)),
+          tone: r.tone ? String(r.tone) : _rkTone,
+          primary: idx === 0
+        };
+      });
+    } else {
+      const _rem = Math.max(0, 100 - Math.round(_rkRawPct));
+      _hbRows = [
+        { label: 'สัดส่วนหลัก', val: Math.round(_rkRawPct) + '%', pct: _rkRawPct, tone: _rkTone, primary: true },
+        { label: 'ส่วนที่เหลือ', val: _rem + '%', pct: _rem, tone: 'slate', primary: false }
+      ];
+    }
+  %>
+    <div>
+      <div class="kpi-card-top">
+        <div class="kpi-card-title-wrap">
+          <span class="kpi-icon-badge" aria-hidden="true"><i class="bi <%= _rkIcon %>"></i></span>
+          <div class="ring-kpi-label"<% if (typeof labelId !== 'undefined' && labelId) { %> id="<%= labelId %>"<% } %>><%= _rkLabelStr %></div>
+        </div>
+        <span class="kpi-pct-pill<%= _rkHasLive ? ' is-live' : '' %>"<% if (_rkAutoBadge) { %> data-auto-pct="true"<% } %>>
+          <% if (_rkHasLive) { %><span class="ring-live-dot" aria-hidden="true"></span><% } %>
+          <%= _rkBadge %>
+        </span>
+      </div>
+      <div class="kpi-metric-row" style="margin-top:.42rem;">
+        <div
+          class="<%= _rkNumClasses.join(' ') %>"
+          <% if (typeof valId !== 'undefined' && valId) { %>id="<%= valId %>"<% } %>
+          <% if (typeof dataTarget !== 'undefined' && dataTarget !== null && dataTarget !== '') { %>data-target="<%= dataTarget %>"<% } %>
+        ><%= _rkValStr %></div>
+      </div>
+      <% if (_rkSubStr || (typeof subId !== 'undefined' && subId)) { %>
+      <div class="ring-kpi-sub" style="margin-top:.16rem;"<% if (typeof subId !== 'undefined' && subId) { %> id="<%= subId %>"<% } %>>
+        <% if (typeof subHtml !== 'undefined' && subHtml) { %><%- subHtml %><% } else { %><%= _rkSubStr %><% } %>
+      </div>
+      <% } %>
+    </div>
+    <div class="kpi-hbars-list">
+      <% _hbRows.forEach(function(row) { %>
+      <div class="kpi-hbar-item">
+        <div class="kpi-hbar-head">
+          <span><%= row.label %></span>
+          <span class="kpi-hbar-val"><%= row.val %></span>
+        </div>
+        <div class="kpi-hbar-track">
+          <div class="kpi-hbar-fill kpi-bar tone-<%= row.tone %>" <%= row.primary ? 'data-primary="true"' : '' %> data-pct="<%= row.pct.toFixed(1) %>" style="width:<%= row.pct.toFixed(1) %>%"></div>
+        </div>
+      </div>
+      <% }); %>
+    </div>
+
+  <% } else if (_rkVariant === 'concentric-rings') {
+    const _cDefaultLeg = [
+      { label: 'สัดส่วนหลัก', val: Math.round(_rkRawPct) + '%', pct: _rkRawPct, tone: _rkTone },
+      { label: 'คงเหลือ', val: Math.max(0, 100 - Math.round(_rkRawPct)) + '%', pct: Math.max(0, 100 - _rkRawPct), tone: 'cyan' }
+    ];
+    const _cLeg = (typeof legend !== 'undefined' && Array.isArray(legend) && legend.length > 0)
+      ? legend.slice(0, 4)
+      : _cDefaultLeg;
+    const _radii = _cLeg.length <= 2
+      ? [40, 26]
+      : (_cLeg.length === 3 ? [41, 30, 19] : [42, 33, 24, 15]);
+    const _cStrokeW = _cLeg.length <= 2 ? 8 : (_cLeg.length === 3 ? 6.5 : 5.5);
+    const _toneHex = {
+      blue: '#2563eb', cyan: '#0ea5e9', emerald: '#10b981', teal: '#0d9488',
+      indigo: '#4f46e5', violet: '#7c3aed', amber: '#f59e0b', rose: '#f43f5e', slate: '#64748b'
+    };
+  %>
+    <div class="kpi-card-top">
+      <div class="kpi-card-title-wrap">
+        <span class="kpi-icon-badge" aria-hidden="true"><i class="bi <%= _rkIcon %>"></i></span>
+        <div class="ring-kpi-label"<% if (typeof labelId !== 'undefined' && labelId) { %> id="<%= labelId %>"<% } %>><%= _rkLabelStr %></div>
+      </div>
+      <span class="kpi-pct-pill<%= _rkHasLive ? ' is-live' : '' %>"<% if (_rkAutoBadge) { %> data-auto-pct="true"<% } %>>
+        <% if (_rkHasLive) { %><span class="ring-live-dot" aria-hidden="true"></span><% } %>
+        <%= _rkBadge %>
+      </span>
+    </div>
+    <div class="kpi-concentric-body">
+      <svg class="kpi-concentric-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <% _radii.forEach(function(r, idx) {
+          const c = Number((2 * Math.PI * r).toFixed(2));
+          const item = _cLeg[idx] || { pct: 0, tone: _rkTone };
+          const p = Math.max(0, Math.min(100, Number(item.pct) || 0));
+          const vp = (p > 0 && p < 4) ? 4 : p;
+          const off = (c * (1 - vp / 100)).toFixed(2);
+          const col = _toneHex[item.tone || _rkTone] || 'var(--ring-color)';
+        %>
+          <circle class="kpi-concentric-track" cx="50" cy="50" r="<%= r %>" stroke-width="<%= _cStrokeW %>" />
+          <circle
+            class="kpi-concentric-arc<%= idx === 0 ? ' ring-kpi-arc' : '' %>"
+            <% if (idx === 0 && typeof ringId !== 'undefined' && ringId) { %>id="<%= ringId %>"<% } %>
+            cx="50" cy="50" r="<%= r %>"
+            stroke="<%= col %>"
+            stroke-width="<%= _cStrokeW %>"
+            data-ring-circ="<%= c %>"
+            data-ring-pct="<%= p.toFixed(1) %>"
+            style="stroke-dasharray:<%= c %>;stroke-dashoffset:<%= off %>;"
+          />
+        <% }); %>
+      </svg>
+      <div class="kpi-concentric-right">
+        <div
+          class="<%= _rkNumClasses.join(' ') %>"
+          <% if (typeof valId !== 'undefined' && valId) { %>id="<%= valId %>"<% } %>
+          <% if (typeof dataTarget !== 'undefined' && dataTarget !== null && dataTarget !== '') { %>data-target="<%= dataTarget %>"<% } %>
+        ><%= _rkValStr %></div>
+        <div class="kpi-concentric-legend">
+          <% _cLeg.forEach(function(item) { %>
+          <div class="kpi-cleg-item">
+            <span class="kpi-cleg-dot tone-<%= item.tone || _rkTone %>" aria-hidden="true"></span>
+            <div style="min-width:0">
+              <div class="kpi-cleg-lbl"><%= item.label %></div>
+              <div class="kpi-cleg-val"><%= item.val %></div>
+            </div>
+          </div>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+    <% if (_rkSubStr || (typeof subId !== 'undefined' && subId)) { %>
+    <div class="ring-kpi-sub"<% if (typeof subId !== 'undefined' && subId) { %> id="<%= subId %>"<% } %>>
+      <% if (typeof subHtml !== 'undefined' && subHtml) { %><%- subHtml %><% } else { %><%= _rkSubStr %><% } %>
+    </div>
+    <% } %>
+  <% } %>
+
+  <% if (typeof switchControl !== 'undefined' && switchControl) { %>
+  <div class="ring-kpi-footer">
+    <label class="switch-inline" onclick="event.stopPropagation()">
+      <span class="toggle-switch">
+        <input type="checkbox" id="<%= switchControl.id %>" <%= switchControl.checked ? 'checked' : '' %> onchange="<%= switchControl.onchange %>">
+        <span class="toggle-slider"></span>
+      </span>
+      <span id="<%= switchControl.labelId %>" style="font-size:0.74rem;font-weight:700;color:<%= switchControl.checked ? 'var(--vc-success, #059669)' : 'var(--vc-warning, #d97706)' %>">
+        <%= switchControl.labelText %>
+      </span>
+    </label>
+  </div>
+  <% } %>
+</<%= _rkTag %>>

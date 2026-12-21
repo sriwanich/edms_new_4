@@ -1,0 +1,1250 @@
+<%
+  const _roAvatar = (typeof currentUser !== 'undefined' && currentUser) ? (currentUser.profile_image || currentUser.avatar || (typeof getAvatarForUsername === 'function' ? getAvatarForUsername(currentUser.username) : '') || '') : '';
+  const _roInitial = (typeof currentUser !== 'undefined' && currentUser && currentUser.first_name) ? currentUser.first_name.charAt(0).toUpperCase() : 'U';
+  const _roCanEdit = (typeof can === 'function') ? can('edit_own_profile') : true;
+  const _roDept = (typeof currentUser !== 'undefined' && currentUser && currentUser.department) ? currentUser.department : (typeof currentUserGroup !== 'undefined' && currentUserGroup ? currentUserGroup : 'สำนักงาน ปภ.จังหวัดระยอง');
+  const _roTeam = (typeof currentUser !== 'undefined' && currentUser && currentUser.ceremonial_team) ? currentUser.ceremonial_team : (typeof currentUserCeremonialTeam !== 'undefined' && currentUserCeremonialTeam ? currentUserCeremonialTeam : 'ไม่มีชุดเวรพิธี');
+  const _isArgon2 = Boolean((typeof currentUser !== 'undefined' && currentUser && currentUser.password && currentUser.password.startsWith('$argon2id$')) || (typeof currentUserIsArgon2id !== 'undefined' && currentUserIsArgon2id));
+%>
+<style>
+.profile-readonly-panel {
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border);
+  border-radius: var(--vc-radius-md);
+  padding: 0.75rem 0.9rem;
+  margin-bottom: 0.85rem;
+}
+.profile-readonly-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  margin-bottom: 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--vc-border);
+}
+.profile-readonly-title {
+  font-size: 0.76rem; font-weight: 600; color: var(--vc-text);
+  display: inline-flex; align-items: center;
+}
+.profile-readonly-title i { color: var(--vc-text-muted); }
+.argon2-badge {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px;
+  border-radius: var(--vc-radius-xs); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.02em;
+  background: var(--vc-success-bg); color: var(--vc-success);
+  border: 1px solid var(--vc-success-border); white-space: nowrap; line-height: 1.25;
+}
+.ro-avatar-stage {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0.25rem 0 0.65rem; border-bottom: 1px solid var(--vc-border); margin-bottom: 0.45rem;
+}
+.ro-avatar-trigger {
+  position: relative; width: clamp(92px, 24vw, 108px); height: clamp(92px, 24vw, 108px);
+  border-radius: 50%; cursor: pointer; transition: transform var(--vc-dur-fast) ease; outline: none;
+}
+.ro-avatar-trigger:hover { transform: scale(1.02); }
+.ro-avatar-circle {
+  width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+  border: 1px solid var(--vc-border-strong); background: var(--vc-primary-bg); color: var(--vc-primary-text);
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(2rem, 5.5vw, 2.4rem); font-weight: 600;
+}
+.ro-avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ro-avatar-cam-badge {
+  position: absolute; right: 1px; bottom: 1px; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--vc-primary-bg); color: var(--vc-primary-text); border: 2px solid var(--vc-surface);
+  display: flex; align-items: center; justify-content: center; font-size: 0.8rem;
+  transition: transform var(--vc-dur-fast) ease, background-color var(--vc-dur-fast) ease;
+}
+.ro-avatar-trigger:hover .ro-avatar-cam-badge { transform: scale(1.05); background: var(--vc-primary-hover); }
+.ro-avatar-action-btn {
+  margin-top: 0.5rem; display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: var(--vc-radius-sm); font-size: 0.74rem; font-weight: 500;
+  color: var(--vc-text); background: var(--vc-surface); border: 1px solid var(--vc-border-strong);
+  cursor: pointer; transition: background-color var(--vc-dur-fast) ease, border-color var(--vc-dur-fast) ease;
+}
+.ro-avatar-action-btn:hover { background: var(--vc-surface-hover); border-color: var(--vc-border-hover); }
+.ro-avatar-status { margin-top: 0.25rem; font-size: 0.70rem; font-weight: 600; min-height: 16px; }
+.profile-readonly-grid { display: flex; flex-direction: column; gap: 0.3rem; }
+.profile-readonly-row {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 0.55rem;
+  font-size: 0.78rem; padding: 0.28rem 0; border-bottom: 1px solid var(--vc-border);
+}
+.profile-readonly-row:last-child { border-bottom: none; }
+.profile-ro-label {
+  display: inline-flex; align-items: center; gap: 0.38rem; color: var(--vc-text-muted);
+  font-weight: 500; font-size: 0.75rem; min-width: 88px; flex-shrink: 0; line-height: 1.35;
+}
+.profile-ro-label i { font-size: 0.8rem; color: var(--vc-text-muted); flex-shrink: 0; }
+.profile-ro-value {
+  color: var(--vc-text); font-weight: 600; font-size: 0.78rem; text-align: right;
+  flex: 1 1 auto; line-height: 1.35; word-break: normal; overflow-wrap: break-word;
+}
+.profile-role-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+  border-radius: var(--vc-radius-xs); font-size: 0.68rem; font-weight: 600; line-height: 1.3;
+}
+.ro-social-wrap {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem;
+}
+.ro-social-logos {
+  display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.6rem;
+}
+.ro-social-btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--vc-text, #18181b); cursor: pointer; flex-shrink: 0;
+  transition: transform 0.16s ease, opacity 0.16s ease, filter 0.16s ease, color 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.ro-social-btn svg { width: 24px; height: 24px; display: block; transition: filter 0.16s ease, opacity 0.16s ease; }
+.ro-social-btn__spinner {
+  display: none; width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid currentColor; border-top-color: transparent;
+  animation: roSocialSpin 0.65s linear infinite;
+}
+.ro-social-btn.is-loading .ro-social-btn__icon { display: none; }
+.ro-social-btn.is-loading .ro-social-btn__spinner { display: inline-block; }
+@keyframes roSocialSpin { to { transform: rotate(360deg); } }
+.ro-social-btn.is-linked { opacity: 1; filter: none; }
+.ro-social-btn.is-linked.ro-social-btn--line { color: #06C755; }
+.ro-social-btn.is-linked.ro-social-btn--facebook { color: #1877F2; }
+.ro-social-btn.is-linked.ro-social-btn--google { color: #4285F4; }
+.ro-social-btn.is-linked.ro-social-btn--github { color: var(--vc-text, #18181b); }
+.ro-social-btn:not(.is-linked) {
+  color: var(--vc-text-muted, #9ca3af);
+  opacity: 0.42;
+  filter: grayscale(1);
+}
+.ro-social-btn:hover:not(:disabled) {
+  transform: scale(1.1);
+}
+.ro-social-btn.is-linked:hover:not(:disabled) {
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.12));
+}
+.ro-social-btn:not(.is-linked):hover:not(:disabled) {
+  opacity: 0.72;
+}
+.ro-social-btn:active:not(:disabled) { transform: scale(0.94); }
+.ro-social-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--vc-ring-focus, 0 0 0 2px rgba(24, 24, 27, 0.35));
+}
+.ro-social-btn:disabled { cursor: wait; transform: none; }
+.ro-social-btn.is-unavailable:not(.is-linked) { opacity: 0.26; }
+.ro-social-status {
+  font-size: 0.68rem; font-weight: 500; color: var(--vc-text-muted);
+  text-align: right; line-height: 1.3; min-height: 0;
+}
+.ro-social-status:empty { display: none; }
+.ro-social-status.is-error { color: #dc2626; }
+.ro-social-status.is-success { color: #059669; }
+.profile-readonly-row--passkey {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.48rem;
+  padding-top: 0.42rem;
+  padding-bottom: 0.42rem;
+}
+.ro-passkey-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.ro-passkey-header .profile-ro-label {
+  min-width: 0;
+}
+.ro-passkey-controls {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.ro-passkey-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--vc-text-muted);
+  background: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ro-passkey-summary.is-active {
+  background: var(--vc-success-bg);
+  color: var(--vc-success);
+  border-color: var(--vc-success-border);
+}
+.ro-passkey-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  background: var(--vc-surface);
+  color: var(--vc-text);
+  border: 1px solid var(--vc-border-strong);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.ro-passkey-add-btn:hover:not(:disabled) {
+  background: var(--vc-surface-hover);
+  border-color: var(--vc-border-hover);
+}
+.ro-passkey-add-btn:active:not(:disabled) { transform: scale(0.97); }
+.ro-passkey-add-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.ro-passkey-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.ro-passkey-list:empty { display: none; }
+.ro-passkey-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.48rem 0.62rem;
+  border-radius: var(--vc-radius-sm, 8px);
+  background: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  text-align: left;
+  transition: border-color 0.15s ease;
+}
+.ro-passkey-item:hover { border-color: var(--vc-border-strong); }
+.ro-passkey-item-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border);
+  color: var(--vc-text-muted);
+  font-size: 0.88rem;
+}
+.ro-passkey-item-info { min-width: 0; flex: 1 1 auto; }
+.ro-passkey-item-name {
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--vc-text);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ro-passkey-item-meta {
+  font-size: 0.68rem;
+  color: var(--vc-text-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  margin-top: 1px;
+}
+.ro-passkey-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+.ro-passkey-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid var(--vc-border);
+  background: var(--vc-surface-subtle);
+  color: var(--vc-text-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.ro-passkey-icon-btn:hover { background: var(--vc-surface-hover); color: var(--vc-text); border-color: var(--vc-border-strong); }
+.ro-passkey-icon-btn.is-danger:hover { color: #dc2626; border-color: rgba(220,38,38,0.4); background: rgba(220,38,38,0.08); }
+.ro-passkey-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+.ro-passkey-rename-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 2px 8px;
+  font-size: 0.74rem;
+  border-radius: 6px;
+  border: 1px solid var(--vc-border-strong);
+  background: var(--vc-surface);
+  color: var(--vc-text);
+}
+@media (pointer: coarse) {
+  .ro-passkey-add-btn { height: 30px; padding: 0 11px; }
+  .ro-passkey-icon-btn { width: 32px; height: 32px; }
+}
+</style>
+
+<div class="profile-readonly-panel" aria-label="ข้อมูลบัญชีผู้ใช้">
+  <div class="profile-readonly-header">
+    <span class="profile-readonly-title"><i class="bi bi-shield-lock-fill me-1"></i> ข้อมูลบัญชีผู้ใช้</span>
+    <% if (_isArgon2) { %>
+      <span class="argon2-badge" title="รหัสผ่านเข้ารหัสด้วย Argon2id">
+        <i class="bi bi-shield-fill-check"></i> Argon2id
+      </span>
+    <% } %>
+  </div>
+  <div class="profile-readonly-grid">
+    <div class="ro-avatar-stage">
+      <% if (_roCanEdit) { %>
+        <div class="ro-avatar-trigger" id="roAvatarTrigger" role="button" tabindex="0" title="คลิกเพื่ออัปโหลดรูปโปรไฟล์ทันที">
+          <div class="ro-avatar-circle" id="roAvatarPreviewWrap" data-live-user-avatar-box data-initial="<%= _roInitial %>">
+            <% if (_roAvatar) { %>
+              <img src="<%= _roAvatar %>" alt="รูปโปรไฟล์" id="roAvatarPreviewImg">
+            <% } else { %>
+              <span><%= _roInitial %></span>
+            <% } %>
+          </div>
+          <span class="ro-avatar-cam-badge" aria-hidden="true"><i class="bi bi-camera-fill"></i></span>
+        </div>
+        <button type="button" class="ro-avatar-action-btn" id="roAvatarInstantBtn">
+          <i class="bi bi-cloud-arrow-up-fill"></i> เปลี่ยน / อัปโหลดรูปโปรไฟล์ทันที
+        </button>
+        <input type="file" id="roInstantFileInput" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.heic,.heif,image/*" style="display:none">
+        <div class="ro-avatar-status" id="roAvatarStatus"></div>
+      <% } else { %>
+        <div class="ro-avatar-circle" data-live-user-avatar-box data-initial="<%= _roInitial %>">
+          <% if (_roAvatar) { %>
+            <img src="<%= _roAvatar %>" alt="รูปโปรไฟล์">
+          <% } else { %>
+            <span><%= _roInitial %></span>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="profile-readonly-row">
+      <div class="profile-ro-label"><i class="bi bi-person-fill"></i> ชื่อผู้ใช้งาน</div>
+      <div class="profile-ro-value"><strong><%= currentUser ? currentUser.username : '-' %></strong></div>
+    </div>
+    <%
+      const _roFullName = currentUser
+        ? ([currentUser.first_name || '', currentUser.last_name || ''].filter(Boolean).join(' ').trim() || currentUser.username || '-')
+        : '-';
+      const _roNickname = (typeof currentUserNickname !== 'undefined' && currentUserNickname) ? String(currentUserNickname).trim() : '';
+    %>
+    <div class="profile-readonly-row">
+      <div class="profile-ro-label"><i class="bi bi-person-vcard-fill"></i> ชื่อ - นามสกุล</div>
+      <div class="profile-ro-value"><strong><%= _roFullName %></strong><% if (_roNickname) { %> (<%= _roNickname %>)<% } %></div>
+    </div>
+    <div class="profile-readonly-row">
+      <div class="profile-ro-label"><i class="bi bi-briefcase-fill"></i> ตำแหน่ง</div>
+      <div class="profile-ro-value"><%= typeof currentUserPosition !== 'undefined' && currentUserPosition ? currentUserPosition : 'ไม่ระบุตำแหน่ง' %></div>
+    </div>
+    <div class="profile-readonly-row">
+      <div class="profile-ro-label"><i class="bi bi-building"></i> กลุ่ม / ฝ่าย</div>
+      <div class="profile-ro-value"><%= _roDept %></div>
+    </div>
+    <div class="profile-readonly-row">
+      <div class="profile-ro-label"><i class="bi bi-award-fill"></i> ชุดเวรพิธี</div>
+      <div class="profile-ro-value"><%= _roTeam %></div>
+    </div>
+    <div class="profile-readonly-row">
+      <div class="profile-ro-label"><i class="bi bi-envelope-fill"></i> Email</div>
+      <div class="profile-ro-value" style="word-break:break-all"><%= currentUser && currentUser.email ? currentUser.email : '-' %></div>
+    </div>
+    <div class="profile-readonly-row">
+      <div class="profile-ro-label"><i class="bi bi-person-badge-fill"></i> สิทธิ์การใช้งาน</div>
+      <div class="profile-ro-value">
+        <span class="profile-role-pill <%= currentUser && currentUser.role === 'admin' ? 'admin' : (currentUser && currentUser.role === 'editor' ? 'editor' : 'user') %>">
+          <i class="bi bi-<%= currentUser && currentUser.role === 'admin' ? 'shield-check' : (currentUser && currentUser.role === 'editor' ? 'pencil-square' : 'person') %>"></i>
+          <%= typeof currentUserRoleLabel !== 'undefined' && currentUserRoleLabel ? currentUserRoleLabel : (currentUser ? currentUser.role : '-') %>
+        </span>
+      </div>
+    </div>
+    <%
+      const _roTotpSysOn = typeof totpSystemConfig !== 'undefined' && totpSystemConfig ? Boolean(totpSystemConfig.enabled) : true;
+      const _roTotpUserOn = Boolean(typeof currentUserTotpEnabled !== 'undefined' ? currentUserTotpEnabled : (currentUser && currentUser.totp_enabled));
+      const _roCanUse2fa = Boolean(currentUser) && _roTotpSysOn && (typeof can === 'function' ? can('use_totp_2fa') : true);
+    %>
+    <div class="profile-readonly-row">
+      <div class="profile-ro-label"><i class="bi bi-qr-code-scan"></i> Google Authenticator</div>
+      <div class="profile-ro-value" style="display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+        <% if (!_roTotpSysOn) { %>
+          <span class="profile-role-pill" style="background:rgba(148,163,184,0.16); color:var(--text-muted,#64748b);">ปิดทั้งระบบ</span>
+        <% } else { %>
+          <span data-totp-status-pill class="badge rounded-pill <%= _roTotpUserOn ? 'bg-success' : 'bg-secondary' %>"><%= _roTotpUserOn ? 'เปิดใช้งาน 2FA' : 'ยังไม่เปิด 2FA' %></span>
+          <% if (_roCanUse2fa) { %>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.72rem; border-radius:999px;" onclick="if(window.openTotpManageModal) window.openTotpManageModal();">
+              <i class="bi bi-gear-fill me-1"></i>ตั้งค่า 2FA
+            </button>
+          <% } %>
+        <% } %>
+      </div>
+    </div>
+    <% if (typeof currentUser !== 'undefined' && currentUser) {
+      const _roSocialProviders = [
+        { key: 'google', label: 'Google', linked: Boolean(currentUser.oauth_google_id && String(currentUser.oauth_google_id).trim()) },
+        { key: 'line', label: 'LINE', linked: Boolean(currentUser.oauth_line_id && String(currentUser.oauth_line_id).trim()) },
+        { key: 'facebook', label: 'Facebook', linked: Boolean(currentUser.oauth_facebook_id && String(currentUser.oauth_facebook_id).trim()) },
+        { key: 'github', label: 'GitHub', linked: Boolean(currentUser.oauth_github_id && String(currentUser.oauth_github_id).trim()) },
+      ];
+    %>
+    <div class="profile-readonly-row" style="align-items:center;">
+      <div class="profile-ro-label"><i class="bi bi-link-45deg"></i> บัญชีภายนอกที่ผูก</div>
+      <div class="profile-ro-value">
+        <div class="ro-social-wrap">
+          <div class="ro-social-logos" id="roProfileSocialLogos" role="group" aria-label="บัญชีภายนอกที่ผูก">
+            <% _roSocialProviders.forEach(function(sp) { %>
+            <button
+              type="button"
+              class="ro-social-btn ro-social-btn--<%= sp.key %><%= sp.linked ? ' is-linked' : '' %>"
+              data-ro-social-btn="<%= sp.key %>"
+              data-ro-social-label="<%= sp.label %>"
+              data-ro-linked="<%= sp.linked ? '1' : '0' %>"
+              aria-pressed="<%= sp.linked ? 'true' : 'false' %>"
+              title="<%= sp.label %> (<%= sp.linked ? 'เปิดอยู่ — คลิกเพื่อยกเลิกการผูก' : 'ปิดอยู่ — คลิกเพื่อเชื่อมโยง' %>)"
+              aria-label="<%= sp.label %> (<%= sp.linked ? 'เชื่อมโยงแล้ว คลิกเพื่อปิดการใช้งาน' : 'ยังไม่เชื่อมโยง คลิกเพื่อเปิดการใช้งาน' %>)"
+            >
+              <span class="ro-social-btn__spinner" aria-hidden="true"></span>
+              <span class="ro-social-btn__icon" aria-hidden="true">
+                <% if (sp.key === 'google') { %>
+                <svg viewBox="-2.6 -2.6 29.2 29.2"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.19v3.15C3.17 21.36 7.23 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.27a7.22 7.22 0 0 1 0-4.54V6.58H1.19a11.96 11.96 0 0 0 0 10.84l4.09-3.15Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.64 1.19 6.58l4.09 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"/></svg>
+                <% } else if (sp.key === 'line') { %>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.25c-5.38 0-9.75 3.55-9.75 7.93 0 3.92 3.47 7.21 8.15 7.83.32.07.75.21.86.49.1.25.06.64.03.89l-.14.84c-.04.25-.2.97.85.53 1.05-.44 5.66-3.33 7.72-5.71 1.42-1.56 2.03-3.15 2.03-4.87 0-4.38-4.37-7.93-9.75-7.93Zm-3.1 10.6H6.7a.55.55 0 0 1-.55-.55V8.05a.55.55 0 1 1 1.1 0v3.7H8.9a.55.55 0 0 1 0 1.1Zm1.74-.55a.55.55 0 0 1-1.1 0V8.05a.55.55 0 1 1 1.1 0Zm4.66 0a.55.55 0 0 1-.99.33l-2.16-2.94v2.61a.55.55 0 0 1-1.1 0V8.05a.55.55 0 0 1 .99-.33l2.16 2.94V8.05a.55.55 0 1 1 1.1 0Zm3.18-2.67a.55.55 0 0 1 0 1.1h-1.6v.97h1.6a.55.55 0 0 1 0 1.1h-2.15a.55.55 0 0 1-.55-.55V8.05a.55.55 0 0 1 .55-.55h2.15a.55.55 0 0 1 0 1.1h-1.6v1.03Z"/></svg>
+                <% } else if (sp.key === 'facebook') { %>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.5-3.91 3.77-3.91 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94Z"/></svg>
+                <% } else { %>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+                <% } %>
+              </span>
+            </button>
+            <% }); %>
+          </div>
+          <div class="ro-social-status" id="roProfileSocialStatus" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+    <%
+      const _roPasskeyCount = Array.isArray(currentUser.passkeys) ? currentUser.passkeys.length : 0;
+    %>
+    <div class="profile-readonly-row profile-readonly-row--passkey" id="roProfilePasskeyWrap">
+      <div class="ro-passkey-header">
+        <div class="profile-ro-label"><i class="bi bi-person-bounding-box"></i> Passkey (Face ID)</div>
+        <div class="ro-passkey-controls">
+          <span class="ro-passkey-summary<%= _roPasskeyCount > 0 ? ' is-active' : '' %>" id="roPasskeySummary">
+            <%= _roPasskeyCount > 0 ? (_roPasskeyCount + ' อุปกรณ์') : 'ยังไม่ลงทะเบียน' %>
+          </span>
+          <button type="button" class="ro-passkey-add-btn" id="roPasskeyAddBtn">
+            <i class="bi bi-plus-lg"></i> เพิ่ม Passkey
+          </button>
+        </div>
+      </div>
+      <div class="ro-passkey-list" id="roPasskeyList"></div>
+      <div class="ro-social-status" id="roPasskeyStatus" aria-live="polite"></div>
+    </div>
+    <% } %>
+  </div>
+</div>
+
+<script>
+(function() {
+  if (!window.__syncLiveProfileAvatars) {
+    window.__syncLiveProfileAvatars = function(avatarUrl) {
+      document.querySelectorAll('[data-live-user-avatar-box]').forEach(function(box) {
+        var initial = box.getAttribute('data-initial') || 'U';
+        if (avatarUrl) {
+          box.innerHTML = '';
+          var img = document.createElement('img');
+          img.src = avatarUrl;
+          img.alt = box.getAttribute('data-avatar-name') || 'รูปโปรไฟล์';
+          var avName = box.getAttribute('data-avatar-name');
+          var avRole = box.getAttribute('data-avatar-role');
+          if (avName) img.setAttribute('data-avatar-name', avName);
+          if (avRole) img.setAttribute('data-avatar-role', avRole);
+          if (box.classList.contains('header-user-avatar-slot')) {
+            img.className = 'header-user-avatar';
+            img.title = 'คลิกเพื่อดูรูปโปรไฟล์ขนาดใหญ่';
+          }
+          box.appendChild(img);
+        } else {
+          if (box.classList.contains('header-user-avatar-slot')) {
+            box.innerHTML = '';
+            var fb = document.createElement('span');
+            fb.className = 'inline-avatar-fallback';
+            fb.style.width = '26px';
+            fb.style.height = '26px';
+            fb.style.fontSize = '.72rem';
+            fb.textContent = initial;
+            box.appendChild(fb);
+          } else {
+            box.innerHTML = '';
+            var sp = document.createElement('span');
+            sp.textContent = initial;
+            box.appendChild(sp);
+          }
+        }
+      });
+    };
+  }
+
+  var trigger = document.getElementById('roAvatarTrigger');
+  var btn = document.getElementById('roAvatarInstantBtn');
+  var fileInput = document.getElementById('roInstantFileInput');
+  var statusEl = document.getElementById('roAvatarStatus');
+  if (!fileInput) return;
+
+  function checkOldPasswordAndOpenPicker() {
+    var form = document.getElementById('profileForm');
+    var oldPwInput = form ? form.querySelector('input[name="old_password"]') : null;
+    var pwVal = oldPwInput ? oldPwInput.value.trim() : '';
+    if (!pwVal) {
+      if (statusEl) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'กรุณากรอก "รหัสผ่านปัจจุบัน" ในฟอร์มด้านล่างก่อน จึงจะสามารถเปลี่ยนหรืออัปโหลดรูปโปรไฟล์ได้';
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast('กรุณากรอกรหัสผ่านปัจจุบันในฟอร์มด้านล่างก่อน จึงจะสามารถเปลี่ยนหรืออัปโหลดรูปโปรไฟล์ได้', 'danger');
+      }
+      if (oldPwInput) oldPwInput.focus();
+      return;
+    }
+    if (statusEl) statusEl.textContent = '';
+    fileInput.click();
+  }
+
+  function openPicker() {
+    checkOldPasswordAndOpenPicker();
+  }
+  if (trigger) {
+    trigger.addEventListener('click', openPicker);
+    trigger.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openPicker();
+      }
+    });
+  }
+  if (btn) {
+    btn.addEventListener('click', openPicker);
+  }
+
+  async function uploadImmediate(file) {
+    if (!file) return;
+    var isImg = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(file.name || '');
+    if (!isImg) {
+      if (statusEl) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'กรุณาเลือกไฟล์รูปภาพเท่านั้น (JPG, PNG, WEBP, GIF, HEIC)';
+      }
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      if (statusEl) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = 'ไฟล์รูปภาพมีขนาดเกิน 10 MB';
+      }
+      return;
+    }
+
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      if (ev.target && ev.target.result) {
+        window.__syncLiveProfileAvatars(String(ev.target.result));
+      }
+    };
+    reader.readAsDataURL(file);
+
+    if (statusEl) {
+      statusEl.style.color = '#0284c7';
+      statusEl.innerHTML = '<i class="bi bi-arrow-repeat"></i> กำลังปรับขนาดและแปลงเป็น WebP อัตโนมัติ...';
+    }
+
+    var uploadFile = file;
+    if (typeof window.convertImageToWebpClient === 'function') {
+      try {
+        var conv = await window.convertImageToWebpClient(file, { maxWidth: 800, maxHeight: 800, quality: 0.85 });
+        if (conv && conv.file) uploadFile = conv.file;
+      } catch (_) {}
+    }
+
+    var form = document.getElementById('profileForm');
+    var oldPwInput = form ? form.querySelector('input[name="old_password"]') : null;
+    var pwVal = oldPwInput ? oldPwInput.value.trim() : '';
+
+    var sid = '';
+    try {
+      sid = sessionStorage.getItem('dpmpry_sid') || '';
+    } catch (_) {}
+    var uploadUrl = '/api/upload-avatar';
+    var fd = new FormData();
+    fd.append('profile_image', uploadFile);
+    if (pwVal) fd.append('old_password', pwVal);
+
+    fetch(uploadUrl, {
+      method: 'POST',
+      body: fd,
+      credentials: 'same-origin',
+      headers: sid ? { 'X-Session-Id': sid } : {}
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data && data.success && data.avatarUrl) {
+          window.__syncLiveProfileAvatars(data.avatarUrl);
+          if (statusEl) {
+            statusEl.style.color = '#059669';
+            statusEl.innerHTML = '<i class="bi bi-check-circle-fill"></i> บันทึกรูปโปรไฟล์ใหม่เรียบร้อยแล้ว';
+          }
+          if (typeof window.showToast === 'function') {
+            window.showToast('อัปโหลดและบันทึกรูปโปรไฟล์เรียบร้อยแล้ว', 'success');
+          }
+        } else {
+          if (statusEl) {
+            statusEl.style.color = '#dc2626';
+            statusEl.textContent = (data && data.message) ? data.message : 'ไม่สามารถอัปโหลดรูปภาพได้';
+          }
+        }
+      })
+      .catch(function() {
+        if (statusEl) {
+          statusEl.style.color = '#dc2626';
+          statusEl.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่';
+        }
+      });
+  }
+
+  fileInput.addEventListener('change', function() {
+    if (this.files && this.files.length > 0) {
+      uploadImmediate(this.files[0]);
+    }
+  });
+
+  function syncProfileSubmitGuard() {
+    var form = document.getElementById('profileForm');
+    if (!form) return;
+    var oldPwInput = form.querySelector('input[name="old_password"]');
+    var submitBtn = document.getElementById('profileSubmitBtn') || form.querySelector('button[type="submit"]');
+    var hintEl = document.getElementById('profileOldPwHint');
+    var hasOldPw = Boolean(oldPwInput && oldPwInput.value.trim().length > 0);
+    if (submitBtn) {
+      submitBtn.disabled = !hasOldPw;
+    }
+    if (hintEl) {
+      hintEl.textContent = '';
+      var ic = document.createElement('i');
+      ic.className = hasOldPw ? 'bi bi-unlock-fill' : 'bi bi-lock-fill';
+      hintEl.appendChild(ic);
+      hintEl.appendChild(document.createTextNode(hasOldPw
+        ? ' กรอกรหัสผ่านปัจจุบันแล้ว พร้อมส่งข้อมูลแก้ไข'
+        : ' ต้องกรอกรหัสผ่านปัจจุบันก่อน จึงจะสามารถส่งข้อมูลแก้ไขได้'));
+      hintEl.style.color = hasOldPw ? '#059669' : 'var(--accent-red, #dc2626)';
+    }
+  }
+  window.__syncProfileSubmitGuard = syncProfileSubmitGuard;
+
+  function initProfilePasswordGuard() {
+    var form = document.getElementById('profileForm');
+    if (!form || form.dataset.oldPwGuardBound === '1') return;
+    form.dataset.oldPwGuardBound = '1';
+    var oldPwInput = form.querySelector('input[name="old_password"]');
+    if (oldPwInput) {
+      oldPwInput.addEventListener('input', syncProfileSubmitGuard);
+      oldPwInput.addEventListener('change', syncProfileSubmitGuard);
+    }
+    form.addEventListener('submit', function(e) {
+      var pwEl = form.querySelector('input[name="old_password"]');
+      if (!pwEl || !pwEl.value.trim()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        syncProfileSubmitGuard();
+        if (typeof window.showToast === 'function') {
+          window.showToast('กรุณากรอกรหัสผ่านปัจจุบันก่อนยืนยันการแก้ไขข้อมูล', 'danger');
+        }
+        if (pwEl) pwEl.focus();
+      }
+    }, true);
+    var modalEl = document.getElementById('profileModal');
+    if (modalEl) {
+      modalEl.addEventListener('shown.bs.modal', syncProfileSubmitGuard);
+    }
+    syncProfileSubmitGuard();
+  }
+
+  function initProfileSocialLinks() {
+    var container = document.getElementById('roProfileSocialLogos');
+    if (!container || container.dataset.bound === '1') return;
+    container.dataset.bound = '1';
+
+    var statusLine = document.getElementById('roProfileSocialStatus');
+    var buttons = Array.prototype.slice.call(container.querySelectorAll('[data-ro-social-btn]'));
+    var availMap = { google: true, line: true, facebook: true, github: true };
+    var activePopup = null;
+    var activePoll = null;
+    var activeBtn = null;
+    var statusTimer = null;
+    var CHANNEL_NAME = 'dpmpry_oauth_channel';
+    var EVENT_KEY = 'dpmpry_oauth_event';
+    var ACK_KEY = 'dpmpry_oauth_ack';
+    var handledAcks = new Set();
+    var channel = null;
+
+    function getSidHeaders(extra) {
+      var h = Object.assign({}, extra || {});
+      try {
+        var sid = sessionStorage.getItem('dpmpry_sid') || '';
+        if (sid) h['X-Session-Id'] = sid;
+      } catch (_) {}
+      return h;
+    }
+
+    function notify(msg, isErr) {
+      if (statusLine) {
+        statusLine.textContent = msg || '';
+        statusLine.className = 'ro-social-status' + (isErr ? ' is-error' : (msg ? ' is-success' : ''));
+        if (statusTimer) clearTimeout(statusTimer);
+        if (msg) {
+          statusTimer = setTimeout(function() {
+            if (statusLine && statusLine.textContent === msg) {
+              statusLine.textContent = '';
+              statusLine.className = 'ro-social-status';
+            }
+          }, 4200);
+        }
+      }
+      if (msg && typeof window.showToast === 'function') {
+        window.showToast(msg, isErr ? 'danger' : 'success');
+      }
+    }
+
+    function stopPoll() {
+      if (activePoll) {
+        clearInterval(activePoll);
+        activePoll = null;
+      }
+    }
+
+    function setBtnLoading(btn, loading) {
+      if (!btn) return;
+      btn.classList.toggle('is-loading', Boolean(loading));
+      btn.disabled = Boolean(loading);
+    }
+
+    function applyAccountsState(data) {
+      if (!data || !data.linked) return;
+      buttons.forEach(function(btn) {
+        var key = btn.getAttribute('data-ro-social-btn');
+        var label = btn.getAttribute('data-ro-social-label') || key;
+        var isLinked = Boolean(data.linked[key]);
+        var isAvail = !data.available || data.available[key] !== false;
+        availMap[key] = isAvail;
+        btn.setAttribute('data-ro-linked', isLinked ? '1' : '0');
+        btn.setAttribute('aria-pressed', isLinked ? 'true' : 'false');
+        btn.classList.toggle('is-linked', isLinked);
+        btn.classList.toggle('is-unavailable', !isAvail);
+        var hint = isLinked
+          ? (label + ' (เปิดอยู่ — คลิกเพื่อยกเลิกการผูก)')
+          : (isAvail ? (label + ' (ปิดอยู่ — คลิกเพื่อเชื่อมโยง)') : (label + ' (ยังไม่ได้ตั้งค่าคีย์ในระบบ)'));
+        btn.title = hint;
+        btn.setAttribute('aria-label', hint);
+      });
+    }
+
+    async function refreshAccounts() {
+      try {
+        var resp = await fetch('/api/auth/social/my-accounts', {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: getSidHeaders({ 'Accept': 'application/json' }),
+        });
+        if (!resp.ok) return;
+        var data = await resp.json();
+        if (data && data.ok) {
+          applyAccountsState(data);
+        }
+      } catch (_) {}
+    }
+
+    function sendAck(ackId) {
+      if (!ackId) return;
+      try {
+        if (channel) channel.postMessage({ type: 'OAUTH_CALLBACK_ACK', _ackId: ackId });
+      } catch (_) {}
+      try {
+        localStorage.setItem(ACK_KEY, String(ackId));
+        localStorage.removeItem(EVENT_KEY);
+      } catch (_) {}
+    }
+
+    function handleOAuthMsg(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      if (!activePopup && !activeBtn) return;
+      if (msg._ts && (Date.now() - Number(msg._ts) > 15000)) return;
+      if (msg._ackId && handledAcks.has(msg._ackId)) return;
+      if (msg.type !== 'OAUTH_LINK_SUCCESS' && msg.type !== 'OAUTH_LINK_ERROR') return;
+
+      if (msg._ackId) {
+        handledAcks.add(msg._ackId);
+        sendAck(msg._ackId);
+      }
+
+      var popupRef = activePopup;
+      var btnRef = activeBtn;
+      stopPoll();
+      activePopup = null;
+      activeBtn = null;
+      setBtnLoading(btnRef, false);
+      try { if (popupRef && !popupRef.closed) popupRef.close(); } catch (_) {}
+      try { window.focus(); } catch (_) {}
+
+      if (msg.type === 'OAUTH_LINK_SUCCESS') {
+        var label = (btnRef && btnRef.getAttribute('data-ro-social-label')) || msg.provider || '';
+        notify('เชื่อมโยงบัญชี ' + label + ' เรียบร้อยแล้ว', false);
+        refreshAccounts();
+        if (typeof window.refreshMySocialAccounts === 'function') {
+          window.refreshMySocialAccounts();
+        }
+      } else {
+        notify(msg.error || 'เชื่อมโยงบัญชีไม่สำเร็จ', true);
+      }
+    }
+
+    window.addEventListener('message', function(event) {
+      if (event.origin !== window.location.origin) return;
+      if (!activePopup || event.source !== activePopup) return;
+      handleOAuthMsg(event.data);
+    });
+
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel(CHANNEL_NAME);
+        channel.onmessage = function(ev) {
+          handleOAuthMsg(ev && ev.data);
+        };
+      }
+    } catch (_) {}
+
+    window.addEventListener('storage', function(ev) {
+      if (!ev || ev.key !== EVENT_KEY || !ev.newValue) return;
+      try {
+        handleOAuthMsg(JSON.parse(ev.newValue));
+      } catch (_) {}
+    });
+
+    window.addEventListener('beforeunload', function() {
+      stopPoll();
+      try { if (channel) channel.close(); } catch (_) {}
+    });
+
+    async function unlinkProvider(provider, label, btn) {
+      setBtnLoading(btn, true);
+      try {
+        var resp = await fetch('/api/auth/social/' + encodeURIComponent(provider) + '/unlink', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: getSidHeaders({
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          }),
+        });
+        var data = await resp.json();
+        setBtnLoading(btn, false);
+        if (!resp.ok || !data.ok) {
+          notify((data && data.message) || 'ยกเลิกการเชื่อมโยงไม่สำเร็จ', true);
+          return;
+        }
+        applyAccountsState({ linked: data.linked });
+        notify(data.message || ('ปิดการเชื่อมโยง ' + label + ' แล้ว'), false);
+        if (typeof window.refreshMySocialAccounts === 'function') {
+          window.refreshMySocialAccounts();
+        }
+      } catch (_) {
+        setBtnLoading(btn, false);
+        notify('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', true);
+      }
+    }
+
+    async function linkProvider(provider, label, btn) {
+      if (availMap[provider] === false) {
+        notify('ยังไม่ได้ตั้งค่าคีย์ของ ' + label + ' ในระบบ', true);
+        return;
+      }
+      var retPath = window.location.pathname;
+      try {
+        var u = new URL(window.location.href);
+        u.searchParams.set('open_profile', '1');
+        retPath = u.pathname + u.search;
+      } catch (_) {}
+
+      var w = 560, h = 680;
+      var left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2));
+      var top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
+      var popup = null;
+      try {
+        popup = window.open(
+          'about:blank',
+          'dpmpry_oauth_link',
+          'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes'
+        );
+      } catch (_) {
+        popup = null;
+      }
+
+      setBtnLoading(btn, true);
+      activeBtn = btn;
+      try {
+        var resp = await fetch(
+          '/api/auth/social/' + encodeURIComponent(provider) + '/link-url?return=' + encodeURIComponent(retPath),
+          {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: getSidHeaders({ 'Accept': 'application/json' }),
+          }
+        );
+        var data = await resp.json();
+        if (!resp.ok || !data.ok || !data.url) {
+          try { if (popup && !popup.closed) popup.close(); } catch (_) {}
+          activeBtn = null;
+          setBtnLoading(btn, false);
+          notify((data && data.message) || 'ไม่สามารถเริ่มการเชื่อมโยงได้', true);
+          return;
+        }
+        if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+          var isSameTop = false;
+          try { isSameTop = window.top === window.self; } catch (_) {}
+          if (isSameTop) {
+            window.location.href = data.url;
+            return;
+          }
+          activeBtn = null;
+          setBtnLoading(btn, false);
+          notify('เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป กรุณาอนุญาต Pop-up แล้วลองใหม่', true);
+          return;
+        }
+        popup.location.href = data.url;
+        activePopup = popup;
+        stopPoll();
+        activePoll = setInterval(function() {
+          if (!activePopup || activePopup.closed) {
+            stopPoll();
+            activePopup = null;
+            activeBtn = null;
+            setBtnLoading(btn, false);
+            refreshAccounts();
+          }
+        }, 500);
+      } catch (_) {
+        try { if (popup && !popup.closed) popup.close(); } catch (_) {}
+        activeBtn = null;
+        setBtnLoading(btn, false);
+        notify('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', true);
+      }
+    }
+
+    buttons.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var provider = btn.getAttribute('data-ro-social-btn');
+        var label = btn.getAttribute('data-ro-social-label') || provider;
+        var isLinked = btn.getAttribute('data-ro-linked') === '1';
+        if (isLinked) {
+          unlinkProvider(provider, label, btn);
+        } else {
+          linkProvider(provider, label, btn);
+        }
+      });
+    });
+
+    var modalEl = document.getElementById('profileModal');
+    if (modalEl) {
+      modalEl.addEventListener('shown.bs.modal', refreshAccounts);
+      if (window.MutationObserver) {
+        var lastVisible = false;
+        new MutationObserver(function() {
+          var isVisible = modalEl.classList.contains('open') || modalEl.classList.contains('show');
+          if (isVisible && !lastVisible) {
+            refreshAccounts();
+          }
+          lastVisible = isVisible;
+        }).observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+    refreshAccounts();
+  }
+
+  function initProfilePasskeys() {
+    var wrap = document.getElementById('roProfilePasskeyWrap');
+    if (!wrap || wrap.dataset.bound === '1') return;
+    wrap.dataset.bound = '1';
+
+    var summaryEl = document.getElementById('roPasskeySummary');
+    var listEl = document.getElementById('roPasskeyList');
+    var addBtn = document.getElementById('roPasskeyAddBtn');
+    var statusEl = document.getElementById('roPasskeyStatus');
+    var statusTimer = null;
+
+    function notify(msg, isErr) {
+      if (statusEl) {
+        statusEl.textContent = msg || '';
+        statusEl.className = 'ro-social-status' + (isErr ? ' is-error' : (msg ? ' is-success' : ''));
+        if (statusTimer) clearTimeout(statusTimer);
+        if (msg) {
+          statusTimer = setTimeout(function() {
+            if (statusEl && statusEl.textContent === msg) {
+              statusEl.textContent = '';
+              statusEl.className = 'ro-social-status';
+            }
+          }, 4500);
+        }
+      }
+      if (msg && typeof window.showToast === 'function') {
+        window.showToast(msg, isErr ? 'danger' : 'success');
+      }
+    }
+
+    function ensurePasskeyClient() {
+      if (window.DpmPasskey) return Promise.resolve(window.DpmPasskey);
+      return new Promise(function(resolve, reject) {
+        var settled = false;
+        var timer = setTimeout(function() {
+          if (settled) return;
+          settled = true;
+          if (window.DpmPasskey) resolve(window.DpmPasskey);
+          else reject(new Error('ไม่สามารถโหลดสคริปต์ Passkey ได้ กรุณารีเฟรชหน้าเว็บ'));
+        }, 4000);
+        var doneResolve = function() {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (window.DpmPasskey) resolve(window.DpmPasskey);
+          else reject(new Error('ไม่สามารถเริ่มต้นโมดูล Passkey ได้'));
+        };
+        var doneReject = function() {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(new Error('โหลดสคริปต์ Passkey ไม่สำเร็จ'));
+        };
+        var existing = document.querySelector('script[src^="/passkey-client.js"]');
+        if (existing && existing.dataset.loaded !== '1') {
+          existing.addEventListener('load', doneResolve, { once: true });
+          existing.addEventListener('error', doneReject, { once: true });
+          return;
+        }
+        var s = document.createElement('script');
+        s.src = '/passkey-client.js?v=' + Date.now();
+        s.onload = function() {
+          s.dataset.loaded = '1';
+          doneResolve();
+        };
+        s.onerror = doneReject;
+        document.head.appendChild(s);
+      });
+    }
+
+    function getDeviceIconClass(name) {
+      var n = String(name || '').toLowerCase();
+      if (/iphone|ipad|android/.test(n)) return 'bi-phone';
+      if (/mac|windows|laptop|pc/.test(n)) return 'bi-laptop';
+      return 'bi-key';
+    }
+
+    function renderPasskeyList(items) {
+      if (!listEl || !summaryEl) return;
+      var arr = Array.isArray(items) ? items : [];
+      summaryEl.textContent = arr.length > 0 ? (arr.length + ' อุปกรณ์') : 'ยังไม่ลงทะเบียน';
+      summaryEl.classList.toggle('is-active', arr.length > 0);
+      listEl.textContent = '';
+      arr.forEach(function(item) {
+        var row = document.createElement('div');
+        row.className = 'ro-passkey-item';
+
+        var devIconWrap = document.createElement('div');
+        devIconWrap.className = 'ro-passkey-item-icon';
+        var devIcon = document.createElement('i');
+        devIcon.className = 'bi ' + getDeviceIconClass(item.name);
+        devIconWrap.appendChild(devIcon);
+
+        var info = document.createElement('div');
+        info.className = 'ro-passkey-item-info';
+
+        var nameEl = document.createElement('div');
+        nameEl.className = 'ro-passkey-item-name';
+        nameEl.textContent = item.name || 'Passkey Device';
+
+        var metaParts = [];
+        if (item.created_at) metaParts.push('เพิ่ม ' + String(item.created_at).slice(0, 10));
+        if (item.last_used_at) metaParts.push('ใช้ล่าสุด ' + String(item.last_used_at).slice(0, 16).replace('T', ' '));
+        if (item.matchesCurrentRp === false && item.rpId) metaParts.push('โดเมน: ' + item.rpId);
+        var metaEl = document.createElement('div');
+        metaEl.className = 'ro-passkey-item-meta';
+        metaEl.textContent = metaParts.join(' · ') || 'พร้อมใช้งาน';
+
+        info.appendChild(nameEl);
+        info.appendChild(metaEl);
+
+        var actions = document.createElement('div');
+        actions.className = 'ro-passkey-item-actions';
+
+        var renameBtn = document.createElement('button');
+        renameBtn.type = 'button';
+        renameBtn.className = 'ro-passkey-icon-btn';
+        renameBtn.title = 'เปลี่ยนชื่อ Passkey';
+        renameBtn.setAttribute('aria-label', 'เปลี่ยนชื่อ Passkey');
+        var rIc = document.createElement('i');
+        rIc.className = 'bi bi-pencil';
+        renameBtn.appendChild(rIc);
+
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'ro-passkey-icon-btn is-danger';
+        delBtn.title = 'ลบ Passkey';
+        delBtn.setAttribute('aria-label', 'ลบ Passkey');
+        var dIc = document.createElement('i');
+        dIc.className = 'bi bi-trash3';
+        delBtn.appendChild(dIc);
+
+        renameBtn.addEventListener('click', function() {
+          if (info.querySelector('.ro-passkey-rename-row')) return;
+          var editRow = document.createElement('div');
+          editRow.className = 'ro-passkey-rename-row';
+          var inp = document.createElement('input');
+          inp.type = 'text';
+          inp.maxLength = 60;
+          inp.className = 'ro-passkey-rename-input';
+          inp.value = item.name || '';
+          var saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'ro-passkey-add-btn';
+          saveBtn.textContent = 'บันทึกข้อมูล';
+          var cancelBtn = document.createElement('button');
+          cancelBtn.type = 'button';
+          cancelBtn.className = 'ro-passkey-icon-btn';
+          cancelBtn.textContent = '×';
+          editRow.appendChild(inp);
+          editRow.appendChild(saveBtn);
+          editRow.appendChild(cancelBtn);
+          info.appendChild(editRow);
+          inp.focus();
+
+          cancelBtn.addEventListener('click', function() { editRow.remove(); });
+          saveBtn.addEventListener('click', async function() {
+            var nextName = inp.value.trim();
+            if (!nextName) return;
+            saveBtn.disabled = true;
+            try {
+              var client = await ensurePasskeyClient();
+              var res = await client.rename(item.id, nextName);
+              renderPasskeyList(res.passkeys);
+              notify(res.message || 'เปลี่ยนชื่อ Passkey แล้ว', false);
+              if (typeof window.refreshMyPasskeys === 'function') window.refreshMyPasskeys();
+            } catch (err) {
+              notify(err && err.message ? err.message : 'เปลี่ยนชื่อไม่สำเร็จ', true);
+              saveBtn.disabled = false;
+            }
+          });
+        });
+
+        delBtn.addEventListener('click', async function() {
+          if (!confirm('ต้องการลบ Passkey "' + (item.name || 'Passkey') + '" ออกหรือไม่?')) return;
+          delBtn.disabled = true;
+          try {
+            var client = await ensurePasskeyClient();
+            var res = await client.remove(item.id);
+            renderPasskeyList(res.passkeys);
+            notify(res.message || 'ลบ Passkey แล้ว', false);
+            if (typeof window.refreshMyPasskeys === 'function') window.refreshMyPasskeys();
+          } catch (err) {
+            notify(err && err.message ? err.message : 'ลบ Passkey ไม่สำเร็จ', true);
+            delBtn.disabled = false;
+          }
+        });
+
+        actions.appendChild(renameBtn);
+        actions.appendChild(delBtn);
+        row.appendChild(devIconWrap);
+        row.appendChild(info);
+        row.appendChild(actions);
+        listEl.appendChild(row);
+      });
+    }
+
+    async function refreshPasskeys() {
+      try {
+        var client = await ensurePasskeyClient();
+        if (!client) return;
+        if (addBtn && !client.isSupported()) {
+          addBtn.disabled = true;
+          addBtn.title = 'ต้องเชื่อมต่อผ่าน HTTPS บนเบราว์เซอร์ที่รองรับ';
+        }
+        var data = await client.list();
+        renderPasskeyList(data.passkeys);
+      } catch (_) {}
+    }
+
+    window.__refreshProfilePasskeys = refreshPasskeys;
+
+    if (addBtn) {
+      addBtn.addEventListener('click', async function() {
+        var origText = addBtn.innerHTML;
+        addBtn.disabled = true;
+        addBtn.textContent = 'กำลังยืนยัน Face ID...';
+        try {
+          var client = await ensurePasskeyClient();
+          if (!client || !client.isSupported()) {
+            throw new Error('เบราว์เซอร์นี้ไม่รองรับ Passkey หรือไม่ได้เชื่อมต่อผ่าน HTTPS');
+          }
+          var res = await client.register(client.suggestDeviceName());
+          renderPasskeyList(res.passkeys);
+          notify(res.message || 'เพิ่ม Passkey เรียบร้อยแล้ว', false);
+          if (typeof window.refreshMyPasskeys === 'function') window.refreshMyPasskeys();
+        } catch (err) {
+          notify(err && err.message ? err.message : 'ไม่สามารถเพิ่ม Passkey ได้', true);
+        } finally {
+          addBtn.disabled = false;
+          addBtn.innerHTML = origText;
+        }
+      });
+    }
+
+    var modalEl = document.getElementById('profileModal');
+    if (modalEl) {
+      modalEl.addEventListener('shown.bs.modal', refreshPasskeys);
+      if (window.MutationObserver) {
+        var lastVisPk = false;
+        new MutationObserver(function() {
+          var isVis = modalEl.classList.contains('open') || modalEl.classList.contains('show');
+          if (isVis && !lastVisPk) refreshPasskeys();
+          lastVisPk = isVis;
+        }).observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+    refreshPasskeys();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      initProfilePasswordGuard();
+      initProfileSocialLinks();
+      initProfilePasskeys();
+    });
+  } else {
+    initProfilePasswordGuard();
+    initProfileSocialLinks();
+    initProfilePasskeys();
+  }
+})();
+</script>

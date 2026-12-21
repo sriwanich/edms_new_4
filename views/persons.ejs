@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>จัดการข้อมูลบุคลากร — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Persons Directory — Compact Vercel Geist Staff Card (Light & Obsidian Dark)
+   Thin neutral borders, minimal monochrome actions, unified search & filter
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --p-bg: #fafafa;
+  --p-surface: #ffffff;
+  --p-sub: #f4f4f5;
+  --p-hover: #fafafa;
+  --p-line: #e5e5e5;
+  --p-line2: #d4d4d4;
+  --p-fg: #0a0a0a;
+  --p-mid: #525252;
+  --p-low: #737373;
+  --p-btn: #0a0a0a;
+  --p-btnfg: #ffffff;
+  --p-ok: #16a34a;
+  --p-warn: #b45309;
+  --p-warnbg: #fffbeb;
+  --p-warnline: #fde68a;
+  --p-danger: #dc2626;
+  --p-dangerbg: #fef2f2;
+  --p-dangerline: #fecaca;
+  --p-info: #0369a1;
+  --p-infobg: #f0f9ff;
+  --p-infoline: #bae6fd;
+  --p-font: var(--vc-font-sans);
+  --p-mono: var(--vc-font-mono);
+}
+
+[data-theme="dark"],
+[data-bs-theme="dark"],
+.dark {
+  --p-bg: #000000;
+  --p-surface: #0e0e11;
+  --p-sub: #18181b;
+  --p-hover: #141418;
+  --p-line: #26262a;
+  --p-line2: #3a3a40;
+  --p-fg: #f4f4f5;
+  --p-mid: #a1a1aa;
+  --p-low: #8b8b94;
+  --p-btn: #f4f4f5;
+  --p-btnfg: #09090b;
+  --p-ok: #22c55e;
+  --p-warn: #fbbf24;
+  --p-warnbg: rgba(245, 158, 11, 0.12);
+  --p-warnline: rgba(245, 158, 11, 0.34);
+  --p-danger: #f87171;
+  --p-dangerbg: rgba(239, 68, 68, 0.12);
+  --p-dangerline: rgba(239, 68, 68, 0.30);
+  --p-info: #38bdf8;
+  --p-infobg: rgba(14, 165, 233, 0.12);
+  --p-infoline: rgba(14, 165, 233, 0.30);
+}
+
+.persons-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px 4px 40px;
+  font-family: var(--p-font);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--p-fg);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.persons-mono {
+  font-family: var(--p-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Compact Page Header ── */
+.p-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.p-head-left {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.p-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.p-header h1 {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 0;
+  color: var(--p-fg);
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.p-count {
+  font-family: var(--p-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--p-mid);
+  border: 1px solid var(--p-line);
+  border-radius: 999px;
+  padding: 1px 8px;
+  background: var(--p-surface);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.p-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--p-mid);
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.p-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ── Monochrome Buttons ── */
+.p-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--p-line);
+  background: var(--p-surface);
+  color: var(--p-fg);
+  font-family: var(--p-font);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.p-btn:hover {
+  border-color: var(--p-line2);
+  background: var(--p-sub);
+  color: var(--p-fg);
+}
+
+.p-btn:focus-visible {
+  outline: 2px solid var(--p-fg);
+  outline-offset: 2px;
+}
+
+.p-btn.is-pri {
+  background: var(--p-btn);
+  color: var(--p-btnfg);
+  border-color: var(--p-btn);
+  font-weight: 500;
+}
+
+.p-btn.is-pri:hover {
+  opacity: 0.88;
+  background: var(--p-btn);
+  color: var(--p-btnfg);
+  border-color: var(--p-btn);
+}
+
+.p-btn.is-sm {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* Minimal Monochrome Card Icon Actions */
+.p-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--p-low);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.p-icon-btn:hover {
+  border-color: var(--p-line);
+  background: var(--p-sub);
+  color: var(--p-fg);
+}
+
+.p-icon-btn:focus-visible {
+  outline: 2px solid var(--p-fg);
+  outline-offset: 1px;
+}
+
+.p-icon-btn.is-del:hover {
+  border-color: var(--p-dangerline);
+  background: var(--p-dangerbg);
+  color: var(--p-danger);
+}
+
+/* ── Unified Search & Filter Bar (Top) ── */
+.p-toolbar {
+  border: 1px solid var(--p-line);
+  border-radius: 8px;
+  background: var(--p-surface);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.p-tools-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.p-search {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--p-line);
+  border-radius: 6px;
+  background: var(--p-bg);
+  color: var(--p-low);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.p-search:focus-within {
+  border-color: var(--p-fg);
+  background: var(--p-surface);
+}
+
+.p-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--p-fg);
+  font-family: var(--p-font);
+  font-size: 13px;
+}
+
+.p-search input::placeholder {
+  color: var(--p-low);
+}
+
+.p-select {
+  height: 36px;
+  min-width: 175px;
+  padding: 0 30px 0 11px;
+  border: 1px solid var(--p-line);
+  border-radius: 6px;
+  background-color: var(--p-surface);
+  color: var(--p-fg);
+  font-family: var(--p-font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238b8b94' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m4 6 4 4 4-4'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 13px 13px;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 0.14s ease;
+}
+
+.p-select:hover {
+  border-color: var(--p-line2);
+}
+
+.p-select:focus-visible {
+  outline: 2px solid var(--p-fg);
+  outline-offset: 1px;
+}
+
+.p-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--p-line);
+  background: var(--p-sub);
+  flex-wrap: wrap;
+}
+
+.p-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.p-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--p-mid);
+  font-family: var(--p-font);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.p-tab:hover {
+  background: var(--p-surface);
+  color: var(--p-fg);
+}
+
+.p-tab.is-active {
+  background: var(--p-surface);
+  color: var(--p-fg);
+  border-color: var(--p-line2);
+  font-weight: 600;
+}
+
+.p-tab-num {
+  font-family: var(--p-mono);
+  font-size: 11px;
+  color: var(--p-low);
+  font-variant-numeric: tabular-nums;
+}
+
+.p-tab.is-active .p-tab-num {
+  color: var(--p-fg);
+}
+
+.p-view-switch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--p-line);
+  border-radius: 6px;
+  background: var(--p-surface);
+  padding: 2px;
+  gap: 2px;
+}
+
+.p-view-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--p-low);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.p-view-btn:hover {
+  color: var(--p-fg);
+}
+
+.p-view-btn.is-active {
+  background: var(--p-btn);
+  color: var(--p-btnfg);
+}
+
+/* ── Read-Only Note ── */
+.p-readonly {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--p-line);
+  background: var(--p-sub);
+  color: var(--p-mid);
+  font-size: 12.5px;
+}
+
+/* ── Section Heading (Transferred) ── */
+.p-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  margin: 22px 0 10px;
+}
+
+.p-section-head.is-first {
+  margin-top: 0;
+}
+
+.p-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--p-fg);
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.p-section-sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--p-mid);
+  line-height: 1.45;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* ── Compact Staff Card Grid ── */
+.p-staff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.p-staff-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: 8px;
+  min-width: 0;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.p-staff-card:hover {
+  border-color: var(--p-line2);
+}
+
+.p-staff-card.is-hidden-page,
+.p-table tbody tr.is-hidden-page {
+  display: none !important;
+}
+
+.p-staff-card.is-transferred-card {
+  border-style: dashed;
+  border-color: var(--p-line2);
+}
+
+.p-staff-card.is-transferred-card .p-av-img,
+.p-table tbody tr.is-transferred-row .p-av-img {
+  filter: grayscale(70%);
+  opacity: 0.78;
+}
+
+.p-staff-card.is-transferred-card .p-nm,
+.p-table tbody tr.is-transferred-row .p-nm {
+  color: var(--p-mid);
+}
+
+/* Card Header: Avatar + Name (+ Badge before Name) + Minimal Actions */
+.p-sc-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.p-av {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--p-line);
+  background: var(--p-sub);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--p-fg);
+  flex: none;
+}
+
+.p-av.is-sm {
+  width: 34px;
+  height: 34px;
+  font-size: 12.5px;
+}
+
+.p-av-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.p-av-dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--p-ok);
+  border: 2px solid var(--p-surface);
+}
+
+.p-av-dot.is-leave { background: var(--p-danger); }
+.p-av-dot.is-travel { background: var(--p-warn); }
+.p-av-dot.is-transferred { background: var(--p-low); }
+
+.p-sc-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  line-height: 1.35;
+}
+
+.p-staff-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 4px;
+  border: 1px solid var(--p-line);
+  background: var(--p-sub);
+  color: var(--p-mid);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.p-nm {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--p-fg);
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.p-nick {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--p-mid);
+}
+
+.p-role-chip {
+  display: inline-block;
+  font-family: var(--p-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  border: 1px solid var(--p-line);
+  border-radius: 4px;
+  padding: 0 5px;
+  line-height: 16px;
+  color: var(--p-mid);
+  background: var(--p-sub);
+}
+
+.p-role-chip.is-admin { color: var(--p-danger); border-color: var(--p-dangerline); background: var(--p-dangerbg); }
+.p-role-chip.is-editor { color: var(--p-info); border-color: var(--p-infoline); background: var(--p-infobg); }
+
+.p-sc-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* Full-width Body Below Avatar/Actions (Zero Premature Wrapping) */
+.p-sc-body {
+  margin-top: 9px;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.p-pos-line {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--p-fg);
+  line-height: 1.45;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.p-staff-card.is-transferred-card .p-pos-line {
+  color: var(--p-mid);
+}
+
+.p-group-line {
+  font-size: 12px;
+  color: var(--p-mid);
+  line-height: 1.4;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.p-contact-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--p-mid);
+}
+
+.p-contact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.p-contact-item i {
+  font-size: 12px;
+  color: var(--p-low);
+  flex-shrink: 0;
+}
+
+.p-contact-item.is-phone {
+  color: var(--p-fg);
+  font-family: var(--p-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.p-line-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.p-line-code {
+  font-family: var(--p-mono);
+  font-size: 11px;
+  color: var(--p-low);
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--p-low);
+  font-size: 11.5px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.p-copy-btn:hover {
+  background: var(--p-sub);
+  border-color: var(--p-line);
+  color: var(--p-fg);
+}
+
+/* Acting Strip */
+.p-acting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--p-warnbg);
+  border: 1px solid var(--p-warnline);
+  color: var(--p-warn);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.p-acting i {
+  font-size: 12.5px;
+  flex-shrink: 0;
+}
+
+/* Transfer Info Block */
+.p-transfer-note {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--p-line);
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--p-mid);
+  line-height: 1.45;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.p-transfer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--p-fg);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--p-line2);
+  text-underline-offset: 3px;
+}
+
+.p-transfer-link:hover {
+  text-decoration-color: var(--p-fg);
+}
+
+/* Compact Card Footer (Green Status Dot + Action Link) */
+.p-sc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--p-line);
+  font-size: 12px;
+}
+
+.p-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--p-fg);
+  white-space: nowrap;
+}
+
+.p-st::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--p-ok);
+  flex-shrink: 0;
+}
+
+.p-st.is-leave { color: var(--p-danger); }
+.p-st.is-leave::before { background: var(--p-danger); }
+.p-st.is-travel { color: var(--p-warn); }
+.p-st.is-travel::before { background: var(--p-warn); }
+.p-st.is-transferred { color: var(--p-mid); }
+.p-st.is-transferred::before { background: var(--p-low); }
+
+.p-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--p-mid);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.14s ease;
+}
+
+.p-leave:hover {
+  color: var(--p-fg);
+}
+
+/* ── Table View (Centered Headers, Optional Switch) ── */
+.p-panel {
+  border: 1px solid var(--p-line);
+  border-radius: 8px;
+  background: var(--p-surface);
+  overflow: hidden;
+}
+
+.p-panel.is-transferred {
+  border-style: dashed;
+  border-color: var(--p-line2);
+}
+
+.p-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.p-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 13px;
+}
+
+.p-table thead th {
+  text-align: center;
+  vertical-align: middle;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--p-mid);
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--p-line);
+  background: var(--p-sub);
+  white-space: nowrap;
+}
+
+.p-table tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--p-line);
+  vertical-align: middle;
+  color: var(--p-fg);
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-height: 1.45;
+}
+
+.p-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.p-table tbody tr:hover {
+  background: var(--p-hover);
+}
+
+.p-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+}
+
+.p-tbl-act {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+/* View Mode Visibility */
+.persons-wrap[data-view="cards"] .p-table-view { display: none; }
+.persons-wrap[data-view="table"] .p-cards-view { display: none; }
+
+/* ── Empty State ── */
+.p-empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--p-mid);
+}
+
+.p-empty-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--p-fg);
+  margin: 8px 0 4px;
+}
+
+/* ── Pagination ── */
+.p-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--p-mid);
+}
+
+.p-pager-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.p-pager-left strong {
+  color: var(--p-fg);
+  font-weight: 600;
+  font-family: var(--p-mono);
+}
+
+.p-size-select {
+  height: 30px;
+  min-width: 100px;
+  font-size: 12px;
+  padding-left: 9px;
+  padding-right: 26px;
+}
+
+.p-pager-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.p-pg {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--p-line);
+  background: var(--p-surface);
+  color: var(--p-fg);
+  font-family: var(--p-mono);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.p-pg:hover:not(:disabled):not([aria-current="page"]) {
+  border-color: var(--p-line2);
+  background: var(--p-sub);
+}
+
+.p-pg[aria-current="page"] {
+  background: var(--p-btn);
+  color: var(--p-btnfg);
+  border-color: var(--p-btn);
+}
+
+.p-pg:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.p-pg-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  color: var(--p-low);
+  font-family: var(--p-mono);
+  font-size: 12px;
+}
+
+/* ── Modal Styling (Matched Neutral Borders & Obsidian Dark) ── */
+#personModal .modal-content {
+  background: var(--p-surface);
+  border: 1px solid var(--p-line2);
+  border-radius: 8px;
+  color: var(--p-fg);
+  font-family: var(--p-font);
+}
+
+#personModal .modal-header {
+  border-bottom: 1px solid var(--p-line);
+  padding: 14px 18px;
+}
+
+#personModal .modal-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--p-fg);
+}
+
+#personModal .modal-body {
+  padding: 18px;
+}
+
+[data-theme="dark"] #personModal .btn-close,
+[data-bs-theme="dark"] #personModal .btn-close {
+  filter: invert(1) grayscale(100%) brightness(180%);
+}
+
+.person-modal-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--p-line);
+  flex-wrap: wrap;
+}
+
+.person-modal-avatar-trigger {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.person-modal-avatar-ring {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--p-line2);
+  background: var(--p-sub);
+  color: var(--p-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.person-modal-avatar-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.person-modal-avatar-cam {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--p-btn);
+  color: var(--p-btnfg);
+  border: 2px solid var(--p-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.person-modal-avatar-meta {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.person-form-section {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid var(--p-line);
+}
+
+.person-form-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--p-fg);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.person-form-section-title i {
+  color: var(--p-low);
+}
+
+.existing-transfer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  margin-top: 8px;
+  border-radius: 6px;
+  background: var(--p-sub);
+  border: 1px solid var(--p-line);
+  font-size: 12.5px;
+}
+
+.linked-user-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--p-mid);
+  font-weight: 500;
+}
+
+/* ── Tablet & Mobile Responsive ── */
+@media (max-width: 991.98px) {
+  .p-staff-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .persons-wrap {
+    padding: 10px 0 32px;
+  }
+  .p-header h1 {
+    font-size: 17.5px;
+  }
+  .p-header-actions {
+    width: 100%;
+  }
+  .p-header-actions .p-btn {
+    flex: 1 1 auto;
+    height: 40px;
+  }
+  .p-tools-row {
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+  .p-search {
+    flex: 1 1 100%;
+    height: 40px;
+  }
+  .p-select {
+    flex: 1 1 140px;
+    min-width: 0;
+    height: 40px;
+  }
+  .p-tools-row .p-btn {
+    height: 40px;
+  }
+  .p-tabs-row {
+    padding: 8px 10px;
+  }
+  .p-view-switch {
+    display: none;
+  }
+  .persons-wrap[data-view="table"] .p-table-view { display: none; }
+  .persons-wrap[data-view="table"] .p-cards-view { display: block; }
+  .p-staff-card {
+    padding: 13px 14px 11px;
+  }
+  .p-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+  .p-pager {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .p-pager-left {
+    justify-content: space-between;
+  }
+  .p-pager-btns {
+    justify-content: center;
+  }
+  .p-pg {
+    min-width: 36px;
+    height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .persons-wrap * {
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'ข้อมูลบุคลากร',
+  pageIcon: 'bi-person-badge-fill',
+  activeNav: 'persons'
+}) %>
+
+<%
+  const _canPersonsEdit = typeof can === 'function' ? can('manage_persons') : true;
+  const _canPagePositions = typeof canPage === 'function' ? canPage('page_positions') : true;
+  const _canPageDutyStatus = typeof canPage === 'function' ? canPage('page_duty_status') : true;
+  const _activeList = (typeof activePersons !== 'undefined' && Array.isArray(activePersons)
+    ? activePersons
+    : (persons || []).filter(p => !p.is_transferred)
+  ).filter(p => !p.isCollective);
+  const _transferredList = (typeof transferredPersons !== 'undefined' && Array.isArray(transferredPersons)
+    ? transferredPersons
+    : (persons || []).filter(p => Boolean(p.is_transferred))
+  ).filter(p => !p.isCollective);
+  const _isTransferredTab = filterStaffType === 'transferred';
+  const _primaryTotal = _isTransferredTab ? _transferredList.length : _activeList.length;
+
+  function getPersonMeta(person) {
+    const composedName = [person.first_name, person.last_name].map(v => String(v || '').trim()).filter(Boolean).join(' ');
+    const fullName = composedName || ((person.full_name && person.full_name.trim()) ? person.full_name.trim() : person.name);
+    const tagName = person.name;
+    const avatar = person.resolvedAvatar || (typeof getAvatarForPerson === 'function' ? getAvatarForPerson(person) : '');
+    const roleLower = person.linkedUserRole ? String(person.linkedUserRole).toLowerCase() : '';
+    const roleLabel = roleLower === 'admin' ? 'Admin' : (roleLower === 'editor' ? 'Editor' : (roleLower ? 'User' : ''));
+    const staffLabel = person.is_office_staff !== 0 ? 'เจ้าหน้าที่' : 'ผู้บริหาร';
+    const statusKey = person.is_transferred
+      ? 'transferred'
+      : (person.dutyCategory === 'leave' ? 'leave' : (person.dutyCategory === 'travel' ? 'travel' : 'normal'));
+    const statusLabel = person.is_transferred
+      ? 'ย้ายแล้ว'
+      : (person.dutyCategory === 'leave'
+        ? ('การลา' + (person.leave_type ? ' (' + person.leave_type + ')' : ''))
+        : (person.dutyCategory === 'travel'
+          ? ('ไปราชการ' + (person.leave_type ? ' (' + person.leave_type + ')' : ''))
+          : 'ปฏิบัติราชการปกติ'));
+    const dutyHref = person.dutyCategory === 'leave'
+      ? '/duty-status?tab=leave'
+      : (person.dutyCategory === 'travel' ? '/duty-status?tab=travel' : '/duty-status?tab=normal');
+    const dutyActionText = person.dutyCategory === 'leave'
+      ? 'จัดการการลา'
+      : (person.dutyCategory === 'travel' ? 'จัดการไปราชการ' : 'บันทึกการลา / ไปราชการ');
+    return { fullName, tagName, avatar, roleLower, roleLabel, staffLabel, statusKey, statusLabel, dutyHref, dutyActionText };
+  }
+%>
+
+<main class="app-main">
+  <div class="persons-wrap" id="personsShell" data-view="cards">
+
+    <!-- ── Compact Header ── -->
+    <header class="p-header">
+      <div class="p-head-left">
+        <div class="p-title-row">
+          <h1>บุคลากรที่ปฏิบัติงานในระบบ</h1>
+          <span class="p-count"><%= stats.total || 0 %> ท่าน</span>
+        </div>
+        <p class="p-sub">จัดการข้อมูลบุคลากรของหน่วยงานอย่างเป็นระบบ</p>
+      </div>
+
+      <div class="p-header-actions">
+        <% if (_canPagePositions) { %>
+        <a href="/positions" class="p-btn">
+          <i class="bi bi-briefcase" aria-hidden="true"></i>
+          <span>จัดการตำแหน่ง</span>
+        </a>
+        <% } %>
+        <% if (_canPageDutyStatus) { %>
+        <a href="/duty-status" class="p-btn">
+          <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+          <span>การลา / ไปราชการ</span>
+        </a>
+        <% } %>
+        <% if (_canPersonsEdit) { %>
+        <button type="button" class="p-btn is-pri" onclick="openAddModal()">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>
+          <span>เพิ่มบุคลากร</span>
+        </button>
+        <% } %>
+      </div>
+    </header>
+
+    <!-- ── Unified Search & Filter Toolbar ── -->
+    <div class="p-toolbar">
+      <form id="personsFilterForm" method="GET" action="/persons" class="p-tools-row">
+        <input type="hidden" name="staff_type" id="filterStaffTypeInput" value="<%= filterStaffType || 'all' %>">
+        <label class="p-search">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" name="search" value="<%= search %>" placeholder="ค้นหาชื่อ ตำแหน่ง หรือหน่วยงาน…" aria-label="ค้นหาบุคลากร">
+        </label>
+        <select name="group" class="p-select" aria-label="กรองตามกลุ่มหรือฝ่าย" onchange="this.form.submit()">
+          <option value="-1">ทุกกลุ่มงาน</option>
+          <% groupOptions.forEach(function(g) { %>
+            <option value="<%= g.id %>" <%= filterGroup === String(g.id) ? 'selected' : '' %>><%= g.name %></option>
+          <% }); %>
+        </select>
+        <button type="submit" class="p-btn is-pri">ค้นหา</button>
+        <% if (search || filterStaffType !== 'all' || filterGroup !== '-1') { %>
+          <a href="/persons" class="p-btn" title="ล้างตัวกรอง">ล้าง</a>
+        <% } %>
+      </form>
+
+      <div class="p-tabs-row">
+        <div class="p-tabs" role="tablist" aria-label="กรองตามสถานะบุคลากร">
+          <button type="button" class="p-tab <%= filterStaffType === 'all' ? 'is-active' : '' %>" role="tab" aria-selected="<%= filterStaffType === 'all' ? 'true' : 'false' %>" onclick="selectStaffTypeFilter('all')">
+            ในระบบ <span class="p-tab-num"><%= stats.total || 0 %></span>
+          </button>
+          <button type="button" class="p-tab <%= filterStaffType === 'office' ? 'is-active' : '' %>" role="tab" aria-selected="<%= filterStaffType === 'office' ? 'true' : 'false' %>" onclick="selectStaffTypeFilter('office')">
+            สำนักงาน <span class="p-tab-num"><%= stats.officeStaff || 0 %></span>
+          </button>
+          <button type="button" class="p-tab <%= filterStaffType === 'external' ? 'is-active' : '' %>" role="tab" aria-selected="<%= filterStaffType === 'external' ? 'true' : 'false' %>" onclick="selectStaffTypeFilter('external')">
+            ผู้บริหาร <span class="p-tab-num"><%= stats.externalStaff || 0 %></span>
+          </button>
+          <button type="button" class="p-tab <%= filterStaffType === 'acting' ? 'is-active' : '' %>" role="tab" aria-selected="<%= filterStaffType === 'acting' ? 'true' : 'false' %>" onclick="selectStaffTypeFilter('acting')">
+            รักษาการ <span class="p-tab-num"><%= stats.actingCount || 0 %></span>
+          </button>
+          <button type="button" class="p-tab <%= filterStaffType === 'transferred' ? 'is-active' : '' %>" role="tab" aria-selected="<%= filterStaffType === 'transferred' ? 'true' : 'false' %>" onclick="selectStaffTypeFilter('transferred')">
+            ย้าย / พ้นตำแหน่ง <span class="p-tab-num"><%= stats.transferredCount || 0 %></span>
+          </button>
+        </div>
+
+        <div class="p-view-switch" role="group" aria-label="เลือกรูปแบบการแสดงผล">
+          <button type="button" class="p-view-btn is-active" id="viewBtnCards" aria-pressed="true" title="มุมมองการ์ด" aria-label="มุมมองการ์ด" onclick="setPersonsViewMode('cards')">
+            <i class="bi bi-grid" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="p-view-btn" id="viewBtnTable" aria-pressed="false" title="มุมมองตาราง" aria-label="มุมมองตาราง" onclick="setPersonsViewMode('table')">
+            <i class="bi bi-table" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <% if (!_canPersonsEdit) { %>
+      <div class="p-readonly" role="status">
+        <i class="bi bi-eye" aria-hidden="true"></i>
+        <span>โหมดดูข้อมูลอย่างเดียว — บทบาทของคุณสามารถดูรายชื่อบุคลากรได้ แต่ไม่มีสิทธิ์เพิ่ม แก้ไข หรือลบข้อมูล</span>
+      </div>
+    <% } %>
+
+    <% function renderStaffCard(person, listType, idx) { %>
+      <% const _m = getPersonMeta(person); %>
+      <article class="p-staff-card <%= person.is_transferred ? 'is-transferred-card' : '' %>" data-page-group="<%= listType %>" data-page-index="<%= idx %>">
+        <div>
+          <div class="p-sc-head">
+            <span class="p-av">
+              <% if (_m.avatar) { %>
+                <img src="<%= _m.avatar %>" alt="<%= _m.fullName %>" class="p-av-img" data-avatar-name="<%= _m.fullName %>" data-avatar-role="<%= person.position || _m.staffLabel %>">
+              <% } else { %>
+                <span aria-hidden="true"><%= _m.fullName ? _m.fullName.charAt(0) : 'P' %></span>
+              <% } %>
+              <i class="p-av-dot is-<%= _m.statusKey %>" aria-hidden="true"></i>
+            </span>
+
+            <div class="p-sc-title">
+              <span class="p-staff-badge"><%= _m.staffLabel %></span>
+              <span class="p-nm"><%= _m.fullName %></span>
+              <% if (person.nickname) { %><span class="p-nick">(<%= person.nickname %>)</span><% } %>
+              <% if (!person.is_transferred && _m.roleLabel) { %>
+                <span class="p-role-chip is-<%= _m.roleLower %>" title="<%= person.linkedUserUsername ? 'บัญชี @' + person.linkedUserUsername : '' %>"><%= _m.roleLabel %></span>
+              <% } %>
+            </div>
+
+            <% if (_canPersonsEdit) { %>
+            <div class="p-sc-actions">
+              <button type="button" class="p-icon-btn" onclick="editPerson(<%= person.id %>)" title="แก้ไขข้อมูล" aria-label="แก้ไข <%= _m.fullName %>">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="p-icon-btn is-del" onclick="deletePerson(<%= person.id %>, <%= JSON.stringify(_m.fullName + ' (' + _m.tagName + ')') %>)" title="ลบข้อมูล" aria-label="ลบ <%= _m.fullName %>">
+                <i class="bi bi-trash" aria-hidden="true"></i>
+              </button>
+            </div>
+            <% } %>
+          </div>
+
+          <div class="p-sc-body">
+            <div class="p-pos-line"><%= person.is_transferred ? 'ตำแหน่งเดิม: ' : '' %><%= person.position || 'ไม่ระบุตำแหน่ง' %></div>
+            <% if (person.groupName) { %>
+              <div class="p-group-line"><%= person.groupName %></div>
+            <% } %>
+
+            <% if (person.phone || person.email || (!person.is_transferred && person.line_target_id)) { %>
+              <div class="p-contact-line">
+                <% if (person.phone) { %>
+                  <span class="p-contact-item is-phone"><i class="bi bi-telephone" aria-hidden="true"></i><span><%= person.phone %></span></span>
+                <% } %>
+                <% if (person.email) { %>
+                  <span class="p-contact-item"><i class="bi bi-envelope" aria-hidden="true"></i><span><%= person.email %></span></span>
+                <% } %>
+                <% if (!person.is_transferred && person.line_target_id) { %>
+                  <span class="p-line-row">
+                    <i class="bi bi-chat-dots" style="color:var(--p-low);font-size:12px;" aria-hidden="true"></i>
+                    <span class="p-line-code" title="LINE Target ID: <%= person.line_target_id %>">LINE: <%= person.line_target_id %></span>
+                    <button type="button" class="p-copy-btn" onclick="copyPersonField(<%= JSON.stringify(person.line_target_id) %>, 'LINE ID')" title="คัดลอก LINE ID" aria-label="คัดลอก LINE ID">
+                      <i class="bi bi-copy" aria-hidden="true"></i>
+                    </button>
+                  </span>
+                <% } %>
+              </div>
+            <% } %>
+
+            <% if (!person.is_transferred && person.actingTag) { %>
+              <div class="p-acting">
+                <i class="bi bi-award" aria-hidden="true"></i>
+                <span>รักษาการ <%= person.actingTag %> (<%= person.actingPositionLabel || person.acting_position %>)</span>
+              </div>
+            <% } %>
+
+            <% if (person.is_transferred || person.transfer_date || person.transfer_location || person.transfer_note || person.transferFileUrl) { %>
+              <div class="p-transfer-note">
+                <% if (person.transferDateThai || person.transfer_date) { %><div>วันที่ย้าย: <%= person.transferDateThai || person.transfer_date %></div><% } %>
+                <% if (person.transfer_location) { %><div>สถานที่: <%= person.transfer_location %></div><% } %>
+                <% if (person.transfer_note) { %><div>หมายเหตุ: <%= person.transfer_note %></div><% } %>
+                <% if (person.transferFileUrl) { %>
+                  <div>
+                    <a href="<%= person.transferFileUrl %>" target="_blank" rel="noopener noreferrer" class="p-transfer-link" title="เปิดดูเอกสารแนบ">
+                      <i class="bi <%= person.transferFileIcon || 'bi-file-earmark-text' %>" aria-hidden="true"></i>
+                      <span>เอกสารแนบ</span>
+                    </a>
+                  </div>
+                <% } %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="p-sc-foot">
+          <span class="p-st is-<%= _m.statusKey %>"><%= _m.statusLabel %></span>
+          <% if (!person.is_transferred && _canPageDutyStatus) { %>
+            <a href="<%= _m.dutyHref %>" class="p-leave">
+              <i class="bi bi-calendar2-week" aria-hidden="true"></i>
+              <span><%= _m.dutyActionText %></span>
+              <i class="bi bi-chevron-right" style="font-size:10.5px;" aria-hidden="true"></i>
+            </a>
+          <% } else if (person.is_transferred) { %>
+            <span style="color:var(--p-low);font-size:12px;">ถอดออกจากระบบแล้ว</span>
+          <% } %>
+        </div>
+      </article>
+    <% } %>
+
+    <% function renderTableRow(person, listType, idx) { %>
+      <% const _m = getPersonMeta(person); %>
+      <tr class="<%= person.is_transferred ? 'is-transferred-row' : '' %>" data-page-group="<%= listType %>" data-page-index="<%= idx %>">
+        <td>
+          <div class="p-who">
+            <span class="p-av is-sm">
+              <% if (_m.avatar) { %>
+                <img src="<%= _m.avatar %>" alt="<%= _m.fullName %>" class="p-av-img" data-avatar-name="<%= _m.fullName %>" data-avatar-role="<%= person.position || _m.staffLabel %>">
+              <% } else { %>
+                <span aria-hidden="true"><%= _m.fullName ? _m.fullName.charAt(0) : 'P' %></span>
+              <% } %>
+              <i class="p-av-dot is-<%= _m.statusKey %>" aria-hidden="true"></i>
+            </span>
+            <div style="min-width:0;">
+              <div class="p-sc-title" style="gap:4px 6px;">
+                <span class="p-staff-badge"><%= _m.staffLabel %></span>
+                <span style="font-weight:600;color:var(--p-fg);"><%= _m.fullName %></span>
+                <% if (person.nickname) { %><span class="p-nick" style="font-size:12px;">(<%= person.nickname %>)</span><% } %>
+                <% if (!person.is_transferred && _m.roleLabel) { %>
+                  <span class="p-role-chip is-<%= _m.roleLower %>"><%= _m.roleLabel %></span>
+                <% } %>
+              </div>
+              <% if (person.email) { %><div style="color:var(--p-low);font-size:12px;"><%= person.email %></div><% } %>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div class="p-pos-line"><%= person.is_transferred ? 'ตำแหน่งเดิม: ' : '' %><%= person.position || 'ไม่ระบุตำแหน่ง' %></div>
+          <% if (person.groupName) { %><div class="p-group-line"><%= person.groupName %></div><% } %>
+          <% if (!person.is_transferred && person.actingTag) { %>
+            <div class="p-acting" style="display:inline-flex;">
+              <i class="bi bi-award" aria-hidden="true"></i>
+              <span>รักษาการ <%= person.actingTag %> (<%= person.actingPositionLabel || person.acting_position %>)</span>
+            </div>
+          <% } %>
+          <% if (person.is_transferred || person.transfer_date || person.transfer_location || person.transfer_note || person.transferFileUrl) { %>
+            <div class="p-transfer-note">
+              <% if (person.transferDateThai || person.transfer_date) { %><div>วันที่ย้าย: <%= person.transferDateThai || person.transfer_date %></div><% } %>
+              <% if (person.transfer_location) { %><div>สถานที่: <%= person.transfer_location %></div><% } %>
+              <% if (person.transfer_note) { %><div>หมายเหตุ: <%= person.transfer_note %></div><% } %>
+              <% if (person.transferFileUrl) { %>
+                <div>
+                  <a href="<%= person.transferFileUrl %>" target="_blank" rel="noopener noreferrer" class="p-transfer-link" title="เปิดดูเอกสารแนบ">
+                    <i class="bi <%= person.transferFileIcon || 'bi-file-earmark-text' %>" aria-hidden="true"></i>
+                    <span>เอกสารแนบ</span>
+                  </a>
+                </div>
+              <% } %>
+            </div>
+          <% } %>
+        </td>
+        <td>
+          <% if (person.phone) { %>
+            <div class="persons-mono" style="font-size:12.5px;"><%= person.phone %></div>
+          <% } else if (!person.line_target_id) { %>
+            <span style="color:var(--p-low);">—</span>
+          <% } %>
+          <% if (!person.is_transferred && person.line_target_id) { %>
+            <div class="p-line-row" style="margin-top:2px;">
+              <span class="p-line-code" style="max-width:130px;" title="LINE Target ID: <%= person.line_target_id %>">LINE: <%= person.line_target_id %></span>
+              <button type="button" class="p-copy-btn" onclick="copyPersonField(<%= JSON.stringify(person.line_target_id) %>, 'LINE ID')" title="คัดลอก LINE ID" aria-label="คัดลอก LINE ID">
+                <i class="bi bi-copy" aria-hidden="true"></i>
+              </button>
+            </div>
+          <% } %>
+        </td>
+        <td>
+          <span class="p-st is-<%= _m.statusKey %>"><%= _m.statusLabel %></span>
+          <% if (!person.is_transferred && _canPageDutyStatus) { %>
+            <br>
+            <a href="<%= _m.dutyHref %>" class="p-leave" style="margin-top:3px;">
+              <i class="bi bi-calendar2-week" aria-hidden="true"></i>
+              <span><%= _m.dutyActionText %></span>
+              <i class="bi bi-chevron-right" style="font-size:10.5px;" aria-hidden="true"></i>
+            </a>
+          <% } else if (person.is_transferred) { %>
+            <div style="color:var(--p-low);font-size:11.5px;margin-top:2px;">ถอดออกจากระบบแล้ว</div>
+          <% } %>
+        </td>
+        <% if (_canPersonsEdit) { %>
+        <td>
+          <div class="p-tbl-act">
+            <button type="button" class="p-icon-btn" onclick="editPerson(<%= person.id %>)" title="แก้ไขข้อมูล" aria-label="แก้ไข <%= _m.fullName %>">
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="p-icon-btn is-del" onclick="deletePerson(<%= person.id %>, <%= JSON.stringify(_m.fullName + ' (' + _m.tagName + ')') %>)" title="ลบข้อมูล" aria-label="ลบ <%= _m.fullName %>">
+              <i class="bi bi-trash" aria-hidden="true"></i>
+            </button>
+          </div>
+        </td>
+        <% } %>
+      </tr>
+    <% } %>
+
+    <!-- ── Directory Content ── -->
+    <% if (!_activeList.length && !_transferredList.length) { %>
+      <section class="p-panel">
+        <div class="p-empty">
+          <i class="bi bi-inbox" style="font-size:22px;color:var(--p-low);" aria-hidden="true"></i>
+          <div class="p-empty-title"><%= _isTransferredTab ? 'ไม่มีรายชื่อบุคลากรที่มีสถานะย้าย / พ้นตำแหน่ง' : 'ไม่พบบุคลากรที่ตรงกับการค้นหา' %></div>
+          <div style="color:var(--p-mid);font-size:13px;" class="mb-3"><%= _isTransferredTab ? 'บุคลากรที่ถูกตั้งสถานะย้ายและถอดออกจากระบบจะมาแสดงแยกไว้ในหน้านี้' : 'ลองเปลี่ยนคำค้นหรือตัวกรองกลุ่มและสถานะ' %></div>
+          <div class="d-flex justify-content-center gap-2 flex-wrap">
+            <% if (search || filterStaffType !== 'all' || filterGroup !== '-1') { %>
+              <a href="/persons" class="p-btn">แสดงทั้งหมด</a>
+            <% } %>
+            <% if (_canPersonsEdit && !_isTransferredTab) { %>
+              <button type="button" class="p-btn is-pri" onclick="openAddModal()">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>เพิ่มบุคลากร</span>
+              </button>
+            <% } %>
+          </div>
+        </div>
+      </section>
+    <% } else { %>
+      <% if (!_isTransferredTab) { %>
+        <% if (_activeList.length > 0) { %>
+          <div class="p-cards-view">
+            <div class="p-staff-grid" role="list" aria-label="รายชื่อบุคลากรที่ปฏิบัติงานในระบบ">
+              <% _activeList.forEach(function(person, i) { renderStaffCard(person, 'primary', i); }); %>
+            </div>
+          </div>
+
+          <div class="p-table-view">
+            <section class="p-panel" aria-label="ตารางบุคลากรที่ปฏิบัติงานในระบบ">
+              <div class="p-table-scroll">
+                <table class="p-table">
+                  <thead>
+                    <tr>
+                      <th>บุคลากร</th>
+                      <th>ตำแหน่ง / ฝ่าย</th>
+                      <th>ติดต่อ</th>
+                      <th>สถานะ</th>
+                      <% if (_canPersonsEdit) { %><th style="width:86px;">จัดการ</th><% } %>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% _activeList.forEach(function(person, i) { renderTableRow(person, 'primary', i); }); %>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        <% } else if (filterStaffType !== 'all') { %>
+          <section class="p-panel">
+            <div class="p-empty">
+              <div class="p-empty-title">ไม่พบข้อมูลบุคลากรในระบบตามเงื่อนไข</div>
+              <div style="color:var(--p-mid);font-size:13px;" class="mb-3">ลองเปลี่ยนคำค้นหรือตัวกรองกลุ่มและสถานะ</div>
+              <a href="/persons" class="p-btn">แสดงทั้งหมด</a>
+            </div>
+          </section>
+        <% } %>
+      <% } %>
+
+      <% if (_transferredList.length > 0) { %>
+        <div class="p-section-head <%= _isTransferredTab ? 'is-first' : '' %>">
+          <div>
+            <h2 class="p-section-title">
+              <i class="bi bi-box-arrow-right" style="color:var(--p-low);" aria-hidden="true"></i>
+              <span>บุคลากรที่ย้าย / พ้นตำแหน่งแล้ว (ถอดออกจากระบบ)</span>
+            </h2>
+            <p class="p-section-sub">ถอดชื่อออกจากหน้ามอบหมายงาน ชุดเวร กลุ่มงาน การลา/ไปราชการ บัญชีผู้ใช้ LINE และ Google Calendar แล้ว (กดแก้ไขเพื่อกู้คืนได้)</p>
+          </div>
+          <span class="p-count"><%= _transferredList.length %> ท่าน</span>
+        </div>
+
+        <div class="p-cards-view">
+          <div class="p-staff-grid" role="list" aria-label="รายชื่อบุคลากรที่ย้ายหรือพ้นตำแหน่ง">
+            <% _transferredList.forEach(function(person, i) { renderStaffCard(person, _isTransferredTab ? 'primary' : 'transferred', i); }); %>
+          </div>
+        </div>
+
+        <div class="p-table-view">
+          <section class="p-panel is-transferred" aria-label="ตารางบุคลากรที่ย้ายหรือพ้นตำแหน่ง">
+            <div class="p-table-scroll">
+              <table class="p-table">
+                <thead>
+                  <tr>
+                    <th>บุคลากร</th>
+                    <th>ตำแหน่งเดิม / รายละเอียดการย้าย</th>
+                    <th>ติดต่อ</th>
+                    <th>สถานะ</th>
+                    <% if (_canPersonsEdit) { %><th style="width:86px;">จัดการ</th><% } %>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% _transferredList.forEach(function(person, i) { renderTableRow(person, _isTransferredTab ? 'primary' : 'transferred', i); }); %>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      <% } %>
+
+      <% if (_primaryTotal > 0) { %>
+      <nav class="p-pager" id="personsPaginationBar" aria-label="เปลี่ยนหน้า" data-total="<%= _primaryTotal %>">
+        <div class="p-pager-left">
+          <span id="personsPageSummary">ทั้งหมด <strong><%= _primaryTotal %></strong> ท่าน</span>
+          <select id="personsPageSize" class="p-select p-size-select" aria-label="จำนวนรายการต่อหน้า" onchange="changePersonsPageSize(this.value)">
+            <option value="10">10 / หน้า</option>
+            <option value="20">20 / หน้า</option>
+            <option value="all">ทั้งหมด</option>
+          </select>
+        </div>
+        <div class="p-pager-btns" id="personsPaginationControls"></div>
+      </nav>
+      <% } %>
+    <% } %>
+
+  </div>
+</main>
+
+<% if (_canPersonsEdit) { %>
+<div class="modal fade" id="personModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalTitle"><i class="bi bi-person-plus me-2"></i>เพิ่มบุคลากรใหม่</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+      </div>
+      <div class="modal-body">
+        <form id="personForm" method="POST" action="/persons" enctype="multipart/form-data">
+          <input type="hidden" name="save_person" value="1">
+          <input type="hidden" name="person_id" id="person_id">
+          <input type="hidden" name="remove_profile_image" id="removePersonProfileImage" value="0">
+          <input type="hidden" name="remove_transfer_file" id="removeTransferFile" value="0">
+
+          <div class="person-modal-avatar-row">
+            <div class="person-modal-avatar-trigger" role="button" tabindex="0" onclick="document.getElementById('personProfileImageInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('personProfileImageInput').click();}" title="คลิกเพื่อเลือกรูปโปรไฟล์">
+              <div class="person-modal-avatar-ring" id="personModalAvatarPreview">
+                <i class="bi bi-person-fill"></i>
+              </div>
+              <span class="person-modal-avatar-cam" aria-hidden="true"><i class="bi bi-camera-fill"></i></span>
+            </div>
+            <div class="person-modal-avatar-meta">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="p-btn is-sm" onclick="document.getElementById('personProfileImageInput').click()">
+                  <i class="bi bi-image"></i> เลือกรูปโปรไฟล์
+                </button>
+                <button type="button" class="p-btn is-sm text-danger" id="clearPersonAvatarBtn" style="display:none;" onclick="clearPersonAvatar()">
+                  <i class="bi bi-trash"></i> ลบรูป
+                </button>
+              </div>
+              <input type="file" id="personProfileImageInput" name="profile_image" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" style="display:none" onchange="previewPersonModalAvatar(this)">
+              <div class="form-text mt-1" id="personAvatarStatusHint">รองรับไฟล์ JPG, PNG, WEBP, GIF ขนาดไม่เกิน 5 MB</div>
+              <div class="linked-user-note" id="linkedUserAvatarHint" style="display:none;"></div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label" for="name">แท็ค <span class="text-danger">*</span> <span class="text-muted fw-normal" style="font-size:.76rem;">(Calendar / LINE)</span></label>
+              <input type="text" class="form-control" name="name" id="name" placeholder="เช่น เจษฎา, สิชามณ, หน.ปภ" required>
+              <div class="form-text">ระบุเป็นคำเดียวไม่เว้นวรรค</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="first_name">ชื่อ</label>
+              <input type="text" class="form-control" name="first_name" id="first_name" maxlength="150" placeholder="เช่น นายเจษฎา">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="last_name">นามสกุล</label>
+              <input type="text" class="form-control" name="last_name" id="last_name" maxlength="150" placeholder="เช่น นามสกุล">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="nickname">ชื่อเล่น <span class="text-muted fw-normal" style="font-size:.76rem;">(รายงานย่อ)</span></label>
+              <input type="text" class="form-control" name="nickname" id="nickname" maxlength="120" placeholder="เช่น บอย, เอ, นิด">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="position">ตำแหน่ง</label>
+              <select class="form-select" name="position" id="position">
+                <option value="">-- เลือกตำแหน่ง --</option>
+                <% positionOptions.forEach(function(pos) { %>
+                  <option value="<%= pos.name %>"><%= pos.name %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="group">กลุ่ม / ฝ่าย</label>
+              <select class="form-select" name="group" id="group">
+                <% groupOptions.forEach(function(g) { %>
+                  <option value="<%= g.id %>"><%= g.name %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="acting_position"><i class="bi bi-award text-warning me-1"></i>รักษาการตำแหน่ง (ฝ่าย / กลุ่มงาน)</label>
+              <select class="form-select" name="acting_position" id="acting_position">
+                <option value="">-- ไม่ได้รักษาการ --</option>
+                <% (typeof actingRoleOptions !== 'undefined' && Array.isArray(actingRoleOptions) ? actingRoleOptions : []).forEach(function(ar) { %>
+                  <option value="<%= ar.position %>"><%= ar.label %></option>
+                <% }); %>
+              </select>
+              <div class="form-text">เมื่อเลือกแล้ว หน้าเพิ่ม/แก้ไขนัดหมายจะเปิดแท็คย่อ เช่น <code>รก.หน.กลุ่มฯ</code>, <code>รก.หน.ปก</code>, <code>รก.หน.สค</code> ให้เลือกมอบหมายงาน และส่งเข้า Google Calendar / LINE เป็นชื่อตำแหน่งย่อ</div>
+            </div>
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="is_office_staff" id="is_office_staff" value="1" checked>
+                <label class="form-check-label" for="is_office_staff">เจ้าหน้าที่สำนักงาน</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="person-form-section">
+            <div class="person-form-section-title">
+              <i class="bi bi-telephone"></i>
+              <span>ช่องทางติดต่อและการแจ้งเตือน</span>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label" for="email">อีเมล</label>
+                <input type="email" class="form-control" name="email" id="email" placeholder="name@example.com">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="phone">โทรศัพท์</label>
+                <input type="text" class="form-control persons-mono" name="phone" id="phone" placeholder="08x-xxx-xxxx">
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="line_target_id">LINE Target Group ID / User ID <span class="text-muted fw-normal" style="font-size:.78rem;">(สำหรับแจ้งเตือนวาระงานตามรอบเวลา 24 ชม.)</span></label>
+                <input type="text" class="form-control persons-mono" name="line_target_id" id="line_target_id" list="lineTargetSuggestions" placeholder="เช่น Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx หรือ Cxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" style="font-size:.86rem;">
+                <datalist id="lineTargetSuggestions">
+                  <% (typeof discoveredLineTargets !== 'undefined' && Array.isArray(discoveredLineTargets) ? discoveredLineTargets : []).forEach(function(dt) { %>
+                    <option value="<%= dt.target_id %>"><%= (dt.display_name ? dt.display_name + ' · ' : '') + (dt.source_type === 'group' ? 'กลุ่ม' : dt.source_type === 'room' ? 'ห้องแชท' : 'ผู้ใช้') %></option>
+                  <% }); %>
+                </datalist>
+                <div class="form-text">คัดลอก Group ID / User ID จากหน้า <a href="/integrations" target="_blank" style="text-decoration:underline;">ศูนย์เชื่อมต่อ LINE OA</a> หรือพิมพ์คำสั่ง <code>id</code> ในแชท</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="person-form-section">
+            <div class="person-form-section-title">
+              <i class="bi bi-box-arrow-right"></i>
+              <span>สถานะการย้าย / พ้นตำแหน่ง</span>
+            </div>
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="checkbox" name="is_transferred" id="is_transferred" value="1" onchange="syncTransferredUiState()">
+              <label class="form-check-label fw-semibold" for="is_transferred">ย้าย / พ้นตำแหน่งเดิมแล้ว (ถอดออกจากระบบมอบหมายงาน ชุดเวร กลุ่มงาน LINE และ Google Calendar)</label>
+            </div>
+            <div class="form-text mb-2">เมื่อบันทึกสถานะย้าย ระบบจะถอดชื่อออกจากระบบปฏิบัติการทั้งหมดและแยกแสดงไว้ด้านล่างของหน้านี้ (สามารถนำเครื่องหมายออกภายหลังเพื่อกู้คืนเข้าสู่ระบบได้)</div>
+            <div class="row g-2">
+              <div class="col-md-4">
+                <label class="form-label small mb-1" for="transfer_date">วันที่ย้าย</label>
+                <input type="date" class="form-control form-control-sm" name="transfer_date" id="transfer_date">
+              </div>
+              <div class="col-md-8">
+                <label class="form-label small mb-1" for="transfer_location">สถานที่</label>
+                <input type="text" class="form-control form-control-sm" name="transfer_location" id="transfer_location" maxlength="255" placeholder="เช่น สนง.ปภ.จ.... / กรม ปภ.">
+              </div>
+              <div class="col-12">
+                <label class="form-label small mb-1" for="transfer_note">หมายเหตุ / เลขที่คำสั่ง</label>
+                <input type="text" class="form-control form-control-sm" name="transfer_note" id="transfer_note" maxlength="500" placeholder="เช่น คำสั่งที่ .../2569 ลงวันที่ ...">
+              </div>
+              <div class="col-12">
+                <label class="form-label small mb-1" for="transfer_file">เอกสารแนบคำสั่งย้าย (PDF, รูปภาพ, Word, Excel)</label>
+                <input type="file" class="form-control form-control-sm" name="transfer_file" id="transfer_file" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.heic,.avif,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+                <div id="existingTransferFileBox" class="existing-transfer-row" style="display:none;">
+                  <a id="existingTransferFileLink" href="#" target="_blank" rel="noopener noreferrer" class="p-transfer-link" title="เปิดดูเอกสารแนบ">
+                    <i class="bi bi-file-earmark-text"></i>
+                    <span id="existingTransferFileName">เอกสารแนบ</span>
+                  </a>
+                  <button type="button" class="p-btn is-sm text-danger" onclick="markRemoveTransferFile()">
+                    <i class="bi bi-trash"></i> ลบไฟล์แนบ
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-top d-flex gap-2 justify-content-end">
+            <button type="button" class="p-btn" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="submit" class="p-btn is-pri"><i class="bi bi-save"></i> บันทึกข้อมูล</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form id="deleteForm" method="POST" action="/persons" style="display:none;">
+  <input type="hidden" name="person_id" id="delete_person_id">
+  <input type="hidden" name="delete_person" value="1">
+</form>
+<% } %>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+const personData = <%- JSON.stringify(persons) %>;
+const defaultGroupId = <%- JSON.stringify(String(groupOptions[0]?.id ?? 0)) %>;
+
+const PERSONS_VIEW_KEY = 'personsViewModeStaffCard';
+const PERSONS_PAGESIZE_KEY = 'personsPageSize';
+let personsCurrentPage = 1;
+let personsPageSize = 10;
+
+function setPersonsViewMode(mode) {
+  const safeMode = mode === 'table' ? 'table' : 'cards';
+  const shell = document.getElementById('personsShell');
+  const btnCards = document.getElementById('viewBtnCards');
+  const btnTable = document.getElementById('viewBtnTable');
+  if (shell) shell.setAttribute('data-view', safeMode);
+  if (btnCards) {
+    btnCards.classList.toggle('is-active', safeMode === 'cards');
+    btnCards.setAttribute('aria-pressed', safeMode === 'cards' ? 'true' : 'false');
+  }
+  if (btnTable) {
+    btnTable.classList.toggle('is-active', safeMode === 'table');
+    btnTable.setAttribute('aria-pressed', safeMode === 'table' ? 'true' : 'false');
+  }
+  try { localStorage.setItem(PERSONS_VIEW_KEY, safeMode); } catch (e) {}
+  applyPersonsPagination(personsCurrentPage, false);
+}
+
+function getPersonsTotalCount() {
+  const nav = document.getElementById('personsPaginationBar');
+  return nav ? parseInt(nav.getAttribute('data-total') || '0', 10) : 0;
+}
+
+function buildPageNumbers(current, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(totalPages - 1, current + 1);
+  if (left > 2) pages.push('...');
+  for (let p = left; p <= right; p++) pages.push(p);
+  if (right < totalPages - 1) pages.push('...');
+  pages.push(totalPages);
+  return pages;
+}
+
+function applyPersonsPagination(page, shouldScroll) {
+  const nav = document.getElementById('personsPaginationBar');
+  if (!nav) return;
+  const total = getPersonsTotalCount();
+  const isAll = personsPageSize === 'all' || personsPageSize <= 0;
+  const size = isAll ? Math.max(1, total) : Number(personsPageSize);
+  const totalPages = Math.max(1, Math.ceil(total / size));
+  personsCurrentPage = Math.min(Math.max(1, page || 1), totalPages);
+
+  const start = (personsCurrentPage - 1) * size;
+  const end = Math.min(total, start + size);
+
+  document.querySelectorAll('[data-page-group="primary"]').forEach(function(el) {
+    const idx = parseInt(el.getAttribute('data-page-index') || '0', 10);
+    const visible = isAll || (idx >= start && idx < end);
+    el.classList.toggle('is-hidden-page', !visible);
+  });
+
+  const summary = document.getElementById('personsPageSummary');
+  if (summary) {
+    if (isAll || total <= size) {
+      summary.innerHTML = 'ทั้งหมด <strong>' + total + '</strong> ท่าน';
+    } else {
+      summary.innerHTML = 'แสดง <strong>' + (start + 1) + '–' + end + '</strong> จากทั้งหมด <strong>' + total + '</strong> ท่าน';
+    }
+  }
+
+  const controls = document.getElementById('personsPaginationControls');
+  if (controls) {
+    controls.innerHTML = '';
+    if (!isAll && totalPages > 1) {
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'p-pg';
+      prevBtn.disabled = personsCurrentPage <= 1;
+      prevBtn.setAttribute('aria-label', 'ก่อนหน้า');
+      prevBtn.innerHTML = '<i class="bi bi-chevron-left" aria-hidden="true"></i>';
+      prevBtn.onclick = function() { applyPersonsPagination(personsCurrentPage - 1, true); };
+      controls.appendChild(prevBtn);
+
+      buildPageNumbers(personsCurrentPage, totalPages).forEach(function(item) {
+        if (item === '...') {
+          const dots = document.createElement('span');
+          dots.className = 'p-pg-dots';
+          dots.textContent = '…';
+          controls.appendChild(dots);
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'p-pg';
+          btn.textContent = String(item);
+          btn.setAttribute('aria-label', 'หน้า ' + item);
+          if (item === personsCurrentPage) btn.setAttribute('aria-current', 'page');
+          btn.onclick = function() { applyPersonsPagination(item, true); };
+          controls.appendChild(btn);
+        }
+      });
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'p-pg';
+      nextBtn.disabled = personsCurrentPage >= totalPages;
+      nextBtn.setAttribute('aria-label', 'ถัดไป');
+      nextBtn.innerHTML = '<i class="bi bi-chevron-right" aria-hidden="true"></i>';
+      nextBtn.onclick = function() { applyPersonsPagination(personsCurrentPage + 1, true); };
+      controls.appendChild(nextBtn);
+    }
+  }
+
+  if (shouldScroll) {
+    const shell = document.getElementById('personsShell');
+    if (shell && typeof shell.scrollIntoView === 'function') {
+      shell.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+}
+
+function changePersonsPageSize(val) {
+  personsPageSize = val === 'all' ? 'all' : (parseInt(val, 10) || 10);
+  try { localStorage.setItem(PERSONS_PAGESIZE_KEY, String(personsPageSize)); } catch (e) {}
+  applyPersonsPagination(1, false);
+}
+
+(function initPersonsPreferences() {
+  try {
+    const savedSize = localStorage.getItem(PERSONS_PAGESIZE_KEY);
+    if (savedSize === 'all' || savedSize === '10' || savedSize === '20') {
+      personsPageSize = savedSize === 'all' ? 'all' : parseInt(savedSize, 10);
+      const sel = document.getElementById('personsPageSize');
+      if (sel) sel.value = savedSize;
+    }
+    const savedView = localStorage.getItem(PERSONS_VIEW_KEY);
+    setPersonsViewMode(savedView === 'table' ? 'table' : 'cards');
+  } catch (e) {
+    setPersonsViewMode('cards');
+  }
+})();
+
+function selectStaffTypeFilter(type) {
+  const input = document.getElementById('filterStaffTypeInput');
+  const form = document.getElementById('personsFilterForm');
+  if (input && form) {
+    input.value = type || 'all';
+    form.submit();
+  }
+}
+
+function copyPersonField(text, label) {
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() {
+      if (typeof showToast === 'function') showToast('คัดลอก ' + (label || '') + ' เรียบร้อยแล้ว', 'success');
+    }).catch(function() {});
+  }
+}
+
+function resetPositionLegacyOption() {
+  const posSelect = document.getElementById('position');
+  posSelect.querySelectorAll('option[data-legacy="1"]').forEach(opt => opt.remove());
+  const actSelect = document.getElementById('acting_position');
+  if (actSelect) actSelect.querySelectorAll('option[data-legacy="1"]').forEach(opt => opt.remove());
+}
+function syncTransferredUiState() {
+  const trEl = document.getElementById('is_transferred');
+  const actEl = document.getElementById('acting_position');
+  if (!trEl || !actEl) return;
+  if (trEl.checked) {
+    actEl.value = '';
+    actEl.disabled = true;
+  } else {
+    actEl.disabled = false;
+  }
+}
+function markRemoveTransferFile() {
+  document.getElementById('removeTransferFile').value = '1';
+  const box = document.getElementById('existingTransferFileBox');
+  if (box) box.style.display = 'none';
+}
+function renderPersonModalAvatarPreview(src, fallbackName) {
+  const box = document.getElementById('personModalAvatarPreview');
+  const clearBtn = document.getElementById('clearPersonAvatarBtn');
+  if (!box) return;
+  box.innerHTML = '';
+  if (src) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = fallbackName || 'รูปโปรไฟล์';
+    box.appendChild(img);
+    if (clearBtn) clearBtn.style.display = 'inline-flex';
+  } else {
+    const ch = (fallbackName || '').trim().charAt(0).toUpperCase();
+    if (ch) {
+      const sp = document.createElement('span');
+      sp.textContent = ch;
+      box.appendChild(sp);
+    } else {
+      box.innerHTML = '<i class="bi bi-person-fill"></i>';
+    }
+    if (clearBtn) clearBtn.style.display = 'none';
+  }
+}
+function getModalPersonFullName() {
+  const fn = (document.getElementById('first_name')?.value || '').trim();
+  const ln = (document.getElementById('last_name')?.value || '').trim();
+  return [fn, ln].filter(Boolean).join(' ');
+}
+function previewPersonModalAvatar(input) {
+  if (!input || !input.files || !input.files[0]) return;
+  const file = input.files[0];
+  if (!file.type || !file.type.startsWith('image/')) return;
+  document.getElementById('removePersonProfileImage').value = '0';
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    if (e.target && e.target.result) {
+      const labelName = getModalPersonFullName() || document.getElementById('name').value;
+      renderPersonModalAvatarPreview(String(e.target.result), labelName);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+function clearPersonAvatar() {
+  const input = document.getElementById('personProfileImageInput');
+  if (input) input.value = '';
+  document.getElementById('removePersonProfileImage').value = '1';
+  const labelName = getModalPersonFullName() || document.getElementById('name').value;
+  renderPersonModalAvatarPreview('', labelName);
+}
+function openAddModal() {
+  document.getElementById('modalTitle').innerHTML = '<i class="bi bi-person-plus me-2"></i>เพิ่มบุคลากรใหม่';
+  document.getElementById('personForm').reset();
+  resetPositionLegacyOption();
+  document.getElementById('person_id').value = '';
+  document.getElementById('first_name').value = '';
+  document.getElementById('last_name').value = '';
+  document.getElementById('nickname').value = '';
+  document.getElementById('position').value = '';
+  document.getElementById('acting_position').value = '';
+  document.getElementById('line_target_id').value = '';
+  document.getElementById('is_office_staff').checked = true;
+  document.getElementById('is_transferred').checked = false;
+  document.getElementById('transfer_date').value = '';
+  document.getElementById('transfer_location').value = '';
+  document.getElementById('transfer_note').value = '';
+  document.getElementById('transfer_file').value = '';
+  document.getElementById('removeTransferFile').value = '0';
+  document.getElementById('existingTransferFileBox').style.display = 'none';
+  syncTransferredUiState();
+  document.getElementById('group').value = defaultGroupId;
+  document.getElementById('removePersonProfileImage').value = '0';
+  const fileInp = document.getElementById('personProfileImageInput');
+  if (fileInp) fileInp.value = '';
+  const linkedHint = document.getElementById('linkedUserAvatarHint');
+  if (linkedHint) linkedHint.style.display = 'none';
+  renderPersonModalAvatarPreview('', '');
+  new bootstrap.Modal(document.getElementById('personModal')).show();
+}
+function editPerson(id) {
+  const p = personData.find(x => x.id == id);
+  if (!p) return;
+  document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil-square me-2"></i>แก้ไขข้อมูลบุคลากร';
+  document.getElementById('person_id').value = p.id;
+  document.getElementById('name').value = p.name || '';
+  let _fn = (p.first_name || '').trim();
+  let _ln = (p.last_name || '').trim();
+  if (!_fn && !_ln && p.full_name) {
+    const _parts = String(p.full_name).trim().replace(/\s+/g, ' ').split(' ');
+    _fn = _parts[0] || '';
+    _ln = _parts.slice(1).join(' ');
+  }
+  document.getElementById('first_name').value = _fn;
+  document.getElementById('last_name').value = _ln;
+  document.getElementById('nickname').value = p.nickname || '';
+  const posSelect = document.getElementById('position');
+  resetPositionLegacyOption();
+  const posVal = (p.position || '').trim();
+  if (posVal && !Array.from(posSelect.options).some(opt => opt.value === posVal)) {
+    const legacyOpt = document.createElement('option');
+    legacyOpt.value = posVal;
+    legacyOpt.textContent = posVal + ' (ค่าเดิม)';
+    legacyOpt.setAttribute('data-legacy', '1');
+    posSelect.appendChild(legacyOpt);
+  }
+  posSelect.value = posVal;
+  const actSelect = document.getElementById('acting_position');
+  const actVal = (p.actingPositionLabel || p.acting_position || '').trim();
+  if (actVal && !Array.from(actSelect.options).some(opt => opt.value === actVal)) {
+    const legacyAct = document.createElement('option');
+    legacyAct.value = actVal;
+    legacyAct.textContent = actVal + ' (ค่าเดิม)';
+    legacyAct.setAttribute('data-legacy', '1');
+    actSelect.appendChild(legacyAct);
+  }
+  actSelect.value = actVal;
+  document.getElementById('email').value = p.email || '';
+  document.getElementById('phone').value = p.phone || '';
+  document.getElementById('line_target_id').value = p.line_target_id || '';
+  document.getElementById('is_office_staff').checked = p.is_office_staff !== 0;
+  document.getElementById('is_transferred').checked = Boolean(p.is_transferred);
+  document.getElementById('transfer_date').value = p.transfer_date || '';
+  document.getElementById('transfer_location').value = p.transfer_location || '';
+  document.getElementById('transfer_note').value = p.transfer_note || '';
+  document.getElementById('transfer_file').value = '';
+  document.getElementById('removeTransferFile').value = '0';
+  const existingTrBox = document.getElementById('existingTransferFileBox');
+  const existingTrLink = document.getElementById('existingTransferFileLink');
+  const existingTrName = document.getElementById('existingTransferFileName');
+  if (p.transferFileUrl && existingTrBox && existingTrLink && existingTrName) {
+    existingTrLink.href = p.transferFileUrl;
+    existingTrLink.title = 'เปิดดูเอกสารแนบ';
+    existingTrName.textContent = 'เอกสารแนบ';
+    existingTrBox.style.display = 'flex';
+  } else if (existingTrBox) {
+    existingTrBox.style.display = 'none';
+  }
+  syncTransferredUiState();
+  document.getElementById('group').value = String(p.group ?? defaultGroupId);
+  document.getElementById('removePersonProfileImage').value = '0';
+  const fileInp = document.getElementById('personProfileImageInput');
+  if (fileInp) fileInp.value = '';
+  renderPersonModalAvatarPreview(p.resolvedAvatar || '', [_fn, _ln].filter(Boolean).join(' ') || p.full_name || p.name || '');
+  const linkedHint = document.getElementById('linkedUserAvatarHint');
+  if (linkedHint) {
+    const roleMap = { admin: 'Admin', editor: 'Editor', user: 'User' };
+    const roleText = p.linkedUserRole ? (roleMap[String(p.linkedUserRole).toLowerCase()] || p.linkedUserRole) : '';
+    if (p.linkedUserUsername && roleText) {
+      linkedHint.textContent = '';
+      const icon = document.createElement('i');
+      icon.className = 'bi bi-person-badge';
+      linkedHint.appendChild(icon);
+      linkedHint.appendChild(document.createTextNode(' สถานะบัญชี: ' + roleText + ' (@' + p.linkedUserUsername + ')'));
+      linkedHint.style.display = 'inline-flex';
+    } else if (p.linkedUserUsername) {
+      linkedHint.textContent = '';
+      const icon = document.createElement('i');
+      icon.className = 'bi bi-link-45deg';
+      linkedHint.appendChild(icon);
+      linkedHint.appendChild(document.createTextNode(' เชื่อมโยงกับบัญชีผู้ใช้ @' + p.linkedUserUsername));
+      linkedHint.style.display = 'inline-flex';
+    } else {
+      linkedHint.style.display = 'none';
+    }
+  }
+  new bootstrap.Modal(document.getElementById('personModal')).show();
+}
+function deletePerson(id, name) {
+  Swal.fire({
+    title: 'ยืนยันการลบ?',
+    text: `ต้องการลบข้อมูลของ "${name}" ออกจากระบบหรือไม่?`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#525252',
+    confirmButtonText: 'ลบ',
+    cancelButtonText: 'ยกเลิก'
+  }).then((r) => {
+    if (r.isConfirmed) {
+      document.getElementById('delete_person_id').value = id;
+      document.getElementById('deleteForm').submit();
+    }
+  });
+}
+
+document.addEventListener('error', function(e) {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement)) return;
+  if (!img.classList.contains('p-av-img')) return;
+  const altName = (img.getAttribute('alt') || 'P').trim();
+  const fallback = document.createElement('span');
+  fallback.setAttribute('aria-hidden', 'true');
+  fallback.textContent = altName ? altName.charAt(0) : 'P';
+  if (img.parentNode) {
+    img.parentNode.replaceChild(fallback, img);
+  }
+}, true);
+
+(function() {
+  const form = document.getElementById('personForm');
+  if (!form || typeof window.fetch !== 'function') return;
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origHtml = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> กำลังบันทึก...';
+    }
+    try {
+      const fd = new FormData(form);
+      const resp = await fetch('/persons', {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin',
+        headers: {
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      });
+      const contentType = String(resp.headers.get('content-type') || '');
+      if (contentType.includes('application/json')) {
+        const result = await resp.json();
+        if (resp.ok && result && result.success) {
+          window.location.assign(result.redirect || '/persons');
+          return;
+        }
+        const msg = (result && result.message) || 'ไม่สามารถบันทึกข้อมูลบุคลากรได้';
+        if (typeof showToast === 'function') showToast(msg, 'danger');
+        else Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: msg });
+      } else if (resp.ok) {
+        window.location.assign('/persons');
+        return;
+      } else {
+        throw new Error('HTTP ' + resp.status);
+      }
+    } catch (err) {
+      const msg = (err && err.message) ? ('เกิดข้อผิดพลาดในการอัปโหลดหรือบันทึกข้อมูล: ' + err.message) : 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์';
+      if (typeof showToast === 'function') showToast(msg, 'danger');
+      else Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: msg });
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = origHtml;
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>

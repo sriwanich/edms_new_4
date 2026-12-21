@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ประวัติวาระงาน — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="desktop" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+.filter-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: .75rem; align-items: end; }
+@media (max-width: 960px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .filter-grid { grid-template-columns: 1fr; } }
+.row-cancelled td { text-decoration: line-through; opacity: .75; background: rgba(224,82,82,.05) !important; }
+.row-postponed td { text-decoration: line-through; opacity: .75; background: rgba(232,160,32,.05) !important; }
+[data-theme="dark"] .row-cancelled td { background: rgba(224,82,82,.08) !important; }
+[data-theme="dark"] .row-postponed td { background: rgba(232,160,32,.08) !important; }
+.date-cell { font-weight: 600; font-size: .85rem; color: var(--text-primary); }
+.date-cell small { display: block; font-size: .72rem; color: var(--text-muted); font-weight: 400; }
+.status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 12px; border-radius: var(--r-pill); font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.status-done      { background: #d1fae5; color: #065f46; }
+.status-cancelled { background: #fee2e2; color: #991b1b; }
+.status-postponed { background: #fef3c7; color: #92400e; }
+[data-theme="dark"] .status-done      { background: rgba(6,95,70,.25); color: #6ee7b7; }
+[data-theme="dark"] .status-cancelled { background: rgba(153,27,27,.25); color: #fca5a5; }
+[data-theme="dark"] .status-postponed { background: rgba(146,64,14,.25); color: #fcd34d; }
+.file-link {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: var(--r-sm);
+  background: rgba(30,111,217,.08); color: var(--brand-600); font-size: .78rem; font-weight: 500;
+  border: 1px solid rgba(30,111,217,.15); transition: all .2s;
+}
+.file-link:hover { background: var(--brand-500); color: #fff; }
+[data-theme="dark"] .file-link { background: rgba(56,194,255,.15); color: var(--accent-sky); border-color: rgba(56,194,255,.25); }
+.mb-form { margin-bottom: 1rem; }
+@media (max-width: 640px) {
+  .data-table th:nth-child(5), .data-table td:nth-child(5),
+  .data-table th:nth-child(6), .data-table td:nth-child(6) { display: none; }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'ประวัติวาระงาน',
+  pageIcon: 'bi-clock-history',
+  activeNav: 'old_events',
+  profileAction: can('edit_own_profile') ? 'openProfileModal()' : ''
+}) %>
+
+<main class="app-main full-width">
+  <div class="section-title">
+    <div class="section-title-left"><i class="bi bi-archive-fill"></i> สรุปวาระงาน</div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <% if (can('view_manage_events')) { %>
+      <a href="<%= previousPage %>" class="tb-btn tb-btn-ghost tb-btn-sm"><i class="bi bi-arrow-left"></i> กลับหน้าจัดการ</a>
+      <% } %>
+      <% if (can('create_event')) { %>
+      <a href="/addEvent" class="tb-btn tb-btn-primary tb-btn-sm"><i class="bi bi-plus-circle"></i> เพิ่มวาระงาน</a>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="surface-card">
+    <div class="card-header-bar">
+      <div class="card-header-title"><i class="bi bi-funnel"></i> ค้นหาและกรองข้อมูลประวัติ</div>
+    </div>
+    <div class="card-body">
+      <form method="GET" action="/old_events">
+        <div class="filter-grid">
+          <div>
+            <label class="form-label-ent">ค้นหาเรื่อง / สถานที่ / ผู้ปฏิบัติ</label>
+            <input type="text" name="search" class="form-control-ent" placeholder="พิมพ์คำค้นหา…" value="<%= searchKeyword %>">
+          </div>
+          <div>
+            <label class="form-label-ent">จากวันที่</label>
+            <input type="date" name="start_date" class="form-control-ent" value="<%= filterStart %>">
+          </div>
+          <div>
+            <label class="form-label-ent">ถึงวันที่</label>
+            <input type="date" name="end_date" class="form-control-ent" value="<%= filterEnd %>">
+          </div>
+          <div>
+            <label class="form-label-ent">สถานะ</label>
+            <select name="status" class="form-select-ent">
+              <option value="">ทั้งหมด</option>
+              <option value="เสร็จสิ้น" <%= filterStatus === 'เสร็จสิ้น' ? 'selected' : '' %>>เสร็จสิ้น</option>
+              <option value="ยกเลิก" <%= filterStatus === 'ยกเลิก' ? 'selected' : '' %>>ยกเลิก</option>
+              <option value="เลื่อน" <%= filterStatus === 'เลื่อน' ? 'selected' : '' %>>เลื่อน</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:.5rem;align-items:flex-end">
+            <button type="submit" class="tb-btn tb-btn-primary" style="height:40px"><i class="bi bi-search"></i> ค้นหา</button>
+            <a href="/old_events" class="tb-btn tb-btn-ghost" style="height:40px" title="ล้างตัวกรอง"><i class="bi bi-arrow-counterclockwise"></i></a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="surface-card">
+    <div class="card-header-bar">
+      <div class="card-header-title">
+        <i class="bi bi-table"></i> รายการวาระงาน
+        <% if (searchKeyword) { %>
+          <span style="font-size:.82rem;color:var(--text-muted);font-weight:400">— ผลลัพธ์สำหรับ "<%= searchKeyword %>"</span>
+        <% } %>
+      </div>
+      <span class="count-pill"><%= totalRecords.toLocaleString() %> รายการ</span>
+    </div>
+
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="center" style="width:13%"><i class="bi bi-calendar-event"></i> วันที่</th>
+            <th class="center" style="width:10%"><i class="bi bi-clock"></i> เวลา</th>
+            <th style="width:27%"><i class="bi bi-card-heading"></i> เรื่อง</th>
+            <th style="width:17%"><i class="bi bi-geo-alt"></i> สถานที่</th>
+            <th style="width:13%"><i class="bi bi-person"></i> ผู้ปฏิบัติ</th>
+            <th class="center" style="width:10%"><i class="bi bi-paperclip"></i> ไฟล์</th>
+            <th class="center" style="width:10%"><i class="bi bi-info-circle"></i> สถานะ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (rows.length === 0) { %>
+          <tr>
+            <td colspan="7" style="padding:0">
+              <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <div style="font-size:1rem;font-weight:600;color:var(--text-primary);margin-bottom:.3rem">
+                  <%= searchKeyword ? `ไม่พบรายการที่ตรงกับ "${searchKeyword}"` : 'ไม่พบวาระงาน' %>
+                </div>
+                <div style="font-size:.85rem;color:var(--text-muted)">ลองปรับเงื่อนไขการค้นหาหรือล้างตัวกรอง</div>
+              </div>
+            </td>
+          </tr>
+          <% } else { rows.forEach(row => { %>
+          <tr class="<%= row.rowClass %>">
+            <td class="center">
+              <div class="date-cell">
+                <% if (row.dateMain) { %>
+                  <%= row.dateMain %>
+                  <% if (row.dateSub) { %><small><%= row.dateSub %></small><% } %>
+                <% } else { %>
+                  <span style="color:var(--text-muted);font-style:italic;font-size:.8rem">ยังไม่มีกำหนด</span>
+                <% } %>
+              </div>
+            </td>
+            <td class="center td-num" style="white-space:nowrap"><%= row.timeDisplay %></td>
+            <td style="font-weight:500"><%= row.title %></td>
+            <td><%= row.location || '—' %></td>
+            <td><%= row.description || '—' %></td>
+            <td class="center">
+              <% if (row.file_name) { %>
+                <a href="<%= uploadUrl(row.file_name) %>" target="_blank" class="file-link" title="<%= uploadDisplayName(row.file_name) %>">
+                  <i class="bi <%= row.fileIcon %>"></i> ดูไฟล์
+                </a>
+              <% } else { %>
+                <span style="color:var(--text-muted)">—</span>
+              <% } %>
+            </td>
+            <td class="center">
+              <span class="status-badge <%= row.statusClass %>"><%= row.statusText %></span>
+            </td>
+          </tr>
+          <% }); } %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if (totalRecords > 0) { %>
+    <div class="pagination-bar">
+      <div class="pagination-info">
+        <i class="bi bi-info-circle"></i>
+        แสดง <%= Math.min(offset + 1, totalRecords).toLocaleString() %>–<%= Math.min(offset + recordsPerPage, totalRecords).toLocaleString() %>
+        จากทั้งหมด <%= totalRecords.toLocaleString() %> รายการ
+        (หน้า <%= currentPage %>/<%= totalPages %>)
+      </div>
+      <nav class="pagination-nav" aria-label="Pagination">
+        <% if (currentPage <= 1) { %>
+          <span class="page-btn disabled"><i class="bi bi-chevron-double-left"></i></span>
+        <% } else { %>
+          <a class="page-btn" href="<%= buildPageUrl(1) %>"><i class="bi bi-chevron-double-left"></i></a>
+          <a class="page-btn" href="<%= buildPageUrl(currentPage - 1) %>"><i class="bi bi-chevron-left"></i></a>
+        <% } %>
+
+        <% const startP = Math.max(1, currentPage - 2); const endP = Math.min(totalPages, currentPage + 2);
+           if (startP > 1) { %>
+             <a class="page-btn" href="<%= buildPageUrl(1) %>">1</a>
+             <% if (startP > 2) { %><span class="page-btn disabled" style="border:none">…</span><% } %>
+        <% }
+           for (let i = startP; i <= endP; i++) { %>
+             <a class="page-btn <%= i === currentPage ? 'active' : '' %>" href="<%= buildPageUrl(i) %>"><%= i %></a>
+        <% }
+           if (endP < totalPages) { %>
+             <% if (endP < totalPages - 1) { %><span class="page-btn disabled" style="border:none">…</span><% } %>
+             <a class="page-btn" href="<%= buildPageUrl(totalPages) %>"><%= totalPages %></a>
+        <% } %>
+
+        <% if (currentPage >= totalPages) { %>
+          <span class="page-btn disabled"><i class="bi bi-chevron-double-right"></i></span>
+        <% } else { %>
+          <a class="page-btn" href="<%= buildPageUrl(currentPage + 1) %>"><i class="bi bi-chevron-right"></i></a>
+          <a class="page-btn" href="<%= buildPageUrl(totalPages) %>"><i class="bi bi-chevron-double-right"></i></a>
+        <% } %>
+      </nav>
+    </div>
+    <% } %>
+  </div>
+</main>
+
+<% if (can('edit_own_profile')) { %>
+<div class="modal-overlay" id="profileModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h5><i class="bi bi-person-gear"></i> แก้ไขข้อมูลผู้ใช้</h5>
+      <button class="modal-close" onclick="closeProfileModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <form id="profileForm" method="POST" action="/old_events" enctype="multipart/form-data">
+      <div class="modal-body-custom">
+        <%- include('partials/profile_readonly_info') %>
+        <div class="mb-form"><label class="form-label">ชื่อ</label><input type="text" name="first_name" class="form-input" value="<%= firstName %>" required></div>
+        <div class="mb-form"><label class="form-label">นามสกุล</label><input type="text" name="last_name" class="form-input" value="<%= lastName %>" required></div>
+        <div class="mb-form"><label class="form-label">ชื่อเล่น</label><input type="text" name="nickname" class="form-input" maxlength="120" value="<%= typeof currentUserNickname !== 'undefined' && currentUserNickname ? currentUserNickname : '' %>" placeholder="เช่น บอย, เอ, นิด (ใช้แสดงในรายงานย่อ)"></div>
+        <div class="mb-form"><label class="form-label">รหัสผ่านปัจจุบัน <span style="color:var(--accent-red)">*</span></label><input type="password" name="old_password" class="form-input" autocomplete="current-password" required><div id="profileOldPwHint" style="font-size:.78rem;margin-top:.35rem;color:var(--accent-red)"><i class="bi bi-lock-fill"></i> ต้องกรอกรหัสผ่านปัจจุบันก่อน จึงจะสามารถส่งข้อมูลแก้ไขได้</div></div>
+        <div class="mb-form"><label class="form-label">รหัสผ่านใหม่ (เว้นว่างหากไม่ต้องการเปลี่ยน)</label><input type="password" name="new_password" id="newPassword" class="form-input"></div>
+        <div class="mb-form"><label class="form-label">ยืนยันรหัสผ่านใหม่</label><input type="password" name="confirm_password" id="confirmPassword" class="form-input"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="tb-btn tb-btn-ghost" onclick="closeProfileModal()"><i class="bi bi-x-circle"></i> ยกเลิก</button>
+        <button type="submit" class="tb-btn tb-btn-primary" id="profileSubmitBtn" disabled><i class="bi bi-check-circle"></i> บันทึกข้อมูล</button>
+      </div>
+    </form>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer', { currentYearBE: currentYear }) %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  <% if (successMsg) { %>showToast(<%- JSON.stringify(successMsg) %>, 'success');<% } %>
+  <% if (errorMsg) { %>showToast(<%- JSON.stringify(errorMsg) %>, 'danger');<% } %>
+});
+function openProfileModal()  {
+  document.getElementById('profileModal').classList.add('open');
+  if (typeof window.__syncProfileSubmitGuard === 'function') window.__syncProfileSubmitGuard();
+}
+function closeProfileModal() { document.getElementById('profileModal').classList.remove('open'); }
+document.getElementById('profileModal')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeProfileModal(); });
+document.getElementById('profileForm')?.addEventListener('submit', function(e) {
+  const np = document.getElementById('newPassword').value;
+  const cp = document.getElementById('confirmPassword').value;
+  if (np && np !== cp) { e.preventDefault(); showToast('รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน', 'danger'); }
+});
+</script>
+</body>
+</html>

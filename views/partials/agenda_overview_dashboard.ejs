@@ -1,0 +1,2211 @@
+<%
+  const _agdMob = typeof isMobileView !== 'undefined' ? Boolean(isMobileView) : false;
+  const _agdStats = (typeof statsData !== 'undefined' && statsData) ? statsData : {};
+  const _agdDaily = (typeof dailyStats !== 'undefined' && dailyStats) ? dailyStats : {};
+
+  const _agdOngoing = Number(_agdStats.ongoing || 0);
+  const _agdDoneToday = Number(typeof completedEventsToday !== 'undefined' ? completedEventsToday : 0);
+  const _agdUpcoming = Number(_agdStats.upcoming || 0);
+  const _agdCompleted = Number(_agdStats.completed || 0);
+  const _agdCancelled = Number(_agdStats.cancelled || 0);
+  const _agdPostponed = Number(_agdStats.postponed || 0);
+
+  const _agdTodayBase = Math.max(0, Number(_agdDaily.today || 0), _agdOngoing + _agdDoneToday);
+  const _agdAllSum = Math.max(0, _agdOngoing + _agdCompleted + _agdUpcoming + _agdCancelled + _agdPostponed);
+
+  const _agdPctOngoing = _agdTodayBase > 0 ? Math.round((_agdOngoing / _agdTodayBase) * 100) : 0;
+  const _agdPctDoneToday = _agdTodayBase > 0 ? Math.round((_agdDoneToday / _agdTodayBase) * 100) : 0;
+  const _agdPctUpcoming = _agdAllSum > 0 ? Math.round((_agdUpcoming / _agdAllSum) * 100) : 0;
+  const _agdPctCompleted = _agdAllSum > 0 ? Math.round((_agdCompleted / _agdAllSum) * 100) : 0;
+  const _agdPctCancelled = _agdAllSum > 0 ? Math.round((_agdCancelled / _agdAllSum) * 100) : 0;
+  const _agdPctPostponed = _agdAllSum > 0 ? Math.round((_agdPostponed / _agdAllSum) * 100) : 0;
+
+  // Semi-circle gauge geometry (r=72 -> arc length = pi*72 = 226.19)
+  const _agdGaugeLen = 226.19;
+  const _agdGaugePctVis = _agdPctOngoing > 0 ? Math.max(8, Math.min(100, _agdPctOngoing)) : 0;
+  const _agdGaugeDash = (_agdGaugeLen * (1 - _agdGaugePctVis / 100)).toFixed(2);
+
+  // Donut ring geometry (r=41 -> circumference = 2*pi*41 = 257.61)
+  const _agdRingCirc = 257.61;
+  function _agdDash(pct) {
+    const p = Math.max(0, Math.min(100, Number(pct) || 0));
+    const v = (p > 0 && p < 2) ? 2 : p;
+    return (_agdRingCirc * (1 - v / 100)).toFixed(2);
+  }
+
+  // Real 10-day completed events sparkline for Card 2 (เสร็จสิ้นวันนี้)
+  // Always scaled honestly from 0 (bottom baseline) to max(count) — never uses fake curve fallbacks.
+  const _agdTrendRaw = (typeof completedTrend10Days !== 'undefined' && Array.isArray(completedTrend10Days) && completedTrend10Days.length > 0)
+    ? completedTrend10Days.map(function(item, idx, arr) {
+        return {
+          date: String(item.date || ''),
+          label: String(item.label || item.shortLabel || ''),
+          shortLabel: String(item.shortLabel || item.label || ''),
+          count: Math.max(0, Number(item.count || 0)),
+          total: Math.max(0, Number(item.total || 0)),
+          isToday: typeof item.isToday === 'boolean' ? item.isToday : idx === arr.length - 1,
+        };
+      })
+    : [{
+        date: '',
+        label: 'วันนี้',
+        shortLabel: 'วันนี้',
+        count: Math.max(0, _agdDoneToday),
+        total: Math.max(0, _agdTodayBase),
+        isToday: true,
+      }];
+  const _agdSpW = 360;
+  const _agdSpH = 74;
+  const _agdSpPadX = 12;
+  const _agdSpBaseY = 62;
+  const _agdSpTopY = 14;
+  const _agdSpMax = Math.max(0, ..._agdTrendRaw.map(d => d.count));
+  const _agdSpPts = _agdTrendRaw.map(function(item, idx) {
+    const ratioX = _agdTrendRaw.length > 1 ? (idx / (_agdTrendRaw.length - 1)) : 1;
+    const x = _agdSpPadX + ratioX * (_agdSpW - _agdSpPadX * 2);
+    const norm = _agdSpMax > 0 ? (item.count / _agdSpMax) : 0;
+    const y = _agdSpBaseY - norm * (_agdSpBaseY - _agdSpTopY);
+    return {
+      idx: idx,
+      date: item.date,
+      label: item.label,
+      shortLabel: item.shortLabel,
+      count: item.count,
+      total: item.total,
+      isToday: item.isToday,
+      x: Number(x.toFixed(1)),
+      y: Number(y.toFixed(1)),
+      xPct: Number(((x / _agdSpW) * 100).toFixed(2)),
+      yPct: Number(((y / _agdSpH) * 100).toFixed(2)),
+    };
+  });
+  let _agdSpLine = 'M ' + _agdSpPts[0].x + ' ' + _agdSpPts[0].y;
+  for (let i = 0; i < _agdSpPts.length - 1; i++) {
+    const p0 = _agdSpPts[i];
+    const p1 = _agdSpPts[i + 1];
+    const cx = Number(((p0.x + p1.x) / 2).toFixed(1));
+    _agdSpLine += ' C ' + cx + ' ' + p0.y + ' ' + cx + ' ' + p1.y + ' ' + p1.x + ' ' + p1.y;
+  }
+  const _agdSpFirst = _agdSpPts[0];
+  const _agdSpLast = _agdSpPts[_agdSpPts.length - 1];
+  const _agdSpArea = _agdSpLine + ' L ' + _agdSpLast.x + ' ' + _agdSpBaseY + ' L ' + _agdSpFirst.x + ' ' + _agdSpBaseY + ' Z';
+  let _agdSpPeakIdx = -1;
+  if (_agdSpMax > 0) {
+    _agdSpPeakIdx = 0;
+    for (let i = 1; i < _agdSpPts.length; i++) {
+      if (_agdSpPts[i].count >= _agdSpPts[_agdSpPeakIdx].count) _agdSpPeakIdx = i;
+    }
+  }
+  const _agdSpPeak = _agdSpPeakIdx >= 0 ? _agdSpPts[_agdSpPeakIdx] : null;
+  const _agdSpActive = _agdSpLast;
+  const _agdSpBubbleText = _agdSpActive.shortLabel + ' · ' + _agdSpActive.count.toLocaleString() + ' รายการ';
+  const _agdSpBubbleAlign = _agdSpActive.xPct >= 78 ? 'is-right' : (_agdSpActive.xPct <= 22 ? 'is-left' : '');
+  const _agdSpAxisStart = _agdSpFirst.shortLabel || '';
+  const _agdSpAxisEnd = _agdSpLast.shortLabel || 'วันนี้';
+  const _agdSpAxisMid = _agdSpMax > 0
+    ? (_agdTrendRaw.length + ' วันล่าสุด · สูงสุด ' + _agdSpMax.toLocaleString())
+    : (_agdTrendRaw.length + ' วันล่าสุด · ยังไม่มีรายการ');
+  const _agdTrendJson = JSON.stringify(_agdTrendRaw).replace(/</g, '\\u003c');
+
+  // Real 12-month completed events bar series for Card 4 (งานที่ผ่านมา)
+  // Honest 0 baseline (flat neutral track for empty months) — no fake fallback or floor blending.
+  const _agdMLabels12 = (typeof monthlyLabels !== 'undefined' && Array.isArray(monthlyLabels)) ? monthlyLabels.slice(-12).map(l => String(l || '')) : [];
+  const _agdMCmp12 = (typeof monthlyCompletedValues !== 'undefined' && Array.isArray(monthlyCompletedValues)) ? monthlyCompletedValues.slice(-12).map(v => Math.max(0, Number(v || 0))) : [];
+  const _agdBarLen = Math.max(_agdMLabels12.length, _agdMCmp12.length);
+  const _agdCompletedBars = [];
+  for (let i = 0; i < _agdBarLen; i++) {
+    const lbl = _agdMLabels12[i] || '';
+    const cnt = _agdMCmp12[i] || 0;
+    _agdCompletedBars.push({ idx: i, label: lbl, count: cnt, isCurrent: i === _agdBarLen - 1 });
+  }
+  while (_agdCompletedBars.length < 12) {
+    _agdCompletedBars.unshift({ idx: 0, label: '', count: 0, isCurrent: false });
+  }
+  _agdCompletedBars.forEach(function(b, i) { b.idx = i; b.isCurrent = i === _agdCompletedBars.length - 1; });
+  const _agdBarMax = Math.max(0, ..._agdCompletedBars.map(b => b.count));
+  _agdCompletedBars.forEach(function(b) {
+    b.heightPct = b.count > 0 && _agdBarMax > 0 ? Math.max(16, Math.round((b.count / _agdBarMax) * 100)) : 0;
+    b.xPct = Number((((b.idx + 0.5) / _agdCompletedBars.length) * 100).toFixed(2));
+  });
+  const _agdBarFirstLbl = (_agdCompletedBars.find(b => b.label) || {}).label || '';
+  const _agdBarLastLbl = _agdCompletedBars[_agdCompletedBars.length - 1].label || '';
+  const _agdBarAxisMid = _agdBarMax > 0
+    ? ('12 เดือนล่าสุด · สูงสุด ' + _agdBarMax.toLocaleString())
+    : '12 เดือนล่าสุด · ยังไม่มีรายการ';
+  const _agdBarDefault = _agdCompletedBars[_agdCompletedBars.length - 1];
+  const _agdBarBubbleText = (_agdBarDefault.label ? (_agdBarDefault.label + ' · ') : '') + _agdBarDefault.count.toLocaleString() + ' รายการ';
+  const _agdBarBubbleAlign = _agdBarDefault.xPct >= 76 ? 'is-right' : (_agdBarDefault.xPct <= 24 ? 'is-left' : '');
+
+  const _agdManageBase = _agdMob ? '/m_manage' : '/manage';
+  const _agdCanManage = typeof can === 'function' ? can('view_manage_events') : true;
+  const _agdCompactOnly = Boolean(typeof currentUser !== 'undefined' && currentUser && currentUser.report_compact_only);
+  const _agdCanStdReport = typeof can === 'function' ? (can('view_report') && !_agdCompactOnly) : true;
+  const _agdCanCmpReport = typeof can === 'function' ? can('view_report_compact') : false;
+  const _agdReportHref = _agdCanStdReport ? '/report' : (_agdCanCmpReport ? '/report?format=compact' : (_agdMob ? '/m_old_events' : '/old-events'));
+
+  const _agdNowLabel = new Date().toLocaleString('th-TH', {
+    timeZone: 'Asia/Bangkok',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  });
+%>
+
+<style>
+/* ── Task / Workflow Summary Dashboard (Matched Obsidian Dark + Ice-Slate Light) ── */
+.agd-shell {
+  --agd-sans: var(--vc-font-sans, 'Anuphan', 'Inter', system-ui, -apple-system, sans-serif);
+  --agd-ink: #0b192c;
+  --agd-ink-2: #1e293b;
+  --agd-muted: #475569;
+  --agd-border: rgba(206, 222, 245, 0.92);
+  --agd-border-hover: rgba(125, 175, 240, 0.95);
+  --agd-divider: rgba(148, 163, 184, 0.28);
+  --agd-track: #dfe9f5;
+  --agd-dot-muted: #94a3b8;
+  --agd-head-bg: linear-gradient(90deg, #ffffff 0%, #f8fbff 100%);
+  --agd-card-bg: linear-gradient(148deg, #ffffff 0%, #f8fbff 60%, #edf4fe 100%);
+  --agd-card-shadow: 0 6px 20px rgba(20, 60, 120, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --agd-card-shadow-hover: 0 10px 26px rgba(15, 58, 125, 0.095), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --agd-refresh-bg: linear-gradient(180deg, #ffffff 0%, #edf4fc 100%);
+  --agd-refresh-border: #d1e0f3;
+  --agd-refresh-ink: #0b192c;
+
+  /* Light tone accents */
+  --agd-blue-ico-bg: linear-gradient(155deg, #2ca3ff 0%, #0066ff 100%);
+  --agd-blue-ico-shadow: 0 6px 16px rgba(0, 118, 255, 0.30);
+  --agd-blue-pill-bg: #e0f2fe;
+  --agd-blue-pill-ink: #0284c7;
+  --agd-blue-accent: #0284c7;
+  --agd-blue-btn-bg: #eef5ff;
+  --agd-blue-btn-border: #cfe1f8;
+  --agd-blue-btn-hover: #e1eeff;
+
+  --agd-green-ico-bg: rgba(16, 185, 129, 0.14);
+  --agd-green-orb: #16c952;
+  --agd-green-orb-glow: rgba(22, 201, 82, 0.32);
+  --agd-green-pill-bg: #dcfce7;
+  --agd-green-pill-ink: #15803d;
+  --agd-green-strip-bg: #dcfce7;
+  --agd-green-strip-border: #bbf7d0;
+  --agd-green-strip-ink: #14532d;
+  --agd-green-strip-ico: #16a34a;
+  --agd-spark-stroke: #16c952;
+  --agd-spark-bubble-bg: #ffffff;
+  --agd-spark-bubble-border: #cbd5e1;
+  --agd-spark-bubble-ink: #0f172a;
+  --agd-spark-stem: rgba(22, 163, 74, 0.32);
+
+  --agd-purple-ico-bg: linear-gradient(155deg, #8b5cf6 0%, #6d28d9 100%);
+  --agd-purple-ico-ink: #ffffff;
+  --agd-purple-pill-bg: #f3e8ff;
+  --agd-purple-pill-ink: #7e22ce;
+  --agd-purple-dot: #9333ea;
+  --agd-purple-btn-bg: #f5f0ff;
+  --agd-purple-btn-border: #e4d4fc;
+  --agd-purple-btn-hover: #ece2ff;
+
+  --agd-teal-ico-bg: #d1fae5;
+  --agd-teal-ico-ink: #059669;
+  --agd-teal-pill-bg: #dcfce7;
+  --agd-teal-pill-ink: #047857;
+  --agd-teal-dot: #10b981;
+  --agd-teal-btn-bg: #e3f9ee;
+  --agd-teal-btn-border: #b8eed3;
+  --agd-teal-btn-hover: #d1f4e2;
+  --agd-bar-grad: linear-gradient(180deg, #16c95a 0%, #059669 100%);
+
+  --agd-rose-ico-bg: #ffe4e6;
+  --agd-rose-ico-ink: #e11d48;
+  --agd-rose-pill-bg: #ffe4e6;
+  --agd-rose-pill-ink: #be123c;
+  --agd-rose-dot: #e11d48;
+  --agd-rose-strip-bg: #ffe4e6;
+  --agd-rose-strip-border: #fecdd3;
+  --agd-rose-strip-ink: #881337;
+
+  --agd-amber-ico-bg: #fef3c7;
+  --agd-amber-ico-ink: #d97706;
+  --agd-amber-pill-bg: #fef3c7;
+  --agd-amber-pill-ink: #b45309;
+  --agd-amber-dot: #f59e0b;
+  --agd-amber-strip-bg: #fef3c7;
+  --agd-amber-strip-border: #fde68a;
+  --agd-amber-strip-ink: #78350f;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(10px, 1.35vw, 14px);
+  border-radius: 22px;
+  background:
+    radial-gradient(820px 320px at 88% 12%, rgba(186, 218, 255, 0.34), transparent 65%),
+    linear-gradient(180deg, #f3f8fe 0%, #eaf2fc 100%);
+  border: 1px solid #d9e5f5;
+  font-family: var(--agd-sans);
+  color: var(--agd-ink);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .agd-shell {
+  --agd-ink: #ffffff;
+  --agd-ink-2: #e2e8f0;
+  --agd-muted: #94a3b8;
+  --agd-border: rgba(255, 255, 255, 0.095);
+  --agd-border-hover: rgba(255, 255, 255, 0.22);
+  --agd-divider: rgba(255, 255, 255, 0.12);
+  --agd-track: rgba(148, 163, 184, 0.20);
+  --agd-dot-muted: #64748b;
+  --agd-head-bg: linear-gradient(90deg, #101723 0%, #151c27 52%, #111620 100%);
+  --agd-card-bg:
+    radial-gradient(110% 90% at 10% 0%, rgba(255, 255, 255, 0.028), transparent 55%),
+    linear-gradient(160deg, #161c26 0%, #10151e 100%);
+  --agd-card-shadow: 0 8px 26px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --agd-card-shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --agd-refresh-bg: radial-gradient(circle at 30% 28%, #252e3d 0%, #151b25 100%);
+  --agd-refresh-border: rgba(255, 255, 255, 0.20);
+  --agd-refresh-ink: #ffffff;
+
+  --agd-blue-ico-bg: linear-gradient(155deg, #2ca3ff 0%, #0066ff 100%);
+  --agd-blue-ico-shadow: 0 6px 18px rgba(0, 118, 255, 0.40);
+  --agd-blue-pill-bg: rgba(14, 165, 233, 0.16);
+  --agd-blue-pill-ink: #38bdf8;
+  --agd-blue-accent: #38bdf8;
+  --agd-blue-btn-bg: rgba(30, 38, 52, 0.72);
+  --agd-blue-btn-border: rgba(255, 255, 255, 0.18);
+  --agd-blue-btn-hover: rgba(42, 54, 74, 0.86);
+
+  --agd-green-ico-bg: rgba(22, 224, 91, 0.13);
+  --agd-green-orb: #1ee85c;
+  --agd-green-orb-glow: rgba(30, 232, 92, 0.48);
+  --agd-green-pill-bg: rgba(16, 185, 129, 0.20);
+  --agd-green-pill-ink: #4ade80;
+  --agd-green-strip-bg: rgba(16, 185, 129, 0.17);
+  --agd-green-strip-border: rgba(52, 211, 153, 0.18);
+  --agd-green-strip-ink: #f0fdf4;
+  --agd-green-strip-ico: #22e55c;
+  --agd-spark-stroke: #22e55c;
+  --agd-spark-bubble-bg: rgba(15, 21, 30, 0.94);
+  --agd-spark-bubble-border: rgba(255, 255, 255, 0.34);
+  --agd-spark-bubble-ink: #f8fafc;
+  --agd-spark-stem: rgba(255, 255, 255, 0.22);
+
+  --agd-purple-ico-bg: linear-gradient(155deg, rgba(139, 92, 246, 0.52) 0%, rgba(88, 28, 135, 0.68) 100%);
+  --agd-purple-ico-ink: #ffffff;
+  --agd-purple-pill-bg: rgba(139, 92, 246, 0.24);
+  --agd-purple-pill-ink: #c084fc;
+  --agd-purple-dot: #a855f7;
+  --agd-purple-btn-bg: rgba(139, 92, 246, 0.14);
+  --agd-purple-btn-border: rgba(167, 139, 250, 0.20);
+  --agd-purple-btn-hover: rgba(139, 92, 246, 0.24);
+
+  --agd-teal-ico-bg: linear-gradient(155deg, rgba(16, 185, 129, 0.28) 0%, rgba(6, 95, 70, 0.48) 100%);
+  --agd-teal-ico-ink: #34d399;
+  --agd-teal-pill-bg: rgba(16, 185, 129, 0.20);
+  --agd-teal-pill-ink: #4ade80;
+  --agd-teal-dot: #22c55e;
+  --agd-teal-btn-bg: rgba(16, 185, 129, 0.19);
+  --agd-teal-btn-border: rgba(52, 211, 153, 0.20);
+  --agd-teal-btn-hover: rgba(16, 185, 129, 0.30);
+  --agd-bar-grad: linear-gradient(180deg, #22e57b 0%, #10b981 100%);
+
+  --agd-rose-ico-bg: rgba(225, 29, 72, 0.22);
+  --agd-rose-ico-ink: #f43f5e;
+  --agd-rose-pill-bg: rgba(225, 29, 72, 0.22);
+  --agd-rose-pill-ink: #fb7185;
+  --agd-rose-dot: #f43f5e;
+  --agd-rose-strip-bg: rgba(225, 29, 72, 0.22);
+  --agd-rose-strip-border: rgba(251, 113, 133, 0.20);
+  --agd-rose-strip-ink: #ffe4e6;
+
+  --agd-amber-ico-bg: rgba(217, 119, 6, 0.24);
+  --agd-amber-ico-ink: #fbbf24;
+  --agd-amber-pill-bg: rgba(217, 119, 6, 0.22);
+  --agd-amber-pill-ink: #fbbf24;
+  --agd-amber-dot: #f59e0b;
+  --agd-amber-strip-bg: rgba(217, 119, 6, 0.21);
+  --agd-amber-strip-border: rgba(251, 191, 36, 0.20);
+  --agd-amber-strip-ink: #fef3c7;
+
+  background: linear-gradient(180deg, #070a10 0%, #0a0e16 100%);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ── Top Header Banner Card ── */
+.agd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  border-radius: 16px;
+  background: var(--agd-head-bg);
+  border: 1px solid var(--agd-border);
+  box-shadow: var(--agd-card-shadow);
+}
+.agd-head-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.agd-head-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--agd-blue-ico-bg);
+  box-shadow: var(--agd-blue-ico-shadow);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.agd-head-title {
+  margin: 0;
+  font-size: clamp(1.06rem, 1.75vw, 1.24rem);
+  font-weight: 700;
+  color: var(--agd-ink);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.agd-head-sub {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--agd-ink-2);
+  opacity: 0.88;
+  line-height: 1.3;
+}
+.agd-head-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.agd-head-sep {
+  width: 1px;
+  height: 36px;
+  background: var(--agd-divider);
+  flex-shrink: 0;
+}
+.agd-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.agd-meta-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--agd-ink);
+}
+.agd-shell .agd-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #6dff9b 0%, #22e55c 60%, #0ea63e 100%);
+  box-shadow: 0 0 8px rgba(34, 229, 92, 0.65);
+  flex-shrink: 0;
+  display: inline-block;
+}
+.agd-meta-time {
+  font-family: var(--agd-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--agd-ink-2);
+  font-variant-numeric: tabular-nums;
+  padding-left: 17px;
+}
+.agd-refresh-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--agd-refresh-border);
+  background: var(--agd-refresh-bg);
+  color: var(--agd-refresh-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.25s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+.agd-refresh-btn:hover {
+  transform: rotate(35deg);
+  border-color: var(--agd-border-hover);
+  filter: brightness(1.06);
+}
+.agd-refresh-btn:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+.agd-refresh-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+  transform: none;
+}
+
+/* ── 2 × 3 Card Grid (exact reference layout) ── */
+.agd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+@media (max-width: 680px) {
+  .agd-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Card Surface ── */
+.agd-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px 14px;
+  border-radius: 18px;
+  background: var(--agd-card-bg);
+  border: 1px solid var(--agd-border);
+  box-shadow: var(--agd-card-shadow);
+  overflow: hidden;
+  min-width: 0;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.agd-card:hover {
+  border-color: var(--agd-border-hover);
+  box-shadow: var(--agd-card-shadow-hover);
+}
+.agd-card.is-compact {
+  padding: 13px 16px 12px;
+  gap: 8px;
+}
+[data-theme="dark"] .agd-card.tone-blue {
+  background:
+    radial-gradient(240px 160px at 8% 4%, rgba(14, 165, 233, 0.10), transparent 70%),
+    linear-gradient(160deg, #161c26 0%, #10151e 100%);
+}
+[data-theme="dark"] .agd-card.tone-green {
+  background:
+    radial-gradient(240px 160px at 8% 4%, rgba(34, 229, 92, 0.08), transparent 70%),
+    radial-gradient(260px 140px at 88% 92%, rgba(16, 185, 129, 0.10), transparent 70%),
+    linear-gradient(160deg, #151c24 0%, #0f151d 100%);
+}
+[data-theme="dark"] .agd-card.tone-purple {
+  background:
+    radial-gradient(240px 160px at 8% 4%, rgba(139, 92, 246, 0.10), transparent 70%),
+    linear-gradient(160deg, #161b26 0%, #10141e 100%);
+}
+[data-theme="dark"] .agd-card.tone-teal {
+  background:
+    radial-gradient(240px 160px at 8% 4%, rgba(16, 185, 129, 0.09), transparent 70%),
+    linear-gradient(160deg, #151c24 0%, #0f151d 100%);
+}
+[data-theme="dark"] .agd-card.tone-rose {
+  background:
+    radial-gradient(220px 120px at 10% 8%, rgba(244, 63, 94, 0.09), transparent 70%),
+    linear-gradient(160deg, #171b24 0%, #11141c 100%);
+}
+[data-theme="dark"] .agd-card.tone-amber {
+  background:
+    radial-gradient(220px 120px at 10% 8%, rgba(245, 158, 11, 0.09), transparent 70%),
+    linear-gradient(160deg, #171b24 0%, #11141c 100%);
+}
+
+/* ── Card Header ── */
+.agd-card-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.agd-card-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.agd-ico-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.agd-card.is-compact .agd-ico-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.agd-ico-box.is-blue {
+  background: var(--agd-blue-ico-bg);
+  box-shadow: var(--agd-blue-ico-shadow);
+  color: #ffffff;
+}
+.agd-ico-box.is-green {
+  background: var(--agd-green-ico-bg);
+}
+.agd-green-orb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #5dff92 0%, var(--agd-green-orb) 58%, #0fb444 100%);
+  box-shadow: 0 0 12px var(--agd-green-orb-glow);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.agd-ico-box.is-purple {
+  background: var(--agd-purple-ico-bg);
+  color: var(--agd-purple-ico-ink);
+}
+.agd-ico-box.is-teal {
+  background: var(--agd-teal-ico-bg);
+  color: var(--agd-teal-ico-ink);
+}
+.agd-ico-box.is-rose {
+  background: var(--agd-rose-ico-bg);
+  color: var(--agd-rose-ico-ink);
+}
+.agd-ico-box.is-amber {
+  background: var(--agd-amber-ico-bg);
+  color: var(--agd-amber-ico-ink);
+}
+
+.agd-card-title {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--agd-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.005em;
+}
+.agd-pct-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 5px 15px;
+  min-width: 62px;
+  border-radius: 999px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.25;
+}
+.agd-pct-pill.is-blue   { background: var(--agd-blue-pill-bg); color: var(--agd-blue-pill-ink); }
+.agd-pct-pill.is-green  { background: var(--agd-green-pill-bg); color: var(--agd-green-pill-ink); }
+.agd-pct-pill.is-purple { background: var(--agd-purple-pill-bg); color: var(--agd-purple-pill-ink); }
+.agd-pct-pill.is-teal   { background: var(--agd-teal-pill-bg); color: var(--agd-teal-pill-ink); }
+.agd-pct-pill.is-rose   { background: var(--agd-rose-pill-bg); color: var(--agd-rose-pill-ink); }
+.agd-pct-pill.is-amber  { background: var(--agd-amber-pill-bg); color: var(--agd-amber-pill-ink); }
+.agd-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.agd-live-dot.is-hidden { display: none; }
+
+/* ── Card 1: Side-by-Side Ongoing Gauge + 2 Info Rows ── */
+.agd-ongoing-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 4px 4px 2px;
+  flex: 1;
+}
+.agd-gauge-box {
+  position: relative;
+  flex: 1.15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.agd-gauge-svg {
+  width: 100%;
+  max-width: 196px;
+  min-width: 126px;
+  height: auto;
+  display: block;
+}
+.agd-gauge-track {
+  fill: none;
+  stroke: var(--agd-track);
+}
+.agd-gauge-arc {
+  fill: none;
+  transition: stroke-dashoffset 0.45s ease;
+}
+.agd-gauge-center {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.02;
+}
+.agd-gauge-num {
+  font-size: clamp(1.9rem, 2.8vw, 2.45rem);
+  font-weight: 800;
+  color: var(--agd-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.agd-gauge-unit {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--agd-ink-2);
+  margin-top: 3px;
+}
+.agd-ongoing-sep {
+  width: 1px;
+  height: 66px;
+  background: var(--agd-divider);
+  flex-shrink: 0;
+}
+.agd-ongoing-rows {
+  flex: 0.92;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+  padding-right: 4px;
+}
+.agd-ongoing-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.agd-ongoing-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--agd-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agd-ongoing-ico {
+  color: var(--agd-blue-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.agd-ongoing-val {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--agd-ink);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* ── Card 2: Completed Today Hero + Sparkline + Flush Green Strip ── */
+.agd-done-hero {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding-left: clamp(24px, 11%, 76px);
+  margin-top: -2px;
+  margin-bottom: -14px;
+}
+.agd-done-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #5dff92 0%, var(--agd-green-orb) 60%, #0fb444 100%);
+  box-shadow: 0 0 10px var(--agd-green-orb-glow);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-bottom: 2px;
+}
+.agd-done-val-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.98;
+}
+.agd-done-num {
+  font-size: clamp(2rem, 3vw, 2.55rem);
+  font-weight: 800;
+  color: var(--agd-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.agd-done-unit {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--agd-ink-2);
+  margin-top: 5px;
+}
+.agd-done-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+.agd-spark-wrap {
+  position: relative;
+  width: 100%;
+  height: 74px;
+  margin-top: 12px;
+  margin-bottom: 2px;
+  touch-action: manipulation;
+}
+.agd-spark-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.agd-spark-baseline {
+  stroke: var(--agd-divider);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.agd-spark-dots-layer,
+.agd-spark-hit-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.agd-spark-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--agd-spark-stroke);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 6px rgba(34, 229, 92, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, width 0.16s ease, height 0.16s ease;
+}
+.agd-spark-dot.is-peak {
+  width: 8px;
+  height: 8px;
+  background: var(--agd-spark-bubble-bg);
+  border: 2px solid var(--agd-spark-stroke);
+  box-shadow: 0 0 8px rgba(34, 229, 92, 0.65);
+}
+.agd-spark-dot.is-end {
+  width: 8px;
+  height: 8px;
+  background: var(--agd-spark-bubble-bg);
+  border: 2.5px solid var(--agd-spark-stroke);
+  box-shadow: 0 0 8px rgba(34, 229, 92, 0.65);
+}
+.agd-spark-dot.is-active {
+  width: 11px;
+  height: 11px;
+  background: #ffffff;
+  border: 3px solid var(--agd-spark-stroke);
+  box-shadow: 0 0 12px rgba(34, 229, 92, 0.90), 0 0 20px rgba(34, 229, 92, 0.40);
+  z-index: 3;
+}
+.agd-spark-hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10%;
+  transform: translateX(-50%);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.agd-spark-hit:focus-visible::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--agd-spark-stroke);
+  opacity: 0.45;
+  transform: translateX(-50%);
+}
+.agd-spark-peak-line {
+  position: absolute;
+  width: 1px;
+  bottom: 12px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgba(34, 229, 92, 0.50) 0%, rgba(34, 229, 92, 0.04) 100%);
+  pointer-events: none;
+}
+.agd-spark-bubble-stem {
+  position: absolute;
+  width: 1px;
+  top: 6px;
+  background: var(--agd-spark-stem);
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: left 0.16s ease, height 0.16s ease, top 0.16s ease;
+}
+.agd-spark-bubble {
+  position: absolute;
+  left: 96.67%;
+  top: -20px;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  background: var(--agd-spark-bubble-bg);
+  color: var(--agd-spark-bubble-ink);
+  border: 1px solid var(--agd-spark-bubble-border);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  z-index: 4;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  transition: left 0.16s ease, transform 0.16s ease;
+}
+.agd-spark-bubble.is-right {
+  transform: translateX(-92%);
+}
+.agd-spark-bubble.is-left {
+  transform: translateX(-8%);
+}
+.agd-spark-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 2px 7px;
+  font-size: 0.66rem;
+  font-weight: 500;
+  color: var(--agd-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.agd-spark-axis-mid {
+  font-size: 0.64rem;
+  opacity: 0.85;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Cards 3, 4, 5, 6: Horizontal 3-Part Row (Metric · Donut · Legend) ── */
+.agd-triple {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(70px, 0.72fr) auto minmax(112px, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 2px 6px;
+  min-width: 0;
+  flex: 1;
+}
+.agd-triple-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.0;
+  padding-left: 4px;
+}
+.agd-triple-num {
+  font-size: clamp(1.95rem, 2.9vw, 2.45rem);
+  font-weight: 800;
+  color: var(--agd-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.agd-card.is-compact .agd-triple-num {
+  font-size: clamp(1.65rem, 2.4vw, 2rem);
+}
+.agd-triple-unit {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--agd-ink-2);
+  margin-top: 5px;
+}
+.agd-card.is-compact .agd-triple-unit {
+  font-size: 0.8rem;
+  margin-top: 4px;
+}
+.agd-ring-wrap {
+  position: relative;
+  width: 102px;
+  height: 102px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.agd-card.is-compact .agd-ring-wrap {
+  width: 78px;
+  height: 78px;
+}
+.agd-ring-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.agd-ring-track {
+  fill: none;
+  stroke: var(--agd-track);
+}
+.agd-ring-arc {
+  fill: none;
+  transition: stroke-dashoffset 0.45s ease;
+}
+.agd-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--agd-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+.agd-card.is-compact .agd-ring-center {
+  font-size: 1.02rem;
+}
+.agd-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 6px;
+}
+.agd-card.is-compact .agd-legend {
+  gap: 6px;
+}
+.agd-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--agd-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.agd-legend-lbl-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agd-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.agd-dot.is-purple { background: var(--agd-purple-dot); }
+.agd-dot.is-teal   { background: var(--agd-teal-dot); }
+.agd-dot.is-rose   { background: var(--agd-rose-dot); }
+.agd-dot.is-amber  { background: var(--agd-amber-dot); }
+.agd-dot.is-muted  { background: var(--agd-dot-muted); }
+.agd-legend-val {
+  font-weight: 700;
+  color: var(--agd-ink);
+}
+
+/* ── Card 4: Real 12-Month Completed Mini Bars (Interactive, Zero-Baseline) ── */
+.agd-bars-foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 2px;
+}
+.agd-mini-bars-wrap {
+  position: relative;
+  padding-top: 16px;
+  touch-action: manipulation;
+}
+.agd-mini-bars-bubble {
+  position: absolute;
+  top: -6px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.25;
+  background: var(--agd-spark-bubble-bg);
+  color: var(--agd-spark-bubble-ink);
+  border: 1px solid var(--agd-spark-bubble-border);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  z-index: 4;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease, left 0.14s ease, transform 0.14s ease;
+}
+.agd-mini-bars-bubble.is-visible { opacity: 1; }
+.agd-mini-bars-bubble.is-right { transform: translateX(-92%); }
+.agd-mini-bars-bubble.is-left  { transform: translateX(-8%); }
+.agd-mini-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 36px;
+  padding: 0 6px;
+  border-bottom: 1px dashed var(--agd-divider);
+}
+.agd-mini-bar-btn {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.agd-mini-bar {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: var(--agd-bar-grad);
+  transition: height 0.25s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+.agd-mini-bar.is-zero {
+  height: 2px !important;
+  border-radius: 1px;
+  background: var(--agd-track);
+  opacity: 0.7;
+}
+.agd-mini-bar-btn:hover .agd-mini-bar,
+.agd-mini-bar-btn:focus-visible .agd-mini-bar,
+.agd-mini-bar-btn.is-active .agd-mini-bar {
+  opacity: 1;
+  filter: brightness(1.08);
+  transform: scaleY(1.04);
+  transform-origin: bottom;
+}
+.agd-mini-bars-wrap.has-active .agd-mini-bar-btn:not(.is-active) .agd-mini-bar:not(.is-zero) {
+  opacity: 0.48;
+}
+.agd-mini-bars-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 3px 6px 8px;
+  font-size: 0.64rem;
+  font-weight: 500;
+  color: var(--agd-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.agd-mini-bars-axis-mid {
+  opacity: 0.85;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Footer Action Buttons & Info Strips ── */
+.agd-foot-btn,
+.agd-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.25;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.agd-card.is-compact .agd-strip {
+  height: 36px;
+  font-size: 0.82rem;
+  border-radius: 11px;
+}
+.agd-foot-btn {
+  justify-content: space-between;
+  color: var(--agd-ink);
+  border: 1px solid transparent;
+}
+.agd-foot-btn-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto;
+  padding-left: 16px;
+}
+.agd-foot-btn-chev {
+  flex-shrink: 0;
+  opacity: 0.82;
+  display: inline-flex;
+  align-items: center;
+}
+.agd-foot-btn.is-blue {
+  background: var(--agd-blue-btn-bg);
+  border-color: var(--agd-blue-btn-border);
+  color: var(--agd-ink);
+}
+.agd-foot-btn.is-blue:hover { background: var(--agd-blue-btn-hover); color: var(--agd-ink); }
+.agd-foot-btn.is-purple {
+  background: var(--agd-purple-btn-bg);
+  border-color: var(--agd-purple-btn-border);
+  color: var(--agd-ink);
+}
+.agd-foot-btn.is-purple:hover { background: var(--agd-purple-btn-hover); color: var(--agd-ink); }
+.agd-foot-btn.is-teal {
+  background: var(--agd-teal-btn-bg);
+  border-color: var(--agd-teal-btn-border);
+  color: var(--agd-ink);
+}
+.agd-foot-btn.is-teal:hover { background: var(--agd-teal-btn-hover); color: var(--agd-ink); }
+.agd-foot-btn:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.agd-strip {
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+.agd-strip span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agd-strip.is-ok {
+  justify-content: center;
+  background: var(--agd-green-strip-bg);
+  border-color: var(--agd-green-strip-border);
+  color: var(--agd-green-strip-ink);
+}
+.agd-strip.is-rose {
+  justify-content: flex-start;
+  background: var(--agd-rose-strip-bg);
+  border-color: var(--agd-rose-strip-border);
+  color: var(--agd-rose-strip-ink);
+}
+.agd-strip.is-amber {
+  justify-content: flex-start;
+  background: var(--agd-amber-strip-bg);
+  border-color: var(--agd-amber-strip-border);
+  color: var(--agd-amber-strip-ink);
+}
+
+/* ── Responsive Refinements ── */
+@media (max-width: 900px) and (min-width: 681px) {
+  .agd-triple {
+    grid-template-columns: minmax(56px, 0.6fr) auto minmax(98px, 1fr);
+    gap: 8px;
+    padding: 0 2px;
+  }
+  .agd-ring-wrap { width: 84px; height: 84px; }
+  .agd-card.is-compact .agd-ring-wrap { width: 68px; height: 68px; }
+  .agd-ongoing-lbl { font-size: 0.76rem; }
+  .agd-legend-row { font-size: 0.74rem; }
+  .agd-mini-bars { gap: 5px; }
+}
+@media (max-width: 680px) {
+  .agd-shell { padding: 10px; gap: 10px; border-radius: 18px; }
+  .agd-head { padding: 10px 12px; gap: 10px; border-radius: 14px; }
+  .agd-head-sep { display: none; }
+  .agd-head-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--agd-divider);
+  }
+  .agd-head-icon { width: 42px; height: 42px; }
+  .agd-refresh-btn { width: 38px; height: 38px; }
+  .agd-card { padding: 14px; border-radius: 16px; }
+  .agd-ongoing-body { gap: 10px; }
+  .agd-gauge-svg { max-width: 158px; min-width: 112px; }
+  .agd-ring-wrap { width: 88px; height: 88px; }
+  .agd-card.is-compact .agd-ring-wrap { width: 72px; height: 72px; }
+  .agd-triple {
+    grid-template-columns: minmax(64px, 0.68fr) auto minmax(106px, 1fr);
+    gap: 8px;
+    padding: 2px 0;
+  }
+  .agd-done-hero { padding-left: 16px; margin-bottom: -8px; }
+  .agd-mini-bars { gap: 5px; padding: 0 6px; }
+  .agd-strip { font-size: 0.78rem; }
+}
+@media (max-width: 379.98px) {
+  .agd-ongoing-body { flex-direction: column; gap: 10px; }
+  .agd-ongoing-sep { width: 100%; height: 1px; }
+  .agd-ongoing-rows { width: 100%; padding-right: 0; gap: 8px; }
+  .agd-triple { grid-template-columns: auto auto; justify-content: space-between; }
+  .agd-legend { grid-column: 1 / -1; padding-left: 0; padding-top: 6px; border-top: 1px solid var(--agd-divider); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agd-refresh-btn, .agd-ring-arc, .agd-gauge-arc, .agd-mini-bar, .agd-foot-btn { transition: none; }
+}
+@media print {
+  .agd-shell,
+  [data-theme="dark"] .agd-shell {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  .agd-head,
+  .agd-card,
+  [data-theme="dark"] .agd-card {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .agd-head-title, .agd-card-title, .agd-gauge-num, .agd-done-num,
+  .agd-triple-num, .agd-ring-center, .agd-ongoing-val, .agd-legend-val,
+  .agd-meta-top, .agd-meta-time, .agd-foot-btn, .agd-strip {
+    color: #0f172a !important;
+  }
+  .agd-head-sub, .agd-gauge-unit, .agd-done-unit, .agd-triple-unit,
+  .agd-ongoing-lbl, .agd-legend-row {
+    color: #334155 !important;
+  }
+  .agd-refresh-btn { display: none !important; }
+}
+</style>
+
+<section class="agd-shell" id="agendaOverviewSection" aria-label="ภาพรวมวาระงาน สรุปสถานะทั้งหมด">
+  <!-- Header Banner -->
+  <div class="agd-head">
+    <div class="agd-head-left">
+      <div class="agd-head-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+          <rect x="3" y="4.5" width="18" height="16.5" rx="3" stroke="#ffffff" stroke-width="2.1"/>
+          <path d="M3 9.2h18" stroke="#ffffff" stroke-width="2"/>
+          <path d="M8 2.8v3.2M16 2.8v3.2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+          <rect x="6.5" y="12" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+          <rect x="10.8" y="12" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+          <rect x="15.1" y="12" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+          <rect x="6.5" y="15.8" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+          <rect x="10.8" y="15.8" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+          <rect x="15.1" y="15.8" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="agd-head-title">ภาพรวมวาระงาน</h2>
+        <p class="agd-head-sub">สรุปสถานะทั้งหมดของระบบ</p>
+      </div>
+    </div>
+    <div class="agd-head-right">
+      <span class="agd-head-sep" aria-hidden="true"></span>
+      <div class="agd-meta">
+        <span class="agd-meta-top">
+          <span class="agd-status-dot" aria-hidden="true"></span>
+          อัปเดตล่าสุด
+        </span>
+        <span class="agd-meta-time" id="agdLastUpdated"><%= _agdNowLabel %></span>
+      </div>
+      <button type="button" class="agd-refresh-btn" onclick="refreshAgendaOverview(this)" title="รีเฟรชภาพรวมวาระงาน" aria-label="รีเฟรชภาพรวมวาระงาน">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 11a8 8 0 0 0-14.5-4.6L4 8"/>
+          <path d="M4 4v4h4"/>
+          <path d="M4 13a8 8 0 0 0 14.5 4.6L20 16"/>
+          <path d="M20 20v-4h-4"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 2 × 3 Card Grid -->
+  <div class="agd-grid <%= _agdMob ? 'is-mobile' : 'is-desktop' %>">
+    <!-- Card 1: กำลังดำเนินการ -->
+    <article class="agd-card tone-blue" id="agdCardOngoing">
+      <div class="agd-card-head">
+        <div class="agd-card-brand">
+          <span class="agd-ico-box is-blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none">
+              <rect x="3" y="4.5" width="18" height="16.5" rx="3" stroke="#ffffff" stroke-width="2.1"/>
+              <path d="M3 9.2h18" stroke="#ffffff" stroke-width="2"/>
+              <path d="M8 2.8v3.2M16 2.8v3.2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="6.5" y="12" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+              <rect x="10.8" y="12" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+              <rect x="15.1" y="12" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+              <rect x="6.5" y="15.8" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+              <rect x="10.8" y="15.8" width="2.4" height="2.4" rx="0.6" fill="#ffffff"/>
+            </svg>
+          </span>
+          <span class="agd-card-title">กำลังดำเนินการ</span>
+        </div>
+        <span class="agd-pct-pill is-blue" id="agdOngoingPill">
+          <span class="agd-live-dot<%= _agdOngoing > 0 ? '' : ' is-hidden' %>" id="agdOngoingLiveDot" aria-hidden="true"></span>
+          <span id="agdOngoingPct"><%= _agdPctOngoing %>%</span>
+        </span>
+      </div>
+
+      <div class="agd-ongoing-body">
+        <div class="agd-gauge-box">
+          <svg class="agd-gauge-svg" viewBox="0 0 184 106" width="184" height="106" aria-hidden="true">
+            <defs>
+              <linearGradient id="agdOngoingGrad" x1="0%" y1="60%" x2="100%" y2="40%">
+                <stop offset="0%" stop-color="#0070ff"/>
+                <stop offset="55%" stop-color="#0ea5e9"/>
+                <stop offset="100%" stop-color="#22d3ee"/>
+              </linearGradient>
+            </defs>
+            <path class="agd-gauge-track" d="M 20 88 A 72 72 0 0 1 164 88" stroke-width="19" stroke-linecap="round"/>
+            <path class="agd-gauge-arc" id="agdOngoingArc" d="M 20 88 A 72 72 0 0 1 164 88" stroke="url(#agdOngoingGrad)" stroke-width="19" stroke-linecap="round"
+              stroke-dasharray="<%= _agdGaugeLen %>" stroke-dashoffset="<%= _agdGaugeDash %>"/>
+          </svg>
+          <div class="agd-gauge-center">
+            <span class="agd-gauge-num" id="agdOngoingVal"><%= _agdOngoing.toLocaleString() %></span>
+            <span class="agd-gauge-unit">รายการ</span>
+          </div>
+        </div>
+
+        <span class="agd-ongoing-sep" aria-hidden="true"></span>
+
+        <div class="agd-ongoing-rows">
+          <div class="agd-ongoing-row">
+            <span class="agd-ongoing-lbl">
+              <span class="agd-ongoing-ico" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                </svg>
+              </span>
+              งานวันนี้
+            </span>
+            <span class="agd-ongoing-val" id="agdOngoingTodayBase"><%= _agdTodayBase.toLocaleString() %></span>
+          </div>
+          <div class="agd-ongoing-row">
+            <span class="agd-ongoing-lbl">
+              <span class="agd-ongoing-ico" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="currentColor">
+                  <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/>
+                </svg>
+              </span>
+              กำลังดำเนินการ
+            </span>
+            <span class="agd-ongoing-val" id="agdOngoingSubVal"><%= _agdOngoing.toLocaleString() %></span>
+          </div>
+        </div>
+      </div>
+
+      <a href="<%= _agdCanManage ? (_agdManageBase + '?status=ongoing') : '#todayAgendaSection' %>" class="agd-foot-btn is-blue">
+        <span class="agd-foot-btn-main">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <circle cx="3.2" cy="5.2" r="1.4" fill="#38bdf8"/>
+            <rect x="6.6" y="4" width="10.4" height="2.4" rx="1.2" fill="#38bdf8"/>
+            <circle cx="3.2" cy="10" r="1.4" fill="#38bdf8"/>
+            <rect x="6.6" y="8.8" width="10.4" height="2.4" rx="1.2" fill="#38bdf8"/>
+            <circle cx="3.2" cy="14.8" r="1.4" fill="#38bdf8"/>
+            <rect x="6.6" y="13.6" width="10.4" height="2.4" rx="1.2" fill="#38bdf8"/>
+          </svg>
+          <span>ดูรายละเอียด</span>
+        </span>
+        <span class="agd-foot-btn-chev" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+      </a>
+    </article>
+
+    <!-- Card 2: เสร็จสิ้นวันนี้ -->
+    <article class="agd-card tone-green" id="agdCardDoneToday">
+      <div class="agd-card-head">
+        <div class="agd-card-brand">
+          <span class="agd-ico-box is-green" aria-hidden="true">
+            <span class="agd-green-orb">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 10.4l3.2 3.2L15 6.8"/>
+              </svg>
+            </span>
+          </span>
+          <span class="agd-card-title">เสร็จสิ้นวันนี้</span>
+        </div>
+        <span class="agd-pct-pill is-green" id="agdDoneTodayPct"><%= _agdPctDoneToday %>%</span>
+      </div>
+
+      <div class="agd-done-hero">
+        <span class="agd-done-badge" aria-hidden="true">
+          <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 10.4l3.2 3.2L15 6.8"/>
+          </svg>
+        </span>
+        <div class="agd-done-val-wrap">
+          <span class="agd-done-num" id="agdDoneTodayVal"><%= _agdDoneToday.toLocaleString() %></span>
+          <span class="agd-done-unit">รายการ</span>
+        </div>
+      </div>
+
+      <div class="agd-done-foot">
+        <div class="agd-spark-wrap" id="agdDoneSparkWrap" data-trend="<%= JSON.stringify(_agdTrendRaw) %>" role="img" aria-label="แนวโน้มงานเสร็จสิ้น 10 วันล่าสุด">
+          <span class="agd-spark-bubble <%= _agdSpBubbleAlign %>" id="agdDoneSparkBubble" style="left:<%= _agdSpActive.xPct %>%;"><%= _agdSpBubbleText %></span>
+          <span class="agd-spark-bubble-stem" id="agdDoneSparkStem" style="left:<%= _agdSpActive.xPct %>%;top:6px;height:<%= Math.max(4, Math.round((_agdSpActive.yPct / 100) * 74) - 6) %>px;"></span>
+          <span class="agd-spark-peak-line" id="agdDoneSparkPeakLine" style="left:<%= _agdSpPeak ? _agdSpPeak.xPct : 0 %>%;top:<%= _agdSpPeak ? _agdSpPeak.yPct : 0 %>%;<%= _agdSpPeak ? '' : 'display:none;' %>"></span>
+          <svg class="agd-spark-svg" viewBox="0 0 <%= _agdSpW %> <%= _agdSpH %>" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="agdSparkFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#22e55c" stop-opacity="0.30"/>
+                <stop offset="100%" stop-color="#22e55c" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+            <line class="agd-spark-baseline" x1="<%= _agdSpPadX %>" y1="<%= _agdSpBaseY %>" x2="<%= _agdSpW - _agdSpPadX %>" y2="<%= _agdSpBaseY %>" vector-effect="non-scaling-stroke"/>
+            <path id="agdDoneSparkArea" d="<%= _agdSpArea %>" fill="url(#agdSparkFill)"/>
+            <path id="agdDoneSparkGlow" d="<%= _agdSpLine %>" fill="none" stroke="var(--agd-spark-stroke)" stroke-width="5" stroke-opacity="0.18" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            <path id="agdDoneSparkLine" d="<%= _agdSpLine %>" fill="none" stroke="var(--agd-spark-stroke)" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div class="agd-spark-dots-layer" id="agdDoneSparkDots" aria-hidden="true">
+            <% _agdSpPts.forEach(function(pt, idx) {
+                 const isEnd = idx === _agdSpPts.length - 1;
+                 const isPeak = idx === _agdSpPeakIdx && !isEnd;
+            %>
+              <span class="agd-spark-dot<%= isEnd ? ' is-end is-active' : (isPeak ? ' is-peak' : '') %>" data-idx="<%= idx %>" style="left:<%= pt.xPct %>%;top:<%= pt.yPct %>%;"></span>
+            <% }); %>
+          </div>
+          <div class="agd-spark-hit-layer" id="agdDoneSparkHits">
+            <% _agdSpPts.forEach(function(pt, idx) { %>
+              <button type="button" class="agd-spark-hit" data-idx="<%= idx %>" style="left:<%= pt.xPct %>%;" aria-label="<%= pt.label %> เสร็จสิ้น <%= pt.count %> รายการ"></button>
+            <% }); %>
+          </div>
+        </div>
+        <div class="agd-spark-axis" aria-hidden="true">
+          <span id="agdDoneSparkAxisStart"><%= _agdSpAxisStart %></span>
+          <span class="agd-spark-axis-mid" id="agdDoneSparkAxisMid"><%= _agdSpAxisMid %></span>
+          <span id="agdDoneSparkAxisEnd"><%= _agdSpAxisEnd %></span>
+        </div>
+
+        <div class="agd-strip is-ok">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="var(--agd-green-strip-ico)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;" aria-hidden="true">
+            <rect x="3" y="4" width="14" height="13" rx="2.5"/>
+            <path d="M3 8h14M7 2.5v2.5M13 2.5v2.5M7.2 12.2l1.8 1.8 3.8-3.8"/>
+          </svg>
+          <span id="agdDoneTodayStrip"><%= _agdDoneToday > 0 ? ('เสร็จสิ้นวันนี้ ' + _agdDoneToday.toLocaleString() + ' จาก ' + _agdTodayBase.toLocaleString() + ' รายการ') : 'ยังไม่มีรายการที่เสร็จสิ้นในวันนี้' %></span>
+        </div>
+      </div>
+    </article>
+
+    <!-- Card 3: รอดำเนินการ -->
+    <article class="agd-card tone-purple" id="agdCardUpcoming">
+      <div class="agd-card-head">
+        <div class="agd-card-brand">
+          <span class="agd-ico-box is-purple" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6.5 3h11M6.5 21h11"/>
+              <path d="M8 3v3.8a4 4 0 0 0 1.4 3l2.6 2.2 2.6-2.2a4 4 0 0 0 1.4-3V3"/>
+              <path d="M8 21v-3.8a4 4 0 0 1 1.4-3l2.6-2.2 2.6 2.2a4 4 0 0 1 1.4 3V21"/>
+              <path d="M9.8 18.2h4.4" stroke-width="2.4"/>
+            </svg>
+          </span>
+          <span class="agd-card-title">รอดำเนินการ</span>
+        </div>
+        <span class="agd-pct-pill is-purple" id="agdUpcomingPctPill"><%= _agdPctUpcoming %>%</span>
+      </div>
+
+      <div class="agd-triple">
+        <div class="agd-triple-left">
+          <span class="agd-triple-num" id="agdUpcomingVal"><%= _agdUpcoming.toLocaleString() %></span>
+          <span class="agd-triple-unit">รายการ</span>
+        </div>
+        <div class="agd-ring-wrap">
+          <svg class="agd-ring-svg" viewBox="0 0 100 100" width="102" height="102" aria-hidden="true">
+            <defs>
+              <linearGradient id="agdPurpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#9333ea"/>
+                <stop offset="100%" stop-color="#c084fc"/>
+              </linearGradient>
+            </defs>
+            <circle class="agd-ring-track" cx="50" cy="50" r="41" stroke-width="12"></circle>
+            <circle class="agd-ring-arc" id="agdUpcomingRingArc" cx="50" cy="50" r="41" stroke-width="12"
+              stroke="url(#agdPurpleGrad)" stroke-linecap="butt" transform="rotate(-90 50 50)"
+              stroke-dasharray="<%= _agdRingCirc %>" stroke-dashoffset="<%= _agdDash(_agdPctUpcoming) %>"></circle>
+          </svg>
+          <div class="agd-ring-center" id="agdUpcomingRingPct"><%= _agdPctUpcoming %>%</div>
+        </div>
+        <div class="agd-legend">
+          <div class="agd-legend-row">
+            <span class="agd-legend-lbl-wrap"><span class="agd-dot is-purple"></span>รอดำเนินการ</span>
+            <span class="agd-legend-val" id="agdUpcomingLegVal"><%= _agdUpcoming.toLocaleString() %></span>
+          </div>
+          <div class="agd-legend-row">
+            <span class="agd-legend-lbl-wrap"><span class="agd-dot is-muted"></span>ทั้งหมด</span>
+            <span class="agd-legend-val agd-all-sum"><%= _agdAllSum.toLocaleString() %></span>
+          </div>
+        </div>
+      </div>
+
+      <a href="<%= _agdCanManage ? (_agdManageBase + '?status=upcoming') : '#todayAgendaSection' %>" class="agd-foot-btn is-purple">
+        <span class="agd-foot-btn-main">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <circle cx="3.2" cy="5.2" r="1.4" fill="var(--agd-purple-dot)"/>
+            <rect x="6.6" y="4" width="10.4" height="2.4" rx="1.2" fill="var(--agd-purple-dot)"/>
+            <circle cx="3.2" cy="10" r="1.4" fill="var(--agd-purple-dot)"/>
+            <rect x="6.6" y="8.8" width="10.4" height="2.4" rx="1.2" fill="var(--agd-purple-dot)"/>
+            <circle cx="3.2" cy="14.8" r="1.4" fill="var(--agd-purple-dot)"/>
+            <rect x="6.6" y="13.6" width="10.4" height="2.4" rx="1.2" fill="var(--agd-purple-dot)"/>
+          </svg>
+          <span>ดูรายละเอียด</span>
+        </span>
+        <span class="agd-foot-btn-chev" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+      </a>
+    </article>
+
+    <!-- Card 4: งานที่ผ่านมา -->
+    <article class="agd-card tone-teal" id="agdCardCompleted">
+      <div class="agd-card-head">
+        <div class="agd-card-brand">
+          <span class="agd-ico-box is-teal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v2A1.5 1.5 0 0 1 18.5 9h-13A1.5 1.5 0 0 1 4 7.5v-2Z"/>
+              <path fill-rule="evenodd" d="M5 10.5h14v7A2.5 2.5 0 0 1 16.5 20h-9A2.5 2.5 0 0 1 5 17.5v-7Zm4.5 2.25a.75.75 0 0 0 0 1.5h5a.75.75 0 0 0 0-1.5h-5Z" clip-rule="evenodd"/>
+            </svg>
+          </span>
+          <span class="agd-card-title">งานที่ผ่านมา</span>
+        </div>
+        <span class="agd-pct-pill is-teal" id="agdCompletedPctPill"><%= _agdPctCompleted %>%</span>
+      </div>
+
+      <div class="agd-triple">
+        <div class="agd-triple-left">
+          <span class="agd-triple-num" id="agdCompletedVal"><%= _agdCompleted.toLocaleString() %></span>
+          <span class="agd-triple-unit">รายการ</span>
+        </div>
+        <div class="agd-ring-wrap">
+          <svg class="agd-ring-svg" viewBox="0 0 100 100" width="102" height="102" aria-hidden="true">
+            <defs>
+              <linearGradient id="agdTealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#22e57b"/>
+                <stop offset="60%" stop-color="#10b981"/>
+                <stop offset="100%" stop-color="#059669"/>
+              </linearGradient>
+            </defs>
+            <circle class="agd-ring-track" cx="50" cy="50" r="41" stroke-width="12"></circle>
+            <circle class="agd-ring-arc" id="agdCompletedRingArc" cx="50" cy="50" r="41" stroke-width="12"
+              stroke="url(#agdTealGrad)" stroke-linecap="butt" transform="rotate(-90 50 50)"
+              stroke-dasharray="<%= _agdRingCirc %>" stroke-dashoffset="<%= _agdDash(_agdPctCompleted) %>"></circle>
+          </svg>
+          <div class="agd-ring-center" id="agdCompletedRingPct"><%= _agdPctCompleted %>%</div>
+        </div>
+        <div class="agd-legend">
+          <div class="agd-legend-row">
+            <span class="agd-legend-lbl-wrap"><span class="agd-dot is-teal"></span>เสร็จสิ้น</span>
+            <span class="agd-legend-val" id="agdCompletedLegVal"><%= _agdCompleted.toLocaleString() %></span>
+          </div>
+          <div class="agd-legend-row">
+            <span class="agd-legend-lbl-wrap"><span class="agd-dot is-muted"></span>ทั้งหมด</span>
+            <span class="agd-legend-val agd-all-sum"><%= _agdAllSum.toLocaleString() %></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="agd-bars-foot">
+        <div class="agd-mini-bars-wrap" id="agdCompletedBarsWrap" data-bars="<%= JSON.stringify(_agdCompletedBars) %>" role="img" aria-label="สถิติงานเสร็จสิ้นรายเดือน 12 เดือนล่าสุด">
+          <span class="agd-mini-bars-bubble <%= _agdBarBubbleAlign %>" id="agdCompletedBarsBubble" style="left:<%= _agdBarDefault.xPct %>%;"><%= _agdBarBubbleText %></span>
+          <div class="agd-mini-bars" id="agdCompletedMiniBars">
+            <% _agdCompletedBars.forEach(function(b) { %>
+              <button type="button" class="agd-mini-bar-btn" data-idx="<%= b.idx %>" aria-label="<%= b.label %> เสร็จสิ้น <%= b.count %> รายการ">
+                <span class="agd-mini-bar<%= b.count === 0 ? ' is-zero' : '' %>" style="height:<%= b.heightPct %>%;"></span>
+              </button>
+            <% }); %>
+          </div>
+        </div>
+        <div class="agd-mini-bars-axis" aria-hidden="true">
+          <span id="agdCompletedBarsAxisStart"><%= _agdBarFirstLbl %></span>
+          <span class="agd-mini-bars-axis-mid" id="agdCompletedBarsAxisMid"><%= _agdBarAxisMid %></span>
+          <span id="agdCompletedBarsAxisEnd"><%= _agdBarLastLbl %></span>
+        </div>
+
+        <a href="<%= _agdReportHref %>" class="agd-foot-btn is-teal">
+          <span class="agd-foot-btn-main">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="var(--agd-teal-dot)" aria-hidden="true">
+              <rect x="2.5" y="11" width="3" height="6.5" rx="0.8"/>
+              <rect x="7.5" y="7" width="3" height="10.5" rx="0.8"/>
+              <rect x="12.5" y="3.5" width="3" height="14" rx="0.8"/>
+            </svg>
+            <span>ดูสรุปรายงาน</span>
+          </span>
+          <span class="agd-foot-btn-chev" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
+        </a>
+      </div>
+    </article>
+
+    <!-- Card 5: ยกเลิก -->
+    <article class="agd-card tone-rose is-compact" id="agdCardCancelled">
+      <div class="agd-card-head">
+        <div class="agd-card-brand">
+          <span class="agd-ico-box is-rose" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none">
+              <path d="M12 2.8 4.8 5.6v5.6c0 4.6 3.1 8.8 7.2 10 4.1-1.2 7.2-5.4 7.2-10V5.6L12 2.8Z" fill="var(--agd-rose-ico-ink)"/>
+              <path d="M9.4 9.4l5.2 5.2M14.6 9.4l-5.2 5.2" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="agd-card-title">ยกเลิก</span>
+        </div>
+        <span class="agd-pct-pill is-rose" id="agdCancelledPctPill"><%= _agdPctCancelled %>%</span>
+      </div>
+
+      <div class="agd-triple">
+        <div class="agd-triple-left">
+          <span class="agd-triple-num is-rose" id="agdCancelledVal"><%= _agdCancelled.toLocaleString() %></span>
+          <span class="agd-triple-unit">รายการ</span>
+        </div>
+        <div class="agd-ring-wrap">
+          <svg class="agd-ring-svg" viewBox="0 0 100 100" width="78" height="78" aria-hidden="true">
+            <circle class="agd-ring-track" cx="50" cy="50" r="41" stroke-width="14"></circle>
+            <circle class="agd-ring-arc" id="agdCancelledRingArc" cx="50" cy="50" r="41" stroke-width="14"
+              stroke="var(--agd-rose-dot)" stroke-linecap="butt" transform="rotate(-90 50 50)"
+              stroke-dasharray="<%= _agdRingCirc %>" stroke-dashoffset="<%= _agdDash(_agdPctCancelled) %>"></circle>
+          </svg>
+          <div class="agd-ring-center" id="agdCancelledRingPct"><%= _agdPctCancelled %>%</div>
+        </div>
+        <div class="agd-legend">
+          <div class="agd-legend-row">
+            <span class="agd-legend-lbl-wrap"><span class="agd-dot is-rose"></span>ยกเลิก</span>
+            <span class="agd-legend-val" id="agdCancelledLegVal"><%= _agdCancelled.toLocaleString() %></span>
+          </div>
+          <div class="agd-legend-row">
+            <span class="agd-legend-lbl-wrap"><span class="agd-dot is-muted"></span>ทั้งหมด</span>
+            <span class="agd-legend-val agd-all-sum"><%= _agdAllSum.toLocaleString() %></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="agd-strip is-rose">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="var(--agd-rose-pill-ink)" style="flex-shrink:0;" aria-hidden="true">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm0-11a1 1 0 00-1 1v3a1 1 0 102 0V8a1 1 0 00-1-1zm0 7a1.1 1.1 0 100-2.2A1.1 1.1 0 0010 14z" clip-rule="evenodd"/>
+        </svg>
+        <span id="agdCancelledStrip">รายการที่ถูกยกเลิกทั้งหมด <%= _agdCancelled.toLocaleString() %> รายการ</span>
+      </div>
+    </article>
+
+    <!-- Card 6: เลื่อน -->
+    <article class="agd-card tone-amber is-compact" id="agdCardPostponed">
+      <div class="agd-card-head">
+        <div class="agd-card-brand">
+          <span class="agd-ico-box is-amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="var(--agd-amber-ico-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19.5 10.5a7.5 7.5 0 0 0-13.2-3.9L5 8"/>
+              <path d="M5 4v4h4"/>
+              <path d="M4.5 13.5a7.5 7.5 0 0 0 13.2 3.9L19 16"/>
+              <path d="M19 20v-4h-4"/>
+            </svg>
+          </span>
+          <span class="agd-card-title">เลื่อน</span>
+        </div>
+        <span class="agd-pct-pill is-amber" id="agdPostponedPctPill"><%= _agdPctPostponed %>%</span>
+      </div>
+
+      <div class="agd-triple">
+        <div class="agd-triple-left">
+          <span class="agd-triple-num is-amber" id="agdPostponedVal"><%= _agdPostponed.toLocaleString() %></span>
+          <span class="agd-triple-unit">รายการ</span>
+        </div>
+        <div class="agd-ring-wrap">
+          <svg class="agd-ring-svg" viewBox="0 0 100 100" width="78" height="78" aria-hidden="true">
+            <circle class="agd-ring-track" cx="50" cy="50" r="41" stroke-width="14"></circle>
+            <circle class="agd-ring-arc" id="agdPostponedRingArc" cx="50" cy="50" r="41" stroke-width="14"
+              stroke="var(--agd-amber-dot)" stroke-linecap="butt" transform="rotate(-90 50 50)"
+              stroke-dasharray="<%= _agdRingCirc %>" stroke-dashoffset="<%= _agdDash(_agdPctPostponed) %>"></circle>
+          </svg>
+          <div class="agd-ring-center" id="agdPostponedRingPct"><%= _agdPctPostponed %>%</div>
+        </div>
+        <div class="agd-legend">
+          <div class="agd-legend-row">
+            <span class="agd-legend-lbl-wrap"><span class="agd-dot is-amber"></span>เลื่อน</span>
+            <span class="agd-legend-val" id="agdPostponedLegVal"><%= _agdPostponed.toLocaleString() %></span>
+          </div>
+          <div class="agd-legend-row">
+            <span class="agd-legend-lbl-wrap"><span class="agd-dot is-muted"></span>ทั้งหมด</span>
+            <span class="agd-legend-val agd-all-sum"><%= _agdAllSum.toLocaleString() %></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="agd-strip is-amber">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="var(--agd-amber-pill-ink)" style="flex-shrink:0;" aria-hidden="true">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm0-11a1 1 0 00-1 1v3a1 1 0 102 0V8a1 1 0 00-1-1zm0 7a1.1 1.1 0 100-2.2A1.1 1.1 0 0010 14z" clip-rule="evenodd"/>
+        </svg>
+        <span id="agdPostponedStrip">รายการที่ถูกเลื่อนทั้งหมด <%= _agdPostponed.toLocaleString() %> รายการ</span>
+      </div>
+    </article>
+  </div>
+</section>
+
+<script>
+(function() {
+  var GAUGE_LEN = 226.19;
+  var RING_CIRC = 257.61;
+
+  var SP_W = 360;
+  var SP_H = 74;
+  var SP_PAD_X = 12;
+  var SP_BASE_Y = 62;
+  var SP_TOP_Y = 14;
+  var _sparkPts = [];
+  var _sparkPeakIdx = -1;
+  var _sparkDefaultIdx = 0;
+
+  function selectSparkPoint(idx) {
+    if (!_sparkPts.length) return;
+    var safeIdx = Math.max(0, Math.min(_sparkPts.length - 1, idx));
+    var pt = _sparkPts[safeIdx];
+    var bubble = document.getElementById('agdDoneSparkBubble');
+    var stem = document.getElementById('agdDoneSparkStem');
+    if (bubble) {
+      bubble.textContent = pt.shortLabel + ' · ' + pt.count.toLocaleString() + ' รายการ';
+      bubble.style.left = pt.xPct + '%';
+      bubble.classList.remove('is-left', 'is-right');
+      if (pt.xPct >= 78) bubble.classList.add('is-right');
+      else if (pt.xPct <= 22) bubble.classList.add('is-left');
+    }
+    if (stem) {
+      stem.style.left = pt.xPct + '%';
+      stem.style.top = '6px';
+      stem.style.height = Math.max(4, Math.round((pt.yPct / 100) * SP_H) - 6) + 'px';
+    }
+    var dots = document.querySelectorAll('#agdDoneSparkDots .agd-spark-dot');
+    dots.forEach(function(dot) {
+      var di = Number(dot.getAttribute('data-idx'));
+      dot.classList.toggle('is-active', di === safeIdx);
+    });
+  }
+
+  function bindSparkInteractions() {
+    var wrap = document.getElementById('agdDoneSparkWrap');
+    var hitLayer = document.getElementById('agdDoneSparkHits');
+    if (!wrap || !hitLayer) return;
+    hitLayer.querySelectorAll('.agd-spark-hit').forEach(function(btn) {
+      var idx = Number(btn.getAttribute('data-idx'));
+      btn.addEventListener('mouseenter', function() { selectSparkPoint(idx); });
+      btn.addEventListener('focus', function() { selectSparkPoint(idx); });
+      btn.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        selectSparkPoint(idx);
+      });
+    });
+    if (!wrap.dataset.bound) {
+      wrap.dataset.bound = '1';
+      wrap.addEventListener('mouseleave', function() { selectSparkPoint(_sparkDefaultIdx); });
+      document.addEventListener('click', function(ev) {
+        if (!wrap.contains(ev.target)) selectSparkPoint(_sparkDefaultIdx);
+      });
+    }
+  }
+
+  function renderDoneSpark(rawTrend, fallbackToday) {
+    var wrap = document.getElementById('agdDoneSparkWrap');
+    if (!wrap) return;
+    var trend = (Array.isArray(rawTrend) && rawTrend.length > 0)
+      ? rawTrend.map(function(item, i, arr) {
+          return {
+            date: String(item.date || ''),
+            label: String(item.label || item.shortLabel || ''),
+            shortLabel: String(item.shortLabel || item.label || ''),
+            count: Math.max(0, Number(item.count || 0)),
+            total: Math.max(0, Number(item.total || 0)),
+            isToday: typeof item.isToday === 'boolean' ? item.isToday : i === arr.length - 1
+          };
+        })
+      : [{ date: '', label: 'วันนี้', shortLabel: 'วันนี้', count: Math.max(0, Number(fallbackToday || 0)), total: 0, isToday: true }];
+
+    var maxVal = 0;
+    for (var m = 0; m < trend.length; m++) {
+      if (trend[m].count > maxVal) maxVal = trend[m].count;
+    }
+
+    _sparkPts = trend.map(function(item, idx) {
+      var ratioX = trend.length > 1 ? (idx / (trend.length - 1)) : 1;
+      var x = SP_PAD_X + ratioX * (SP_W - SP_PAD_X * 2);
+      var norm = maxVal > 0 ? (item.count / maxVal) : 0;
+      var y = SP_BASE_Y - norm * (SP_BASE_Y - SP_TOP_Y);
+      return {
+        idx: idx,
+        date: item.date,
+        label: item.label,
+        shortLabel: item.shortLabel,
+        count: item.count,
+        total: item.total,
+        isToday: item.isToday,
+        x: Number(x.toFixed(1)),
+        y: Number(y.toFixed(1)),
+        xPct: Number(((x / SP_W) * 100).toFixed(2)),
+        yPct: Number(((y / SP_H) * 100).toFixed(2))
+      };
+    });
+
+    _sparkDefaultIdx = Math.max(0, _sparkPts.length - 1);
+    _sparkPeakIdx = -1;
+    if (maxVal > 0) {
+      _sparkPeakIdx = 0;
+      for (var p = 1; p < _sparkPts.length; p++) {
+        if (_sparkPts[p].count >= _sparkPts[_sparkPeakIdx].count) _sparkPeakIdx = p;
+      }
+    }
+
+    var lineD = 'M ' + _sparkPts[0].x + ' ' + _sparkPts[0].y;
+    for (var i = 0; i < _sparkPts.length - 1; i++) {
+      var p0 = _sparkPts[i];
+      var p1 = _sparkPts[i + 1];
+      var cx = Number(((p0.x + p1.x) / 2).toFixed(1));
+      lineD += ' C ' + cx + ' ' + p0.y + ' ' + cx + ' ' + p1.y + ' ' + p1.x + ' ' + p1.y;
+    }
+    var firstPt = _sparkPts[0];
+    var lastPt = _sparkPts[_sparkDefaultIdx];
+    var areaD = lineD + ' L ' + lastPt.x + ' ' + SP_BASE_Y + ' L ' + firstPt.x + ' ' + SP_BASE_Y + ' Z';
+
+    var areaEl = document.getElementById('agdDoneSparkArea');
+    var glowEl = document.getElementById('agdDoneSparkGlow');
+    var lineEl = document.getElementById('agdDoneSparkLine');
+    var peakLine = document.getElementById('agdDoneSparkPeakLine');
+    if (areaEl) areaEl.setAttribute('d', areaD);
+    if (glowEl) glowEl.setAttribute('d', lineD);
+    if (lineEl) lineEl.setAttribute('d', lineD);
+    if (peakLine) {
+      if (_sparkPeakIdx >= 0) {
+        var pk = _sparkPts[_sparkPeakIdx];
+        peakLine.style.display = '';
+        peakLine.style.left = pk.xPct + '%';
+        peakLine.style.top = pk.yPct + '%';
+      } else {
+        peakLine.style.display = 'none';
+      }
+    }
+
+    var dotsLayer = document.getElementById('agdDoneSparkDots');
+    if (dotsLayer) {
+      dotsLayer.innerHTML = '';
+      _sparkPts.forEach(function(pt, idx) {
+        var dot = document.createElement('span');
+        var isEnd = idx === _sparkDefaultIdx;
+        var isPeak = idx === _sparkPeakIdx && !isEnd;
+        dot.className = 'agd-spark-dot' + (isEnd ? ' is-end is-active' : (isPeak ? ' is-peak' : ''));
+        dot.setAttribute('data-idx', String(idx));
+        dot.style.left = pt.xPct + '%';
+        dot.style.top = pt.yPct + '%';
+        dotsLayer.appendChild(dot);
+      });
+    }
+
+    var hitsLayer = document.getElementById('agdDoneSparkHits');
+    if (hitsLayer) {
+      hitsLayer.innerHTML = '';
+      _sparkPts.forEach(function(pt, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'agd-spark-hit';
+        b.setAttribute('data-idx', String(idx));
+        b.setAttribute('aria-label', pt.label + ' เสร็จสิ้น ' + pt.count + ' รายการ');
+        b.style.left = pt.xPct + '%';
+        hitsLayer.appendChild(b);
+      });
+    }
+
+    setText('agdDoneSparkAxisStart', firstPt.shortLabel || '');
+    setText('agdDoneSparkAxisEnd', lastPt.shortLabel || 'วันนี้');
+    setText('agdDoneSparkAxisMid', maxVal > 0
+      ? (trend.length + ' วันล่าสุด · สูงสุด ' + maxVal.toLocaleString())
+      : (trend.length + ' วันล่าสุด · ยังไม่มีรายการ'));
+
+    wrap.setAttribute('data-trend', JSON.stringify(trend));
+    bindSparkInteractions();
+    selectSparkPoint(_sparkDefaultIdx);
+  }
+
+  (function initDoneSpark() {
+    var wrap = document.getElementById('agdDoneSparkWrap');
+    if (!wrap) return;
+    try {
+      var parsed = JSON.parse(wrap.getAttribute('data-trend') || '[]');
+      renderDoneSpark(parsed, 0);
+    } catch (_) {
+      bindSparkInteractions();
+    }
+  })();
+
+  var _cmpBars = [];
+
+  function selectCompletedBar(idx) {
+    var wrap = document.getElementById('agdCompletedBarsWrap');
+    var bubble = document.getElementById('agdCompletedBarsBubble');
+    if (!wrap || !_cmpBars.length) return;
+    if (idx === null || idx === undefined || idx < 0) {
+      wrap.classList.remove('has-active');
+      if (bubble) bubble.classList.remove('is-visible');
+      wrap.querySelectorAll('.agd-mini-bar-btn').forEach(function(btn) { btn.classList.remove('is-active'); });
+      return;
+    }
+    var safeIdx = Math.max(0, Math.min(_cmpBars.length - 1, idx));
+    var b = _cmpBars[safeIdx];
+    wrap.classList.add('has-active');
+    wrap.querySelectorAll('.agd-mini-bar-btn').forEach(function(btn) {
+      btn.classList.toggle('is-active', Number(btn.getAttribute('data-idx')) === safeIdx);
+    });
+    if (bubble) {
+      bubble.textContent = (b.label ? (b.label + ' · ') : '') + Number(b.count || 0).toLocaleString() + ' รายการ';
+      bubble.style.left = b.xPct + '%';
+      bubble.classList.remove('is-left', 'is-right');
+      if (b.xPct >= 76) bubble.classList.add('is-right');
+      else if (b.xPct <= 24) bubble.classList.add('is-left');
+      bubble.classList.add('is-visible');
+    }
+  }
+
+  function bindCompletedBarInteractions() {
+    var wrap = document.getElementById('agdCompletedBarsWrap');
+    if (!wrap) return;
+    wrap.querySelectorAll('.agd-mini-bar-btn').forEach(function(btn) {
+      var idx = Number(btn.getAttribute('data-idx'));
+      btn.addEventListener('mouseenter', function() { selectCompletedBar(idx); });
+      btn.addEventListener('focus', function() { selectCompletedBar(idx); });
+      btn.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        selectCompletedBar(idx);
+      });
+    });
+    if (!wrap.dataset.bound) {
+      wrap.dataset.bound = '1';
+      wrap.addEventListener('mouseleave', function() { selectCompletedBar(null); });
+      document.addEventListener('click', function(ev) {
+        if (!wrap.contains(ev.target)) selectCompletedBar(null);
+      });
+    }
+  }
+
+  function renderCompletedBars(labels, values) {
+    var wrap = document.getElementById('agdCompletedBarsWrap');
+    var container = document.getElementById('agdCompletedMiniBars');
+    if (!wrap || !container) return;
+    var lbls = Array.isArray(labels) ? labels.slice(-12) : [];
+    var vals = Array.isArray(values) ? values.slice(-12).map(function(v) { return Math.max(0, Number(v || 0)); }) : [];
+    var len = Math.max(lbls.length, vals.length);
+    var items = [];
+    for (var i = 0; i < len; i++) {
+      items.push({ label: String(lbls[i] || ''), count: vals[i] || 0 });
+    }
+    while (items.length < 12) items.unshift({ label: '', count: 0 });
+    var maxVal = 0;
+    for (var m = 0; m < items.length; m++) {
+      if (items[m].count > maxVal) maxVal = items[m].count;
+    }
+    _cmpBars = items.map(function(it, idx) {
+      return {
+        idx: idx,
+        label: it.label,
+        count: it.count,
+        heightPct: it.count > 0 && maxVal > 0 ? Math.max(16, Math.round((it.count / maxVal) * 100)) : 0,
+        xPct: Number((((idx + 0.5) / items.length) * 100).toFixed(2))
+      };
+    });
+    container.innerHTML = '';
+    _cmpBars.forEach(function(b) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'agd-mini-bar-btn';
+      btn.setAttribute('data-idx', String(b.idx));
+      btn.setAttribute('aria-label', (b.label || 'เดือน') + ' เสร็จสิ้น ' + b.count + ' รายการ');
+      var span = document.createElement('span');
+      span.className = 'agd-mini-bar' + (b.count === 0 ? ' is-zero' : '');
+      span.style.height = b.heightPct + '%';
+      btn.appendChild(span);
+      container.appendChild(btn);
+    });
+    var first = _cmpBars.find(function(b) { return Boolean(b.label); }) || _cmpBars[0];
+    var last = _cmpBars[_cmpBars.length - 1];
+    setText('agdCompletedBarsAxisStart', first ? first.label : '');
+    setText('agdCompletedBarsAxisEnd', last ? last.label : '');
+    setText('agdCompletedBarsAxisMid', maxVal > 0
+      ? ('12 เดือนล่าสุด · สูงสุด ' + maxVal.toLocaleString())
+      : '12 เดือนล่าสุด · ยังไม่มีรายการ');
+    wrap.setAttribute('data-bars', JSON.stringify(_cmpBars));
+    selectCompletedBar(null);
+    bindCompletedBarInteractions();
+  }
+
+  (function initCompletedBars() {
+    var wrap = document.getElementById('agdCompletedBarsWrap');
+    if (!wrap) return;
+    try {
+      _cmpBars = JSON.parse(wrap.getAttribute('data-bars') || '[]');
+    } catch (_) {
+      _cmpBars = [];
+    }
+    bindCompletedBarInteractions();
+  })();
+
+  function setText(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  }
+  function setRingOffset(arcId, pct) {
+    var arc = document.getElementById(arcId);
+    if (!arc) return;
+    var p = Math.max(0, Math.min(100, Number(pct) || 0));
+    var v = (p > 0 && p < 2) ? 2 : p;
+    arc.style.strokeDashoffset = (RING_CIRC * (1 - v / 100)).toFixed(2);
+  }
+  window.refreshAgendaOverview = function(btn) {
+    var origNodes = [];
+    if (btn) {
+      btn.disabled = true;
+      while (btn.firstChild) {
+        origNodes.push(btn.removeChild(btn.firstChild));
+      }
+      var spin = document.createElement('span');
+      spin.className = 'spinner-border spinner-border-sm';
+      spin.setAttribute('aria-hidden', 'true');
+      btn.appendChild(spin);
+    }
+    fetch('/api/dashboard/agenda-overview', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (!d || !d.success || !d.statsData) return;
+        var s = d.statsData;
+        var ongoing = Number(s.ongoing || 0);
+        var doneToday = Number(d.completedEventsToday || 0);
+        var upcoming = Number(s.upcoming || 0);
+        var completed = Number(s.completed || 0);
+        var cancelled = Number(s.cancelled || 0);
+        var postponed = Number(s.postponed || 0);
+        var todayBase = Math.max(0, Number((d.dailyStats && d.dailyStats.today) || 0), ongoing + doneToday);
+        var allSum = Math.max(0, ongoing + completed + upcoming + cancelled + postponed);
+
+        var pctOngoing = todayBase > 0 ? Math.round((ongoing / todayBase) * 100) : 0;
+        var pctDoneToday = todayBase > 0 ? Math.round((doneToday / todayBase) * 100) : 0;
+        var pctUpcoming = allSum > 0 ? Math.round((upcoming / allSum) * 100) : 0;
+        var pctCompleted = allSum > 0 ? Math.round((completed / allSum) * 100) : 0;
+        var pctCancelled = allSum > 0 ? Math.round((cancelled / allSum) * 100) : 0;
+        var pctPostponed = allSum > 0 ? Math.round((postponed / allSum) * 100) : 0;
+
+        setText('agdOngoingPct', pctOngoing + '%');
+        setText('agdOngoingVal', ongoing.toLocaleString());
+        setText('agdOngoingTodayBase', todayBase.toLocaleString());
+        setText('agdOngoingSubVal', ongoing.toLocaleString());
+        var liveDot = document.getElementById('agdOngoingLiveDot');
+        if (liveDot) liveDot.classList.toggle('is-hidden', ongoing <= 0);
+        var gArc = document.getElementById('agdOngoingArc');
+        if (gArc) {
+          var gVis = pctOngoing > 0 ? Math.max(8, Math.min(100, pctOngoing)) : 0;
+          gArc.style.strokeDashoffset = (GAUGE_LEN * (1 - gVis / 100)).toFixed(2);
+        }
+
+        setText('agdDoneTodayPct', pctDoneToday + '%');
+        setText('agdDoneTodayVal', doneToday.toLocaleString());
+        if (Array.isArray(d.completedTrend10Days) && d.completedTrend10Days.length > 0) {
+          renderDoneSpark(d.completedTrend10Days, doneToday);
+        } else {
+          setText('agdDoneSparkBubble', 'วันนี้ · ' + doneToday.toLocaleString() + ' รายการ');
+        }
+        setText('agdDoneTodayStrip', doneToday > 0
+          ? ('เสร็จสิ้นวันนี้ ' + doneToday.toLocaleString() + ' จาก ' + todayBase.toLocaleString() + ' รายการ')
+          : 'ยังไม่มีรายการที่เสร็จสิ้นในวันนี้');
+
+        setText('agdUpcomingPctPill', pctUpcoming + '%');
+        setText('agdUpcomingVal', upcoming.toLocaleString());
+        setText('agdUpcomingRingPct', pctUpcoming + '%');
+        setText('agdUpcomingLegVal', upcoming.toLocaleString());
+        setRingOffset('agdUpcomingRingArc', pctUpcoming);
+
+        setText('agdCompletedPctPill', pctCompleted + '%');
+        setText('agdCompletedVal', completed.toLocaleString());
+        setText('agdCompletedRingPct', pctCompleted + '%');
+        setText('agdCompletedLegVal', completed.toLocaleString());
+        setRingOffset('agdCompletedRingArc', pctCompleted);
+        if (Array.isArray(d.monthlyCompletedValues)) {
+          renderCompletedBars(d.monthlyLabels, d.monthlyCompletedValues);
+        }
+
+        setText('agdCancelledPctPill', pctCancelled + '%');
+        setText('agdCancelledVal', cancelled.toLocaleString());
+        setText('agdCancelledRingPct', pctCancelled + '%');
+        setText('agdCancelledLegVal', cancelled.toLocaleString());
+        setText('agdCancelledStrip', 'รายการที่ถูกยกเลิกทั้งหมด ' + cancelled.toLocaleString() + ' รายการ');
+        setRingOffset('agdCancelledRingArc', pctCancelled);
+
+        setText('agdPostponedPctPill', pctPostponed + '%');
+        setText('agdPostponedVal', postponed.toLocaleString());
+        setText('agdPostponedRingPct', pctPostponed + '%');
+        setText('agdPostponedLegVal', postponed.toLocaleString());
+        setText('agdPostponedStrip', 'รายการที่ถูกเลื่อนทั้งหมด ' + postponed.toLocaleString() + ' รายการ');
+        setRingOffset('agdPostponedRingArc', pctPostponed);
+
+        document.querySelectorAll('.agd-all-sum').forEach(function(el) {
+          el.textContent = allSum.toLocaleString();
+        });
+        setText('agdLastUpdated', new Date().toLocaleString('th-TH', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }));
+        if (typeof window.showToast === 'function') {
+          window.showToast('อัปเดตภาพรวมวาระงานล่าสุดแล้ว', 'success');
+        }
+      })
+      .catch(function() {
+        if (typeof window.showToast === 'function') {
+          window.showToast('ไม่สามารถอัปเดตข้อมูลล่าสุดได้', 'warning');
+        }
+      })
+      .finally(function() {
+        if (btn) {
+          btn.disabled = false;
+          while (btn.firstChild) btn.removeChild(btn.firstChild);
+          origNodes.forEach(function(n) { btn.appendChild(n); });
+        }
+      });
+  };
+})();
+</script>

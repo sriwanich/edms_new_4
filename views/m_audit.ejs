@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ประวัติระบบ (มือถือ) — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<%- include('partials/pwa_head') %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="mobile" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+.m-audit-wrap {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: clamp(10px, 2.5vw, 18px) clamp(10px, 2.5vw, 18px) 1cm;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Top Hero Card */
+.m-audit-hero {
+  background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 14px 15px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.m-audit-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.m-audit-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.m-audit-hero-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(30, 111, 217, .12);
+  border: 1px solid rgba(30, 111, 217, .2);
+  color: var(--brand-600);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .m-audit-hero-icon {
+  background: rgba(56, 194, 255, .15);
+  border-color: rgba(56, 194, 255, .26);
+  color: var(--accent-sky);
+}
+.m-audit-hero-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+.m-audit-hero-sub {
+  font-size: .74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.m-audit-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.m-audit-actions .tb-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 38px;
+  font-size: .78rem;
+  padding: 6px 12px;
+}
+
+/* 3-col KPI Strip */
+.m-audit-kpi {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.m-audit-kpi-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 15px;
+  padding: 10px 8px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+}
+.m-audit-kpi-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+  background: var(--kpi-accent, var(--brand-500));
+}
+.m-audit-kpi-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--kpi-accent, var(--brand-500));
+}
+.m-audit-kpi-lbl {
+  font-size: .7rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-top: 3px;
+}
+
+/* Filter Panel */
+.m-audit-filter-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 13px 14px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.m-search-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.m-search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.m-search-input-wrap i {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: .88rem;
+  pointer-events: none;
+}
+.m-search-input-wrap input {
+  padding-left: 33px;
+  min-height: 40px;
+  font-size: .84rem;
+  border-radius: 11px;
+}
+.m-filter-select-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.m-filter-select-row select {
+  flex: 1;
+  min-height: 40px;
+  font-size: .82rem;
+  border-radius: 11px;
+}
+.m-chip-scroll {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.m-chip-scroll::-webkit-scrollbar { display: none; }
+.m-qchip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: .73rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all .15s ease;
+}
+.m-qchip.active {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(30, 111, 217, .26);
+}
+[data-theme="dark"] .m-qchip.active {
+  background: var(--brand-500);
+  color: #fff;
+}
+
+/* Audit Timeline List */
+.m-audit-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+.m-audit-list-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.m-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.m-log-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 12px 13px 12px 15px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.m-log-card::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 0; width: 4px;
+  background: var(--log-accent, var(--brand-500));
+}
+.m-log-card.tone-create { --log-accent: #10b981; }
+.m-log-card.tone-update { --log-accent: var(--vc-info-solid); }
+.m-log-card.tone-delete { --log-accent: var(--vc-danger-solid); }
+.m-log-card.tone-auth   { --log-accent: var(--vc-text-secondary); }
+.m-log-card.tone-sync   { --log-accent: #7c3aed; }
+.m-log-card.tone-warn   { --log-accent: #e8a020; }
+
+.m-log-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.m-log-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: .69rem;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', 'Anuphan', sans-serif;
+  background: rgba(30, 111, 217, .11);
+  color: var(--brand-600);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-log-card.tone-create .m-log-action-pill { background: rgba(16, 185, 129, .13); color: #047857; }
+.m-log-card.tone-delete .m-log-action-pill { background: rgba(224, 82, 82, .13); color: #b91c1c; }
+.m-log-card.tone-auth   .m-log-action-pill { background: rgba(8, 145, 178, .13); color: #0e7490; }
+.m-log-card.tone-sync   .m-log-action-pill { background: rgba(124, 58, 237, .13); color: #6d28d9; }
+.m-log-card.tone-warn   .m-log-action-pill { background: rgba(232, 160, 32, .15); color: #b45309; }
+[data-theme="dark"] .m-log-card.tone-update .m-log-action-pill { background: rgba(56, 194, 255, .16); color: var(--accent-sky); }
+[data-theme="dark"] .m-log-card.tone-create .m-log-action-pill { color: #6ee7b7; }
+[data-theme="dark"] .m-log-card.tone-delete .m-log-action-pill { color: #fca5a5; }
+[data-theme="dark"] .m-log-card.tone-auth   .m-log-action-pill { color: #67e8f9; }
+[data-theme="dark"] .m-log-card.tone-sync   .m-log-action-pill { color: #c4b5fd; }
+[data-theme="dark"] .m-log-card.tone-warn   .m-log-action-pill { color: #fcd34d; }
+
+.m-log-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .68rem;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.m-log-detail {
+  font-size: .84rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-primary);
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.m-log-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+  flex-wrap: wrap;
+}
+.m-log-actor {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: .75rem;
+  color: var(--text-secondary);
+}
+.m-log-actor-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-log-username {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .69rem;
+  color: var(--text-muted);
+}
+.m-log-target {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .67rem;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.m-audit-pagination-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.m-audit-pagination-card .pagination-nav {
+  justify-content: center;
+  width: 100%;
+  gap: 6px;
+}
+.m-audit-pagination-card .page-btn {
+  min-width: 38px;
+  height: 38px;
+  font-size: .8rem;
+  border-radius: 10px;
+}
+.m-audit-pagination-card .pagination-info {
+  font-size: .76rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.m-audit-footer-nav {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+.m-audit-footer-nav .tb-btn {
+  justify-content: center;
+  min-height: 42px;
+  font-size: .8rem;
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'ประวัติระบบ (มือถือ)',
+  pageIcon: 'bi-journal-check',
+  activeNav: 'audit',
+  isMobile: true,
+  hideToolbar: true
+}) %>
+
+<%
+  function resolveLogTone(act) {
+    const a = String(act || '').toUpperCase();
+    if (a.includes('DELETE') || a.includes('FAILED') || a.includes('CANCEL') || a.includes('CLEAR')) return 'delete';
+    if (a.includes('CREATE') || a.includes('ADD_')) return 'create';
+    if (a.includes('RESTORE') || a.includes('TAR_BACKUP') || a.includes('MYSQL') || a.includes('GOOGLE') || a.includes('LINE') || a.includes('SYNC')) return 'sync';
+    if (a.includes('LOGIN') || a.includes('LOGOUT') || a.includes('PASSWORD') || a.includes('UPGRADE_PASSWORD')) return 'auth';
+    if (a.includes('EXPIRE') || a.includes('POSTPONE')) return 'warn';
+    return 'update';
+  }
+  function resolveLogIcon(act) {
+    const a = String(act || '').toUpperCase();
+    if (a.includes('DELETE') || a.includes('CLEAR')) return 'bi-trash3';
+    if (a.includes('FAILED')) return 'bi-shield-exclamation';
+    if (a.includes('LOGIN')) return 'bi-box-arrow-in-right';
+    if (a.includes('LOGOUT')) return 'bi-box-arrow-right';
+    if (a.includes('CREATE') || a.includes('ADD_')) return 'bi-plus-circle';
+    if (a.includes('BACKUP') || a.includes('RESTORE')) return 'bi-archive';
+    if (a.includes('GOOGLE') || a.includes('MYSQL') || a.includes('SYNC')) return 'bi-arrow-repeat';
+    if (a.includes('LINE')) return 'bi-chat-dots';
+    if (a.includes('PERMISSION')) return 'bi-shield-check';
+    return 'bi-pencil-square';
+  }
+  const _quickActions = (actionTypes || []).slice(0, 8);
+%>
+
+<main class="m-audit-wrap">
+  <!-- Hero Card -->
+  <section class="m-audit-hero" aria-label="หัวข้อประวัติระบบ">
+    <div class="m-audit-hero-top">
+      <div class="m-audit-title-wrap">
+        <div class="m-audit-hero-icon"><i class="bi bi-journal-check"></i></div>
+        <div style="min-width:0">
+          <div class="m-audit-hero-title">ประวัติระบบ (Audit Trail)</div>
+          <div class="m-audit-hero-sub">บันทึกการเข้าสู่ระบบ การเพิ่ม แก้ไข ลบ และซิงค์ข้อมูล</div>
+        </div>
+      </div>
+    </div>
+    <div class="m-audit-actions">
+      <% if (typeof canPage === 'function' ? canPage('page_dashboard') : true) { %>
+      <a href="/m_dashboard" class="tb-btn tb-btn-ghost">
+        <i class="bi bi-arrow-left"></i> แดชบอร์ด
+      </a>
+      <% } %>
+      <% if (typeof canPage === 'function' ? canPage('page_changelogs') : true) { %>
+      <a href="/changelogs" class="tb-btn tb-btn-ghost">
+        <i class="bi bi-git"></i> Changelog
+      </a>
+      <% } %>
+      <% if (typeof can === 'function' && can('clear_audit_log') && (typeof hasClearableLogs === 'boolean' ? hasClearableLogs : totalLogs > 0)) { %>
+      <button type="button" class="tb-btn tb-btn-danger" style="flex:1 1 auto;justify-content:center;" onclick="openClearAuditModal()">
+        <i class="bi bi-trash3-fill"></i> ล้างประวัติ
+      </button>
+      <form id="clearAuditForm" action="/m_audit/clear" method="POST" style="display:none;">
+        <input type="hidden" name="viewport" value="mobile">
+      </form>
+      <% } %>
+      <% if (typeof can === 'function' && can('backup_system')) { %>
+      <a href="/api/backup" class="tb-btn tb-btn-gold">
+        <i class="bi bi-download"></i> สำรอง JSON
+      </a>
+      <% } %>
+    </div>
+  </section>
+
+  <% if (typeof clearNotice !== 'undefined' && clearNotice) { %>
+  <div class="alert <%= clearNotice.mysqlErr ? 'alert-warning' : 'alert-success' %> d-flex align-items-start gap-2 py-2 px-3" role="status" style="border-radius:12px;font-size:.82rem;">
+    <i class="bi <%= clearNotice.mysqlErr ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill' %> mt-1"></i>
+    <div>
+      <strong>ล้างประวัติระบบแล้ว (<%= Number(clearNotice.count || 0).toLocaleString() %> รายการ)</strong>
+      <% if (clearNotice.mysqlSaved) { %>
+        — บันทึกผู้ดำเนินการและเวลาลง MySQL แล้ว
+      <% } else if (clearNotice.mysqlErr) { %>
+        — แต่บันทึกลง MySQL ไม่สำเร็จ: <%= clearNotice.mysqlErr %>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <% if (typeof lastAuditClear !== 'undefined' && lastAuditClear) {
+       const _clrFullName = (typeof getFullNameForUsername === 'function' ? getFullNameForUsername(lastAuditClear.username, lastAuditClear.actor_name) : '') || lastAuditClear.actor_name || lastAuditClear.username;
+  %>
+  <section class="surface-card" style="border-left:4px solid #dc2626;padding:10px 12px;font-size:.81rem;line-height:1.5;">
+    <div class="d-flex align-items-start gap-2">
+      <i class="bi bi-shield-check text-danger" style="font-size:1rem;margin-top:2px;"></i>
+      <div style="min-width:0;flex:1;">
+        <div>ล้างประวัติล่าสุดโดย <strong><%= _clrFullName %></strong> <span style="color:var(--text-muted)">(@<%= lastAuditClear.username %>)</span></div>
+        <div style="color:var(--text-muted);font-size:.76rem;">
+          <i class="bi bi-clock"></i> <%= lastAuditClear.cleared_at %> • ล้างไป <%= Number(lastAuditClear.cleared_count || 0).toLocaleString() %> รายการ
+          <% if (lastAuditClear.mysql_saved) { %>
+            • <span style="color:#15803d;font-weight:600;"><i class="bi bi-database-check"></i> MySQL</span>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </section>
+  <% } %>
+
+  <!-- Search & Filter -->
+  <section class="m-audit-filter-card" aria-label="ค้นหาและกรองประวัติระบบ">
+    <form method="GET" action="/m_audit" class="d-flex flex-column gap-2" id="mAuditFilterForm">
+      <div class="m-search-row">
+        <div class="m-search-input-wrap">
+          <i class="bi bi-search"></i>
+          <input type="search" name="q" class="form-control" value="<%= q %>" placeholder="ค้นหาผู้ใช้, ผู้ดำเนินการ, รายละเอียด...">
+        </div>
+        <button type="submit" class="tb-btn tb-btn-primary" style="min-height:40px;padding:0 14px;border-radius:11px;" aria-label="ค้นหา">
+          <i class="bi bi-search"></i>
+        </button>
+      </div>
+
+      <div class="m-filter-select-row">
+        <select name="action" class="form-select" aria-label="เลือกประเภทกิจกรรม" onchange="this.form.submit()">
+          <option value="">ทุกประเภทกิจกรรม (<%= totalLogs %>)</option>
+          <% actionTypes.forEach(function(act) { %>
+            <option value="<%= act %>" <%= actionFilter === act ? 'selected' : '' %>><%= act %></option>
+          <% }); %>
+        </select>
+        <% if (q || actionFilter) { %>
+          <a href="/m_audit" class="tb-btn tb-btn-ghost" style="min-height:40px;padding:0 12px;border-radius:11px;white-space:nowrap;">
+            <i class="bi bi-arrow-counterclockwise"></i> ล้าง
+          </a>
+        <% } %>
+      </div>
+    </form>
+
+    <% if (_quickActions.length > 0) { %>
+    <div class="m-chip-scroll" role="tablist" aria-label="กรองด่วนตามประเภทกิจกรรม">
+      <a href="/m_audit<%= q ? '?q=' + encodeURIComponent(q) : '' %>" class="m-qchip <%= !actionFilter ? 'active' : '' %>">
+        <i class="bi bi-layers"></i> ทั้งหมด
+      </a>
+      <% _quickActions.forEach(function(act) { %>
+        <a href="/m_audit?action=<%= encodeURIComponent(act) %><%= q ? '&q=' + encodeURIComponent(q) : '' %>" class="m-qchip <%= actionFilter === act ? 'active' : '' %>">
+          <i class="bi <%= resolveLogIcon(act) %>"></i> <%= act %>
+        </a>
+      <% }); %>
+    </div>
+    <% } %>
+  </section>
+
+  <!-- Audit Timeline List -->
+  <div class="m-audit-list-head">
+    <div class="m-audit-list-title"><i class="bi bi-list-columns-reverse"></i> รายการบันทึกกิจกรรม</div>
+    <span class="count-pill"><% if (filteredTotal > 0) { %><%= startItem.toLocaleString() %>–<%= endItem.toLocaleString() %> / <%= filteredTotal.toLocaleString() %> รายการ<% } else { %>0 รายการ<% } %></span>
+  </div>
+
+  <section class="m-audit-list" aria-label="รายการบันทึกประวัติการใช้งาน">
+    <% if (!logs.length) { %>
+      <div class="surface-card">
+        <div class="empty-state py-4 text-center">
+          <i class="bi bi-journal-x" style="font-size:2rem;opacity:.45;display:block;margin-bottom:8px;"></i>
+          <p class="mb-2" style="color:var(--text-muted);font-size:.86rem;">ไม่พบบันทึกประวัติการใช้งานที่ตรงกับเงื่อนไข</p>
+          <% if (q || actionFilter) { %>
+            <a href="/m_audit" class="tb-btn tb-btn-ghost tb-btn-sm"><i class="bi bi-arrow-counterclockwise"></i> แสดงทั้งหมด</a>
+          <% } %>
+        </div>
+      </div>
+    <% } else { logs.forEach(function(log) { %>
+      <%
+        const _tone = resolveLogTone(log.action);
+        const _icon = resolveLogIcon(log.action);
+        const _actorFullName = (typeof getFullNameForUsername === 'function' ? getFullNameForUsername(log.username, log.actor_name) : '') || log.actor_name || log.username || 'ระบบ';
+        const _actorAvatar = (typeof getAvatarForUsername === 'function' ? getAvatarForUsername(log.username) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(_actorFullName) : '');
+      %>
+      <article class="m-log-card tone-<%= _tone %>">
+        <div class="m-log-top">
+          <span class="m-log-action-pill">
+            <i class="bi <%= _icon %>"></i>
+            <span><%= log.action %></span>
+          </span>
+          <span class="m-log-time">
+            <i class="bi bi-clock"></i> <%= log.created_at %>
+          </span>
+        </div>
+
+        <div class="m-log-detail"><%= log.detail %></div>
+
+        <div class="m-log-foot">
+          <div class="m-log-actor">
+            <% if (_actorAvatar) { %>
+              <img src="<%= _actorAvatar %>" alt="<%= _actorFullName %>" class="inline-avatar-sm" style="width:26px;height:26px;">
+            <% } else { %>
+              <span class="inline-avatar-fallback" style="width:26px;height:26px;font-size:.68rem;"><%= String(_actorFullName || 'U').charAt(0).toUpperCase() %></span>
+            <% } %>
+            <span class="m-log-actor-name"><%= _actorFullName %></span>
+            <% if (log.username) { %>
+              <span class="m-log-username">@<%= log.username %></span>
+            <% } %>
+          </div>
+          <% if (log.target_type) { %>
+            <span class="m-log-target"><%= log.target_type %><%= log.target_id !== null && log.target_id !== undefined && log.target_id !== '' ? ' #' + log.target_id : '' %></span>
+          <% } %>
+        </div>
+      </article>
+    <% }); } %>
+  </section>
+
+  <% if (filteredTotal > 0) { %>
+  <nav class="m-audit-pagination-card" aria-label="เปลี่ยนหน้าประวัติระบบ">
+    <div class="pagination-nav">
+      <% if (currentPage > 1) { %>
+        <a class="page-btn" href="<%= buildPageUrl(currentPage - 1) %>" style="width:auto;padding:0 12px"><i class="bi bi-chevron-left"></i> ก่อนหน้า</a>
+      <% } else { %>
+        <span class="page-btn disabled" style="width:auto;padding:0 12px" aria-disabled="true"><i class="bi bi-chevron-left"></i> ก่อนหน้า</span>
+      <% } %>
+
+      <% const startP = Math.max(1, currentPage - 1); const endP = Math.min(totalPages, currentPage + 1);
+         if (startP > 1) { %>
+           <a class="page-btn" href="<%= buildPageUrl(1) %>">1</a>
+           <% if (startP > 2) { %><span class="page-btn disabled" style="border:none;min-width:22px;padding:0 2px">…</span><% } %>
+      <% }
+         for (let i = startP; i <= endP; i++) { %>
+           <% if (i === currentPage) { %>
+             <span class="page-btn active" aria-current="page"><%= i %></span>
+           <% } else { %>
+             <a class="page-btn" href="<%= buildPageUrl(i) %>"><%= i %></a>
+           <% } %>
+      <% }
+         if (endP < totalPages) { %>
+           <% if (endP < totalPages - 1) { %><span class="page-btn disabled" style="border:none;min-width:22px;padding:0 2px">…</span><% } %>
+           <a class="page-btn" href="<%= buildPageUrl(totalPages) %>"><%= totalPages %></a>
+      <% } %>
+
+      <% if (currentPage < totalPages) { %>
+        <a class="page-btn" href="<%= buildPageUrl(currentPage + 1) %>" style="width:auto;padding:0 12px">ถัดไป <i class="bi bi-chevron-right"></i></a>
+      <% } else { %>
+        <span class="page-btn disabled" style="width:auto;padding:0 12px" aria-disabled="true">ถัดไป <i class="bi bi-chevron-right"></i></span>
+      <% } %>
+    </div>
+    <div class="pagination-info">
+      แสดง <%= startItem.toLocaleString() %>–<%= endItem.toLocaleString() %> จากทั้งหมด <%= filteredTotal.toLocaleString() %> รายการ (หน้า <%= currentPage %>/<%= totalPages %> • หน้าละ <%= perPage %> รายการ)
+    </div>
+  </nav>
+  <% } %>
+
+  <!-- Quick Bottom Navigation -->
+  <% const _maCanHome = typeof canPage === 'function' ? canPage('page_home') : true; %>
+  <% const _maCanDash = typeof canPage === 'function' ? canPage('page_dashboard') : true; %>
+  <% if (_maCanHome || _maCanDash) { %>
+  <div class="m-audit-footer-nav">
+    <% if (_maCanHome) { %><a href="/mobile" class="tb-btn tb-btn-ghost"><i class="bi bi-house-door"></i> หน้าแรก</a><% } %>
+    <% if (_maCanDash) { %><a href="/m_dashboard" class="tb-btn tb-btn-primary"><i class="bi bi-speedometer2"></i> แดชบอร์ดระบบ</a><% } %>
+  </div>
+  <% } %>
+</main>
+
+<div class="modal-overlay" id="confirmAuditModal" role="dialog" aria-modal="true" onclick="closeClearAuditModal()">
+  <div class="modal-sheet" style="max-width:460px" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <h5><i class="bi bi-exclamation-triangle-fill text-danger"></i> ยืนยันการล้างประวัติระบบ</h5>
+      <button type="button" class="modal-close" onclick="closeClearAuditModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body-custom">
+      <p style="margin:0 0 .75rem;font-size:.92rem;line-height:1.6;color:var(--text-primary)">
+        คุณต้องการลบข้อมูลประวัติระบบ (Audit Trail) ทั้งหมดในระบบใช่หรือไม่?
+      </p>
+      <div style="padding:.75rem .9rem;border-radius:var(--r-sm);background:var(--bg-elevated);border:1px solid var(--border);font-size:.79rem;color:var(--text-muted)">
+        <i class="bi bi-info-circle text-primary"></i> ระบบจะทำการลบประวัติเดิมทั้งหมดและบันทึกประวัติการลบพร้อมระบุชื่อผู้ดำเนินการและเวลาไว้เป็นหลักฐานความโปร่งใส
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="tb-btn tb-btn-ghost" onclick="closeClearAuditModal()">ยกเลิก</button>
+      <button type="button" class="tb-btn tb-btn-danger" id="confirmClearAuditOkBtn" onclick="executeClearAudit()">
+        <i class="bi bi-trash3-fill"></i> ยืนยันล้างประวัติ
+      </button>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+  function openClearAuditModal() {
+    document.getElementById('confirmAuditModal').classList.add('open');
+  }
+  function closeClearAuditModal() {
+    document.getElementById('confirmAuditModal').classList.remove('open');
+  }
+  function executeClearAudit() {
+    var btn = document.getElementById('confirmClearAuditOkBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังล้าง...';
+    }
+    document.getElementById('clearAuditForm').submit();
+  }
+</script>
+</body>
+</html>

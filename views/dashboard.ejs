@@ -1,0 +1,4123 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แดชบอร์ด — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<%- include('partials/pwa_head') %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" crossorigin="anonymous"></script>
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="desktop" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/status_dashboard_styles') %>
+<%- include('partials/server_resources_styles') %>
+<style>
+.app-main.dash-shell {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1.25rem clamp(.75rem, 1.4vw, 1.5rem) 1cm;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ── Executive Hero Header Card (Single-Elevation) ── */
+.dash-page-header {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 1.3rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+}
+.dash-hero-left {
+  display: flex;
+  align-items: flex-start;
+  gap: .95rem;
+  min-width: 0;
+  flex: 1 1 360px;
+}
+.dash-hero-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: rgba(30, 111, 217, .10);
+  border: 1px solid rgba(30, 111, 217, .16);
+  color: var(--brand-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .dash-hero-icon {
+  background: rgba(56, 194, 255, .14);
+  border-color: rgba(56, 194, 255, .24);
+  color: var(--accent-sky);
+}
+.dash-hero-copy { min-width: 0; flex: 1; }
+.dash-page-title {
+  margin: 0;
+  font-size: clamp(1.18rem, 1.8vw, 1.38rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.28;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.dash-page-sub {
+  margin: .22rem 0 0;
+  font-size: .85rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  line-height: 1.48;
+}
+.dash-hero-meta {
+  display: flex;
+  align-items: center;
+  gap: .48rem;
+  flex-wrap: wrap;
+  margin-top: .45rem;
+  font-size: .77rem;
+  color: var(--text-muted);
+}
+.dash-hero-meta strong {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dash-meta-sep { opacity: .4; user-select: none; }
+.dash-head-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.dash-head-actions .tb-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: .83rem;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+/* ── Unified 4-Column Executive KPI Strip ── */
+.dash-kpi-grid {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+}
+.dash-kpi-card {
+  padding: 1.2rem 1.35rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .9rem;
+  border-right: 1px solid var(--border);
+  transition: background-color .16s ease;
+  min-width: 0;
+}
+.dash-kpi-card:last-child { border-right: none; }
+.dash-kpi-card:hover { background: rgba(30, 111, 217, .03); }
+[data-theme="dark"] .dash-kpi-card:hover { background: rgba(56, 194, 255, .04); }
+.dash-kpi-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.12rem;
+  flex-shrink: 0;
+}
+.dash-kpi-icon.ongoing   { background: rgba(30,111,217,.10); color: var(--brand-600); }
+.dash-kpi-icon.today-c   { background: rgba(16,185,129,.11); color: #059669; }
+.dash-kpi-icon.completed { background: rgba(100,116,139,.11); color: #475569; }
+.dash-kpi-icon.upcoming  { background: rgba(99,102,241,.11); color: #4f46e5; }
+[data-theme="dark"] .dash-kpi-icon.ongoing   { background: rgba(56,194,255,.16); color: var(--accent-sky); }
+[data-theme="dark"] .dash-kpi-icon.today-c   { background: rgba(52,211,153,.16); color: #6ee7b7; }
+[data-theme="dark"] .dash-kpi-icon.completed { background: rgba(148,163,184,.16); color: #cbd5e1; }
+[data-theme="dark"] .dash-kpi-icon.upcoming  { background: rgba(129,140,248,.18); color: #a5b4fc; }
+.dash-kpi-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: .22rem; }
+.dash-kpi-label {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.dash-kpi-num {
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  color: var(--text-primary);
+}
+.dash-kpi-num.ongoing   { color: var(--brand-600); }
+.dash-kpi-num.today-c   { color: #059669; }
+.dash-kpi-num.completed { color: var(--text-primary); }
+.dash-kpi-num.upcoming  { color: #4f46e5; }
+[data-theme="dark"] .dash-kpi-num.ongoing   { color: var(--accent-sky); }
+[data-theme="dark"] .dash-kpi-num.today-c   { color: #6ee7b7; }
+[data-theme="dark"] .dash-kpi-num.completed { color: #f1f5f9; }
+[data-theme="dark"] .dash-kpi-num.upcoming  { color: #a5b4fc; }
+.dash-kpi-meta {
+  font-size: .75rem;
+  color: var(--text-muted);
+  margin-top: .08rem;
+}
+
+/* ── Workspace Navigation Bar ── */
+.dash-view-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  flex-wrap: wrap;
+}
+.dash-view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dash-view-tabs::-webkit-scrollbar { display: none; }
+.dash-view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  min-height: 36px;
+  padding: .38rem .88rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .83rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color .16s ease, color .16s ease;
+}
+.dash-view-tab:hover {
+  color: var(--text-primary);
+  background: rgba(30, 111, 217, .06);
+}
+.dash-view-tab.active {
+  background: var(--brand-600);
+  color: #ffffff;
+}
+.dash-view-tab:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+.dash-view-hint {
+  font-size: .78rem;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+/* ── Workspace Section Wrapper ── */
+.dash-section-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.dash-section-wrap.is-hidden { display: none; }
+
+/* ── Section Heading ── */
+.dash-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  flex-wrap: wrap;
+  margin: .35rem 0 0;
+  padding-bottom: .55rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+.dash-section-title {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.dash-section-title i { color: var(--brand-500); font-size: 1rem; }
+[data-theme="dark"] .dash-section-title i { color: var(--accent-sky); }
+.dash-section-sub {
+  font-size: .79rem;
+  color: var(--text-muted);
+}
+
+/* ── Row 2: Daily Operations & Workforce 50/50 Split ── */
+.ops-split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+  margin-bottom: 0;
+}
+.ops-card {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.ops-card .card-header-bar {
+  padding: .9rem 1.25rem;
+}
+.ops-table-scroll {
+  flex: 1;
+  max-height: 360px;
+  overflow: auto;
+}
+.ops-table-scroll .data-table th {
+  padding: .68rem 1rem;
+  font-size: .74rem;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.ops-table-scroll .data-table td {
+  padding: .75rem 1rem;
+  font-size: .84rem;
+  vertical-align: middle;
+}
+.ops-empty {
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: .86rem;
+}
+.ops-state-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ops-state-text.ongoing   { color: var(--brand-600); }
+.ops-state-text.completed { color: #059669; }
+.ops-state-text.upcoming  { color: #64748b; }
+.ops-state-text.postponed { color: #b45309; }
+.ops-state-text.cancelled { color: #dc2626; }
+[data-theme="dark"] .ops-state-text.ongoing   { color: var(--accent-sky); }
+[data-theme="dark"] .ops-state-text.completed { color: #6ee7b7; }
+[data-theme="dark"] .ops-state-text.upcoming  { color: #94a3b8; }
+[data-theme="dark"] .ops-state-text.postponed { color: #fcd34d; }
+[data-theme="dark"] .ops-state-text.cancelled { color: #fca5a5; }
+
+.duty-seg-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(15,23,42,.05);
+  border: 1px solid var(--border);
+}
+[data-theme="dark"] .duty-seg-tabs {
+  background: rgba(5,13,26,.55);
+  border-color: var(--border-strong);
+}
+.duty-seg-btn {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.duty-seg-btn.active {
+  background: var(--bg-elevated);
+  color: var(--brand-600);
+  box-shadow: 0 1px 2px rgba(15,23,42,.08);
+}
+[data-theme="dark"] .duty-seg-btn.active {
+  background: var(--brand-600);
+  color: #fff;
+}
+.duty-group-bar {
+  padding: .55rem 1rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.duty-group-bar.is-leave { color: #b91c1c; }
+.duty-group-bar.is-travel { color: #b45309; }
+[data-theme="dark"] .duty-group-bar.is-leave { color: #fca5a5; }
+[data-theme="dark"] .duty-group-bar.is-travel { color: #fcd34d; }
+
+/* ── Row 3 (Admin): Governance & Master Data Hub (Single-Elevation, Zero Card Nesting) ── */
+.gov-overview-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 1.1rem 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+  box-shadow: var(--shadow-sm);
+}
+.gov-overview-left {
+  display: flex;
+  align-items: center;
+  gap: .95rem;
+  flex: 1 1 320px;
+  min-width: 240px;
+}
+.gov-overview-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: rgba(30, 111, 217, .10);
+  border: 1px solid rgba(30, 111, 217, .16);
+  color: var(--brand-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .gov-overview-icon {
+  background: rgba(56, 194, 255, .14);
+  border-color: rgba(56, 194, 255, .24);
+  color: var(--accent-sky);
+}
+.gov-overview-title {
+  font-size: .96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+.gov-overview-sub {
+  font-size: .79rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+.gov-overview-stats {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding: 0 .5rem;
+}
+.gov-stat-col {
+  display: flex;
+  flex-direction: column;
+}
+.gov-stat-val {
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.gov-stat-lbl {
+  font-size: .74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.gov-overview-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+.gov-overview-actions .tb-btn { padding: 6px 12px; font-size: .8rem; min-height: 36px; border-radius: 9px; }
+
+.gov-cat-block { margin-bottom: 0; }
+.gov-cat-block.is-hidden { display: none; }
+.gov-cat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: .6rem;
+}
+.gov-cat-title {
+  font-size: .85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+}
+.gov-cat-count {
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+  font-size: .75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.dept-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .85rem;
+}
+.dept-cards-grid.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dept-mod-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: .95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .7rem;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .16s var(--ease-out), box-shadow .16s var(--ease-out), transform .16s var(--ease-out);
+}
+.dept-mod-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-500);
+  box-shadow: var(--shadow-md);
+}
+.dept-mod-top {
+  display: flex;
+  align-items: flex-start;
+  gap: .8rem;
+}
+.dept-mod-icon-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+.dept-mod-icon-wrap.blue    { background: rgba(30,111,217,.11); color: var(--brand-600); }
+.dept-mod-icon-wrap.sky     { background: rgba(56,194,255,.14); color: #0284c7; }
+.dept-mod-icon-wrap.green   { background: rgba(16,185,129,.11); color: #059669; }
+.dept-mod-icon-wrap.violet  { background: rgba(124,58,237,.11); color: #7c3aed; }
+.dept-mod-icon-wrap.amber   { background: rgba(245,158,11,.12); color: #d97706; }
+.dept-mod-icon-wrap.indigo  { background: rgba(99,102,241,.11); color: #4f46e5; }
+.dept-mod-icon-wrap.rose    { background: rgba(244,63,94,.11); color: #e11d48; }
+.dept-mod-icon-wrap.teal    { background: rgba(20,184,166,.11); color: #0d9488; }
+.dept-mod-icon-wrap.slate   { background: rgba(100,116,139,.12); color: #475569; }
+.dept-mod-icon-wrap.orange  { background: rgba(249,115,22,.11); color: #ea580c; }
+[data-theme="dark"] .dept-mod-icon-wrap.blue   { background: rgba(56,194,255,.18); color: var(--accent-sky); }
+[data-theme="dark"] .dept-mod-icon-wrap.sky    { background: rgba(56,194,255,.18); color: var(--accent-sky); }
+[data-theme="dark"] .dept-mod-icon-wrap.green  { background: rgba(16,185,129,.18); color: #34d399; }
+[data-theme="dark"] .dept-mod-icon-wrap.violet { background: rgba(167,139,250,.18); color: #c084fc; }
+[data-theme="dark"] .dept-mod-icon-wrap.amber  { background: rgba(251,191,36,.18); color: #fcd34d; }
+[data-theme="dark"] .dept-mod-icon-wrap.indigo { background: rgba(129,140,248,.18); color: #a5b4fc; }
+[data-theme="dark"] .dept-mod-icon-wrap.rose   { background: rgba(251,113,133,.18); color: #fda4af; }
+[data-theme="dark"] .dept-mod-icon-wrap.teal   { background: rgba(45,212,191,.18); color: #5eead4; }
+[data-theme="dark"] .dept-mod-icon-wrap.slate  { background: rgba(148,163,184,.18); color: #cbd5e1; }
+[data-theme="dark"] .dept-mod-icon-wrap.orange { background: rgba(251,146,60,.18); color: #fdba74; }
+.dept-mod-copy { flex: 1; min-width: 0; }
+.dept-mod-title { font-size: .9rem; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+.dept-mod-desc { font-size: .76rem; color: var(--text-muted); line-height: 1.42; margin-top: .16rem; }
+.dept-mod-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-top: .55rem;
+  border-top: 1px solid var(--border);
+  font-size: .77rem;
+}
+.dept-mod-val { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.dept-mod-badge { font-size: .74rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 3px; transition: color .16s, transform .16s; }
+.dept-mod-card:hover .dept-mod-badge { color: var(--brand-600); }
+[data-theme="dark"] .dept-mod-card:hover .dept-mod-badge { color: var(--accent-sky); }
+
+/* ── Server Telemetry Card (Hairline Divided, Unified Surface) ── */
+.srv-card {
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 0;
+}
+.srv-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .8rem;
+  font-weight: 700;
+  color: #059669;
+}
+[data-theme="dark"] .srv-status-text { color: #6ee7b7; }
+.srv-telemetry-top {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  border-bottom: 1px solid var(--border);
+}
+.srv-telemetry-cpu {
+  padding: 1.1rem 1.25rem;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.srv-telemetry-bw {
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.cpu-gauge-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: .35rem 0 .25rem;
+}
+.cpu-gauge-wrap {
+  width: 100%;
+  max-width: 214px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cpu-gauge-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.cpu-gauge-track {
+  fill: none;
+  stroke: rgba(148, 163, 184, .18);
+  stroke-width: 8;
+  stroke-linecap: butt;
+}
+[data-theme="dark"] .cpu-gauge-track {
+  stroke: rgba(148, 163, 184, .14);
+}
+.cpu-needle-group {
+  transition: transform .65s cubic-bezier(.22, 1, .36, 1);
+  transform-origin: 100px 96px;
+}
+.cpu-needle-poly {
+  fill: #0f172a;
+  stroke: #ffffff;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+[data-theme="dark"] .cpu-needle-poly {
+  fill: #f8fafc;
+  stroke: #0f172a;
+  stroke-width: 1.1;
+}
+.cpu-gauge-pivot {
+  fill: #0f172a;
+  stroke: rgba(148, 163, 184, .35);
+  stroke-width: 1.5;
+}
+[data-theme="dark"] .cpu-gauge-pivot {
+  fill: #0b1120;
+  stroke: rgba(248, 250, 252, .3);
+}
+.cpu-gauge-pct {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  margin-top: -.2rem;
+}
+.cpu-gauge-foot {
+  width: 100%;
+  text-align: center;
+  margin-top: .45rem;
+}
+.cpu-gauge-foot .srv-metric-val {
+  font-size: .88rem;
+  margin-top: 0;
+}
+.cpu-gauge-foot .srv-metric-sub {
+  margin-top: .15rem;
+}
+.bw-isp-strip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  flex-wrap: wrap;
+  margin-top: .35rem;
+  padding-bottom: .55rem;
+  border-bottom: 1px dashed var(--border);
+}
+.bw-isp-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  min-width: 0;
+}
+.bw-isp-primary i {
+  color: #0284c7;
+  font-size: .92rem;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .bw-isp-primary i { color: #38bdf8; }
+.bw-isp-secondary {
+  font-size: .73rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bw-spark-list {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  margin-top: .65rem;
+}
+.bw-spark-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bw-spark-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.bw-spark-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .79rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.bw-spark-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .72rem;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+.bw-spark-icon.up { background: #1d4ed8; }
+.bw-spark-icon.down { background: #38bdf8; color: #082f49; }
+.bw-spark-icon.ping { background: #16a34a; }
+.bw-spark-val {
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.bw-spark-svg {
+  width: 100%;
+  height: 30px;
+  display: block;
+  overflow: visible;
+}
+.srv-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+.srv-metric-cell {
+  padding: 1.05rem 1.25rem;
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+.srv-metric-cell:last-child { border-right: none; }
+.srv-metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.srv-metric-val {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: .35rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.srv-metric-sub {
+  font-size: .75rem;
+  color: var(--text-muted);
+  margin-top: .25rem;
+  font-variant-numeric: tabular-nums;
+}
+.srv-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--border-strong);
+  overflow: hidden;
+  margin-top: .45rem;
+}
+.srv-progress-fill {
+  height: 100%;
+  background: #059669;
+  border-radius: var(--r-pill);
+  transition: width .45s var(--ease-out);
+}
+.srv-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: .85rem 1.25rem;
+  background: var(--bg-elevated);
+}
+.srv-footer-note {
+  font-size: .8rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.srv-health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  font-size: .78rem;
+  font-weight: 700;
+  background: rgba(16, 185, 129, .13);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, .28);
+}
+.srv-health-pill.warning {
+  background: rgba(245, 158, 11, .14);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, .3);
+}
+.srv-health-pill.critical {
+  background: rgba(239, 68, 68, .14);
+  color: #b91c1c;
+  border-color: rgba(239, 68, 68, .3);
+}
+[data-theme="dark"] .srv-health-pill { color: #6ee7b7; }
+[data-theme="dark"] .srv-health-pill.warning { color: #fcd34d; }
+[data-theme="dark"] .srv-health-pill.critical { color: #fca5a5; }
+.srv-services-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.srv-svc-cell {
+  background: var(--bg-surface);
+  padding: .92rem 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  min-width: 0;
+  cursor: pointer;
+  transition: background .16s;
+}
+.srv-svc-cell:hover { background: var(--bg-elevated); }
+.srv-svc-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.02rem;
+  flex-shrink: 0;
+  background: rgba(30, 111, 217, .09);
+  color: var(--brand-500);
+}
+[data-theme="dark"] .srv-svc-icon {
+  background: rgba(56, 194, 255, .14);
+  color: var(--accent-sky);
+}
+.srv-svc-body { flex: 1; min-width: 0; }
+.srv-svc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.srv-svc-name {
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.srv-svc-pill {
+  font-size: .72rem;
+  font-weight: 600;
+  padding: 0;
+  background: transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.srv-svc-pill.ok { color: #059669; }
+.srv-svc-pill.warn { color: #b45309; }
+.srv-svc-pill.muted { color: var(--text-muted); }
+[data-theme="dark"] .srv-svc-pill.ok { color: #6ee7b7; }
+[data-theme="dark"] .srv-svc-pill.warn { color: #fcd34d; }
+.srv-svc-sub {
+  font-size: .74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.srv-diag-group {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: .8rem 1rem;
+  margin-bottom: .8rem;
+}
+.srv-diag-group:last-child { margin-bottom: 0; }
+.srv-diag-title {
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--brand-500);
+  margin-bottom: .45rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-theme="dark"] .srv-diag-title { color: var(--accent-sky); }
+.srv-diag-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: .8rem;
+  border-bottom: 1px dashed var(--border);
+}
+.srv-diag-row:last-child { border-bottom: none; padding-bottom: 0; }
+.srv-diag-k { color: var(--text-muted); flex-shrink: 0; }
+.srv-diag-v {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ── Row 5: Analytics 12-Column Grid ── */
+.dash-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.2rem;
+  margin-bottom: 0;
+}
+.col-span-12 { grid-column: span 12; }
+.col-span-8  { grid-column: span 8; }
+.col-span-7  { grid-column: span 7; }
+.col-span-6  { grid-column: span 6; }
+.col-span-5  { grid-column: span 5; }
+.col-span-4  { grid-column: span 4; }
+
+.chart-wrap {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+.chart-header {
+  padding: .88rem 1.2rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.chart-header-left {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.chart-header-left i { color: var(--brand-500); }
+[data-theme="dark"] .chart-header-left i { color: var(--accent-sky); }
+.chart-meta-txt {
+  font-size: .76rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.chart-inner {
+  padding: 1.15rem;
+  height: 268px;
+  flex: 1;
+}
+.chart-inner.tall { height: 295px; }
+
+/* ── Rayong District MapChart ── */
+.ryg-map-wrap {
+  padding: 1rem 1.15rem .85rem;
+  height: 278px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+.ryg-map-stage {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  flex: 1;
+  min-height: 0;
+}
+.ryg-map-svg-box {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.ryg-map-svg {
+  width: 100%;
+  height: 100%;
+  max-height: 205px;
+  overflow: visible;
+}
+.ryg-dist-shape {
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  cursor: pointer;
+  transition: opacity .15s, stroke-width .15s, filter .15s;
+}
+[data-theme="dark"] .ryg-dist-shape {
+  stroke: #0f2442;
+}
+.ryg-dist-shape:hover {
+  stroke: var(--accent-gold);
+  stroke-width: 2.4;
+  filter: brightness(1.06);
+}
+.ryg-dist-lbl {
+  font-family: 'Anuphan', sans-serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  pointer-events: none;
+  text-anchor: middle;
+}
+.ryg-dist-num {
+  font-family: 'Anuphan', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  pointer-events: none;
+  text-anchor: middle;
+}
+.ryg-scale-bar-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  height: 150px;
+  flex-shrink: 0;
+}
+.ryg-scale-gradient {
+  width: 10px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 50%, #dbeafe 100%);
+  border: 1px solid var(--border);
+}
+.ryg-scale-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: .7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ryg-map-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(10, 22, 40, .92);
+  color: #fff;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -115%);
+  transition: opacity .12s;
+  z-index: 10;
+  box-shadow: var(--shadow-md);
+}
+.ryg-map-tooltip.show { opacity: 1; }
+.ryg-map-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-top: .5rem;
+  border-top: 1px solid var(--border);
+  font-size: .76rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ryg-map-foot strong { color: var(--text-primary); }
+
+/* ── Modals & Helpers ── */
+.mb-form { margin-bottom: 1rem; }
+.nav-tabs-custom { display: flex; gap: .5rem; margin-bottom: 1.25rem; border-bottom: 2px solid var(--border-strong); }
+.nav-tab-btn {
+  padding: .5rem 1.15rem;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Anuphan', sans-serif;
+  position: relative;
+  bottom: -2px;
+}
+.nav-tab-btn.active {
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+  border-bottom-color: var(--bg-surface);
+  color: var(--brand-500);
+}
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+@media (min-width: 1560px) {
+  .dept-cards-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .chart-inner { height: 290px; }
+  .ryg-map-wrap { height: 290px; }
+}
+@media (max-width: 1200px) {
+  .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-kpi-card:nth-child(2) { border-right: none; }
+  .dash-kpi-card:nth-child(1), .dash-kpi-card:nth-child(2) { border-bottom: 1px solid var(--border); }
+  .dept-cards-grid, .dept-cards-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .srv-services-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .col-span-8, .col-span-7, .col-span-5, .col-span-4 { grid-column: span 6; }
+}
+@media (max-width: 1024px) {
+  .srv-telemetry-top { grid-template-columns: 1fr; }
+  .srv-telemetry-cpu { border-right: none; border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 960px) {
+  .app-main.dash-shell { padding: 1rem .85rem 1cm; }
+  .ops-split-grid { grid-template-columns: 1fr; }
+  .col-span-8, .col-span-7, .col-span-6, .col-span-5, .col-span-4 { grid-column: span 12; }
+  .srv-metrics-row { grid-template-columns: 1fr; }
+  .srv-metric-cell { border-right: none !important; border-bottom: 1px solid var(--border) !important; }
+  .srv-metric-cell:last-child { border-bottom: none !important; }
+}
+@media (max-width: 600px) {
+  .dash-page-header { padding: 1.05rem 1rem; }
+  .dash-kpi-grid, .dept-cards-grid, .dept-cards-grid.cols-4, .srv-services-grid { grid-template-columns: 1fr; }
+  .dash-kpi-card { border-right: none !important; border-bottom: 1px solid var(--border); }
+  .dash-kpi-card:last-child { border-bottom: none; }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'แดชบอร์ดภาพรวมระบบ',
+  pageIcon: 'bi-speedometer2',
+  activeNav: 'dashboard',
+  profileAction: can('edit_own_profile') ? "openModal('profileModal')" : ""
+}) %>
+
+<main class="app-main dash-shell">
+  <!-- Executive Hero Header -->
+  <div class="dash-page-header">
+    <div class="dash-hero-left">
+      <div class="dash-hero-icon"><i class="bi bi-speedometer2"></i></div>
+      <div class="dash-hero-copy">
+        <h2 class="dash-page-title">แดชบอร์ดภาพรวมระบบ</h2>
+        <div class="dash-hero-meta">
+          <% if (typeof currentDateThai !== 'undefined' && currentDateThai) { %>
+            <span><i class="bi bi-calendar3 me-1"></i><%= currentDateThai %></span>
+            <span class="dash-meta-sep">·</span>
+          <% } %>
+          <span>วาระวันนี้ <strong><%= todayAgendaList.length %></strong> รายการ</span>
+          <span class="dash-meta-sep">·</span>
+          <span>ลา/ไปราชการ <strong><%= activeLeavesOnly.length + activeTravelsOnly.length %></strong> ราย</span>
+          <span class="dash-meta-sep">·</span>
+          <span>เดือนนี้ <strong><%= Number(dailyStats.thisMonth || 0).toLocaleString() %></strong> รายการ</span>
+        </div>
+      </div>
+    </div>
+    <div class="dash-head-actions">
+      <% if (can('create_event')) { %>
+        <a href="/addEvent" class="tb-btn tb-btn-primary"><i class="bi bi-plus-lg"></i> เพิ่มนัดหมาย</a>
+      <% } %>
+      <% if (can('view_manage_events')) { %>
+        <a href="/manage" class="tb-btn tb-btn-ghost"><i class="bi bi-calendar-check"></i> จัดการนัดหมาย</a>
+      <% } %>
+      <% if (canPage('page_shows')) { %>
+        <a href="/shows" class="tb-btn tb-btn-ghost"><i class="bi bi-tv"></i> หน้าจอแสดงผล</a>
+      <% } %>
+      <%
+        const _dashCompactOnly = Boolean(currentUser && currentUser.report_compact_only);
+        const _canDashStdReport = can('view_report') && !_dashCompactOnly;
+        const _canDashCompactReport = can('view_report_compact');
+        const _canDashAnyReport = _canDashStdReport || _canDashCompactReport;
+        const _dashReportHref = _canDashStdReport ? '/report' : '/report?format=compact';
+        const _dashReportLabel = (_canDashStdReport && !_canDashCompactReport)
+          ? 'พิมพ์รายงาน (A4)'
+          : ((!_canDashStdReport && _canDashCompactReport) ? 'พิมพ์วาระงาน' : 'พิมพ์วาระงาน');
+      %>
+      <% if (_canDashAnyReport) { %>
+        <a href="<%= _dashReportHref %>" class="tb-btn tb-btn-ghost"><i class="bi bi-printer"></i> <%= _dashReportLabel %></a>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Row 1: Agenda Overview 6-Card Dashboard (Attachment 2 Layout) -->
+  <%- include('partials/agenda_overview_dashboard', { isMobileView: false }) %>
+
+  <%
+    const _orgModCount =
+      (canPage('page_departments') ? 1 : 0) +
+      (canPage('page_persons') ? 1 : 0) +
+      (canPage('page_positions') ? 1 : 0) +
+      (canPage('page_duty_status') ? 1 : 0) +
+      (canPage('page_users') ? 1 : 0) +
+      (canPage('page_permissions') ? 1 : 0);
+    const _ceremonyModCount =
+      (canPage('page_chairman') ? 1 : 0) +
+      (canPage('page_dress') ? 1 : 0) +
+      (canPage('page_ceremonial_teams') ? 1 : 0) +
+      (canPage('page_categories') ? 1 : 0);
+    const _canOpenSysSettings = canPage('page_system_settings') && (can('manage_system_settings') || can('manage_legal_documents') || can('manage_fail2ban') || can('manage_system_totp'));
+    const _canApiMgmt = canPage('manage_api_keys');
+    const _govSysModCount =
+      (_canOpenSysSettings ? 1 : 0) +
+      (canPage('manage_integrations') ? 1 : 0) +
+      (_canApiMgmt ? 1 : 0) +
+      (canPage('view_audit_log') ? 1 : 0) +
+      (canPage('backup_system') ? 1 : 0) +
+      (canPage('inspect_duplicate_files') ? 1 : 0) +
+      (canPage('manage_changelog') ? 1 : 0);
+    const _hasGovCenter = (_orgModCount + _ceremonyModCount + _govSysModCount) > 0;
+    const _hasAuditSection = canPage('view_audit_log') && typeof recentAuditLogs !== 'undefined' && recentAuditLogs && recentAuditLogs.length > 0;
+  %>
+
+  <!-- Workspace Section Filter Bar -->
+  <div class="dash-view-nav-row">
+    <div class="dash-view-tabs" role="tablist" aria-label="สลับมุมมองแดชบอร์ด">
+      <button type="button" class="dash-view-tab active" data-dash-view="all" onclick="setDashWorkspaceView('all', this)">
+        <i class="bi bi-grid-1x2-fill"></i> ภาพรวมทั้งหมด
+      </button>
+      <button type="button" class="dash-view-tab" data-dash-view="ops" onclick="setDashWorkspaceView('ops', this)">
+        <i class="bi bi-calendar2-week"></i> ปฏิบัติงานวันนี้
+      </button>
+      <% if (_hasGovCenter || _hasAuditSection) { %>
+      <button type="button" class="dash-view-tab" data-dash-view="gov" onclick="setDashWorkspaceView('gov', this)">
+        <i class="bi bi-building-gear"></i> ศูนย์จัดการระบบ
+      </button>
+      <% } %>
+      <% if (can('view_server_status')) { %>
+      <button type="button" class="dash-view-tab" data-dash-view="server" onclick="setDashWorkspaceView('server', this)">
+        <i class="bi bi-hdd-rack"></i> สถานะเซิร์ฟเวอร์
+      </button>
+      <% } %>
+      <% if (can('view_stats')) { %>
+      <button type="button" class="dash-view-tab" data-dash-view="analytics" onclick="setDashWorkspaceView('analytics', this)">
+        <i class="bi bi-pie-chart"></i> สถิติและกราฟ
+      </button>
+      <% } %>
+    </div>
+    <span class="dash-view-hint"><i class="bi bi-sliders2"></i> เลือกมุมมองเพื่อโฟกัสเฉพาะส่วนที่ต้องการได้ทันที</span>
+  </div>
+
+  <!-- Section 1: Daily Operations & Workforce 50/50 Split -->
+  <div class="dash-section-wrap" data-dash-section="ops">
+  <div class="dash-section-head">
+    <div class="dash-section-title"><i class="bi bi-calendar2-week-fill"></i> การปฏิบัติงานประจำวันและกำลังพล</div>
+    <span class="dash-section-sub">อัปเดตตามเวลาจริงประจำวัน</span>
+  </div>
+
+  <div class="ops-split-grid">
+    <!-- Left Card: Today's Agenda -->
+    <section class="surface-card ops-card" id="todayAgendaSection">
+      <div class="card-header-bar">
+        <div class="card-header-title">
+          <i class="bi bi-calendar-check"></i>
+          <span>วาระงานวันนี้</span>
+          <span class="dash-section-sub" style="margin-left:4px">(<%= todayAgendaList.length %> รายการ)</span>
+        </div>
+        <% if (can('create_event')) { %>
+          <a href="/addEvent" class="tb-btn tb-btn-primary tb-btn-sm"><i class="bi bi-plus-lg"></i> เพิ่มงาน</a>
+        <% } %>
+      </div>
+      <div class="ops-table-scroll">
+        <% if (!todayAgendaList.length) { %>
+          <div class="ops-empty">วันนี้ยังไม่มีวาระงานที่กำหนดไว้</div>
+        <% } else { %>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:118px">เวลา</th>
+                <th>เรื่อง / สถานที่</th>
+                <th style="width:128px">สถานะ</th>
+                <% if (can('edit_event')) { %><th style="width:74px" class="center">จัดการ</th><% } %>
+              </tr>
+            </thead>
+            <tbody>
+              <% todayAgendaList.forEach(function(ev) {
+                const stateIcon = ev.stateClass === 'ongoing' ? 'bi-play-circle-fill'
+                  : (ev.stateClass === 'completed' ? 'bi-check-circle-fill'
+                  : (ev.stateClass === 'postponed' ? 'bi-pause-circle-fill'
+                  : (ev.stateClass === 'cancelled' ? 'bi-x-circle-fill' : 'bi-clock')));
+              %>
+                <tr>
+                  <td class="td-num" style="white-space:nowrap"><%= ev.timeLabel %></td>
+                  <td>
+                    <div style="font-weight:600;line-height:1.4"><%= ev.title %></div>
+                    <div style="font-size:.76rem;color:var(--text-muted);margin-top:2px">
+                      <%= ev.location || '-' %> · ประธาน: <%= ev.chairman || '-' %>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="ops-state-text <%= ev.stateClass %>">
+                      <i class="bi <%= stateIcon %>"></i> <%= ev.stateLabel %>
+                    </span>
+                  </td>
+                  <% if (can('edit_event')) { %>
+                  <td class="center">
+                    <a href="/editEvent?id=<%= ev.id %>" class="tb-btn tb-btn-ghost tb-btn-sm">แก้ไข</a>
+                  </td>
+                  <% } %>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        <% } %>
+      </div>
+    </section>
+
+    <!-- Right Card: Workforce Duty Status -->
+    <section class="surface-card ops-card">
+      <div class="card-header-bar">
+        <div class="card-header-title">
+          <i class="bi bi-person-lines-fill"></i>
+          <span>สถานะการปฏิบัติราชการ</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+          <div class="duty-seg-tabs" role="tablist" aria-label="กรองสถานะปฏิบัติราชการ">
+            <button type="button" class="duty-seg-btn active" data-duty-tab="all">ทั้งหมด (<%= activeLeavesOnly.length + activeTravelsOnly.length %>)</button>
+            <button type="button" class="duty-seg-btn" data-duty-tab="leave">ลา (<%= activeLeavesOnly.length %>)</button>
+            <button type="button" class="duty-seg-btn" data-duty-tab="travel">ไปราชการ (<%= activeTravelsOnly.length %>)</button>
+          </div>
+          <% if (canPage('page_duty_status')) { %>
+            <a href="/duty-status" class="tb-btn tb-btn-ghost tb-btn-sm"><%= can('manage_duty_status') ? 'จัดการสถานะ' : 'ดูสถานะ' %></a>
+          <% } %>
+        </div>
+      </div>
+      <div class="ops-table-scroll">
+        <% if (!activeLeavesOnly.length && !activeTravelsOnly.length) { %>
+          <div class="ops-empty">เจ้าหน้าที่ปฏิบัติราชการครบทุกนาย</div>
+        <% } else { %>
+          <% if (activeLeavesOnly.length) { %>
+            <div class="duty-section-block" data-duty-kind="leave">
+              <div class="duty-group-bar is-leave">
+                <span><i class="bi bi-calendar-x me-1"></i> การลา (<%= activeLeavesOnly.length %> ราย)</span>
+                <% if (canPage('page_duty_status')) { %>
+                  <a href="/duty-status?tab=leave" style="font-size:.75rem;font-weight:600;color:var(--text-secondary)">ดูทั้งหมด</a>
+                <% } %>
+              </div>
+              <table class="data-table">
+                <thead><tr><th>ชื่อ - สกุล</th><th>ประเภทการลา</th><th style="width:150px">ช่วงวันที่</th></tr></thead>
+                <tbody>
+                  <% activeLeavesOnly.forEach(function(lv) { %>
+                    <% const _dLvName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson({ id: lv.person_id || lv.id, name: lv.name }) : '') || lv.name; %>
+                    <% const _dLvAvatar = lv.avatar || (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: lv.person_id || lv.id, name: _dLvName }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(_dLvName) : ''); %>
+                    <tr>
+                      <td>
+                        <div class="d-flex align-items-center gap-2">
+                          <% if (_dLvAvatar) { %>
+                            <img src="<%= _dLvAvatar %>" alt="<%= _dLvName %>" class="inline-avatar-sm">
+                          <% } else { %>
+                            <span class="inline-avatar-fallback" style="width:30px;height:30px;font-size:.76rem;"><%= (_dLvName || 'P').charAt(0).toUpperCase() %></span>
+                          <% } %>
+                          <div>
+                            <div style="font-weight:600"><%= _dLvName %></div>
+                            <div style="font-size:.76rem;color:var(--text-muted)"><%= lv.position %></div>
+                          </div>
+                        </div>
+                      </td>
+                      <td><%= lv.leave_type || 'ลางาน' %></td>
+                      <td class="td-num" style="white-space:nowrap"><%= lv.startLabel %> – <%= lv.endLabel %></td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+          <% if (activeTravelsOnly.length) { %>
+            <div class="duty-section-block" data-duty-kind="travel">
+              <div class="duty-group-bar is-travel">
+                <span><i class="bi bi-geo-alt-fill me-1"></i> ไปราชการ (<%= activeTravelsOnly.length %> ราย)</span>
+                <% if (canPage('page_duty_status')) { %>
+                  <a href="/duty-status?tab=travel" style="font-size:.75rem;font-weight:600;color:var(--text-secondary)">ดูทั้งหมด</a>
+                <% } %>
+              </div>
+              <table class="data-table">
+                <thead><tr><th>ชื่อ - สกุล</th><th>ประเภท / สถานที่</th><th style="width:150px">ช่วงวันที่</th></tr></thead>
+                <tbody>
+                  <% activeTravelsOnly.forEach(function(tr) { %>
+                    <% const _dTrName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson({ id: tr.person_id || tr.id, name: tr.name }) : '') || tr.name; %>
+                    <% const _dTrAvatar = tr.avatar || (typeof getAvatarForPerson === 'function' ? getAvatarForPerson({ id: tr.person_id || tr.id, name: _dTrName }) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(_dTrName) : ''); %>
+                    <tr>
+                      <td>
+                        <div class="d-flex align-items-center gap-2">
+                          <% if (_dTrAvatar) { %>
+                            <img src="<%= _dTrAvatar %>" alt="<%= _dTrName %>" class="inline-avatar-sm">
+                          <% } else { %>
+                            <span class="inline-avatar-fallback" style="width:30px;height:30px;font-size:.76rem;"><%= (_dTrName || 'P').charAt(0).toUpperCase() %></span>
+                          <% } %>
+                          <div>
+                            <div style="font-weight:600"><%= _dTrName %></div>
+                            <div style="font-size:.76rem;color:var(--text-muted)"><%= tr.position %></div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div><%= tr.leave_type || 'ไปราชการ' %></div>
+                        <% if (tr.location) { %><div style="font-size:.76rem;color:var(--text-muted)"><%= tr.location %></div><% } %>
+                      </td>
+                      <td class="td-num" style="white-space:nowrap"><%= tr.startLabel %> – <%= tr.endLabel %></td>
+                    </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        <% } %>
+      </div>
+    </section>
+  </div>
+
+  </div><!-- /dash-section-wrap ops -->
+
+  <!-- Section 2: Governance & Master Data Directory -->
+  <% if (_hasGovCenter || _hasAuditSection) { %>
+  <div class="dash-section-wrap" data-dash-section="gov">
+  <% if (_hasGovCenter) { %>
+  <div class="dash-section-head">
+    <div class="dash-section-title"><i class="bi bi-building-gear"></i> ศูนย์จัดการข้อมูลหลักและธรรมาภิบาลระบบ</div>
+    <div class="duty-seg-tabs" role="tablist" aria-label="กรองหมวดหมู่ศูนย์จัดการระบบ">
+      <button type="button" class="duty-seg-btn active" data-gov-cat="all" onclick="setGovCategoryFilter('all', this)">ทั้งหมด</button>
+      <% if (_orgModCount > 0) { %><button type="button" class="duty-seg-btn" data-gov-cat="org" onclick="setGovCategoryFilter('org', this)">องค์กรและกำลังพล</button><% } %>
+      <% if (_ceremonyModCount > 0) { %><button type="button" class="duty-seg-btn" data-gov-cat="ceremony" onclick="setGovCategoryFilter('ceremony', this)">พิธีการและสารบรรณ</button><% } %>
+      <% if (_govSysModCount > 0) { %><button type="button" class="duty-seg-btn" data-gov-cat="system" onclick="setGovCategoryFilter('system', this)">ระบบและธรรมาภิบาล</button><% } %>
+    </div>
+  </div>
+
+  <div class="gov-overview-bar">
+    <div class="gov-overview-left">
+      <div class="gov-overview-icon"><i class="bi bi-building-fill-gear"></i></div>
+      <div>
+        <h4 class="gov-overview-title">โครงสร้างหน่วยงานและฝ่ายงานราชการ</h4>
+        <div class="gov-overview-sub">
+          <% if (typeof topDepartments !== 'undefined' && topDepartments && topDepartments.length > 0) { %>
+            ฝ่ายงานที่มีวาระมากที่สุด:
+            <%= topDepartments.slice(0, 3).map(td => td.name + (td.eventCount > 0 ? ' (' + td.eventCount + ')' : '')).join(' · ') %>
+          <% } else { %>
+            ศูนย์ควบคุมทะเบียนฝ่าย กลุ่มงานภายใน และหน่วยงานภาคีเครือข่าย
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <div class="gov-overview-stats">
+      <div class="gov-stat-col">
+        <span class="gov-stat-val"><%= masterCounts.departments %></span>
+        <span class="gov-stat-lbl">หน่วยงานในทะเบียน</span>
+      </div>
+      <div class="gov-stat-col">
+        <span class="gov-stat-val"><%= masterCounts.persons %></span>
+        <span class="gov-stat-lbl">อัตรากำลังบุคลากร</span>
+      </div>
+      <div class="gov-stat-col">
+        <span class="gov-stat-val"><%= masterCounts.activeLeaves + masterCounts.activeTravels %></span>
+        <span class="gov-stat-lbl">ภารกิจนอก สนง. วันนี้</span>
+      </div>
+    </div>
+
+    <div class="gov-overview-actions">
+      <% if (canPage('page_permissions')) { %>
+      <a href="/permissions" class="tb-btn tb-btn-primary"><i class="bi bi-shield-check"></i> กำหนดสิทธิ์ผู้ใช้งาน</a>
+      <% } %>
+      <% if (canPage('page_departments')) { %>
+      <a href="/departments" class="tb-btn tb-btn-ghost"><i class="bi bi-building"></i> หน่วยงาน / ฝ่าย</a>
+      <% } %>
+      <% if (can('backup_system')) { %>
+      <a href="/api/backup" class="tb-btn tb-btn-ghost"><i class="bi bi-download"></i> สำรองข้อมูล (.json)</a>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (_orgModCount > 0) { %>
+  <div class="gov-cat-block" data-gov-group="org">
+    <div class="gov-cat-head">
+      <span class="gov-cat-title"><i class="bi bi-diagram-3-fill"></i> โครงสร้างองค์กรและอัตรากำลัง</span>
+      <span class="gov-cat-count"><%= _orgModCount %> โมดูล</span>
+    </div>
+    <div class="dept-cards-grid">
+      <% if (canPage('page_departments')) { %>
+      <a href="/departments" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap blue"><i class="bi bi-building"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">หน่วยงาน / ฝ่าย</div>
+            <div class="dept-mod-desc">ทะเบียนฝ่ายและหน่วยงานเจ้าของเรื่อง</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= masterCounts.departments %> หน่วยงาน</span>
+          <span class="dept-mod-badge"><%= can('manage_master_options') ? 'จัดการ' : 'เปิดดู' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (canPage('page_persons')) { %>
+      <a href="/persons" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap sky"><i class="bi bi-person-badge-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">ข้อมูลบุคลากร</div>
+            <div class="dept-mod-desc">ทำเนียบบุคลากร ตำแหน่ง และเบอร์ติดต่อ</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= masterCounts.persons %> ราย</span>
+          <span class="dept-mod-badge"><%= can('manage_persons') ? 'จัดการ' : 'ดูรายชื่อ' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (canPage('page_positions')) { %>
+      <a href="/positions" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap indigo"><i class="bi bi-briefcase-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">ข้อมูลตำแหน่ง</div>
+            <div class="dept-mod-desc">ทำเนียบตำแหน่งข้าราชการและเจ้าหน้าที่</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= typeof masterCounts.positions !== 'undefined' ? masterCounts.positions : 0 %> ตำแหน่ง</span>
+          <span class="dept-mod-badge"><%= can('manage_positions') ? 'จัดการ' : 'เปิดดู' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (canPage('page_duty_status')) { %>
+      <a href="/duty-status" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap green"><i class="bi bi-calendar2-check-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">สถานะการปฏิบัติราชการ</div>
+            <div class="dept-mod-desc">จัดการข้อมูลการลาและไปราชการแยกประเภท</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val">ลา <%= masterCounts.activeLeaves %> · ไปราชการ <%= masterCounts.activeTravels %></span>
+          <span class="dept-mod-badge"><%= can('manage_duty_status') ? 'อัปเดต' : 'เปิดดู' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (canPage('page_users')) { %>
+      <a href="/setting" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap violet"><i class="bi bi-people-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">ผู้ใช้งานระบบ</div>
+            <div class="dept-mod-desc">บัญชีผู้ดูแล เจ้าหน้าที่ และความปลอดภัย</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= masterCounts.users %> บัญชี</span>
+          <span class="dept-mod-badge"><%= can('manage_users_permissions') ? 'จัดการผู้ใช้' : 'ดูรายชื่อ' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (canPage('page_permissions')) { %>
+      <a href="/permissions" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap rose"><i class="bi bi-shield-lock-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">กำหนดสิทธิ์การเข้าถึง</div>
+            <div class="dept-mod-desc">ควบคุมสิทธิ์ระดับหน้าและฟังก์ชันตามบทบาท</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val">3 บทบาทหลัก</span>
+          <span class="dept-mod-badge"><%= can('manage_permissions') ? 'กำหนดสิทธิ์' : 'เปิดดู' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <% if (_ceremonyModCount > 0) { %>
+  <div class="gov-cat-block" data-gov-group="ceremony">
+    <div class="gov-cat-head">
+      <span class="gov-cat-title"><i class="bi bi-journal-bookmark-fill"></i> ระเบียบพิธีการและมาตรฐานสารบรรณ</span>
+      <span class="gov-cat-count"><%= _ceremonyModCount %> โมดูล</span>
+    </div>
+    <div class="dept-cards-grid cols-4">
+      <% if (canPage('page_chairman')) { %>
+      <a href="/chairman" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap amber"><i class="bi bi-person-workspace"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">รายชื่อประธานในพิธี</div>
+            <div class="dept-mod-desc">ทำเนียบประธานและผู้แทนประจำงานพิธีการ</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= masterCounts.chairmans %> ตำแหน่ง</span>
+          <span class="dept-mod-badge"><%= can('manage_master_options') ? 'จัดการ' : 'เปิดดู' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (canPage('page_dress')) { %>
+      <a href="/dress" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap indigo"><i class="bi bi-person-lines-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">ระเบียบการแต่งกาย</div>
+            <div class="dept-mod-desc">ชุดปฏิบัติการ ปภ., ชุดกากี, ชุดปกติขาว, ผ้าไทย</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= masterCounts.dresses %> รูปแบบ</span>
+          <span class="dept-mod-badge"><%= can('manage_master_options') ? 'จัดการ' : 'เปิดดู' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (canPage('page_ceremonial_teams')) { %>
+      <a href="/ceremonial-teams" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap blue"><i class="bi bi-award-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">ชุดเวรพิธีการ</div>
+            <div class="dept-mod-desc">รายชื่อชุดเวรและกำลังพลปฏิบัติงานรัฐพิธี</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= masterCounts.ceremonialTeams %> ชุดเวร</span>
+          <span class="dept-mod-badge"><%= can('manage_ceremonial_teams') ? 'จัดการ' : 'เปิดดู' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (canPage('page_categories')) { %>
+      <a href="/categories" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap rose"><i class="bi bi-tags-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">ประเภทภารกิจและวาระงาน</div>
+            <div class="dept-mod-desc">หมวดหมู่งานประชุม สัมมนา ลงพื้นที่ ฝึกซ้อม</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= masterCounts.categories %> หมวดหมู่</span>
+          <span class="dept-mod-badge"><%= can('manage_master_options') ? 'จัดการ' : 'เปิดดู' %> <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <% if (_govSysModCount > 0) { %>
+  <div class="gov-cat-block" data-gov-group="system">
+    <div class="gov-cat-head">
+      <span class="gov-cat-title"><i class="bi bi-shield-check"></i> ระบบเชื่อมต่อและธรรมาภิบาลข้อมูล</span>
+      <span class="gov-cat-count"><%= _govSysModCount %> โมดูล</span>
+    </div>
+    <div class="dept-cards-grid">
+      <% if (_canOpenSysSettings) { %>
+      <a href="/system-settings" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap blue"><i class="bi bi-gear-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">ตั้งค่าระบบ (แบรนด์ &amp; .env)</div>
+            <div class="dept-mod-desc">เปลี่ยนโลโก้ ชื่อระบบ ส่วนท้าย และตั้งค่า MySQL / API Keys</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val" style="color:var(--brand-600)"><i class="bi bi-database-fill-gear"></i> MySQL Config</span>
+          <span class="dept-mod-badge">ตั้งค่า <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (can('manage_integrations')) { %>
+      <a href="/integrations" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap teal"><i class="bi bi-broadcast-pin"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">Google, LINE &amp; Google Drive</div>
+            <div class="dept-mod-desc">ซิงค์ปฏิทินสองทาง แจ้งเตือน LINE OA และสำรองไฟล์ Drive</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val" style="color:#059669"><i class="bi bi-cloud-check-fill"></i> เชื่อมต่อครบวงจร</span>
+          <span class="dept-mod-badge">ตั้งค่าระบบ <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (_canApiMgmt) { %>
+      <a href="/api-management" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap indigo"><i class="bi bi-hdd-network-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">API Management &amp; Tokens</div>
+            <div class="dept-mod-desc">จัดการ API Keys, Webhooks, Rate Limit และทดสอบการเชื่อมต่อ</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val" style="color:#4f46e5"><i class="bi bi-key-fill"></i> Developer API</span>
+          <span class="dept-mod-badge">จัดการ API <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (can('view_audit_log')) { %>
+      <a href="/audit" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap slate"><i class="bi bi-journal-check"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">ประวัติการใช้งาน (Audit Trail)</div>
+            <div class="dept-mod-desc">บันทึกประวัติการเพิ่ม แก้ไข ลบ เพื่อความโปร่งใส</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= masterCounts.audits %> รายการ</span>
+          <span class="dept-mod-badge">ตรวจสอบ <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (can('backup_system')) { %>
+      <a href="/backup" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap green"><i class="bi bi-archive-fill"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">สำรอง &amp; กู้คืนข้อมูล (.tar)</div>
+            <div class="dept-mod-desc">สร้าง/ตั้งเวลา 24 ชม. และกู้คืนไฟล์เว็บ + MySQL (.sql)</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val" style="color:#059669"><i class="bi bi-shield-check"></i> Backup Center</span>
+          <span class="dept-mod-badge">จัดการ <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (can('inspect_duplicate_files')) { %>
+      <a href="/duplicate-files" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap amber"><i class="bi bi-files"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">ตรวจสอบไฟล์ซ้ำในเซิร์ฟเวอร์</div>
+            <div class="dept-mod-desc">สแกน SHA-256 ไฟล์ซ้ำซ้อนและไฟล์อัปโหลดที่ไม่ได้ใช้งาน</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><i class="bi bi-search"></i> File Inspector</span>
+          <span class="dept-mod-badge">ตรวจสอบ <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+
+      <% if (can('manage_changelog')) { %>
+      <a href="/add_changelog" class="dept-mod-card">
+        <div class="dept-mod-top">
+          <div class="dept-mod-icon-wrap orange"><i class="bi bi-card-list"></i></div>
+          <div class="dept-mod-copy">
+            <div class="dept-mod-title">บันทึกการพัฒนาระบบ</div>
+            <div class="dept-mod-desc">ประวัติเวอร์ชันและการปรับปรุงฟังก์ชันการทำงาน</div>
+          </div>
+        </div>
+        <div class="dept-mod-foot">
+          <span class="dept-mod-val"><%= masterCounts.changelogs %> บันทึก</span>
+          <span class="dept-mod-badge">ดูประวัติ <i class="bi bi-arrow-right"></i></span>
+        </div>
+      </a>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+  <% } %>
+
+  <% if (_hasAuditSection) { %>
+  <div class="surface-card" style="border-radius:16px;box-shadow:var(--shadow-sm);margin-bottom:0">
+    <div class="card-header-bar">
+      <div class="card-header-title"><i class="bi bi-journal-check"></i> บันทึกกิจกรรมล่าสุด (Audit Trail)</div>
+      <a href="/audit" class="tb-btn tb-btn-ghost tb-btn-sm"><i class="bi bi-arrow-right"></i> ดูประวัติทั้งหมด</a>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr><th style="width:168px">เวลา</th><th style="width:240px">ผู้ปฏิบัติ</th><th style="width:140px">เหตุการณ์</th><th>รายละเอียด</th></tr>
+        </thead>
+        <tbody>
+          <% recentAuditLogs.slice(0, 5).forEach(function(log) { %>
+            <tr>
+              <td class="td-num" style="white-space:nowrap"><%= log.created_at %></td>
+              <td>
+                <% const _dActorName = (typeof getFullNameForUsername === 'function' ? getFullNameForUsername(log.username, log.actor_name) : '') || log.actor_name; %>
+                <% const _dActorAvatar = (typeof getAvatarForUsername === 'function' ? getAvatarForUsername(log.username) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(_dActorName) : ''); %>
+                <span class="d-inline-flex align-items-center gap-2">
+                  <% if (_dActorAvatar) { %>
+                    <img src="<%= _dActorAvatar %>" alt="<%= _dActorName %>" class="inline-avatar-sm">
+                  <% } else { %>
+                    <span class="inline-avatar-fallback" style="width:30px;height:30px;font-size:.72rem;"><%= (_dActorName || log.username || 'U').charAt(0).toUpperCase() %></span>
+                  <% } %>
+                  <span><strong><%= _dActorName %></strong> <small style="color:var(--text-muted)">(@<%= log.username %>)</small></span>
+                </span>
+              </td>
+              <td style="font-weight:600;color:var(--brand-600)"><%= log.action %></td>
+              <td><%= log.detail %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <% } %>
+  </div><!-- /dash-section-wrap gov -->
+  <% } %>
+
+  <% if (can('view_server_status')) { %>
+  <div class="dash-section-wrap" data-dash-section="server">
+  <%
+    const _dHealthCls = healthStatus === 'healthy' ? '' : (healthStatus === 'warning' ? 'warning' : 'critical');
+    const _dCacheDetails = (typeof cacheStats !== 'undefined' && cacheStats && cacheStats.details) ? cacheStats.details : {
+      sessionFileBytes: 0, activeSessions: 0, expiredSessions: 0, gcalCacheEntries: 0, tempFilesCount: 0, tempFilesBytes: 0, mysqlHostCached: ''
+    };
+    const _dGdConfigured = Boolean(systemInfo.gdriveConfigured);
+    const _dGdLiveOk = systemInfo.gdriveLiveOk;
+    const _dGdPillCls = !_dGdConfigured ? 'muted' : (_dGdLiveOk === false ? 'warn' : 'ok');
+    const _dGdPillText = !_dGdConfigured
+      ? 'ยังไม่ตั้งค่า'
+      : (_dGdLiveOk === false
+          ? (systemInfo.gdriveNeedsReauth ? 'ต้องออก Token' : 'มีปัญหา')
+          : (_dGdLiveOk === true
+              ? 'พร้อมใช้งาน'
+              : (systemInfo.gdriveAutoUpload ? 'อัปโหลดอัตโนมัติ' : 'ตั้งค่าแล้ว')));
+    const _dGdSubText = !_dGdConfigured
+      ? 'รอตั้งค่า OAuth Google Drive'
+      : (_dGdLiveOk === false
+          ? (systemInfo.gdriveLastError || 'กรุณาตรวจสอบสิทธิ์ Google Drive Token')
+          : (systemInfo.gdriveUserEmail
+              ? (systemInfo.gdriveUserEmail + (systemInfo.gdriveAutoUpload ? ' · อัปโหลดอัตโนมัติ' : ''))
+              : ('โฟลเดอร์: ' + (systemInfo.gdriveFolderName || 'DPMPRY_Schedule_Backups') + (systemInfo.gdriveAutoUpload ? (' · เก็บ ' + (systemInfo.gdriveRetentionCount || 14) + ' ชุด') : ''))));
+  %>
+  <!-- Section 3: Complete System Status & Integrations -->
+  <div class="dash-section-head">
+    <div class="dash-section-title"><i class="bi bi-hdd-rack-fill"></i> สถานะระบบแบบสมบูรณ์และการเชื่อมต่อ</div>
+    <span class="dash-section-sub">ติดตามทรัพยากรเซิร์ฟเวอร์ ฐานข้อมูล Google Drive และบริการเชื่อมต่อแบบเรียลไทม์</span>
+  </div>
+
+  <div class="srv2-shell">
+    <%
+      const _dNow = new Date();
+      const _dNowLabel = _dNow.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric' })
+        + ' ' + _dNow.toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour12: false });
+      const _dStatusText = healthStatus === 'healthy' ? 'ออนไลน์ปกติ' : (healthLabel || 'ออนไลน์ปกติ');
+      const _dCpuPct = Math.max(0, Math.min(100, Number(systemInfo.cpuUsagePercent ?? systemInfo.cpuLoad ?? 0)));
+      const _dCpuAngle = Number((-90 + (_dCpuPct / 100) * 180).toFixed(1));
+      const _dCpuArcLen = Math.max(194, Math.round((_dCpuPct / 100) * 245));
+      const _dCpuColor = _dCpuPct >= 90 ? '#ef4444' : (_dCpuPct >= 75 ? '#f97316' : (_dCpuPct >= 55 ? '#eab308' : ''));
+      const _dRamPct = Math.min(Number(systemInfo.memPercent || 0), 100);
+      const _dRamPillCls = _dRamPct >= 85 ? ' is-crit' : (_dRamPct >= 70 ? ' is-warn' : '');
+      const _dVerLabel = (typeof currentVersion !== 'undefined' && currentVersion) ? ('เวอร์ชัน v' + currentVersion) : 'เวอร์ชัน ✓';
+      const _dDiskTitle = (systemInfo.diskTotal && systemInfo.diskTotal !== '0 B')
+        ? ('Disk: ' + systemInfo.diskUsed + ' / ' + systemInfo.diskTotal + ' (' + systemInfo.diskPercent + '%) · ว่าง ' + systemInfo.diskFree)
+        : (systemInfo.databaseStatus || 'Active');
+      const _dNet = systemInfo.network || {
+        rxMbps: 0, txMbps: 0, rxRateLabel: '0.00 Mbps', txRateLabel: '0.00 Mbps',
+        rxTotalLabel: '0 B', txTotalLabel: '0 B', pingMs: null, interfaces: [], history: [],
+        primaryIspLabel: 'กำลังตรวจเครือข่าย...', secondaryIspLabel: ''
+      };
+      const _dHist = Array.isArray(_dNet.history) ? _dNet.history : [];
+      function _buildSparkSvgPaths(vals, w, h) {
+        const clean = (Array.isArray(vals) ? vals : []).filter(v => typeof v === 'number' && Number.isFinite(v));
+        const series = clean.length >= 2 ? clean : (clean.length === 1 ? [clean[0], clean[0]] : [0, 0]);
+        const maxVal = Math.max.apply(null, series);
+        const minVal = Math.min.apply(null, series);
+        const span = maxVal - minVal;
+        const topPad = 4;
+        const botY = h - 3;
+        const usableH = botY - topPad;
+        const pts = series.map((v, idx) => {
+          const x = (idx / (series.length - 1)) * w;
+          let y = h - 4;
+          if (maxVal > 0) {
+            const norm = span > 0 ? (0.1 + ((v - minVal) / span) * 0.9) : 0.45;
+            y = botY - norm * usableH;
+          }
+          return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+        });
+        let lineD = `M ${pts[0].x} ${pts[0].y}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const xc = Number(((pts[i].x + pts[i + 1].x) / 2).toFixed(1));
+          const yc = Number(((pts[i].y + pts[i + 1].y) / 2).toFixed(1));
+          lineD += ` Q ${pts[i].x} ${pts[i].y} ${xc} ${yc}`;
+        }
+        const lastPt = pts[pts.length - 1];
+        lineD += ` T ${lastPt.x} ${lastPt.y}`;
+        const areaD = `${lineD} L ${lastPt.x} ${h} L ${pts[0].x} ${h} Z`;
+        return { lineD, areaD };
+      }
+      const _dTxPaths = _buildSparkSvgPaths(_dHist.map(p => Number(p.txMbps || 0)), 280, 32);
+      const _dRxPaths = _buildSparkSvgPaths(_dHist.map(p => Number(p.rxMbps || 0)), 280, 32);
+      const _dPingVals = _dHist.map(p => p.pingMs).filter(v => v !== null && v !== undefined);
+      const _dPingPaths = _buildSparkSvgPaths(_dPingVals, 280, 32);
+    %>
+
+    <div class="srv2-banner">
+      <div class="srv2-banner-left">
+        <div class="srv2-banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 42 34" fill="none">
+            <rect x="1" y="2" width="40" height="13" rx="6.5" fill="var(--srv2-blade-fill)"/>
+            <circle cx="9.5" cy="8.5" r="2.2" fill="var(--srv2-blade-cut)"/>
+            <circle cx="16.2" cy="8.5" r="2.2" fill="var(--srv2-blade-cut)"/>
+            <rect x="23.5" y="6.8" width="11.5" height="3.4" rx="1.7" fill="var(--srv2-blade-cut)"/>
+            <rect x="1" y="19" width="40" height="13" rx="6.5" fill="var(--srv2-blade-fill)"/>
+            <circle cx="9.5" cy="25.5" r="2.2" fill="var(--srv2-blade-cut)"/>
+            <circle cx="16.2" cy="25.5" r="2.2" fill="var(--srv2-blade-cut)"/>
+            <rect x="23.5" y="23.8" width="11.5" height="3.4" rx="1.7" fill="var(--srv2-blade-cut)"/>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <div class="srv2-banner-title">สถานะเซิร์ฟเวอร์และทรัพยากร</div>
+          <div class="srv2-banner-sub">Server &amp; System Resources</div>
+        </div>
+      </div>
+      <div class="srv2-banner-right">
+        <span class="srv2-banner-divider" aria-hidden="true"></span>
+        <div class="srv2-status-meta">
+          <div class="srv2-status-top">
+            <span class="srv2-dot <%= _dHealthCls %>" id="dHealthDot"></span>
+            <span class="srv-health-pill <%= _dHealthCls %>" id="serverLiveBadge"><%= _dStatusText %></span>
+          </div>
+          <div class="srv2-status-time">
+            <span id="dHealthScoreVal"><%= healthScore %>%</span>
+            <span class="srv2-meta-sep">|</span>
+            <span id="dLastUpdated"><%= _dNowLabel %></span>
+          </div>
+        </div>
+        <div class="srv2-banner-actions">
+          <button type="button" id="refreshServerStatusBtn" class="srv2-circle-btn" title="รีเฟรชสถานะระบบ" aria-label="รีเฟรชสถานะระบบ">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="srv2-cards-grid">
+      <!-- Card 1: CPU -->
+      <div class="srv2-card srv2-card--cpu" onclick="openModal('desktopSystemModal')">
+        <div class="srv2-card-head">
+          <div class="srv2-card-title-wrap">
+            <span class="srv2-card-ico" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <rect x="7" y="7" width="14" height="14" rx="3" stroke="currentColor" stroke-width="2.1"/>
+                <rect x="11" y="11" width="6" height="6" rx="1" fill="currentColor"/>
+                <path d="M10.5 3v4M14 3v4M17.5 3v4M10.5 21v4M14 21v4M17.5 21v4M3 10.5h4M3 14h4M3 17.5h4M21 10.5h4M21 14h4M21 17.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="srv2-card-title">CPU</span>
+          </div>
+        </div>
+        <div class="srv2-cpu-gauge">
+          <svg class="srv2-cpu-svg" viewBox="0 0 200 108" aria-label="มาตรวัดการใช้งาน CPU">
+            <defs>
+              <linearGradient id="dCpuArcGrad" x1="0%" y1="68%" x2="100%" y2="20%">
+                <stop offset="0%" stop-color="#00a2ff" />
+                <stop offset="30%" stop-color="#14c94b" />
+                <stop offset="56%" stop-color="#84cc16" />
+                <stop offset="80%" stop-color="#eab308" />
+                <stop offset="100%" stop-color="#f59e0b" />
+              </linearGradient>
+            </defs>
+            <path d="M 22 94 A 78 78 0 0 1 178 94" class="cpu-gauge-track" />
+            <path id="dCpuArcFill" d="M 22 94 A 78 78 0 0 1 178 94" class="srv2-cpu-arc-fill" stroke="url(#dCpuArcGrad)" stroke-dasharray="<%= _dCpuArcLen %> 300" />
+            <g id="cpuGaugeNeedle" class="cpu-needle-group" style="transform:rotate(<%= _dCpuAngle %>deg)">
+              <polygon points="96.8,94 99.2,40 100.8,40 103.2,94" class="cpu-needle-poly" />
+            </g>
+            <circle cx="100" cy="94" r="6" class="cpu-gauge-pivot" />
+            <circle cx="100" cy="94" r="2.2" class="srv2-cpu-pivot-core" />
+          </svg>
+          <div id="cpuGaugePct" class="srv2-cpu-pct"<%- _dCpuColor ? ` style="color:${_dCpuColor}"` : '' %>><%= _dCpuPct %>%</div>
+        </div>
+        <div class="srv2-info-strip" id="dCpuInfoStrip" title="<%= systemInfo.cpuModel %> · Load <%= systemInfo.cpuLoad %>% / <%= systemInfo.cpuLoad5 %>% / <%= systemInfo.cpuLoad15 %>%">
+          <i class="bi bi-info-circle-fill"></i>
+          <span><span id="cpuCoresVal"><%= systemInfo.cpuCores %> Cores</span> · Node <span id="dCpuProcVal"><%= systemInfo.processCpuPercent ?? 0 %>%</span></span>
+          <strong id="cpuModelVal" class="srv2-sr-hidden"><%= systemInfo.cpuModel %></strong>
+          <span id="cpuLoadVal" class="srv2-sr-hidden"><%= systemInfo.cpuLoad %>% (5m: <%= systemInfo.cpuLoad5 %>%, 15m: <%= systemInfo.cpuLoad15 %>%) · Node: <%= systemInfo.processCpuPercent ?? 0 %>%</span>
+        </div>
+      </div>
+
+      <!-- Card 2: RAM -->
+      <div class="srv2-card srv2-card--ram" onclick="openModal('desktopSystemModal')">
+        <svg class="srv2-art srv2-art--ram" viewBox="0 0 120 84" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="dSrv2RamTop" x1="8" y1="40" x2="110" y2="10" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#00e5ff"/>
+            </linearGradient>
+            <linearGradient id="dSrv2RamFace" x1="18" y1="54" x2="110" y2="20" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0084ff"/>
+              <stop offset="55%" stop-color="#0066e6"/>
+              <stop offset="100%" stop-color="#0044b3"/>
+            </linearGradient>
+            <linearGradient id="dSrv2RamGold" x1="18" y1="74" x2="110" y2="40" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f59e0b"/>
+              <stop offset="50%" stop-color="#fde047"/>
+              <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="64" cy="76" rx="46" ry="5.5" fill="rgba(0, 40, 100, 0.14)"/>
+          <!-- PCB Top Bevel -->
+          <path d="M10 42L96 8L110 14L24 49Z" fill="url(#dSrv2RamTop)"/>
+          <!-- PCB Left Edge with Notch -->
+          <path d="M10 42L24 49L24 58L21 60L24 63L24 72L10 64L10 55L13 53L10 50Z" fill="#003d99"/>
+          <!-- PCB Front Face -->
+          <path d="M24 49L110 14L110 24L107 26L110 29L110 38L24 72L24 63L27 61L24 58Z" fill="url(#dSrv2RamFace)"/>
+          <!-- Teal Lower Accent Band -->
+          <path d="M24 66L110 32L110 38L24 72Z" fill="#00a86b" opacity="0.88"/>
+          <!-- 4 Isometric IC Chips -->
+          <g>
+            <polygon points="32,48 45,43 48,45 48,58 35,63 32,61" fill="#091a36"/>
+            <polygon points="32,48 45,43 45,56 32,61" fill="#102952"/>
+            <polyline points="32,61 32,48 45,43" stroke="#38bdf8" stroke-width="0.9" opacity="0.8"/>
+
+            <polygon points="52,40 65,35 68,37 68,50 55,55 52,53" fill="#091a36"/>
+            <polygon points="52,40 65,35 65,48 52,53" fill="#102952"/>
+            <polyline points="52,53 52,40 65,35" stroke="#38bdf8" stroke-width="0.9" opacity="0.8"/>
+
+            <polygon points="72,32 85,27 88,29 88,42 75,47 72,45" fill="#091a36"/>
+            <polygon points="72,32 85,27 85,40 72,45" fill="#102952"/>
+            <polyline points="72,45 72,32 85,27" stroke="#38bdf8" stroke-width="0.9" opacity="0.8"/>
+
+            <polygon points="92,24 103,19.6 106,21.5 106,34.5 95,39 92,37" fill="#091a36"/>
+            <polygon points="92,24 103,19.6 103,32.5 92,37" fill="#102952"/>
+            <polyline points="92,37 92,24 103,19.6" stroke="#38bdf8" stroke-width="0.9" opacity="0.8"/>
+          </g>
+          <!-- Gold Connector Pins (Left Segment + Center Notch + Right Segment) -->
+          <path d="M26 71L62 56.8L62 61.5L26 76Z" fill="url(#dSrv2RamGold)"/>
+          <path d="M68 54.4L108 38.6L108 43.3L68 59.1Z" fill="url(#dSrv2RamGold)"/>
+          <path d="M30 70v4.3M34 68.4v4.3M38 66.8v4.3M42 65.2v4.3M46 63.6v4.3M50 62v4.3M54 60.4v4.3M58 58.8v4.3M72 53.2v4.3M76 51.6v4.3M80 50v4.3M84 48.4v4.3M88 46.8v4.3M92 45.2v4.3M96 43.6v4.3M100 42v4.3M104 40.4v4.3" stroke="#92400e" stroke-width="1.1" opacity="0.7"/>
+        </svg>
+        <div class="srv2-card-head">
+          <div class="srv2-card-title-wrap">
+            <span class="srv2-card-ico" aria-hidden="true">
+              <svg viewBox="0 0 28 24" fill="none">
+                <rect x="2" y="4" width="24" height="13" rx="2.5" fill="currentColor"/>
+                <rect x="5.5" y="7.2" width="3.8" height="6.2" rx="0.8" fill="var(--srv2-blade-cut)"/>
+                <rect x="12.1" y="7.2" width="3.8" height="6.2" rx="0.8" fill="var(--srv2-blade-cut)"/>
+                <rect x="18.7" y="7.2" width="3.8" height="6.2" rx="0.8" fill="var(--srv2-blade-cut)"/>
+                <path d="M6 17v3M9.5 17v3M18.5 17v3M22 17v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <rect x="12.5" y="15.5" width="3" height="2" rx="0.5" fill="var(--srv2-blade-cut)"/>
+              </svg>
+            </span>
+            <span class="srv2-card-title">RAM</span>
+          </div>
+          <span class="srv2-pill srv2-pill--green<%= _dRamPillCls %>" id="dRamPill">
+            <i class="bi bi-check-circle-fill"></i>
+            <span id="ramPercentVal"><%= systemInfo.memPercent %>%</span>
+          </span>
+        </div>
+        <div class="srv2-card-body srv2-card-body--ram">
+          <div class="srv2-big-val srv2-big-val--ram" id="ramUsageVal"><%= systemInfo.memUsed %> / <%= systemInfo.memTotal %></div>
+          <div class="srv2-meta-list">
+            <div class="srv2-meta-line srv2-meta-line--rss" title="ว่าง <%= systemInfo.memFree %> (<%= systemInfo.processMemPercent ?? 0 %>%)">
+              <span id="ramSubVal">RSS <%= systemInfo.rssUsed %></span>
+            </div>
+          </div>
+        </div>
+        <div class="srv2-bar-track srv2-bar-track--ram">
+          <div id="ramProgressBar" class="srv2-bar-fill srv2-bar-fill--ram" style="width:<%= _dRamPct %>%"></div>
+        </div>
+      </div>
+
+      <!-- Card 3: Storage & Data -->
+      <div class="srv2-card srv2-card--storage" onclick="openModal('desktopSystemModal')">
+        <svg class="srv2-art srv2-art--hdd" viewBox="0 0 100 84" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="dSrv2HddShell" x1="20" y1="8" x2="78" y2="70" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="50%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+            <linearGradient id="dSrv2HddPlatter" x1="34" y1="18" x2="74" y2="52" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="35%" stop-color="#cbd5e1"/>
+              <stop offset="65%" stop-color="#f1f5f9"/>
+              <stop offset="100%" stop-color="#64748b"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="50" cy="77" rx="34" ry="4.5" fill="rgba(10, 25, 55, 0.16)"/>
+          <!-- Extruded Dark Navy Body -->
+          <path d="M12 58L32 10L86 18L88 26L68 74L14 66Z" fill="#0d1b33"/>
+          <!-- Metallic Silver Top Plate -->
+          <path d="M12 58L32 10L86 18L66 66Z" fill="url(#dSrv2HddShell)" stroke="#e2e8f0" stroke-width="1.2" stroke-linejoin="round"/>
+          <!-- Inner Recessed Cavity -->
+          <path d="M18 55L35 15L80 22L63 62Z" fill="#334155" opacity="0.22"/>
+          <!-- Spinning Silver Platter -->
+          <g transform="rotate(11 54 36)">
+            <ellipse cx="54" cy="36" rx="20" ry="18.5" fill="url(#dSrv2HddPlatter)" stroke="#64748b" stroke-width="1"/>
+            <ellipse cx="54" cy="36" rx="14" ry="13" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.65"/>
+            <ellipse cx="54" cy="36" rx="8.5" ry="7.8" fill="none" stroke="#94a3b8" stroke-width="0.7" opacity="0.6"/>
+            <ellipse cx="54" cy="36" rx="5.5" ry="5" fill="#1e293b"/>
+            <ellipse cx="54" cy="36" rx="2.4" ry="2.2" fill="#e2e8f0"/>
+          </g>
+          <!-- Actuator Arm -->
+          <circle cx="29" cy="52" r="5.5" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/>
+          <circle cx="29" cy="52" r="2.2" fill="#94a3b8"/>
+          <path d="M31 49L45 40L47.5 42.5L33 53Z" fill="#0f172a"/>
+          <!-- Bottom Port Details -->
+          <path d="M22 68L38 70.5" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+          <path d="M44 71.5L56 73.2" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+          <!-- Corner Screws -->
+          <circle cx="34.5" cy="14" r="1.4" fill="#475569"/>
+          <circle cx="81" cy="21" r="1.4" fill="#475569"/>
+          <circle cx="17" cy="55.5" r="1.4" fill="#475569"/>
+          <circle cx="62.5" cy="62" r="1.4" fill="#475569"/>
+        </svg>
+        <div class="srv2-card-head">
+          <div class="srv2-card-title-wrap">
+            <span class="srv2-card-ico" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <ellipse cx="14" cy="7" rx="9" ry="3.5" fill="currentColor"/>
+                <path d="M5 10.2v4.3c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5v-4.3c-1.9 1.3-5.2 2-9 2s-7.1-.7-9-2Z" fill="currentColor"/>
+                <path d="M5 17.2v4.1c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5v-4.1c-1.9 1.3-5.2 2-9 2s-7.1-.7-9-2Z" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="srv2-card-title">Storage &amp; Data</span>
+          </div>
+          <span class="srv2-pill srv2-pill--amber" id="dStorageTotalVal"><%= systemInfo.totalStorageSize %></span>
+        </div>
+        <div class="srv2-card-body srv2-card-body--hdd">
+          <div class="srv2-big-val" id="dStorageMainVal"><%= systemInfo.totalStorageSize %></div>
+          <div class="srv2-meta-list">
+            <div class="srv2-meta-line" title="ไฟล์แนบ <%= systemInfo.uploadsFiles %> ไฟล์ (<%= systemInfo.uploadsSize %>)">
+              <i class="bi bi-folder-fill"></i>
+              <span id="storageSubVal">Store <%= systemInfo.dataSize %></span>
+              <span class="srv2-meta-sep">|</span>
+              <i class="bi bi-image-fill"></i>
+              <span id="dUploadsCountVal">ไฟล์แนบ <%= systemInfo.uploadsFiles %> ไฟล์</span>
+            </div>
+            <div class="srv2-meta-line" id="dDiskLineWrap" title="<%= _dDiskTitle %>">
+              <i class="bi bi-hdd-fill"></i>
+              <span id="diskSubVal"><%= (systemInfo.diskTotal && systemInfo.diskTotal !== '0 B') ? ('Disk ' + systemInfo.diskPercent + '%') : systemInfo.databaseStatus %></span>
+            </div>
+            <span id="storageStatusVal" class="srv2-sr-hidden"><%= systemInfo.databaseStatus %></span>
+          </div>
+        </div>
+        <div class="srv2-bar-track srv2-bar-track--storage">
+          <div id="dStorageBar" class="srv2-bar-fill srv2-bar-fill--storage" style="width:<%= Math.min(systemInfo.diskPercent || 1, 100) %>%"></div>
+        </div>
+      </div>
+
+      <!-- Card 4: Runtime -->
+      <div class="srv2-card srv2-card--runtime" onclick="openModal('desktopSystemModal')">
+        <svg class="srv2-art srv2-art--js" viewBox="0 0 76 84" fill="none" aria-hidden="true">
+          <path d="M34.2 5.2a7.6 7.6 0 0 1 7.6 0l24.4 14.1a7.6 7.6 0 0 1 3.8 6.6v28.2a7.6 7.6 0 0 1-3.8 6.6L41.8 74.8a7.6 7.6 0 0 1-7.6 0L9.8 60.7A7.6 7.6 0 0 1 6 54.1V25.9a7.6 7.6 0 0 1 3.8-6.6L34.2 5.2Z" fill="rgba(22, 198, 63, 0.06)" stroke="#16c63f" stroke-width="4.6" stroke-linejoin="round"/>
+          <text x="38" y="51" text-anchor="middle" font-size="29" font-weight="800" fill="#12b838" font-family="Anuphan, Inter, system-ui, sans-serif" letter-spacing="-0.5">JS</text>
+        </svg>
+        <div class="srv2-card-head">
+          <div class="srv2-card-title-wrap">
+            <span class="srv2-card-ico srv2-card-ico--code" aria-hidden="true">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M7 5.5L2.5 10L7 14.5M13 5.5L17.5 10L13 14.5M11.2 4.2L8.8 15.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="srv2-card-title">Runtime</span>
+          </div>
+          <span class="srv2-pill srv2-pill--violet" id="dRuntimePill" title="<%= systemInfo.nodeVersion %>"><%= systemInfo.nodeVersion %></span>
+        </div>
+        <div class="srv2-card-body srv2-card-body--js">
+          <div class="srv2-big-val" id="dNodeVerMain"><%= systemInfo.nodeVersion %></div>
+          <div class="srv2-meta-list">
+            <div class="srv2-meta-line" title="Process Uptime: <%= systemInfo.processUptimeFormatted || systemInfo.uptimeFormatted %>">
+              <i class="bi bi-arrow-repeat"></i>
+              <span><strong class="srv2-meta-key">Uptime:</strong> <span id="uptimeVal"><%= systemInfo.uptimeFormatted %></span></span>
+            </div>
+            <div class="srv2-meta-line">
+              <i class="bi bi-database-fill"></i>
+              <span id="nodeVersionVal"><%= _dVerLabel %> · Heap <%= systemInfo.heapUsed %></span>
+            </div>
+            <span id="nodeUptimeVal" class="srv2-sr-hidden">Process Uptime: <%= systemInfo.processUptimeFormatted || systemInfo.uptimeFormatted %></span>
+            <span id="platformVal" class="srv2-sr-hidden">Platform: <%= systemInfo.platform %></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Width Bandwidth & Network Card -->
+    <div class="srv2-bw-card" onclick="openModal('desktopSystemModal')">
+      <div class="srv2-bw-head">
+        <div class="srv2-card-title-wrap">
+          <span class="srv2-card-ico" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none">
+              <circle cx="14" cy="14" r="10.5" stroke="currentColor" stroke-width="2"/>
+              <ellipse cx="14" cy="14" rx="5.2" ry="10.5" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M3.8 14h20.4M5.4 9h17.2M5.4 19h17.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="srv2-card-title">Bandwidth &amp; เครือข่าย</span>
+        </div>
+        <span id="bwIfaceMeta" class="srv2-nic-pill"><%= (_dNet.interfaces && _dNet.interfaces.length) ? ('NIC: ' + _dNet.interfaces.join(', ')) : 'NIC Active' %></span>
+      </div>
+
+      <div class="srv2-isp-box">
+        <div class="srv2-isp-main">
+          <i class="bi bi-broadcast"></i>
+          <span id="bwIspPrimary"><%= _dNet.primaryIspLabel || 'กำลังตรวจสอบเครือข่าย...' %></span>
+        </div>
+        <div class="srv2-isp-sub">
+          <i class="bi bi-hdd-network-fill"></i>
+          <span id="bwIspSecondary"><%= _dNet.secondaryIspLabel || 'Server Network' %></span>
+          <span id="bwTotalWrap">· รับ <strong id="bwRxTotal"><%= _dNet.rxTotalLabel || '0 B' %></strong> · ส่ง <strong id="bwTxTotal"><%= _dNet.txTotalLabel || '0 B' %></strong></span>
+        </div>
+      </div>
+
+      <div class="srv2-bw-rows">
+        <div class="srv2-bw-row">
+          <span class="srv2-bw-lbl srv2-bw-lbl--up"><span class="srv2-bw-ico up"><i class="bi bi-arrow-up"></i></span> Upload</span>
+          <svg id="bwTxSparkSvg" class="srv2-bw-svg" viewBox="0 0 280 32" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="dBwTxGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0077ff" stop-opacity="0.72" />
+                <stop offset="65%" stop-color="#0088ff" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#0077ff" stop-opacity="0.06" />
+              </linearGradient>
+            </defs>
+            <path data-area d="<%= _dTxPaths.areaD %>" fill="url(#dBwTxGrad)" />
+            <path data-line d="<%= _dTxPaths.lineD %>" fill="none" stroke="#0077ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="srv2-bw-val" id="bwTxRate"><%= _dNet.txRateLabel || '0.00 Mbps' %></span>
+        </div>
+
+        <div class="srv2-bw-row">
+          <span class="srv2-bw-lbl srv2-bw-lbl--down"><span class="srv2-bw-ico down"><i class="bi bi-arrow-down"></i></span> Download</span>
+          <svg id="bwRxSparkSvg" class="srv2-bw-svg" viewBox="0 0 280 32" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="dBwRxGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#00c4f0" stop-opacity="0.72" />
+                <stop offset="65%" stop-color="#00b8e6" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#00b8e6" stop-opacity="0.06" />
+              </linearGradient>
+            </defs>
+            <path data-area d="<%= _dRxPaths.areaD %>" fill="url(#dBwRxGrad)" />
+            <path data-line d="<%= _dRxPaths.lineD %>" fill="none" stroke="#00b8e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="srv2-bw-val" id="bwRxRate"><%= _dNet.rxRateLabel || '0.00 Mbps' %></span>
+        </div>
+
+        <div class="srv2-bw-row">
+          <span class="srv2-bw-lbl srv2-bw-lbl--ping"><span class="srv2-bw-ico ping"><i class="bi bi-reception-4"></i></span> Ping</span>
+          <svg id="bwPingSparkSvg" class="srv2-bw-svg" viewBox="0 0 280 32" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="dBwPingGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#12d144" stop-opacity="0.78" />
+                <stop offset="65%" stop-color="#12b838" stop-opacity="0.32" />
+                <stop offset="100%" stop-color="#12b838" stop-opacity="0.08" />
+              </linearGradient>
+            </defs>
+            <path data-area d="<%= _dPingPaths.areaD %>" fill="url(#dBwPingGrad)" />
+            <path data-line d="<%= _dPingPaths.lineD %>" fill="none" stroke="#12b838" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="srv2-bw-val" id="bwPingVal"><%= _dNet.pingMs !== null && _dNet.pingMs !== undefined ? (_dNet.pingMs + ' ms') : 'กำลังวัด...' %></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Connected Services Tiles -->
+    <div class="srv2-services-grid">
+      <div class="srv2-svc-tile" onclick="openModal('desktopSystemModal')">
+        <div class="srv2-svc-ico" aria-hidden="true">
+          <svg viewBox="0 0 30 30" fill="none">
+            <ellipse cx="14" cy="7.5" rx="8.5" ry="3.4" fill="currentColor"/>
+            <path d="M5.5 10.6v4.1c0 1.8 3.8 3.3 8.5 3.3s8.5-1.5 8.5-3.3v-4.1c-1.8 1.2-4.9 1.9-8.5 1.9s-6.7-.7-8.5-1.9Z" fill="currentColor"/>
+            <path d="M5.5 17.4v3.9c0 1.8 3.8 3.3 8.5 3.3 1.2 0 2.3-.1 3.3-.3a5.8 5.8 0 0 1 5.2-6.9c-1.8 1.2-4.9 1.9-8.5 1.9s-6.7-.7-8.5-1.9Z" fill="currentColor"/>
+            <circle cx="22.5" cy="22.5" r="4.8" fill="currentColor" stroke="var(--srv2-blade-cut)" stroke-width="1.4"/>
+            <path d="M20.4 22.5l1.4 1.4 2.8-2.9" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="srv2-svc-body">
+          <div class="srv2-svc-top">
+            <span class="srv2-svc-name">ฐานข้อมูล</span>
+            <span class="srv-svc-pill <%= systemInfo.mysqlConfigured && !systemInfo.mysqlConnected ? 'warn' : 'ok' %>" id="dDbBadge"><%= systemInfo.databaseStatus %></span>
+          </div>
+          <div class="srv2-svc-sub" id="dDbSub">
+            DB: <%= systemInfo.mysqlDatabase %> · <%= systemInfo.mysqlCounts ? (systemInfo.mysqlCounts.events + ' วาระ / ' + systemInfo.mysqlCounts.persons + ' บุคลากร') : (dailyStats.total + ' วาระ') %>
+          </div>
+        </div>
+      </div>
+
+      <div class="srv2-svc-tile" onclick="openModal('desktopSystemModal')">
+        <div class="srv2-svc-ico" aria-hidden="true">
+          <svg viewBox="0 0 30 30" fill="none">
+            <rect x="4" y="6.5" width="22" height="19.5" rx="4" stroke="currentColor" stroke-width="2.1"/>
+            <path d="M4 12.2h22" stroke="currentColor" stroke-width="2"/>
+            <path d="M10 3.5v4.8M20 3.5v4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="8.2" y="15.8" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+            <rect x="13.5" y="15.8" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+            <rect x="18.8" y="15.8" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+            <rect x="8.2" y="20.4" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+            <rect x="13.5" y="20.4" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+            <rect x="18.8" y="20.4" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="srv2-svc-body">
+          <div class="srv2-svc-top">
+            <span class="srv2-svc-name">Google Calendar</span>
+            <span class="srv-svc-pill <%= systemInfo.gcalConfigured ? (systemInfo.gcalPending > 0 ? 'warn' : 'ok') : 'muted' %>" id="dGcalBadge">
+              <%= systemInfo.gcalConfigured ? ('Synced ' + systemInfo.gcalSynced + '/' + systemInfo.gcalTotal) : 'รอตั้งค่า' %>
+            </span>
+          </div>
+          <div class="srv2-svc-sub" id="dGcalSub">
+            <%= systemInfo.gcalConfigured ? (systemInfo.gcalPending > 0 ? ('ค้างซิงค์ ' + systemInfo.gcalPending + ' รายการ') : 'ซิงค์ครบถ้วนแบบ Real-time') : 'ยังไม่ได้เชื่อมต่อ Google API' %>
+          </div>
+        </div>
+      </div>
+
+      <div class="srv2-svc-tile" onclick="openModal('desktopSystemModal')">
+        <div class="srv2-svc-ico"><i class="bi bi-cloud-check-fill"></i></div>
+        <div class="srv2-svc-body">
+          <div class="srv2-svc-top">
+            <span class="srv2-svc-name">Google Drive</span>
+            <span class="srv-svc-pill <%= _dGdPillCls %>" id="dGdriveBadge"><%= _dGdPillText %></span>
+          </div>
+          <div class="srv2-svc-sub" id="dGdriveSub"><%= _dGdSubText %></div>
+        </div>
+      </div>
+
+      <div class="srv2-svc-tile" onclick="openModal('desktopSystemModal')">
+        <div class="srv2-svc-ico"><i class="bi bi-chat-dots-fill"></i></div>
+        <div class="srv2-svc-body">
+          <div class="srv2-svc-top">
+            <span class="srv2-svc-name">LINE Messaging</span>
+            <span class="srv-svc-pill <%= systemInfo.lineConfigured ? 'ok' : 'muted' %>" id="dLineBadge">
+              <%= systemInfo.lineConfigured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า' %>
+            </span>
+          </div>
+          <div class="srv2-svc-sub" id="dLineSub">
+            <%= systemInfo.lineConfigured ? (systemInfo.lineHasTarget ? 'เชื่อมต่อเป้าหมายแจ้งเตือนแล้ว' : (systemInfo.lineReplyEnabled ? 'พร้อมตอบกลับอัตโนมัติ' : 'ตั้งค่า Token แล้ว')) : 'รอตั้งค่า Channel Token' %>
+          </div>
+        </div>
+      </div>
+
+      <div class="srv2-svc-tile" onclick="openModal('desktopSystemModal')">
+        <div class="srv2-svc-ico"><i class="bi bi-bell-fill"></i></div>
+        <div class="srv2-svc-body">
+          <div class="srv2-svc-top">
+            <span class="srv2-svc-name">Web Push</span>
+            <span class="srv-svc-pill <%= systemInfo.pushVapidReady ? 'ok' : 'muted' %>" id="dPushBadge">
+              <%= systemInfo.pushVapidReady ? 'พร้อมใช้งาน' : 'ยังไม่เปิด' %>
+            </span>
+          </div>
+          <div class="srv2-svc-sub" id="dPushSub">
+            อุปกรณ์รับแจ้งเตือน <%= systemInfo.pushSubscriberCount %> เครื่อง
+          </div>
+        </div>
+      </div>
+
+      <div class="srv2-svc-tile" onclick="openModal('desktopSystemModal')">
+        <div class="srv2-svc-ico"><i class="bi bi-envelope-check-fill"></i></div>
+        <div class="srv2-svc-body">
+          <div class="srv2-svc-top">
+            <span class="srv2-svc-name">SMTP Email</span>
+            <span class="srv-svc-pill <%= systemInfo.smtpConfigured ? 'ok' : 'muted' %>" id="dSmtpBadge">
+              <%= systemInfo.smtpConfigured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า' %>
+            </span>
+          </div>
+          <div class="srv2-svc-sub" id="dSmtpSub">
+            <%= systemInfo.smtpConfigured ? (systemInfo.smtpHost + ':' + systemInfo.smtpPort) : 'รอตั้งค่า SMTP Server' %>
+          </div>
+        </div>
+      </div>
+
+      <div class="srv2-svc-tile" onclick="openModal('desktopSystemModal')">
+        <div class="srv2-svc-ico"><i class="bi bi-github"></i></div>
+        <div class="srv2-svc-body">
+          <div class="srv2-svc-top">
+            <span class="srv2-svc-name">GitHub Sync</span>
+            <span class="srv-svc-pill <%= systemInfo.githubConfigured ? 'ok' : 'muted' %>" id="dGithubBadge">
+              <%= systemInfo.githubConfigured ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ' %>
+            </span>
+          </div>
+          <div class="srv2-svc-sub" id="dGithubSub">
+            <%= systemInfo.githubConfigured ? (systemInfo.githubRepo + ' (' + systemInfo.githubBranch + ')') : 'รอเชื่อมต่อ Personal Access Token' %>
+          </div>
+        </div>
+      </div>
+
+      <div class="srv2-svc-tile" onclick="openModal('desktopSystemModal')">
+        <div class="srv2-svc-ico"><i class="bi bi-lightning-charge-fill"></i></div>
+        <div class="srv2-svc-body">
+          <div class="srv2-svc-top">
+            <span class="srv2-svc-name">Cache &amp; Sessions</span>
+            <span class="srv-svc-pill ok" id="dCacheTileBadge"><%= cacheStats.sizeLabel %></span>
+          </div>
+          <div class="srv2-svc-sub" id="dCacheTileSub">
+            <%= cacheStats.entries %> รายการ · Session ใช้งาน <%= _dCacheDetails.activeSessions %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="srv2-footer">
+      <div class="srv2-footer-note">
+        <i class="bi bi-info-circle"></i>
+        <span>อัปเดตอัตโนมัติทุก 30 วินาที</span>
+        <span>·</span>
+        <span id="dCacheSummary">Cache ระบบ: <strong><%= cacheStats.sizeLabel %></strong> (<%= cacheStats.entries %> รายการ · Session ใช้งาน <%= _dCacheDetails.activeSessions %>)</span>
+      </div>
+      <div class="srv2-footer-btns">
+        <button type="button" id="dProbeDriveBtn" class="tb-btn tb-btn-ghost tb-btn-sm">
+          <i class="bi bi-cloud-check"></i> ทดสอบ Google Drive
+        </button>
+        <% if (can('clear_system_cache')) { %>
+          <button type="button" id="clearCacheBtn" class="tb-btn tb-btn-success tb-btn-sm">
+            <i class="bi bi-arrow-clockwise" id="clearCacheIcon"></i> ล้าง Cache ระบบ
+          </button>
+        <% } %>
+        <% if (can('manage_system_settings')) { %>
+          <button type="button" id="dRebootServerBtn" class="tb-btn tb-btn-danger tb-btn-sm srv2-btn-reboot-row" onclick="confirmServerReboot()">
+            <i class="bi bi-power"></i> Reboot เซิร์ฟเวอร์
+          </button>
+        <% } %>
+      </div>
+    </div>
+  </div>
+  </div><!-- /dash-section-wrap server -->
+  <% } %>
+
+  <!-- Section 4: Analytics & Charts (Varied Editorial Rhythm) -->
+  <% if (can('view_stats')) { %>
+  <div class="dash-section-wrap" data-dash-section="analytics">
+  <div class="dash-section-head">
+    <div class="dash-section-title"><i class="bi bi-pie-chart-fill"></i> สถิติและการวิเคราะห์</div>
+    <span class="dash-section-sub">กราฟแสดงแนวโน้ม พื้นที่ปฏิบัติงาน ความหนาแน่น สัดส่วนภารกิจ และสรุปประจำงวด</span>
+  </div>
+
+  <div class="dash-analytics-grid">
+    <!-- Row A (7 + 5): Primary 12-Month Trend + Rayong 8-District Map -->
+    <div class="chart-wrap col-span-7">
+      <div class="chart-header">
+        <div class="chart-header-left"><i class="bi bi-graph-up-arrow"></i> แนวโน้มวาระงาน 12 เดือน</div>
+        <span class="chart-meta-txt">Area Chart</span>
+      </div>
+      <div class="chart-inner"><canvas id="monthlyTrendChart"></canvas></div>
+    </div>
+
+    <div class="chart-wrap col-span-5">
+      <div class="chart-header">
+        <div class="chart-header-left"><i class="bi bi-geo-alt-fill"></i> พื้นที่ปฏิบัติงาน จ.ระยอง</div>
+        <span class="chart-meta-txt">District Map</span>
+      </div>
+      <div class="ryg-map-wrap" id="rayongMapBox">
+        <div class="ryg-map-stage">
+          <div class="ryg-map-svg-box">
+            <div class="ryg-map-tooltip" id="rygMapTooltip"></div>
+            <svg viewBox="0 0 360 220" class="ryg-map-svg" role="img" aria-label="แผนที่การกระจายภารกิจ 8 อำเภอ จังหวัดระยอง">
+              <!-- Northwest: Pluak Daeng -->
+              <polygon class="ryg-dist-shape" data-dist="pluakdaeng" points="48,22 126,18 134,74 88,88 42,68" />
+              <!-- North-Center: Wang Chan -->
+              <polygon class="ryg-dist-shape" data-dist="wangchan" points="126,18 206,24 214,82 134,74" />
+              <!-- Northeast: Khao Chamao -->
+              <polygon class="ryg-dist-shape" data-dist="khaochamao" points="206,24 282,34 294,86 214,82" />
+              <!-- West: Nikhom Phatthana -->
+              <polygon class="ryg-dist-shape" data-dist="nikhom" points="42,68 88,88 124,74 128,124 72,130 44,104" />
+              <!-- Center: Ban Khai -->
+              <polygon class="ryg-dist-shape" data-dist="bankhai" points="124,74 214,82 204,136 128,124" />
+              <!-- Southwest Coast: Ban Chang -->
+              <polygon class="ryg-dist-shape" data-dist="banchang" points="30,132 72,130 92,168 58,184 26,162" />
+              <!-- South-Center Coast: Mueang Rayong -->
+              <polygon class="ryg-dist-shape" data-dist="mueang" points="72,130 128,124 204,136 194,186 126,186 92,168" />
+              <!-- East Coast: Klaeng -->
+              <polygon class="ryg-dist-shape" data-dist="klaeng" points="214,82 294,86 332,126 308,184 238,194 194,186 204,136" />
+
+              <!-- District Labels & Live Counts -->
+              <g id="rygMapLabels"></g>
+            </svg>
+          </div>
+          <div class="ryg-scale-bar-wrap" aria-hidden="true">
+            <div class="ryg-scale-gradient"></div>
+            <div class="ryg-scale-ticks">
+              <span id="rygScaleMax">-</span>
+              <span id="rygScaleMid">-</span>
+              <span>0</span>
+            </div>
+          </div>
+        </div>
+        <div class="ryg-map-foot">
+          <span>ใน จ.ระยอง: <strong id="rygInProvTotal">0</strong> วาระ</span>
+          <span>ต่างจังหวัด/อื่นๆ: <strong id="rygOutProvTotal"><%= districtStats ? districtStats.outsideProvinceCount : 0 %></strong> วาระ</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row B (6 + 6): Department Stack + 6-Month Volume & Completion Combo -->
+    <div class="chart-wrap col-span-6">
+      <div class="chart-header">
+        <div class="chart-header-left"><i class="bi bi-bar-chart-fill"></i> ภารกิจตามหน่วยงานและสถานะ</div>
+        <span class="chart-meta-txt">Stacked Bar</span>
+      </div>
+      <div class="chart-inner"><canvas id="deptStatusStackChart"></canvas></div>
+    </div>
+
+    <div class="chart-wrap col-span-6">
+      <div class="chart-header">
+        <div class="chart-header-left"><i class="bi bi-bar-chart-line-fill"></i> ปริมาณงานและอัตราสำเร็จ 6 เดือน</div>
+        <span class="chart-meta-txt">Bar &amp; Line</span>
+      </div>
+      <div class="chart-inner"><canvas id="comboBarLineChart"></canvas></div>
+    </div>
+
+    <!-- Row C (4 + 4 + 4): Category Donut + Time Density Bubble + Weekday Radar -->
+    <div class="chart-wrap col-span-4">
+      <div class="chart-header">
+        <div class="chart-header-left"><i class="bi bi-pie-chart-fill"></i> สัดส่วนประเภทภารกิจ</div>
+        <span class="chart-meta-txt">Donut Chart</span>
+      </div>
+      <div class="chart-inner"><canvas id="categoryDonutChart"></canvas></div>
+    </div>
+
+    <div class="chart-wrap col-span-4">
+      <div class="chart-header">
+        <div class="chart-header-left"><i class="bi bi-grid-3x2-gap-fill"></i> ความหนาแน่นตามวันและเวลา</div>
+        <span class="chart-meta-txt">Bubble Chart</span>
+      </div>
+      <div class="chart-inner"><canvas id="scheduleBubbleChart"></canvas></div>
+    </div>
+
+    <div class="chart-wrap col-span-4">
+      <div class="chart-header">
+        <div class="chart-header-left"><i class="bi bi-pentagon-half"></i> ปริมาณงานตามวันในสัปดาห์</div>
+        <span class="chart-meta-txt">Radar Chart</span>
+      </div>
+      <div class="chart-inner"><canvas id="weekdayRadarChart"></canvas></div>
+    </div>
+
+    <!-- Row D (5 + 7): Top 5 Chairmen Polar Area + Period Summary Table -->
+    <div class="chart-wrap col-span-5">
+      <div class="chart-header">
+        <div class="chart-header-left"><i class="bi bi-person-badge"></i> ประธาน / ผู้รับผิดชอบ Top 5</div>
+        <span class="chart-meta-txt">Polar Area</span>
+      </div>
+      <div class="chart-inner"><canvas id="chairmanStatsChart"></canvas></div>
+    </div>
+
+    <%
+      const _dpMonth = Number(dailyStats.thisMonth || 0);
+      const _dpYear = Number(dailyStats.thisYear || 0);
+      const _dpTotal = Number(dailyStats.total || 0);
+      const _dpMVals = (typeof monthlyValues !== 'undefined' && Array.isArray(monthlyValues)) ? monthlyValues.map(v => Number(v || 0)) : [];
+      const _dpMLabels = (typeof monthlyLabels !== 'undefined' && Array.isArray(monthlyLabels)) ? monthlyLabels : [];
+      const _dpSum12 = _dpMVals.reduce((a, b) => a + b, 0);
+      const _dpAvg12 = _dpMVals.length > 0 ? (_dpSum12 / _dpMVals.length).toFixed(1) : '0.0';
+      let _dpPeakMIdx = -1;
+      for (let i = 0; i < _dpMVals.length; i++) {
+        if (_dpPeakMIdx < 0 || _dpMVals[i] > _dpMVals[_dpPeakMIdx]) _dpPeakMIdx = i;
+      }
+      const _dpPeakMLbl = (_dpPeakMIdx >= 0 && _dpMLabels[_dpPeakMIdx]) ? _dpMLabels[_dpPeakMIdx] : '-';
+      const _dpPeakMVal = _dpPeakMIdx >= 0 ? _dpMVals[_dpPeakMIdx] : 0;
+      const _dpClosedDenom = Number(statsData.completed || 0) + Number(statsData.cancelled || 0);
+      const _dpCloseRate = _dpClosedDenom > 0 ? Math.round((Number(statsData.completed || 0) / _dpClosedDenom) * 100) : 0;
+      const _dpChangeDenom = Math.max(1, _dpTotal);
+      const _dpChangeRate = Math.round(((Number(statsData.postponed || 0) + Number(statsData.cancelled || 0)) / _dpChangeDenom) * 100);
+      const _dpWkList = (typeof weekdayDistribution !== 'undefined' && Array.isArray(weekdayDistribution)) ? weekdayDistribution : [];
+      const _dpPeakWd = _dpWkList.reduce((best, cur) => (!best || Number(cur.total || 0) > Number(best.total || 0)) ? cur : best, null);
+      const _dpDistList = (typeof districtStats !== 'undefined' && districtStats && Array.isArray(districtStats.districts)) ? districtStats.districts : [];
+      const _dpInRy = _dpDistList.reduce((s, d) => s + Number(d.count || 0), 0);
+      const _dpOutRy = (typeof districtStats !== 'undefined' && districtStats) ? Number(districtStats.outsideProvinceCount || 0) : 0;
+      const _dpMapped = _dpInRy + _dpOutRy;
+      const _dpInRyPct = _dpMapped > 0 ? Math.round((_dpInRy / _dpMapped) * 100) : 0;
+    %>
+    <div class="chart-wrap col-span-7">
+      <div class="chart-header">
+        <div class="chart-header-left"><i class="bi bi-clipboard-data"></i> สรุปช่วงเวลาและประสิทธิภาพการดำเนินงาน</div>
+        <span class="chart-meta-txt">ตัวชี้วัดเชิงลึกไม่ซ้ำภาพรวม</span>
+      </div>
+      <div style="overflow-x:auto;flex:1;display:flex;flex-direction:column;justify-content:center">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ตัวชี้วัด / ช่วงเวลา</th>
+              <th class="center">ค่าสถิติ</th>
+              <th>สัดส่วน / หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>วาระงานเดือนนี้</td>
+              <td class="td-num center"><%= _dpMonth.toLocaleString() %> รายการ</td>
+              <td><%= _dpYear > 0 ? ('คิดเป็น ' + Math.round((_dpMonth / _dpYear) * 100) + '% ของปีนี้') : 'ยังไม่มีฐานข้อมูลปีนี้' %></td>
+            </tr>
+            <tr>
+              <td>วาระงานปีนี้</td>
+              <td class="td-num center"><%= _dpYear.toLocaleString() %> รายการ</td>
+              <td><%= _dpTotal > 0 ? ('คิดเป็น ' + Math.round((_dpYear / _dpTotal) * 100) + '% ของฐานสะสม') : '-' %></td>
+            </tr>
+            <tr>
+              <td>เฉลี่ยต่อเดือน (12 เดือน)</td>
+              <td class="td-num center"><%= _dpAvg12 %> รายการ</td>
+              <td>สูงสุด <%= _dpPeakMVal.toLocaleString() %> รายการ (<%= _dpPeakMLbl %>)</td>
+            </tr>
+            <tr>
+              <td>อัตราสำเร็จ (เฉพาะงานที่ปิดแล้ว)</td>
+              <td class="td-num center"><%= _dpCloseRate %>%</td>
+              <td>อัตราเปลี่ยนแปลงแผน (เลื่อน/ยกเลิก) <%= _dpChangeRate %>%</td>
+            </tr>
+            <tr>
+              <td>วันที่มีวาระหนาแน่นสูงสุด</td>
+              <td class="td-num center"><%= _dpPeakWd && Number(_dpPeakWd.total || 0) > 0 ? _dpPeakWd.label : '-' %></td>
+              <td><%= _dpPeakWd && Number(_dpPeakWd.total || 0) > 0 ? (Number(_dpPeakWd.total).toLocaleString() + ' รายการสะสม') : 'ยังไม่มีข้อมูล' %></td>
+            </tr>
+            <tr>
+              <td>พื้นที่ปฏิบัติงาน (ใน / นอก จ.ระยอง)</td>
+              <td class="td-num center"><%= _dpInRy.toLocaleString() %> / <%= _dpOutRy.toLocaleString() %></td>
+              <td>ปฏิบัติงานภายในจังหวัด <%= _dpInRyPct %>%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  </div><!-- /dash-section-wrap analytics -->
+  <% } %>
+</main>
+
+<% if (can('view_server_status')) { %>
+<%
+  const _dModalNet = systemInfo.network || {
+    rxRateLabel: '0.00 Mbps', txRateLabel: '0.00 Mbps',
+    rxTotalLabel: '0 B', txTotalLabel: '0 B', pingMs: null,
+    clientIsp: null, serverIsp: null, primaryIspLabel: '-', secondaryIspLabel: '-'
+  };
+%>
+<div class="modal-overlay" id="desktopSystemModal" role="dialog" aria-modal="true">
+  <div class="modal-sheet" style="max-width:640px">
+    <div class="modal-head">
+      <h5><i class="bi bi-server"></i> รายละเอียดสถานะระบบแบบสมบูรณ์</h5>
+      <button type="button" class="modal-close" onclick="closeModal('desktopSystemModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="srv-diag-group">
+        <div class="srv-diag-title"><i class="bi bi-activity"></i> สุขภาพเซิร์ฟเวอร์ &amp; รันไทม์</div>
+        <div class="srv-diag-row"><span class="srv-diag-k">สถานะสุขภาพ</span><span class="srv-diag-v" id="dModalHealth"><%= healthScore %>% (<%= healthLabel %>)</span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">เวอร์ชันแอป</span><span class="srv-diag-v">v<%= currentVersion %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">Node.js / Platform</span><span class="srv-diag-v" id="dModalRuntime"><%= systemInfo.nodeVersion %> · <%= systemInfo.platform %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">Uptime (OS / Process)</span><span class="srv-diag-v" id="dModalUptime"><%= systemInfo.uptimeFormatted %> · Node: <%= systemInfo.processUptimeFormatted || systemInfo.uptimeFormatted %></span></div>
+      </div>
+
+      <div class="srv-diag-group">
+        <div class="srv-diag-title"><i class="bi bi-cpu"></i> CPU &amp; หน่วยความจำ</div>
+        <div class="srv-diag-row"><span class="srv-diag-k">รุ่น CPU</span><span class="srv-diag-v" id="dModalCpuModel"><%= systemInfo.cpuModel %> (<%= systemInfo.cpuCores %> Cores)</span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">การใช้งาน CPU (ระบบ / Node / Load)</span><span class="srv-diag-v" id="dModalCpuLoads"><%= systemInfo.cpuUsagePercent ?? systemInfo.cpuLoad %>% · Node <%= systemInfo.processCpuPercent ?? 0 %>% · Load <%= systemInfo.cpuLoad %>% / <%= systemInfo.cpuLoad5 %>% / <%= systemInfo.cpuLoad15 %>%</span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">RAM ใช้งาน / ทั้งหมด</span><span class="srv-diag-v" id="dModalRam"><%= systemInfo.memUsed %> / <%= systemInfo.memTotal %> (<%= systemInfo.memPercent %>%)</span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">RAM คงเหลือ</span><span class="srv-diag-v" id="dModalRamFree"><%= systemInfo.memFree %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">Node Heap / RSS</span><span class="srv-diag-v" id="dModalHeap"><%= systemInfo.heapUsed %> / <%= systemInfo.rssUsed %> (<%= systemInfo.processMemPercent ?? 0 %>%)</span></div>
+      </div>
+
+      <div class="srv-diag-group">
+        <div class="srv-diag-title"><i class="bi bi-database"></i> ฐานข้อมูล &amp; พื้นที่จัดเก็บ</div>
+        <div class="srv-diag-row"><span class="srv-diag-k">การเชื่อมต่อ</span><span class="srv-diag-v" id="dModalDb"><%= systemInfo.databaseStatus %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">ฐานข้อมูล / Host</span><span class="srv-diag-v" id="dModalDbHost"><%= systemInfo.mysqlDatabase %> (<%= systemInfo.mysqlHost %>)</span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">JSON Store</span><span class="srv-diag-v" id="dModalStoreSize"><%= systemInfo.dataSize %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">โฟลเดอร์ Uploads</span><span class="srv-diag-v" id="dModalUploads"><%= systemInfo.uploadsSize %> (<%= systemInfo.uploadsFiles %> ไฟล์)</span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">พื้นที่ข้อมูลแอป / Disk ระบบ</span><span class="srv-diag-v" id="dModalTotalStorage"><%= systemInfo.totalStorageSize %><%= (systemInfo.diskTotal && systemInfo.diskTotal !== '0 B') ? (' · Disk ' + systemInfo.diskUsed + ' / ' + systemInfo.diskTotal + ' (' + systemInfo.diskPercent + '%)') : '' %></span></div>
+      </div>
+
+      <div class="srv-diag-group">
+        <div class="srv-diag-title"><i class="bi bi-speedometer2"></i> เครือข่าย &amp; Bandwidth</div>
+        <div class="srv-diag-row"><span class="srv-diag-k">Upload / Download</span><span class="srv-diag-v" id="dModalBwRate"><%= _dModalNet.txRateLabel || '0.00 Mbps' %> / <%= _dModalNet.rxRateLabel || '0.00 Mbps' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">ปริมาณรับ-ส่งสะสม</span><span class="srv-diag-v" id="dModalBwTotal">รับ <%= _dModalNet.rxTotalLabel || '0 B' %> · ส่ง <%= _dModalNet.txTotalLabel || '0 B' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">Ping (ความหน่วง)</span><span class="srv-diag-v" id="dModalPing"><%= _dModalNet.pingMs !== null && _dModalNet.pingMs !== undefined ? (_dModalNet.pingMs + ' ms') : '-' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">เครือข่ายผู้ใช้งาน / ISP</span><span class="srv-diag-v" id="dModalIspClient"><%= _dModalNet.clientIsp ? (_dModalNet.clientIsp.carrier + (_dModalNet.clientIsp.ip ? ' · ' + _dModalNet.clientIsp.ip : '')) : (_dModalNet.primaryIspLabel || '-') %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">เครือข่ายเซิร์ฟเวอร์</span><span class="srv-diag-v" id="dModalIspServer"><%= _dModalNet.serverIsp ? (_dModalNet.serverIsp.carrier + (_dModalNet.serverIsp.asn ? ' · ' + _dModalNet.serverIsp.asn : '')) : (_dModalNet.secondaryIspLabel || '-') %></span></div>
+      </div>
+
+      <div class="srv-diag-group">
+        <div class="srv-diag-title"><i class="bi bi-cloud-check"></i> Google Drive &amp; สำรองข้อมูล</div>
+        <div class="srv-diag-row"><span class="srv-diag-k">สถานะ Google Drive</span><span class="srv-diag-v" id="dModalGdrive"><%= !systemInfo.gdriveConfigured ? 'ยังไม่ได้ตั้งค่า' : ((systemInfo.gdriveLiveOk === false ? (systemInfo.gdriveNeedsReauth ? 'ต้องออก Token' : 'มีปัญหา') : (systemInfo.gdriveLiveOk === true ? 'พร้อมใช้งาน' : (systemInfo.gdriveAutoUpload ? 'อัปโหลดอัตโนมัติ' : 'ตั้งค่าแล้ว'))) + ' (' + (systemInfo.gdriveHasDedicatedToken ? 'Dedicated Token' : 'Shared Token') + ')') %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">โฟลเดอร์ปลายทาง</span><span class="srv-diag-v" id="dModalGdriveFolder"><%= systemInfo.gdriveFolderName || 'DPMPRY_Schedule_Backups' %><%= systemInfo.gdriveFolderId ? (' · ' + systemInfo.gdriveFolderId) : '' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">อัปโหลดอัตโนมัติ</span><span class="srv-diag-v" id="dModalGdriveBackup"><%= systemInfo.gdriveAutoUpload ? ('เปิดใช้งาน · เก็บ ' + (systemInfo.gdriveRetentionCount || 14) + ' ชุด') : 'ปิดอัปโหลดอัตโนมัติ' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">บัญชี / พื้นที่ Drive</span><span class="srv-diag-v" id="dModalGdriveQuota"><%= systemInfo.gdriveUserEmail ? (systemInfo.gdriveUserEmail + (systemInfo.gdriveQuotaUsedLabel ? (' · ใช้ ' + systemInfo.gdriveQuotaUsedLabel + (systemInfo.gdriveQuotaLimitLabel ? ' / ' + systemInfo.gdriveQuotaLimitLabel : '')) : '')) : 'กด "ทดสอบ Drive" เพื่อตรวจ API จริง' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">อัปโหลด Drive ล่าสุด</span><span class="srv-diag-v" id="dModalGdriveLastUpload"><%= systemInfo.gdriveLastUploadAt ? (systemInfo.gdriveLastUploadAt + (systemInfo.gdriveLastArchiveName ? (' · ' + systemInfo.gdriveLastArchiveName) : '')) : 'ยังไม่มีประวัติอัปโหลด' %></span></div>
+      </div>
+
+      <div class="srv-diag-group">
+        <div class="srv-diag-title"><i class="bi bi-broadcast-pin"></i> บริการเชื่อมต่ออื่น &amp; Cache</div>
+        <div class="srv-diag-row"><span class="srv-diag-k">GitHub Repository</span><span class="srv-diag-v" id="dModalGithub"><%= systemInfo.githubConfigured ? (systemInfo.githubRepo + ' · branch: ' + systemInfo.githubBranch + (systemInfo.githubLastCommitSha ? ' (' + systemInfo.githubLastCommitSha + ')' : '') + (systemInfo.githubLastSyncedAt ? ' · ซิงค์: ' + systemInfo.githubLastSyncedAt : '')) : 'ยังไม่ได้เชื่อมต่อ' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">Google Calendar</span><span class="srv-diag-v" id="dModalGcal"><%= systemInfo.gcalConfigured ? ('Synced ' + systemInfo.gcalSynced + '/' + systemInfo.gcalTotal + ' (ค้าง ' + systemInfo.gcalPending + ')') : 'ยังไม่ได้ตั้งค่า' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">LINE Messaging</span><span class="srv-diag-v" id="dModalLine"><%= systemInfo.lineConfigured ? (systemInfo.lineHasTarget ? 'พร้อมส่งแจ้งเตือน' : 'พร้อมตอบกลับอัตโนมัติ') : 'ยังไม่ได้ตั้งค่า' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">Web Push</span><span class="srv-diag-v" id="dModalPush"><%= systemInfo.pushVapidReady ? ('พร้อมใช้งาน (' + systemInfo.pushSubscriberCount + ' อุปกรณ์)') : 'ยังไม่เปิดใช้งาน' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">SMTP Email</span><span class="srv-diag-v" id="dModalSmtp"><%= systemInfo.smtpConfigured ? (systemInfo.smtpHost + ':' + systemInfo.smtpPort + (systemInfo.smtpFromEmail ? ' · ' + systemInfo.smtpFromEmail : '')) : 'ยังไม่ได้ตั้งค่า' %></span></div>
+        <div class="srv-diag-row"><span class="srv-diag-k">Cache สะสมในระบบ</span><span class="srv-diag-v" id="dModalCache"><%= cacheStats.sizeLabel %> (<%= cacheStats.entries %> รายการ)</span></div>
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:space-between;flex-wrap:wrap;gap:.5rem">
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="dModalRefreshBtn">
+          <i class="bi bi-arrow-clockwise"></i> รีเฟรชสถานะ
+        </button>
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="dModalProbeDriveBtn">
+          <i class="bi bi-cloud-check"></i> ทดสอบ Drive
+        </button>
+      </div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <% if (can('manage_integrations')) { %>
+          <a href="/integrations#googleDriveSection" class="tb-btn tb-btn-primary tb-btn-sm">
+            <i class="bi bi-gear"></i> ตั้งค่า Drive
+          </a>
+          <a href="/integrations#githubSection" class="tb-btn tb-btn-ghost tb-btn-sm">
+            <i class="bi bi-github"></i> ตั้งค่า GitHub
+          </a>
+        <% } %>
+        <% if (can('manage_system_settings')) { %>
+          <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="closeModal('desktopSystemModal'); confirmServerReboot()">
+            <i class="bi bi-power"></i> Reboot เซิร์ฟเวอร์
+          </button>
+        <% } %>
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="closeModal('desktopSystemModal')">ปิด</button>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<% if (can('clear_system_cache')) { %>
+<!-- Confirm Cache Clear Modal (replaces browser confirm/alert) -->
+<div class="modal-overlay" id="cacheConfirmModal" role="dialog" aria-modal="true">
+  <div class="modal-sheet" style="max-width:440px">
+    <div class="modal-head">
+      <h5><i class="bi bi-arrow-clockwise"></i> ยืนยันการล้าง Cache ระบบ</h5>
+      <button type="button" class="modal-close" onclick="closeModal('cacheConfirmModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body-custom">
+      <p style="margin:0;color:var(--text-primary);font-size:.9rem;line-height:1.55">
+        ต้องการล้าง Cache ระบบและรีเฟรชข้อมูลทั้งหมด 100% ใช่หรือไม่?
+      </p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="tb-btn tb-btn-ghost" onclick="closeModal('cacheConfirmModal')">ยกเลิก</button>
+      <button type="button" class="tb-btn tb-btn-success" id="confirmClearCacheBtn">
+        <i class="bi bi-check-lg"></i> ยืนยันล้าง Cache
+      </button>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<% if (can('manage_system_settings')) { %>
+<!-- Confirm / Progress Server Reboot Modal (fallback & reboot countdown) -->
+<div class="modal-overlay" id="rebootConfirmModal" role="dialog" aria-modal="true" aria-labelledby="rebootModalTitle">
+  <div class="modal-sheet" style="max-width:460px">
+    <div class="modal-head" style="background:var(--vc-danger-solid,#dc2626);border-bottom-color:var(--vc-danger-solid,#dc2626)">
+      <h5 id="rebootModalTitle" style="color:#fff;"><i class="bi bi-exclamation-triangle-fill"></i> ยืนยันการ Reboot เซิร์ฟเวอร์</h5>
+      <button type="button" class="modal-close" id="rebootModalCloseBtn" style="color:#fff;" onclick="closeModal('rebootConfirmModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body-custom" id="rebootModalBody" style="text-align:center;padding:1.75rem 1.4rem;">
+      <p style="font-weight:600;font-size:1rem;color:var(--text-primary);margin-bottom:.5rem;">
+        ต้องการ Reboot เซิร์ฟเวอร์ตอนนี้หรือไม่?
+      </p>
+      <p style="color:var(--text-muted);font-size:.86rem;margin:0 0 .85rem;">
+        เครื่องแม่ข่าย: <strong style="color:var(--accent-red)"><%= systemInfo.osName || 'AlmaLinux OS' %></strong> · Uptime <%= systemInfo.uptimeFormatted %>
+      </p>
+      <div style="background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.22);border-radius:10px;padding:.7rem .9rem;font-size:.8rem;color:var(--text-secondary);line-height:1.55;">
+        การ Reboot เซิร์ฟเวอร์จะทำให้ระบบหยุดทำงานชั่วคราวประมาณ 1 - 2 นาที และผู้ใช้งานจะไม่สามารถเข้าถึงเว็บไซต์ได้ระหว่างการรีบูต
+      </div>
+    </div>
+    <div class="modal-foot" id="rebootModalFoot" style="justify-content:center;padding:1rem 1.25rem;">
+      <button type="button" class="tb-btn tb-btn-ghost" onclick="closeModal('rebootConfirmModal')">ยกเลิก</button>
+      <button type="button" class="tb-btn tb-btn-danger" id="confirmRebootBtn">
+        <i class="bi bi-power"></i> ใช่, Reboot เซิร์ฟเวอร์
+      </button>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<% if (can('edit_own_profile')) { %>
+<div class="modal-overlay" id="profileModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h5><i class="bi bi-person-gear"></i> แก้ไขข้อมูลผู้ใช้</h5>
+      <button class="modal-close" onclick="closeModal('profileModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <form id="profileForm" method="POST" action="/dashboard" enctype="multipart/form-data">
+      <div class="modal-body-custom">
+        <%- include('partials/profile_readonly_info') %>
+        <div class="mb-form"><label class="form-label">ชื่อ</label><input class="form-input" type="text" name="first_name" value="<%= currentUser ? currentUser.first_name : '' %>" required></div>
+        <div class="mb-form"><label class="form-label">นามสกุล</label><input class="form-input" type="text" name="last_name" value="<%= currentUser ? currentUser.last_name : '' %>" required></div>
+        <div class="mb-form"><label class="form-label">ชื่อเล่น</label><input class="form-input" type="text" name="nickname" maxlength="120" value="<%= typeof currentUserNickname !== 'undefined' && currentUserNickname ? currentUserNickname : '' %>" placeholder="เช่น บอย, เอ, นิด (ใช้แสดงในรายงานย่อ)"></div>
+        <div class="mb-form"><label class="form-label">รหัสผ่านปัจจุบัน <span style="color:var(--accent-red)">*</span></label><input class="form-input" type="password" name="old_password" autocomplete="current-password" required><div id="profileOldPwHint" style="font-size:.78rem;margin-top:.35rem;color:var(--accent-red)"><i class="bi bi-lock-fill"></i> ต้องกรอกรหัสผ่านปัจจุบันก่อน จึงจะสามารถส่งข้อมูลแก้ไขได้</div></div>
+        <div class="mb-form"><label class="form-label">รหัสผ่านใหม่ (เว้นว่างหากไม่ต้องการเปลี่ยน)</label><input class="form-input" type="password" name="new_password" id="new_password"></div>
+        <div class="mb-form"><label class="form-label">ยืนยันรหัสผ่านใหม่</label><input class="form-input" type="password" name="confirm_password" id="confirm_password"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="tb-btn tb-btn-ghost" onclick="closeModal('profileModal')">ยกเลิก</button>
+        <button type="submit" class="tb-btn tb-btn-primary" id="profileSubmitBtn" disabled><i class="bi bi-check-lg"></i> บันทึกข้อมูล</button>
+      </div>
+    </form>
+  </div>
+</div>
+<% } %>
+
+<%
+  const _hasAnyAdminModalItem =
+    canPage('page_permissions') ||
+    canPage('page_users') ||
+    (canPage('page_system_settings') && (can('manage_system_settings') || can('manage_legal_documents') || can('manage_fail2ban') || can('manage_system_totp'))) ||
+    canPage('manage_api_keys') ||
+    canPage('view_online_users') ||
+    canPage('page_persons') ||
+    canPage('page_positions') ||
+    canPage('page_duty_status') ||
+    canPage('page_departments') ||
+    canPage('page_chairman') ||
+    canPage('page_dress') ||
+    canPage('page_categories') ||
+    canPage('page_ceremonial_teams') ||
+    canPage('view_audit_log') ||
+    canPage('backup_system') ||
+    canPage('inspect_duplicate_files') ||
+    canPage('manage_integrations') ||
+    canPage('manage_changelog');
+%>
+<% if (_hasAnyAdminModalItem) { %>
+<div class="modal-overlay" id="adminModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h5><i class="bi bi-gear"></i> ตั้งค่าผู้ดูแลระบบ</h5>
+      <button class="modal-close" onclick="closeModal('adminModal')"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body-custom">
+      <div class="nav-tabs-custom">
+        <button class="nav-tab-btn active" onclick="switchTab('tab-users',this)"><i class="bi bi-people"></i> จัดการข้อมูลหลัก</button>
+        <button class="nav-tab-btn" onclick="switchTab('tab-system',this)"><i class="bi bi-pc"></i> ระบบ</button>
+      </div>
+      <div id="tab-users" class="tab-pane active">
+        <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:1rem">เข้าถึงหน้าตั้งค่าและข้อมูลพื้นฐานของระบบ</p>
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+          <% if (canPage('page_permissions')) { %>
+          <a href="/permissions" class="tb-btn tb-btn-primary"><i class="bi bi-shield-check"></i> กำหนดสิทธิ์ผู้ใช้งาน</a>
+          <% } %>
+          <% if (canPage('page_system_settings') && (can('manage_system_settings') || can('manage_legal_documents') || can('manage_fail2ban') || can('manage_system_totp'))) { %>
+          <a href="/system-settings" class="tb-btn tb-btn-primary"><i class="bi bi-gear-fill"></i> ตั้งค่าระบบ (แบรนด์ &amp; .env)</a>
+          <% } %>
+          <% if (canPage('page_users')) { %>
+          <a href="/setting" class="tb-btn tb-btn-ghost"><i class="bi bi-people"></i> จัดการผู้ใช้งาน</a>
+          <% } %>
+          <% if (canPage('view_online_users')) { %>
+          <a href="/online-users" class="tb-btn tb-btn-ghost"><i class="bi bi-broadcast"></i> ผู้ใช้ออนไลน์</a>
+          <% } %>
+          <% if (canPage('page_persons')) { %>
+          <a href="/persons" class="tb-btn tb-btn-ghost"><i class="bi bi-person-badge"></i> ข้อมูลบุคลากร</a>
+          <% } %>
+          <% if (canPage('page_positions')) { %>
+          <a href="/positions" class="tb-btn tb-btn-ghost"><i class="bi bi-briefcase-fill"></i> ตำแหน่ง</a>
+          <% } %>
+          <% if (canPage('page_duty_status')) { %>
+          <a href="/duty-status" class="tb-btn tb-btn-ghost"><i class="bi bi-calendar2-check"></i> สถานะปฏิบัติราชการ</a>
+          <% } %>
+          <% if (canPage('page_departments')) { %>
+          <a href="/departments" class="tb-btn tb-btn-ghost"><i class="bi bi-building"></i> หน่วยงาน</a>
+          <% } %>
+          <% if (canPage('page_chairman')) { %>
+          <a href="/chairman" class="tb-btn tb-btn-ghost"><i class="bi bi-person-square"></i> ประธาน</a>
+          <% } %>
+          <% if (canPage('page_dress')) { %>
+          <a href="/dress" class="tb-btn tb-btn-ghost"><i class="bi bi-person-lines-fill"></i> การแต่งกาย</a>
+          <% } %>
+          <% if (canPage('page_ceremonial_teams')) { %>
+          <a href="/ceremonial-teams" class="tb-btn tb-btn-ghost"><i class="bi bi-award-fill"></i> ชุดเวรพิธีการ</a>
+          <% } %>
+          <% if (canPage('page_categories')) { %>
+          <a href="/categories" class="tb-btn tb-btn-ghost"><i class="bi bi-tags"></i> ประเภทภารกิจ</a>
+          <% } %>
+          <% if (canPage('view_audit_log')) { %>
+          <a href="/audit" class="tb-btn tb-btn-ghost"><i class="bi bi-journal-check"></i> Audit Log</a>
+          <% } %>
+          <% if (canPage('backup_system')) { %>
+          <a href="/backup" class="tb-btn tb-btn-ghost"><i class="bi bi-archive-fill"></i> สำรอง/กู้คืน (.tar)</a>
+          <% } %>
+          <% if (canPage('inspect_duplicate_files')) { %>
+          <a href="/duplicate-files" class="tb-btn tb-btn-ghost"><i class="bi bi-files"></i> ตรวจสอบไฟล์ซ้ำ</a>
+          <% } %>
+          <% if (canPage('manage_integrations')) { %>
+          <a href="/integrations" class="tb-btn tb-btn-primary"><i class="bi bi-broadcast-pin"></i> Google, LINE &amp; Drive</a>
+          <% } %>
+          <% if (canPage('manage_api_keys')) { %>
+          <a href="/api-management" class="tb-btn tb-btn-ghost"><i class="bi bi-code-slash"></i> API Management</a>
+          <% } %>
+          <% if (canPage('manage_changelog')) { %>
+          <a href="/add_changelog" class="tb-btn tb-btn-ghost"><i class="bi bi-card-list"></i> Changelog</a>
+          <% } %>
+        </div>
+      </div>
+      <div id="tab-system" class="tab-pane">
+        <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:1rem">สถานะและข้อมูลเวอร์ชัน</p>
+        <div style="background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-sm);padding:1rem;color:var(--text-secondary);font-size:.85rem">
+          <i class="bi bi-info-circle me-2"></i> เวอร์ชันปัจจุบัน v<%= currentVersion %> — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %> <%= typeof siteBrand !== 'undefined' ? siteBrand.shortSubtitle : 'สนง.ปภ.จังหวัดระยอง' %>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="tb-btn tb-btn-ghost" onclick="closeModal('adminModal')"><i class="bi bi-x-circle"></i> ปิด</button>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+function showToast(msg, type = 'info') {
+  const icons = { success: 'bi-check-circle-fill', danger: 'bi-exclamation-triangle-fill', info: 'bi-info-circle-fill' };
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = `toast-item ${type}`;
+  const ic = document.createElement('i');
+  ic.className = `bi ${icons[type] || icons.info} toast-icon ${type}`;
+  const sp = document.createElement('span');
+  sp.textContent = String(msg ?? '');
+  el.appendChild(ic);
+  el.appendChild(sp);
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(100%)';
+    el.style.transition = 'all .3s';
+    setTimeout(() => el.remove(), 300);
+  }, 4500);
+}
+function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+  }
+});
+document.getElementById('openProfileBtn')?.addEventListener('click', () => {
+  openModal('profileModal');
+  if (typeof window.__syncProfileSubmitGuard === 'function') window.__syncProfileSubmitGuard();
+});
+
+document.getElementById('profileForm')?.addEventListener('submit', e => {
+  const np = document.getElementById('new_password').value;
+  const cp = document.getElementById('confirm_password').value;
+  if (np && np !== cp) {
+    e.preventDefault();
+    showToast('รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน', 'danger');
+  }
+});
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId)?.classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ── Workspace Section Filter ── */
+function setDashWorkspaceView(section, btn) {
+  document.querySelectorAll('.dash-view-tab[data-dash-view]').forEach(b => {
+    b.classList.toggle('active', b === btn || b.dataset.dashView === section);
+  });
+  document.querySelectorAll('.dash-section-wrap[data-dash-section]').forEach(wrap => {
+    const show = section === 'all' || wrap.dataset.dashSection === section;
+    wrap.classList.toggle('is-hidden', !show);
+  });
+  if (section === 'all' || section === 'analytics') {
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  }
+}
+
+/* ── Governance Category Filter ── */
+function setGovCategoryFilter(cat, btn) {
+  document.querySelectorAll('.duty-seg-btn[data-gov-cat]').forEach(b => {
+    b.classList.toggle('active', b === btn || b.dataset.govCat === cat);
+  });
+  document.querySelectorAll('.gov-cat-block[data-gov-group]').forEach(blk => {
+    const show = cat === 'all' || blk.dataset.govGroup === cat;
+    blk.classList.toggle('is-hidden', !show);
+  });
+}
+
+/* ── Duty Status Card Tabs ── */
+document.querySelectorAll('.duty-seg-btn[data-duty-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.dutyTab || 'all';
+    document.querySelectorAll('.duty-seg-btn[data-duty-tab]').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.duty-section-block').forEach(sec => {
+      const kind = sec.dataset.dutyKind;
+      sec.style.display = (tab === 'all' || tab === kind) ? '' : 'none';
+    });
+  });
+});
+
+/* ── Real-time Server Status & Cache Clear ── */
+const __dClientPingSamples = [];
+
+function renderSparkSvg(svgId, values) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  const clean = (Array.isArray(values) ? values : []).filter(v => typeof v === 'number' && Number.isFinite(v));
+  const series = clean.length >= 2 ? clean : (clean.length === 1 ? [clean[0], clean[0]] : [0, 0]);
+  const w = 280;
+  const h = 32;
+  const maxVal = Math.max.apply(null, series);
+  const minVal = Math.min.apply(null, series);
+  const span = maxVal - minVal;
+  const topPad = 4;
+  const botY = h - 3;
+  const usableH = botY - topPad;
+  const pts = series.map((v, idx) => {
+    const x = (idx / (series.length - 1)) * w;
+    let y = h - 4;
+    if (maxVal > 0) {
+      const norm = span > 0 ? (0.1 + ((v - minVal) / span) * 0.9) : 0.45;
+      y = botY - norm * usableH;
+    }
+    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+  });
+  let lineD = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const xc = Number(((pts[i].x + pts[i + 1].x) / 2).toFixed(1));
+    const yc = Number(((pts[i].y + pts[i + 1].y) / 2).toFixed(1));
+    lineD += ` Q ${pts[i].x} ${pts[i].y} ${xc} ${yc}`;
+  }
+  const lastPt = pts[pts.length - 1];
+  lineD += ` T ${lastPt.x} ${lastPt.y}`;
+  const areaD = `${lineD} L ${lastPt.x} ${h} L ${pts[0].x} ${h} Z`;
+  const areaEl = svg.querySelector('path[data-area]');
+  const lineEl = svg.querySelector('path[data-line]');
+  if (areaEl) areaEl.setAttribute('d', areaD);
+  if (lineEl) lineEl.setAttribute('d', lineD);
+}
+
+async function fetchServerStatus(showFeedback = false, probeDrive = false) {
+  const probeBtn = document.getElementById('dProbeDriveBtn');
+  const modalProbeBtn = document.getElementById('dModalProbeDriveBtn');
+  const refreshBtn = document.getElementById('refreshServerStatusBtn');
+  if (refreshBtn) refreshBtn.classList.add('spinning');
+  if (probeDrive) {
+    if (probeBtn) probeBtn.disabled = true;
+    if (modalProbeBtn) modalProbeBtn.disabled = true;
+  }
+  try {
+    const sp = new URLSearchParams(window.location.search || '');
+    if (probeDrive) sp.set('probe_drive', '1');
+    const qs = sp.toString();
+    const url = '/api/server-status' + (qs ? '?' + qs : '');
+    const t0 = performance.now();
+    const res = await fetch(url, { cache: 'no-store' });
+    const rttMs = Math.max(1, Math.round(performance.now() - t0));
+    if (!res.ok) return;
+    const json = await res.json();
+    if (!json.success) return;
+
+    __dClientPingSamples.push(rttMs);
+    if (__dClientPingSamples.length > 14) __dClientPingSamples.shift();
+
+    const statusCls = json.status === 'healthy' ? '' : (json.status === 'warning' ? 'warning' : 'critical');
+    const dot = document.getElementById('dHealthDot');
+    if (dot) dot.className = 'srv2-dot' + (statusCls ? ' ' + statusCls : '');
+    const badge = document.getElementById('serverLiveBadge');
+    if (badge) {
+      badge.className = 'srv-health-pill' + (statusCls ? ' ' + statusCls : '');
+      badge.textContent = json.status === 'healthy' ? 'ออนไลน์ปกติ' : (json.healthLabel || 'ปกติ');
+    }
+    const scoreEl = document.getElementById('dHealthScoreVal');
+    if (scoreEl) scoreEl.textContent = `${json.healthScore ?? 0}%`;
+    const lastUp = document.getElementById('dLastUpdated');
+    if (lastUp) {
+      const nowDt = new Date();
+      lastUp.textContent = nowDt.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })
+        + ' ' + nowDt.toLocaleTimeString('th-TH', { hour12: false });
+    }
+
+    const setText = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    };
+
+    if (json.cpu) {
+      const cpuUse = Math.max(0, Math.min(100, Number(json.cpu.usagePercent ?? json.cpu.percent ?? 0)));
+      const procCpu = json.cpu.processPercent ?? 0;
+      setText('cpuCoresVal', `${json.cpu.cores} Cores`);
+      setText('dCpuProcVal', `${procCpu}%`);
+      const arcFill = document.getElementById('dCpuArcFill');
+      if (arcFill) {
+        arcFill.setAttribute('stroke-dasharray', `${Math.max(194, Math.round((cpuUse / 100) * 245))} 300`);
+      }
+      const needleEl = document.getElementById('cpuGaugeNeedle');
+      if (needleEl) {
+        const deg = Number((-90 + (cpuUse / 100) * 180).toFixed(1));
+        needleEl.style.transform = `rotate(${deg}deg)`;
+      }
+      const pctEl = document.getElementById('cpuGaugePct');
+      if (pctEl) {
+        pctEl.textContent = `${cpuUse}%`;
+        pctEl.style.color = cpuUse >= 90 ? '#ef4444' : (cpuUse >= 75 ? '#f97316' : (cpuUse >= 55 ? '#eab308' : ''));
+      }
+      const cModel = document.getElementById('cpuModelVal');
+      if (cModel) { cModel.textContent = json.cpu.model; cModel.title = json.cpu.model; }
+      const p1 = json.cpu.percent ?? 0;
+      const p5 = json.cpu.percent5 ?? p1;
+      const p15 = json.cpu.percent15 ?? p1;
+      const cpuStrip = document.getElementById('dCpuInfoStrip');
+      if (cpuStrip) cpuStrip.title = `${json.cpu.model || ''} · Load ${p1}% / ${p5}% / ${p15}%`;
+      setText('cpuLoadVal', `${p1}% (5m: ${p5}%, 15m: ${p15}%) · Node: ${procCpu}%`);
+      setText('dModalCpuModel', `${json.cpu.model || ''} (${json.cpu.cores || 1} Cores)`);
+      setText('dModalCpuLoads', `${cpuUse}% · Node ${procCpu}% · Load ${p1}% / ${p5}% / ${p15}%`);
+    }
+
+    if (json.network) {
+      const net = json.network;
+      const hist = Array.isArray(net.history) ? net.history : [];
+      const ifaceTxt = Array.isArray(net.interfaces) && net.interfaces.length
+        ? `NIC: ${net.interfaces.join(', ')}`
+        : 'NIC Active';
+      setText('bwIfaceMeta', ifaceTxt);
+      setText('bwIspPrimary', net.primaryIspLabel || 'กำลังตรวจสอบเครือข่าย...');
+      setText('bwIspSecondary', net.secondaryIspLabel || '');
+      setText('bwRxTotal', net.rxTotalLabel || '0 B');
+      setText('bwTxTotal', net.txTotalLabel || '0 B');
+      setText('bwTxRate', net.txRateLabel || '0.00 Mbps');
+      setText('bwRxRate', net.rxRateLabel || '0.00 Mbps');
+
+      const hasServerPing = net.pingMs !== null && net.pingMs !== undefined;
+      const effectivePing = hasServerPing ? net.pingMs : rttMs;
+      setText('bwPingVal', hasServerPing ? `${net.pingMs} ms` : `${rttMs} ms (Web RTT)`);
+
+      renderSparkSvg('bwTxSparkSvg', hist.map(p => Number(p.txMbps || 0)));
+      renderSparkSvg('bwRxSparkSvg', hist.map(p => Number(p.rxMbps || 0)));
+      const srvPingSeries = hist.map(p => p.pingMs).filter(v => v !== null && v !== undefined);
+      renderSparkSvg('bwPingSparkSvg', srvPingSeries.length ? srvPingSeries : __dClientPingSamples);
+
+      setText('dModalBwRate', `${net.txRateLabel || '0.00 Mbps'} / ${net.rxRateLabel || '0.00 Mbps'}`);
+      setText('dModalBwTotal', `รับ ${net.rxTotalLabel || '0 B'} · ส่ง ${net.txTotalLabel || '0 B'}`);
+      setText('dModalPing', effectivePing + (hasServerPing ? ' ms' : ' ms (Web RTT)'));
+      setText('dModalIspClient', net.clientIsp ? `${net.clientIsp.carrier}${net.clientIsp.ip ? ' · ' + net.clientIsp.ip : ''}` : (net.primaryIspLabel || '-'));
+      setText('dModalIspServer', net.serverIsp ? `${net.serverIsp.carrier}${net.serverIsp.asn ? ' · ' + net.serverIsp.asn : ''}` : (net.secondaryIspLabel || '-'));
+    }
+
+    if (json.memory) {
+      const mPct = json.memory.percent || 0;
+      setText('ramPercentVal', mPct + '%');
+      const rPill = document.getElementById('dRamPill');
+      if (rPill) {
+        rPill.className = 'srv2-pill srv2-pill--green' + (mPct >= 85 ? ' is-crit' : (mPct >= 70 ? ' is-warn' : ''));
+      }
+      setText('ramUsageVal', json.memory.used + ' / ' + json.memory.total);
+      const rSub = document.getElementById('ramSubVal');
+      if (rSub) {
+        rSub.textContent = `RSS ${json.memory.rss || '-'}`;
+        if (rSub.parentElement) rSub.parentElement.title = `ว่าง ${json.memory.free || '-'} (${json.memory.processPercent ?? 0}%)`;
+      }
+      const rBar = document.getElementById('ramProgressBar');
+      if (rBar) {
+        rBar.style.width = Math.min(mPct, 100) + '%';
+        rBar.style.background = mPct >= 85 ? 'linear-gradient(90deg,#ef4444,#dc2626)' : mPct >= 70 ? 'linear-gradient(90deg,#f59e0b,#d97706)' : '';
+      }
+      setText('dModalRam', `${json.memory.used} / ${json.memory.total} (${mPct}%)`);
+      setText('dModalRamFree', json.memory.free || '-');
+      setText('dModalHeap', `${json.memory.heapUsed || '-'} / ${json.memory.rss || '-'} (${json.memory.processPercent ?? 0}%)`);
+    }
+
+    if (json.storage) {
+      const totalStTxt = json.storage.totalStorageSize || json.storage.storeSize || '0 B';
+      const sVal = document.getElementById('storageStatusVal');
+      if (sVal) {
+        sVal.textContent = json.storage.database;
+      }
+      setText('dStorageTotalVal', totalStTxt);
+      setText('dStorageMainVal', totalStTxt);
+      const stBar = document.getElementById('dStorageBar');
+      if (stBar) stBar.style.width = Math.min(json.storage.diskPercent || 1, 100) + '%';
+      setText('storageSubVal', `Store ${json.storage.storeSize || '0 B'}`);
+      setText('dUploadsCountVal', `ไฟล์แนบ ${json.storage.uploadsFiles || 0} ไฟล์`);
+      const hasDisk = json.storage.diskTotal && json.storage.diskTotal !== '0 B';
+      setText('diskSubVal', hasDisk ? `Disk ${json.storage.diskPercent || 0}%` : (json.storage.database || 'Active'));
+      const dDiskWrap = document.getElementById('dDiskLineWrap');
+      if (dDiskWrap) {
+        dDiskWrap.title = hasDisk
+          ? `Disk: ${json.storage.diskUsed} / ${json.storage.diskTotal} (${json.storage.diskPercent || 0}%) · ว่าง ${json.storage.diskFree}`
+          : (json.storage.database || 'Active');
+      }
+      const dbBadge = document.getElementById('dDbBadge');
+      if (dbBadge) {
+        dbBadge.textContent = json.storage.database || 'Active';
+        dbBadge.className = 'srv-svc-pill ' + (json.storage.mysqlConfigured && !json.storage.mysqlConnected ? 'warn' : 'ok');
+      }
+      const countsTxt = json.storage.mysqlCounts
+        ? `${json.storage.mysqlCounts.events} วาระ / ${json.storage.mysqlCounts.persons} บุคลากร`
+        : '';
+      setText('dDbSub', `DB: ${json.storage.mysqlDatabase || '-'}${countsTxt ? ' · ' + countsTxt : ''}`);
+      setText('dModalDb', json.storage.database || '-');
+      setText('dModalDbHost', `${json.storage.mysqlDatabase || '-'} (${json.storage.mysqlHost || '-'})`);
+      setText('dModalStoreSize', json.storage.storeSize || '-');
+      setText('dModalUploads', `${json.storage.uploadsSize || '0 B'} (${json.storage.uploadsFiles || 0} ไฟล์)`);
+      const diskTxt = hasDisk
+        ? ` · Disk ${json.storage.diskUsed} / ${json.storage.diskTotal} (${json.storage.diskPercent || 0}%)`
+        : '';
+      setText('dModalTotalStorage', `${json.storage.totalStorageSize || '-'}${diskTxt}`);
+    }
+
+    if (json.nodeVersion) {
+      const rtPill = document.getElementById('dRuntimePill');
+      if (rtPill) { rtPill.textContent = json.nodeVersion; rtPill.title = json.nodeVersion; }
+      setText('dNodeVerMain', json.nodeVersion);
+    }
+    setText('uptimeVal', json.uptime || '-');
+    const appVerTxt = json.appVersion ? `เวอร์ชัน v${json.appVersion}` : 'เวอร์ชัน ✓';
+    setText('nodeVersionVal', `${appVerTxt} · Heap ${json.memory ? json.memory.heapUsed : '-'}`);
+    if (json.processUptime) setText('nodeUptimeVal', `Process Uptime: ${json.processUptime}`);
+    setText('platformVal', 'Platform: ' + (json.platform || '-'));
+    setText('dModalHealth', `${json.healthScore}% (${json.healthLabel || ''})`);
+    setText('dModalRuntime', `${json.nodeVersion || ''} · ${json.platform || ''}`);
+    setText('dModalUptime', `${json.uptime || '-'}${json.processUptime ? ' · Node: ' + json.processUptime : ''}`);
+
+    if (json.integrations) {
+      const gcal = json.integrations.gcal || {};
+      const gBadge = document.getElementById('dGcalBadge');
+      if (gBadge) {
+        gBadge.textContent = gcal.configured ? `Synced ${gcal.synced || 0}/${gcal.total || 0}` : 'รอตั้งค่า';
+        gBadge.className = 'srv-svc-pill ' + (gcal.configured ? ((gcal.pending || 0) > 0 ? 'warn' : 'ok') : 'muted');
+      }
+      setText('dGcalSub', gcal.configured ? ((gcal.pending || 0) > 0 ? `ค้างซิงค์ ${gcal.pending} รายการ` : 'ซิงค์ครบถ้วนแบบ Real-time') : 'ยังไม่ได้เชื่อมต่อ Google API');
+      setText('dModalGcal', gcal.configured ? `Synced ${gcal.synced || 0}/${gcal.total || 0} (ค้าง ${gcal.pending || 0})` : 'ยังไม่ได้ตั้งค่า');
+
+      const gdrive = json.integrations.gdrive || {};
+      const gdConfigured = Boolean(gdrive.configured);
+      const gdCls = !gdConfigured ? 'muted' : (gdrive.liveOk === false ? 'warn' : 'ok');
+      const gdLabel = !gdConfigured
+        ? 'ยังไม่ตั้งค่า'
+        : (gdrive.liveOk === false
+            ? (gdrive.needsReauth ? 'ต้องออก Token' : 'มีปัญหา')
+            : (gdrive.liveOk === true
+                ? 'พร้อมใช้งาน'
+                : (gdrive.autoUploadDrive ? 'อัปโหลดอัตโนมัติ' : 'ตั้งค่าแล้ว')));
+      const gdSubTxt = !gdConfigured
+        ? 'รอตั้งค่า OAuth Google Drive'
+        : (gdrive.liveOk === false
+            ? (gdrive.lastError || 'กรุณาตรวจสอบสิทธิ์ Google Drive Token')
+            : (gdrive.userEmail
+                ? (gdrive.userEmail + (gdrive.autoUploadDrive ? ' · อัปโหลดอัตโนมัติ' : ''))
+                : ('โฟลเดอร์: ' + (gdrive.folderName || 'DPMPRY_Schedule_Backups') + (gdrive.autoUploadDrive ? (' · เก็บ ' + (gdrive.driveRetentionCount || 14) + ' ชุด') : ''))));
+      const gdBadge = document.getElementById('dGdriveBadge');
+      if (gdBadge) {
+        gdBadge.textContent = gdLabel;
+        gdBadge.className = 'srv-svc-pill ' + gdCls;
+      }
+      setText('dGdriveSub', gdSubTxt);
+      setText('dModalGdrive', !gdConfigured ? 'ยังไม่ได้ตั้งค่า' : `${gdLabel} (${gdrive.hasDedicatedDriveToken ? 'Dedicated Token' : 'Shared Token'})`);
+      setText('dModalGdriveFolder', (gdrive.folderName || 'DPMPRY_Schedule_Backups') + (gdrive.folderId ? ' · ' + gdrive.folderId : ''));
+      setText('dModalGdriveBackup', gdrive.autoUploadDrive ? `เปิดใช้งาน · เก็บ ${gdrive.driveRetentionCount || 14} ชุด` : 'ปิดอัปโหลดอัตโนมัติ');
+      setText('dModalGdriveQuota', gdrive.userEmail
+        ? (gdrive.userEmail + (gdrive.quotaUsedLabel ? ` · ใช้ ${gdrive.quotaUsedLabel}${gdrive.quotaLimitLabel ? ' / ' + gdrive.quotaLimitLabel : ''}` : ''))
+        : (gdrive.liveOk === false && gdrive.lastError ? gdrive.lastError : 'กด "ทดสอบ Drive" เพื่อตรวจ API จริง'));
+      setText('dModalGdriveLastUpload', gdrive.lastUploadAt
+        ? (gdrive.lastUploadAt + (gdrive.lastArchiveName ? ' · ' + gdrive.lastArchiveName : ''))
+        : 'ยังไม่มีประวัติอัปโหลด');
+
+      const line = json.integrations.line || {};
+      const lBadge = document.getElementById('dLineBadge');
+      if (lBadge) {
+        lBadge.textContent = line.configured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า';
+        lBadge.className = 'srv-svc-pill ' + (line.configured ? 'ok' : 'muted');
+      }
+      setText('dLineSub', line.configured ? (line.hasTarget ? 'เชื่อมต่อเป้าหมายแจ้งเตือนแล้ว' : (line.replyEnabled ? 'พร้อมตอบกลับอัตโนมัติ' : 'ตั้งค่า Token แล้ว')) : 'รอตั้งค่า Channel Token');
+      setText('dModalLine', line.configured ? (line.hasTarget ? 'พร้อมส่งแจ้งเตือน' : 'พร้อมตอบกลับอัตโนมัติ') : 'ยังไม่ได้ตั้งค่า');
+
+      const wp = json.integrations.webPush || {};
+      const pBadge = document.getElementById('dPushBadge');
+      if (pBadge) {
+        pBadge.textContent = wp.configured ? 'พร้อมใช้งาน' : 'ยังไม่เปิด';
+        pBadge.className = 'srv-svc-pill ' + (wp.configured ? 'ok' : 'muted');
+      }
+      setText('dPushSub', `อุปกรณ์รับแจ้งเตือน ${wp.subscribers || 0} เครื่อง`);
+      setText('dModalPush', wp.configured ? `พร้อมใช้งาน (${wp.subscribers || 0} อุปกรณ์)` : 'ยังไม่เปิดใช้งาน');
+
+      const smtp = json.integrations.smtp || {};
+      const sBadge = document.getElementById('dSmtpBadge');
+      if (sBadge) {
+        sBadge.textContent = smtp.configured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า';
+        sBadge.className = 'srv-svc-pill ' + (smtp.configured ? 'ok' : 'muted');
+      }
+      setText('dSmtpSub', smtp.configured ? `${smtp.host || '-'}:${smtp.port || 587}` : 'รอตั้งค่า SMTP Server');
+      setText('dModalSmtp', smtp.configured ? `${smtp.host || '-'}:${smtp.port || 587}${smtp.fromEmail ? ' · ' + smtp.fromEmail : ''}` : 'ยังไม่ได้ตั้งค่า');
+
+      const gh = json.integrations.github || {};
+      const ghBadge = document.getElementById('dGithubBadge');
+      if (ghBadge) {
+        ghBadge.textContent = gh.configured ? 'เชื่อมต่อแล้ว' : 'ยังไม่เชื่อมต่อ';
+        ghBadge.className = 'srv-svc-pill ' + (gh.configured ? 'ok' : 'muted');
+      }
+      setText('dGithubSub', gh.configured ? `${gh.repo || '-'} (${gh.branch || 'main'})` : 'รอเชื่อมต่อ Personal Access Token');
+      setText('dModalGithub', gh.configured ? `${gh.repo || '-'} · branch: ${gh.branch || 'main'}${gh.lastCommitSha ? ' (' + gh.lastCommitSha + ')' : ''}${gh.lastSyncedAt ? ' · ซิงค์: ' + gh.lastSyncedAt : ''}` : 'ยังไม่ได้เชื่อมต่อ');
+    }
+
+    if (json.cacheStats) {
+      const cs = json.cacheStats;
+      const activeSess = cs.details ? (cs.details.activeSessions || 0) : 0;
+      const sumEl = document.getElementById('dCacheSummary');
+      if (sumEl) {
+        sumEl.textContent = '';
+        sumEl.appendChild(document.createTextNode('Cache ระบบ: '));
+        const b = document.createElement('strong');
+        b.textContent = cs.sizeLabel || '0 B';
+        sumEl.appendChild(b);
+        sumEl.appendChild(document.createTextNode(` (${cs.entries || 0} รายการ · Session ใช้งาน ${activeSess})`));
+      }
+      setText('dCacheTileBadge', cs.sizeLabel || '0 B');
+      setText('dCacheTileSub', `${cs.entries || 0} รายการ · Session ใช้งาน ${activeSess}`);
+      setText('dModalCache', `${cs.sizeLabel || '0 B'} (${cs.entries || 0} รายการ)`);
+    }
+
+    if (probeDrive && json.driveProbe) {
+      showToast(json.driveProbe.message || (json.driveProbe.ok ? 'เชื่อมต่อ Google Drive สำเร็จ' : 'ตรวจสอบ Google Drive ไม่สำเร็จ'), json.driveProbe.ok ? 'success' : 'danger');
+    } else if (showFeedback) {
+      showToast('อัปเดตสถานะระบบแล้ว', 'info');
+    }
+  } catch (err) {
+    console.warn('Real-time server status refresh warning:', err);
+    if (showFeedback) {
+      showToast('ไม่สามารถดึงสถานะระบบได้ในขณะนี้', 'danger');
+    }
+  } finally {
+    if (refreshBtn) refreshBtn.classList.remove('spinning');
+    if (probeBtn) probeBtn.disabled = false;
+    if (modalProbeBtn) modalProbeBtn.disabled = false;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('open_profile') === '1' && document.getElementById('profileModal')) {
+      openModal('profileModal');
+      sp.delete('open_profile');
+      const qs = sp.toString();
+      history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || ''));
+    }
+  } catch (_) {}
+
+  if (document.getElementById('serverLiveBadge')) {
+    setTimeout(() => {
+      if (!document.hidden) fetchServerStatus(false, false);
+    }, 1200);
+    setInterval(() => {
+      if (!document.hidden) fetchServerStatus(false, false);
+    }, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) fetchServerStatus(false, false);
+    });
+  }
+
+  document.getElementById('refreshServerStatusBtn')?.addEventListener('click', () => {
+    fetchServerStatus(true, false);
+  });
+  document.getElementById('dModalRefreshBtn')?.addEventListener('click', () => {
+    fetchServerStatus(true, false);
+  });
+  document.getElementById('dProbeDriveBtn')?.addEventListener('click', () => {
+    fetchServerStatus(true, true);
+  });
+  document.getElementById('dModalProbeDriveBtn')?.addEventListener('click', () => {
+    fetchServerStatus(true, true);
+  });
+
+  document.getElementById('clearCacheBtn')?.addEventListener('click', () => {
+    openModal('cacheConfirmModal');
+  });
+
+  document.getElementById('confirmClearCacheBtn')?.addEventListener('click', async () => {
+    const confirmBtn = document.getElementById('confirmClearCacheBtn');
+    const clearBtn = document.getElementById('clearCacheBtn');
+    const icon = document.getElementById('clearCacheIcon');
+    if (confirmBtn) confirmBtn.disabled = true;
+    if (clearBtn) clearBtn.disabled = true;
+    if (icon) icon.style.transform = 'rotate(360deg)';
+    try {
+      const url = '/api/cache-clear' + (window.location.search || '');
+      const clearHeaders = {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      };
+      try {
+        const sid = sessionStorage.getItem('dpmpry_sid') || '';
+        if (sid) clearHeaders['X-Session-Id'] = sid;
+      } catch {}
+      const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: clearHeaders });
+      const json = await res.json();
+      closeModal('cacheConfirmModal');
+      if (json.success) {
+        showToast('ล้าง Cache สำเร็จ 100%: ' + (json.message || 'รีเฟรชข้อมูลเรียบร้อย'), 'success');
+        setTimeout(() => location.reload(), 650);
+      } else {
+        showToast('เกิดข้อผิดพลาด: ' + (json.message || 'ไม่สามารถล้าง Cache ได้'), 'danger');
+      }
+    } catch {
+      closeModal('cacheConfirmModal');
+      showToast('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์', 'danger');
+    } finally {
+      if (confirmBtn) confirmBtn.disabled = false;
+      if (clearBtn) clearBtn.disabled = false;
+      if (icon) icon.style.transform = 'none';
+    }
+  });
+
+  async function executeServerRebootRequest(mode) {
+    try {
+      const url = '/api/system/reboot' + (window.location.search || '');
+      const headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      };
+      try {
+        const sid = sessionStorage.getItem('dpmpry_sid') || '';
+        if (sid) headers['X-Session-Id'] = sid;
+      } catch {}
+      const res = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers,
+        body: JSON.stringify({ mode: mode === 'app' ? 'app' : 'os' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json && json.success) {
+        return {
+          ok: true,
+          rebootType: json.rebootType || (mode === 'app' ? 'app' : 'os'),
+          message: json.message || 'ส่งคำสั่ง Reboot เซิร์ฟเวอร์เรียบร้อยแล้ว'
+        };
+      }
+      return {
+        ok: false,
+        needsSudoers: Boolean(json && json.needsSudoers),
+        setupCommand: (json && json.setupCommand) || '',
+        currentUser: (json && json.currentUser) || '',
+        osName: (json && json.osName) || 'AlmaLinux',
+        message: (json && json.message) || 'ไม่สามารถสั่ง Reboot เซิร์ฟเวอร์ได้'
+      };
+    } catch {
+      return {
+        ok: false,
+        message: 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์'
+      };
+    }
+  }
+
+  function showRebootProgressCountdown(rebootType) {
+    const isAppRestart = rebootType === 'app';
+    const modalTitle = document.getElementById('rebootModalTitle');
+    const modalCloseBtn = document.getElementById('rebootModalCloseBtn');
+    const modalBody = document.getElementById('rebootModalBody');
+    const modalFoot = document.getElementById('rebootModalFoot');
+    if (modalTitle) {
+      modalTitle.innerHTML = '<i class="bi bi-arrow-repeat"></i> ' + (isAppRestart ? 'กำลังรีสตาร์ท Node.js App' : 'กำลัง Reboot เซิร์ฟเวอร์');
+    }
+    if (modalCloseBtn) modalCloseBtn.style.display = 'none';
+    if (modalBody && modalFoot) {
+      const totalSec = isAppRestart ? 8 : 45;
+      modalFoot.style.display = 'none';
+      modalBody.innerHTML = `
+        <div style="text-align:center;padding:1.25rem 0.5rem;">
+          <div class="spinner-border text-danger mb-3" style="width:3rem;height:3rem;" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+          <h5 id="rebootProgressHeading" style="color:var(--text-primary);font-weight:700;margin-bottom:8px;"></h5>
+          <p style="color:var(--text-muted);font-size:.85rem;line-height:1.5;margin-bottom:14px;">
+            ระบบกำลังเริ่มการทำงานใหม่ กรุณารอสักครู่<br>
+            หน้าเว็บจะทำการตรวจสอบสถานะการเชื่อมต่อใหม่อัตโนมัติใน <strong id="rebootCountdown">${totalSec}</strong> วินาที
+          </p>
+          <div class="progress" style="height:6px;border-radius:4px;overflow:hidden;background:rgba(220,38,38,0.15);">
+            <div id="rebootProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" style="width:0%;transition:width 1s linear;"></div>
+          </div>
+        </div>
+      `;
+      const heading = document.getElementById('rebootProgressHeading');
+      if (heading) {
+        heading.textContent = isAppRestart ? 'กำลังรีสตาร์ท Node.js / Passenger...' : 'กำลัง Reboot เครื่องเซิร์ฟเวอร์ AlmaLinux...';
+      }
+
+      openModal('rebootConfirmModal');
+
+      let countdown = totalSec;
+      const countdownEl = document.getElementById('rebootCountdown');
+      const progressBar = document.getElementById('rebootProgressBar');
+
+      const timer = setInterval(() => {
+        countdown--;
+        if (countdownEl) countdownEl.textContent = String(Math.max(0, countdown));
+        if (progressBar) {
+          const pct = Math.min(100, Math.round(((totalSec - countdown) / totalSec) * 100));
+          progressBar.style.width = pct + '%';
+        }
+
+        if (countdown <= 0) {
+          clearInterval(timer);
+          const pollTimer = setInterval(async () => {
+            try {
+              const check = await fetch('/healthz?_=' + Date.now(), { cache: 'no-store' });
+              if (check.ok) {
+                clearInterval(pollTimer);
+                showToast('เซิร์ฟเวอร์ออนไลน์แล้ว กำลังรีโหลดหน้าเว็บ...', 'success');
+                setTimeout(() => window.location.reload(), 1200);
+              }
+            } catch {}
+          }, 3000);
+        }
+      }, 1000);
+    }
+  }
+
+  function showAlmaLinuxSudoersHelper(result) {
+    const modalTitle = document.getElementById('rebootModalTitle');
+    const modalCloseBtn = document.getElementById('rebootModalCloseBtn');
+    const modalBody = document.getElementById('rebootModalBody');
+    const modalFoot = document.getElementById('rebootModalFoot');
+    if (!modalBody || !modalFoot) return;
+
+    if (modalTitle) {
+      modalTitle.innerHTML = '<i class="bi bi-shield-lock-fill"></i> ต้องอนุญาตสิทธิ์ Reboot บน AlmaLinux';
+    }
+    if (modalCloseBtn) modalCloseBtn.style.display = '';
+    modalBody.textContent = '';
+
+    const wrap = document.createElement('div');
+    wrap.style.textAlign = 'left';
+
+    const desc = document.createElement('p');
+    desc.style.cssText = 'font-size:.86rem;line-height:1.55;color:var(--text-primary);margin-bottom:.75rem;';
+    desc.textContent = result.message || 'ระบบปฏิบัติการ AlmaLinux ปฏิเสธคำสั่ง reboot เนื่องจากยังไม่เปิดสิทธิ์ sudo NOPASSWD';
+    wrap.appendChild(desc);
+
+    if (result.setupCommand) {
+      const lbl = document.createElement('div');
+      lbl.style.cssText = 'font-size:.78rem;font-weight:600;color:var(--text-muted);margin-bottom:.35rem;';
+      lbl.textContent = 'คำสั่งตั้งค่าครั้งเดียวผ่าน SSH บน AlmaLinux (รันด้วยสิทธิ์ root/sudo):';
+      wrap.appendChild(lbl);
+
+      const pre = document.createElement('pre');
+      pre.style.cssText = 'font-size:.74rem;line-height:1.45;padding:.65rem .75rem;border-radius:8px;background:rgba(15,23,42,.06);border:1px solid var(--border-color,#e2e8f0);white-space:pre-wrap;word-break:break-all;margin-bottom:.6rem;';
+      pre.textContent = result.setupCommand;
+      wrap.appendChild(pre);
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'tb-btn tb-btn-ghost tb-btn-sm';
+      copyBtn.innerHTML = '<i class="bi bi-clipboard"></i> คัดลอกคำสั่ง SSH';
+      copyBtn.addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(result.setupCommand).then(() => {
+            showToast('คัดลอกคำสั่งตั้งค่า sudoers แล้ว', 'success');
+          }).catch(() => {});
+        }
+      });
+      wrap.appendChild(copyBtn);
+    }
+
+    modalBody.appendChild(wrap);
+    modalFoot.style.display = 'flex';
+    modalFoot.textContent = '';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'tb-btn tb-btn-ghost';
+    cancelBtn.textContent = 'ปิด';
+    cancelBtn.addEventListener('click', () => closeModal('rebootConfirmModal'));
+
+    const appRestartBtn = document.createElement('button');
+    appRestartBtn.type = 'button';
+    appRestartBtn.className = 'tb-btn tb-btn-primary';
+    appRestartBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> รีสตาร์ท Node.js / Passenger แทน';
+    appRestartBtn.addEventListener('click', async () => {
+      appRestartBtn.disabled = true;
+      appRestartBtn.textContent = 'กำลังรีสตาร์ท Node.js...';
+      const appRes = await executeServerRebootRequest('app');
+      if (appRes.ok) {
+        showToast(appRes.message, 'success');
+        showRebootProgressCountdown('app');
+      } else {
+        showToast(appRes.message || 'ไม่สามารถรีสตาร์ท Node.js ได้', 'danger');
+        appRestartBtn.disabled = false;
+        appRestartBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> รีสตาร์ท Node.js / Passenger แทน';
+      }
+    });
+
+    modalFoot.appendChild(cancelBtn);
+    modalFoot.appendChild(appRestartBtn);
+    openModal('rebootConfirmModal');
+  }
+
+  window.confirmServerReboot = function() {
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        title: 'ยืนยันการ Reboot เซิร์ฟเวอร์?',
+        html: `
+          <div style="font-size:.95rem;line-height:1.55;margin-bottom:.75rem">
+            คุณต้องการรีบูตเซิร์ฟเวอร์ระบบตอนนี้ใช่หรือไม่?
+          </div>
+          <div style="font-size:.81rem;color:var(--text-muted,#64748b);background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.2);border-radius:10px;padding:.65rem .85rem;line-height:1.5">
+            การ Reboot จะทำให้ระบบหยุดให้บริการชั่วคราวประมาณ 1 - 2 นาที และผู้ใช้งานจะไม่สามารถเข้าถึงเว็บไซต์ได้ระหว่างการรีบูต
+          </div>
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'ใช่, Reboot เซิร์ฟเวอร์',
+        cancelButtonText: 'ยกเลิก',
+        reverseButtons: true,
+        focusCancel: true,
+        showLoaderOnConfirm: true,
+        allowOutsideClick: () => !Swal.isLoading(),
+        preConfirm: async () => {
+          const result = await executeServerRebootRequest('os');
+          if (!result.ok) {
+            if (result.needsSudoers) {
+              return result;
+            }
+            Swal.showValidationMessage(result.message || 'ไม่สามารถสั่ง Reboot เซิร์ฟเวอร์ได้');
+            return false;
+          }
+          return result;
+        }
+      }).then((res) => {
+        if (res.isConfirmed && res.value) {
+          if (res.value.needsSudoers) {
+            showAlmaLinuxSudoersHelper(res.value);
+            return;
+          }
+          showToast(res.value.message || 'ส่งคำสั่ง Reboot เซิร์ฟเวอร์เรียบร้อยแล้ว', 'success');
+          showRebootProgressCountdown(res.value.rebootType || 'os');
+        }
+      });
+      return;
+    }
+    openModal('rebootConfirmModal');
+  };
+
+  document.getElementById('confirmRebootBtn')?.addEventListener('click', async () => {
+    const confirmBtn = document.getElementById('confirmRebootBtn');
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> กำลังส่งคำสั่ง...';
+    }
+    const result = await executeServerRebootRequest('os');
+    if (result.ok) {
+      showToast(result.message, 'success');
+      showRebootProgressCountdown(result.rebootType || 'os');
+    } else if (result.needsSudoers) {
+      showAlmaLinuxSudoersHelper(result);
+    } else {
+      showToast(result.message || 'ไม่สามารถสั่ง Reboot เซิร์ฟเวอร์ได้', 'danger');
+      if (confirmBtn) {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = '<i class="bi bi-power"></i> ใช่, Reboot เซิร์ฟเวอร์';
+      }
+    }
+  });
+});
+
+/* ── Charts (with dynamic theme sync) ── */
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+const chartText = () => isDark() ? '#a1a1aa' : '#3f3f46';
+const chartGrid = () => isDark() ? '#222226' : '#eaeaea';
+const chartBg   = () => isDark() ? '#0a0a0b' : '#ffffff';
+const PALETTE = [
+  'rgba(82,82,91,.88)', 'rgba(2,132,199,.85)', 'rgba(5,150,105,.85)',
+  'rgba(217,119,6,.85)', 'rgba(220,38,38,.85)', 'rgba(113,113,122,.78)'
+];
+Chart.defaults.font.family = 'Anuphan, sans-serif';
+Chart.defaults.animation.duration = 700;
+
+const dashCharts = [];
+
+function syncChartsTheme() {
+  const txt = chartText();
+  const grd = chartGrid();
+  const bg  = chartBg();
+  dashCharts.forEach(ch => {
+    if (!ch || !ch.options) return;
+    if (ch.options.plugins?.legend?.labels) ch.options.plugins.legend.labels.color = txt;
+    if (ch.options.scales) {
+      Object.values(ch.options.scales).forEach(sc => {
+        if (sc.ticks) sc.ticks.color = txt;
+        if (sc.grid) sc.grid.color = grd;
+        if (sc.pointLabels) sc.pointLabels.color = txt;
+        if (sc.angleLines) sc.angleLines.color = grd;
+        if (sc.title) sc.title.color = txt;
+      });
+    }
+    ch.data?.datasets?.forEach(ds => {
+      if (ds.borderColor === '#ffffff' || ds.borderColor === '#0a0a0b' || ds.borderColor === '#0d2340') ds.borderColor = bg;
+      if (ds.pointBorderColor) ds.pointBorderColor = bg;
+    });
+    ch.update('none');
+  });
+  renderRayongMap();
+}
+
+const DISTRICT_CENTERS = {
+  pluakdaeng: { x: 88, y: 54, short: 'ปลวกแดง' },
+  wangchan:   { x: 170, y: 50, short: 'วังจันทร์' },
+  khaochamao: { x: 248, y: 58, short: 'เขาชะเมา' },
+  nikhom:     { x: 88, y: 103, short: 'นิคมพัฒนา' },
+  bankhai:    { x: 168, y: 105, short: 'บ้านค่าย' },
+  banchang:   { x: 59, y: 156, short: 'บ้านฉาง' },
+  mueang:     { x: 146, y: 158, short: 'เมืองระยอง' },
+  klaeng:     { x: 262, y: 140, short: 'แกลง' },
+};
+const DISTRICT_STATS = <%- JSON.stringify(districtStats || { districts: [], outsideProvinceCount: 0 }) %>;
+
+function renderRayongMap() {
+  const labelsGroup = document.getElementById('rygMapLabels');
+  const mapBox = document.getElementById('rayongMapBox');
+  if (!labelsGroup || !mapBox) return;
+
+  const list = DISTRICT_STATS.districts || [];
+  const maxVal = Math.max(1, ...list.map(d => d.count || 0));
+  const inTotal = list.reduce((s, d) => s + (d.count || 0), 0);
+
+  const scaleMax = document.getElementById('rygScaleMax');
+  const scaleMid = document.getElementById('rygScaleMid');
+  const inProvEl = document.getElementById('rygInProvTotal');
+  if (scaleMax) scaleMax.textContent = String(maxVal);
+  if (scaleMid) scaleMid.textContent = String(Math.round(maxVal / 2));
+  if (inProvEl) inProvEl.textContent = String(inTotal);
+
+  const dark = isDark();
+  const tooltip = document.getElementById('rygMapTooltip');
+  const svgBox = mapBox.querySelector('.ryg-map-svg-box');
+
+  const getFill = (cnt) => {
+    if (!cnt) return dark ? '#1b3152' : '#e2e8f0';
+    const ratio = cnt / maxVal;
+    if (ratio >= 0.75) return '#1d4ed8';
+    if (ratio >= 0.45) return '#3b82f6';
+    if (ratio >= 0.2)  return '#60a5fa';
+    return dark ? '#2a4a7f' : '#bfdbfe';
+  };
+  const getTextFill = (cnt) => {
+    if (!cnt) return dark ? '#cbd5e1' : '#334155';
+    return (cnt / maxVal) >= 0.45 ? '#ffffff' : (dark ? '#f0f4ff' : '#0f172a');
+  };
+
+  labelsGroup.innerHTML = '';
+  list.forEach(item => {
+    const shape = mapBox.querySelector(`.ryg-dist-shape[data-dist="${item.key}"]`);
+    const pos = DISTRICT_CENTERS[item.key];
+    if (!shape || !pos) return;
+    shape.setAttribute('fill', getFill(item.count));
+
+    const txtFill = getTextFill(item.count);
+    const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    lbl.setAttribute('x', pos.x);
+    lbl.setAttribute('y', pos.y - 3);
+    lbl.setAttribute('fill', txtFill);
+    lbl.setAttribute('class', 'ryg-dist-lbl');
+    lbl.textContent = pos.short;
+    labelsGroup.appendChild(lbl);
+
+    const num = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    num.setAttribute('x', pos.x);
+    num.setAttribute('y', pos.y + 10);
+    num.setAttribute('fill', txtFill);
+    num.setAttribute('class', 'ryg-dist-num');
+    num.textContent = String(item.count || 0);
+    labelsGroup.appendChild(num);
+
+    shape.onmouseenter = (e) => {
+      if (!tooltip || !svgBox) return;
+      const rect = svgBox.getBoundingClientRect();
+      tooltip.textContent = `${item.name}: ${item.count} วาระ`;
+      tooltip.style.left = `${e.clientX - rect.left}px`;
+      tooltip.style.top = `${e.clientY - rect.top}px`;
+      tooltip.classList.add('show');
+    };
+    shape.onmousemove = (e) => {
+      if (!tooltip || !svgBox) return;
+      const rect = svgBox.getBoundingClientRect();
+      tooltip.style.left = `${e.clientX - rect.left}px`;
+      tooltip.style.top = `${e.clientY - rect.top}px`;
+    };
+    shape.onmouseleave = () => {
+      tooltip?.classList.remove('show');
+    };
+  });
+}
+
+window.addEventListener('load', () => {
+  // 1. Horizontal Stacked Bar: Department x Status
+  const stackEl = document.getElementById('deptStatusStackChart');
+  if (stackEl) {
+    const deptStack = <%- JSON.stringify(departmentStatusStats || []) %>;
+    dashCharts.push(new Chart(stackEl, {
+      type: 'bar',
+      data: {
+        labels: deptStack.map(d => d.label.length > 18 ? d.label.slice(0, 17) + '…' : d.label),
+        datasets: [
+          { label: 'เสร็จสิ้น', data: deptStack.map(d => d.completed), backgroundColor: '#1d4ed8', borderRadius: 4 },
+          { label: 'กำลังทำ/ล่วงหน้า', data: deptStack.map(d => d.active), backgroundColor: '#60a5fa', borderRadius: 4 },
+          { label: 'เลื่อน/ยกเลิก', data: deptStack.map(d => d.changed), backgroundColor: '#f97316', borderRadius: 4 }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: chartText(), font: { size: 10 }, boxWidth: 10, padding: 10 } } },
+        scales: {
+          x: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, color: chartText() }, grid: { color: chartGrid() } },
+          y: { stacked: true, ticks: { color: chartText(), font: { size: 10 } }, grid: { display: false } }
+        }
+      }
+    }));
+  }
+
+  // 2. Bubble Chart: Day of Week x Hour
+  const bubbleEl = document.getElementById('scheduleBubbleChart');
+  if (bubbleEl) {
+    const bData = <%- JSON.stringify(bubbleSchedulePoints || { office: [], off: [] }) %>;
+    const dayAxis = ['', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'];
+    dashCharts.push(new Chart(bubbleEl, {
+      type: 'bubble',
+      data: {
+        datasets: [
+          {
+            label: 'ในเวลาราชการ',
+            data: bData.office || [],
+            backgroundColor: 'rgba(59, 130, 246, .72)',
+            borderColor: 'rgba(37, 99, 235, 1)',
+            borderWidth: 1
+          },
+          {
+            label: 'นอกเวลา/วันหยุด',
+            data: bData.off || [],
+            backgroundColor: 'rgba(248, 113, 113, .75)',
+            borderColor: 'rgba(220, 38, 38, 1)',
+            borderWidth: 1
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: chartText(), font: { size: 10 }, boxWidth: 10, padding: 10 } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const raw = ctx.raw || {};
+                return `${raw.dayLabel || ''} ${raw.timeLabel || ''} : ${raw.count || 0} วาระ`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            min: 0.4, max: 7.6,
+            ticks: { stepSize: 1, color: chartText(), callback: (v) => dayAxis[v] || '' },
+            grid: { color: chartGrid() }
+          },
+          y: {
+            min: 5, max: 21,
+            ticks: { stepSize: 3, color: chartText(), callback: (v) => `${String(v).padStart(2, '0')}:00` },
+            grid: { color: chartGrid() }
+          }
+        }
+      }
+    }));
+  }
+
+  // 3. Smooth Dual Area Chart: 12-Month Trend
+  const monthlyTrendEl = document.getElementById('monthlyTrendChart');
+  if (monthlyTrendEl) {
+    const monthlyVals = <%- JSON.stringify(monthlyValues) %>;
+    const monthlyCompleted = <%- JSON.stringify(monthlyCompletedValues || []) %>;
+    dashCharts.push(new Chart(monthlyTrendEl, {
+      type: 'line',
+      data: {
+        labels: <%- JSON.stringify(monthlyLabels) %>,
+        datasets: [
+          {
+            label: 'วาระงานทั้งหมด',
+            data: monthlyVals,
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, .24)',
+            tension: 0.42, fill: true, pointRadius: 2.5,
+            pointBackgroundColor: '#3b82f6', borderWidth: 2
+          },
+          {
+            label: 'เสร็จสิ้นปกติ',
+            data: monthlyCompleted,
+            borderColor: '#7c3aed',
+            backgroundColor: 'rgba(124, 58, 237, .28)',
+            tension: 0.42, fill: true, pointRadius: 2.5,
+            pointBackgroundColor: '#7c3aed', borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: chartText(), font: { size: 10 }, boxWidth: 10, padding: 10 } } },
+        scales: {
+          y: { beginAtZero: true, ticks: { color: chartText(), stepSize: 2 }, grid: { color: chartGrid() } },
+          x: { ticks: { color: chartText(), font: { size: 10 } }, grid: { display: false } }
+        }
+      }
+    }));
+  }
+
+  // 4. Donut Chart: Category Breakdown with %
+  const catDonutEl = document.getElementById('categoryDonutChart');
+  if (catDonutEl) {
+    const cats = <%- JSON.stringify(categoryStats || []) %>;
+    const catTotal = Math.max(1, cats.reduce((s, c) => s + c.count, 0));
+    const indigoRamp = ['#1e3a8a', '#1d4ed8', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#cbd5e1'];
+    dashCharts.push(new Chart(catDonutEl, {
+      type: 'doughnut',
+      data: {
+        labels: cats.map(c => `${c.label} (${((c.count / catTotal) * 100).toFixed(1)}%)`),
+        datasets: [{
+          data: cats.map(c => c.count),
+          backgroundColor: cats.map((c, idx) => c.color && c.color !== '#64748b' ? c.color : indigoRamp[idx % indigoRamp.length]),
+          borderWidth: 2.5,
+          borderColor: chartBg()
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: {
+          legend: { position: 'right', labels: { color: chartText(), font: { size: 10.5 }, boxWidth: 10, padding: 8 } }
+        }
+      }
+    }));
+  }
+
+  // 5. Rayong 8-District SVG MapChart
+  renderRayongMap();
+
+  // 6. Combo Bar + Line Chart (Last 6 Months Volume & Completion Rate %)
+  const comboEl = document.getElementById('comboBarLineChart');
+  if (comboEl) {
+    const mLabels = (<%- JSON.stringify(monthlyLabels) %>).slice(-6);
+    const mTotal  = (<%- JSON.stringify(monthlyValues) %>).slice(-6);
+    const mDone   = (<%- JSON.stringify(monthlyCompletedValues || []) %>).slice(-6);
+    const mRate   = mTotal.map((tot, i) => tot > 0 ? Math.round((mDone[i] / tot) * 100) : 0);
+    dashCharts.push(new Chart(comboEl, {
+      type: 'bar',
+      data: {
+        labels: mLabels,
+        datasets: [
+          {
+            type: 'line',
+            label: 'อัตราสำเร็จ (%)',
+            data: mRate,
+            yAxisID: 'y1',
+            borderColor: '#f97316',
+            backgroundColor: '#f97316',
+            tension: 0.3,
+            pointRadius: 3.5,
+            borderWidth: 2,
+            order: 0
+          },
+          {
+            label: 'ทั้งหมด',
+            data: mTotal,
+            backgroundColor: '#93c5fd',
+            borderRadius: 4,
+            order: 1
+          },
+          {
+            label: 'เสร็จสิ้น',
+            data: mDone,
+            backgroundColor: '#1d4ed8',
+            borderRadius: 4,
+            order: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: chartText(), font: { size: 10 }, boxWidth: 10, padding: 10 } } },
+        scales: {
+          y: { beginAtZero: true, ticks: { stepSize: 2, color: chartText() }, grid: { color: chartGrid() } },
+          y1: { position: 'right', min: 0, max: 100, ticks: { color: '#f97316', callback: (v) => v + '%', font: { size: 10 } }, grid: { display: false } },
+          x: { ticks: { color: chartText(), font: { size: 10 } }, grid: { display: false } }
+        }
+      }
+    }));
+  }
+
+  // 7. Radar Chart: Weekday Distribution
+  const radarEl = document.getElementById('weekdayRadarChart');
+  if (radarEl) {
+    const wd = <%- JSON.stringify(weekdayDistribution || []) %>;
+    dashCharts.push(new Chart(radarEl, {
+      type: 'radar',
+      data: {
+        labels: wd.map(w => w.label),
+        datasets: [
+          {
+            label: 'วาระงานทั้งหมด',
+            data: wd.map(w => w.total),
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, .18)',
+            pointBackgroundColor: '#2563eb',
+            borderWidth: 2
+          },
+          {
+            label: 'เสร็จสิ้นแล้ว',
+            data: wd.map(w => w.completed),
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, .18)',
+            pointBackgroundColor: '#10b981',
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: chartText(), font: { size: 10 }, boxWidth: 10, padding: 10 } } },
+        scales: {
+          r: {
+            beginAtZero: true,
+            ticks: { stepSize: 2, color: chartText(), backdropColor: 'transparent', font: { size: 9 } },
+            pointLabels: { color: chartText(), font: { size: 11, weight: '600' } },
+            grid: { color: chartGrid() },
+            angleLines: { color: chartGrid() }
+          }
+        }
+      }
+    }));
+  }
+
+  // 8. Polar Area Chart: Chairman Top 5
+  const chairmanStatsEl = document.getElementById('chairmanStatsChart');
+  if (chairmanStatsEl) {
+    dashCharts.push(new Chart(chairmanStatsEl, {
+      type: 'polarArea',
+      data: {
+        labels: <%- JSON.stringify(chairmanStats.map(s => s.label)) %>,
+        datasets: [{ data: <%- JSON.stringify(chairmanStats.map(s => s.count)) %>, backgroundColor: PALETTE, borderWidth: 2, borderColor: chartBg() }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: chartText(), padding: 8, font: { size: 10 }, boxWidth: 10 } } },
+        scales: { r: { ticks: { color: chartText(), backdropColor: 'transparent', font: { size: 9 } }, grid: { color: chartGrid() } } }
+      }
+    }));
+  }
+
+  const observer = new MutationObserver(() => syncChartsTheme());
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+});
+</script>
+</body>
+</html>

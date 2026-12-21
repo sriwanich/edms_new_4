@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>จัดการนัดหมาย — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<%- include('partials/pwa_head') %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="mobile" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+.manage-wrap {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px 1cm;
+}
+.manage-wrap > :last-child {
+  margin-bottom: 0;
+}
+.manage-head-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 2px 2px;
+}
+.manage-title-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.manage-title-box i {
+  color: var(--vc-text);
+  font-size: 1rem;
+}
+.total-count-pill {
+  background: var(--vc-surface-subtle);
+  color: var(--vc-text-secondary);
+  border: 1px solid var(--vc-border);
+  padding: 2px 8px;
+  border-radius: var(--vc-radius-sm, 6px);
+  font-size: 0.68rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.manage-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.date-group-card {
+  background: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  border-radius: var(--vc-radius-md, 10px);
+  box-shadow: none;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.date-group-card:last-of-type {
+  margin-bottom: 0;
+}
+.date-group-header {
+  background: #18181b;
+  color: #ffffff;
+  padding: 9px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+[data-theme="dark"] .date-group-header {
+  background: #27272a;
+}
+.date-group-header.is-today {
+  background: #09090b;
+}
+[data-theme="dark"] .date-group-header.is-today {
+  background: #3f3f46;
+}
+.date-group-title {
+  font-weight: 600;
+  font-size: 0.84rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+  min-width: 0;
+  overflow: hidden;
+}
+.date-group-title i {
+  font-size: 0.92rem;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.95);
+}
+.date-group-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-chip {
+  background: #d97706;
+  color: #ffffff;
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.date-count-badge {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.event-card-item {
+  padding: 13px 14px 11px;
+  background: var(--bg-surface, #ffffff);
+  transition: background 0.2s;
+}
+.event-card-item + .event-card-item {
+  border-top: 1px solid var(--border-subtle, rgba(0, 0, 0, 0.06));
+}
+[data-theme="dark"] .event-card-item + .event-card-item {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+.event-card-item.is-cancelled {
+  background: rgba(220, 38, 38, 0.04);
+}
+.event-card-item.is-postponed {
+  background: rgba(217, 119, 6, 0.04);
+}
+
+.event-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.event-top-right {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.70rem;
+  font-weight: 600;
+  color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cat-badge i {
+  font-size: 0.74rem;
+}
+.status-badge-inline {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  line-height: 1.3;
+}
+.status-badge-inline.postponed {
+  background: rgba(232, 160, 32, 0.18);
+  color: #b45309;
+  border: 1px solid rgba(232, 160, 32, 0.35);
+}
+.status-badge-inline.cancelled {
+  background: rgba(224, 82, 82, 0.18);
+  color: #b91c1c;
+  border: 1px solid rgba(224, 82, 82, 0.35);
+}
+[data-theme="dark"] .status-badge-inline.postponed {
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, 0.35);
+}
+[data-theme="dark"] .status-badge-inline.cancelled {
+  color: #fca5a5;
+  border-color: rgba(252, 165, 165, 0.35);
+}
+
+.postpone-alert-box-mobile {
+  margin-top: 8px;
+  padding: 9px 11px;
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-left: 3.5px solid #dc2626;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  color: #991b1b;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 8px;
+}
+[data-theme="dark"] .postpone-alert-box-mobile {
+  background: rgba(220, 38, 38, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  border-left-color: #f87171;
+  color: #fca5a5;
+}
+.postpone-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.25);
+  width: fit-content;
+  margin-top: 1px;
+}
+.postpone-details-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.postpone-detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  min-width: 0;
+}
+.postpone-detail-row i {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.postpone-detail-row span {
+  min-width: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.postpone-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.postpone-item.from {
+  color: #991b1b;
+}
+[data-theme="dark"] .postpone-item.from {
+  color: #fca5a5;
+}
+.postpone-item.to,
+.postpone-detail-row.to {
+  color: #047857;
+  font-weight: 600;
+}
+.postpone-detail-row.loc,
+.postpone-detail-row.meta {
+  color: #065f46;
+  font-weight: 500;
+}
+[data-theme="dark"] .postpone-item.to,
+[data-theme="dark"] .postpone-detail-row.to {
+  color: #6ee7b7;
+}
+[data-theme="dark"] .postpone-detail-row.loc,
+[data-theme="dark"] .postpone-detail-row.meta {
+  color: #a7f3d0;
+}
+
+.rescheduled-new-box-mobile {
+  margin-top: 6px;
+  padding: 8px 11px;
+  background: var(--vc-info-bg);
+  border: 1px solid var(--vc-info-border);
+  border-left: 3px solid var(--vc-info-solid);
+  border-radius: var(--vc-radius-sm, 6px);
+  font-size: 0.77rem;
+  color: var(--vc-info);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.rescheduled-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--vc-radius-sm, 6px);
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  font-weight: 600;
+  font-size: 0.68rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rescheduled-details-col {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rescheduled-detail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 0.77rem;
+  line-height: 1.45;
+  min-width: 0;
+}
+.rescheduled-detail-row i {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.rescheduled-detail-row span {
+  min-width: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.rescheduled-detail-row.loc {
+  opacity: 0.92;
+}
+
+.event-title {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--text-primary, #0f172a);
+  line-height: 1.44;
+  word-break: normal;
+  overflow-wrap: break-word;
+  margin: 0 0 8px 0;
+}
+.event-title.strikethrough {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+
+.event-time-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--vc-radius-sm, 6px);
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border);
+  color: var(--vc-text);
+  font-size: 0.84rem;
+  line-height: 1.3;
+  flex-shrink: 0;
+}
+.event-time-badge i {
+  color: var(--vc-text-muted);
+  font-size: 0.90rem;
+}
+.event-time-badge .time-label {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--vc-text-muted);
+}
+.event-time-badge strong {
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--vc-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.event-time-badge .time-to {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--vc-text-muted);
+}
+
+.event-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--vc-text-secondary);
+  margin-bottom: 0.45rem;
+}
+.meta-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.5;
+  font-size: 0.78rem;
+}
+.meta-icon {
+  color: var(--vc-text-muted);
+  font-size: 0.82rem;
+  margin-top: 2px;
+  flex-shrink: 0;
+  width: 16px;
+  text-align: center;
+}
+.meta-val {
+  font-size: 0.78rem;
+  color: var(--vc-text-secondary);
+  word-break: normal;
+  overflow-wrap: break-word;
+  flex: 1 1 auto;
+}
+.meta-val b {
+  color: var(--vc-text);
+  font-weight: 600;
+}
+.meta-val a {
+  color: var(--vc-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.meta-val a:hover {
+  opacity: 0.8;
+}
+.person-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  margin: 1px 3px 1px 0;
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border);
+  border-radius: var(--vc-radius-sm, 6px);
+  font-size: 0.72rem;
+  color: var(--vc-text);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.person-badge:hover {
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  border-color: var(--vc-primary-border);
+}
+.person-badge.is-group-badge {
+  background: var(--vc-surface-hover);
+  border-color: var(--vc-border-strong);
+}
+.person-badge.is-group-badge .person-badge-count {
+  font-size: 0.65rem;
+  opacity: 0.88;
+}
+.with-text {
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--vc-text-muted);
+  margin: 0 4px 0 1px;
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: var(--vc-radius-sm, 6px);
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border);
+  color: var(--vc-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.file-chip:hover {
+  background: var(--vc-surface-hover);
+  text-decoration: none;
+}
+.meta-subtext {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* Aligned Audit Info (Creator & Updater) */
+.event-audit-list {
+  display: grid;
+  grid-template-columns: max-content auto;
+  justify-content: start;
+  align-items: center;
+  gap: 0.28rem 0.60rem;
+  margin-top: 0.25rem;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+.audit-row {
+  display: contents;
+}
+.audit-actor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  line-height: 1.4;
+}
+.audit-actor .meta-icon {
+  margin-top: 0;
+}
+.audit-name {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  max-width: 175px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 480px) {
+  .audit-name {
+    max-width: 250px;
+  }
+}
+.audit-time {
+  font-size: 0.70rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.event-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+  border-top: 1px dashed var(--border-subtle, rgba(0, 0, 0, 0.08));
+  padding-top: 0.55rem;
+  margin-top: 0.4rem;
+}
+[data-theme="dark"] .event-actions {
+  border-top-color: rgba(255, 255, 255, 0.10);
+}
+.action-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+/* ── Person & Conflict Bottom Sheets ── */
+@keyframes ev-conflict-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.38); background: rgba(220, 38, 38, 0.08); }
+  100% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); background: var(--bg-surface, #ffffff); }
+}
+.event-card-item.conflict-highlight {
+  animation: ev-conflict-pulse 1.8s ease-out;
+}
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.52);
+  z-index: 2000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .24s ease;
+  backdrop-filter: blur(2px);
+}
+.sheet-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+.sheet-panel {
+  background: var(--bg-elevated, #ffffff);
+  width: 100%;
+  max-width: 560px;
+  border-radius: 22px 22px 0 0;
+  max-height: 82dvh;
+  overflow-y: auto;
+  transform: translateY(100%);
+  transition: transform .26s cubic-bezier(0.16, 1, 0.3, 1);
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-strong);
+  border-bottom: none;
+  box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.22);
+}
+.sheet-overlay.open .sheet-panel {
+  transform: translateY(0);
+}
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-strong, rgba(100, 116, 139, 0.35));
+  margin: 12px auto 0;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg-elevated, #ffffff);
+  z-index: 2;
+}
+.sheet-head h4 {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  line-height: 1.3;
+}
+.sheet-close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all .15s;
+}
+.sheet-close:hover {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+.sheet-body {
+  padding: 12px 14px calc(26px + env(safe-area-inset-bottom, 0px));
+}
+.person-sheet-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: rgba(8, 145, 178, 0.08);
+  border: 1px solid rgba(8, 145, 178, 0.22);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.person-list-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.person-list-item:last-child { border-bottom: none; }
+.person-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  border: 1px solid var(--vc-primary-border);
+  box-shadow: none;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.person-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.person-info-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.person-conflict-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  color: #dc2626;
+  border-radius: 14px;
+  padding: 3px 9px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .15s ease;
+}
+.person-conflict-btn:hover {
+  background: rgba(220, 38, 38, 0.18);
+  border-color: rgba(220, 38, 38, 0.45);
+}
+[data-theme="dark"] .person-conflict-btn {
+  background: rgba(248, 113, 113, 0.15);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+.conflict-card {
+  border: 1px solid var(--border);
+  border-left: 3px solid #dc2626;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 9px;
+  background: var(--bg-surface);
+}
+.conflict-card:last-child { margin-bottom: 0; }
+.conflict-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.conflict-card-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-primary);
+  margin: 0 0 5px 0;
+}
+.conflict-card-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  margin-top: 3px;
+}
+.conflict-card-meta i {
+  color: var(--vc-text-muted);
+  font-size: 0.74rem;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.conflict-jump-btn {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(8, 145, 178, 0.30);
+  background: rgba(8, 145, 178, 0.08);
+  color: #0369a1;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+[data-theme="dark"] .conflict-jump-btn {
+  color: #7dd3fc;
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'จัดการนัดหมาย',
+  pageIcon: 'bi-calendar-check-fill',
+  activeNav: 'manage',
+  hideToolbar: true
+}) %>
+
+<main class="manage-wrap" role="main">
+
+
+  <div class="manage-head-strip">
+    <div class="manage-title-box">
+      <i class="bi bi-calendar2-week-fill"></i>
+      <span>รายการนัดหมาย</span>
+    </div>
+    <div class="manage-head-actions">
+      <% if (can('manage_trash')) { %>
+      <a href="/trash" class="tb-btn tb-btn-ghost tb-btn-sm" style="font-size:0.75rem; padding:4px 10px; border-radius:999px;" title="ถังขยะวาระงาน">
+        <i class="bi bi-trash3"></i> ถังขยะ<% if (typeof trashedCount !== 'undefined' && trashedCount > 0) { %> (<%= trashedCount %>)<% } %>
+      </a>
+      <% } %>
+      <% if (can('view_old_events')) { %>
+      <a href="/m_old_events" class="tb-btn tb-btn-ghost tb-btn-sm" style="font-size:0.75rem; padding:4px 10px; border-radius:999px;" title="ดูวาระย้อนหลัง">
+        <i class="bi bi-clock-history"></i> วาระย้อนหลัง
+      </a>
+      <% } %>
+      <% if (can('create_event')) { %>
+      <a href="/addEvent" class="tb-btn tb-btn-primary tb-btn-sm" style="font-size:0.75rem; padding:4px 12px; border-radius:999px;">
+        <i class="bi bi-plus-lg"></i> เพิ่มวาระ
+      </a>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (!groups.length) { %>
+    <div class="date-group-card">
+      <div class="empty-state p-4 text-center">
+        <i class="bi bi-calendar2-x" style="font-size:2.5rem; color:var(--text-muted); display:block; margin-bottom:8px;"></i>
+        <p class="mb-2 text-muted" style="font-size:0.86rem;">ไม่พบการนัดหมายในขณะนี้</p>
+        <% if (can('create_event')) { %>
+          <a href="/addEvent" class="tb-btn tb-btn-primary tb-btn-sm" style="font-size:0.8rem; padding:6px 14px; border-radius:999px; margin-top:4px; display:inline-flex;">
+            <i class="bi bi-plus-lg"></i> เพิ่มวาระงาน
+          </a>
+        <% } %>
+      </div>
+    </div>
+  <% } else {
+       const _fmtShortDate = typeof formatThaiShortDate === 'function' ? formatThaiShortDate : function(d) { return d || '—'; };
+       const _fmtHM = typeof formatTimeHM === 'function' ? formatTimeHM : function(t) { return (t || '').slice(0, 5); };
+       groups.forEach(function(group) {
+  %>
+    <div class="date-group-card">
+      <div class="date-group-header <%= group.isToday ? 'is-today' : '' %>">
+        <div class="date-group-title">
+          <i class="bi <%= group.date === 'no-date' ? 'bi-question-circle' : 'bi-calendar-date' %>"></i>
+          <span><%= group.dateLabel %></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <% if (group.isToday) { %><span class="today-chip">วันนี้</span><% } %>
+          <span class="date-count-badge"><%= group.items.length %> งาน</span>
+        </div>
+      </div>
+
+      <% group.items.forEach(function(ev) {
+           const mFromStr = ev.postponeFormattedFrom || (_fmtShortDate(ev.date) + (ev.time_from ? ' (' + _fmtHM(ev.time_from) + ' น.)' : ''));
+           const mToStr = ev.postponeFormattedTo || (ev.postpone_date ? (_fmtShortDate(ev.postpone_date) + (ev.postpone_time_from ? ' (' + _fmtHM(ev.postpone_time_from) + ' น.)' : '')) : 'รอกำหนดการใหม่');
+      %>
+        <div id="m-event-<%= ev.id %>" class="event-card-item <%= ev.status === 'ยกเลิก' ? 'is-cancelled' : (ev.status === 'เลื่อน' ? 'is-postponed' : '') %>">
+          
+          <div class="event-top-bar">
+            <div class="event-time-badge">
+              <i class="bi bi-clock-fill" aria-hidden="true"></i>
+              <span class="time-label">เวลา</span>
+              <strong><%= ev.fmtTimeFrom %></strong>
+            </div>
+            <div class="event-top-right">
+              <% if (ev.status === 'ยกเลิก') { %>
+                <span class="status-badge-inline cancelled"><i class="bi bi-x-circle"></i> ยกเลิก</span>
+              <% } %>
+              <span class="cat-badge" style="background:<%= ev.catColor %>">
+                <i class="bi bi-<%= ev.catIcon %>"></i> <%= ev.catName %>
+              </span>
+            </div>
+          </div>
+
+          <h4 class="event-title <%= (ev.status === 'ยกเลิก' || ev.status === 'เลื่อน') ? 'strikethrough' : '' %>"><%= ev.title %></h4>
+          <% if (ev.status === 'เลื่อน') { %>
+            <div class="postpone-alert-box-mobile">
+              <span class="postpone-badge"><i class="bi bi-clock-history"></i> เลื่อน</span>
+              <div class="postpone-details-col">
+                <div class="postpone-detail-row to">
+                  <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                  <span><strong>เลื่อนไป:</strong> <%= mToStr %></span>
+                </div>
+                <% if (ev.postpone_location) { %>
+                <div class="postpone-detail-row loc">
+                  <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                  <span><strong>สถานที่ใหม่:</strong> <%= ev.postpone_location %></span>
+                </div>
+                <% } %>
+                <% if (ev.postpone_description) { %>
+                <div class="postpone-detail-row meta">
+                  <i class="bi bi-people-fill" aria-hidden="true"></i>
+                  <span><strong>ผู้ปฏิบัติใหม่:</strong> <%= ev.postpone_description %></span>
+                </div>
+                <% } %>
+                <% if (ev.postpone_chairman) { %>
+                <div class="postpone-detail-row meta">
+                  <i class="bi bi-person-workspace" aria-hidden="true"></i>
+                  <span><strong>ประธานใหม่:</strong> <%= ev.postpone_chairman %></span>
+                </div>
+                <% } %>
+              </div>
+            </div>
+          <% } else if (ev.original_event_id || ev.rescheduledFormattedFrom) { %>
+            <div class="rescheduled-new-box-mobile">
+              <span class="rescheduled-badge"><i class="bi bi-arrow-repeat"></i> งานเลื่อน</span>
+              <div class="rescheduled-details-col">
+                <div class="rescheduled-detail-row">
+                  <i class="bi bi-calendar-event" aria-hidden="true"></i>
+                  <span><strong>เลื่อนมาจาก:</strong> <%= ev.rescheduledFormattedFrom || 'วาระเดิมก่อนหน้า' %></span>
+                </div>
+                <% if (ev.rescheduledFromLocation) { %>
+                <div class="rescheduled-detail-row loc">
+                  <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                  <span><strong>สถานที่เดิม:</strong> <%= ev.rescheduledFromLocation %></span>
+                </div>
+                <% } %>
+              </div>
+            </div>
+          <% } %>
+
+          <div class="event-meta-list">
+            <% if (ev.location) { %>
+            <div class="meta-row">
+              <span class="meta-icon"><i class="bi bi-geo-alt"></i></span>
+              <span class="meta-val">
+                <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(ev.location) %>" target="_blank" rel="noopener noreferrer">
+                   <%= ev.location %>
+                </a>
+              </span>
+            </div>
+            <% } %>
+
+            <% if (ev.Dress) { %>
+            <div class="meta-row">
+              <span class="meta-icon"><i class="bi bi-person-badge"></i></span>
+              <span class="meta-val"><b>การแต่งกาย:</b> <%= ev.Dress %></span>
+            </div>
+            <% } %>
+
+            <% if (ev.department) { %>
+            <div class="meta-row">
+              <span class="meta-icon"><i class="bi bi-building"></i></span>
+              <span class="meta-val"><b>เจ้าของเรื่อง:</b> <%= ev.department %></span>
+            </div>
+            <% } %>
+
+            <% if (ev.chairman) { %>
+            <div class="meta-row">
+              <span class="meta-icon"><i class="bi bi-person-check"></i></span>
+              <span class="meta-val"><b>ประธาน:</b> <%= ev.chairman %></span>
+            </div>
+            <% } %>
+
+            <% if (ev.tagItems && ev.tagItems.length > 0) { %>
+            <div class="meta-row">
+              <span class="meta-icon"><i class="bi bi-people"></i></span>
+              <span class="meta-val" style="display:flex; flex-wrap:wrap; align-items:center; gap:2px;">
+                <b class="me-1"><%= ev.hasDirector ? 'ลงนัด:' : 'มอบหมาย:' %></b>
+                <% ev.tagItems.forEach(function(item) { %>
+                  <% if (item.showWithPrefix) { %>
+                    <span class="with-text">พร้อมด้วย</span>
+                  <% } %>
+                  <% if (item.persons && item.persons.length > 0) { %>
+                    <a href="#"
+                       class="person-badge<%= item.isGroup ? ' is-group-badge' : '' %>"
+                       role="button"
+                       data-tag="<%= item.tag %>"
+                       data-group-full="<%= item.groupFullName || '' %>"
+                       data-is-group="<%= item.isGroup ? '1' : '0' %>"
+                       data-persons="<%= item.personsCsv %>"
+                       data-person-objects='<%- JSON.stringify(item.personObjects || []).replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;") %>'
+                       onclick="event.preventDefault();ManageMobileApp.showPersonModalFromEl(this)"
+                       aria-label="ดูรายชื่อ <%= item.groupFullName || item.tag %>">
+                      <% if (item.isGroup) { %><i class="bi bi-people-fill" aria-hidden="true" style="font-size:.66rem;"></i><% } %>
+                      <span><%= item.tag %></span>
+                      <% if (item.isGroup && item.persons.length > 1) { %><span class="person-badge-count">(<%= item.persons.length %>)</span><% } %>
+                    </a>
+                  <% } else { %>
+                    <span class="person-badge"><%= item.tag %></span>
+                  <% } %>
+                <% }); %>
+              </span>
+            </div>
+            <% } else if (ev.coordinator_name) { %>
+            <div class="meta-row">
+              <span class="meta-icon"><i class="bi bi-people"></i></span>
+              <span class="meta-val">
+                <b class="me-1">มอบหมาย:</b>
+                <span class="person-badge"><%= ev.coordinator_name %></span>
+              </span>
+            </div>
+            <% } %>
+
+            <% const mPubAtts = (ev.attachments && ev.attachments.length > 0) ? ev.attachments : (ev.file_name ? [{ file_name: ev.file_name, file_url: uploadUrl(ev.file_name), file_ext: ev.fileExt, mobile_file_icon: ev.fileIcon }] : []); %>
+            <% if (mPubAtts.length > 0) { %>
+            <div class="meta-row ev-meta-attachments">
+              <span class="meta-icon"><i class="bi bi-paperclip" aria-hidden="true"></i></span>
+              <span class="meta-val" style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;">
+                <% mPubAtts.forEach(function(att, idx) {
+                     const _attIcon = att.mobile_file_icon || ev.fileIcon || 'file-earmark';
+                     const _label = mPubAtts.length > 1 ? ('เอกสารแนบ ' + (idx + 1)) : 'เอกสารแนบ';
+                %>
+                <a href="<%= att.file_url || att.url %>" target="_blank" rel="noopener noreferrer"
+                   style="display:inline-flex;align-items:center;gap:7px;"
+                   aria-label="เปิด<%= _label %>">
+                    <i class="bi bi-<%= _attIcon %>" style="font-size:.74rem;width:14px;text-align:center;flex-shrink:0;" aria-hidden="true"></i>
+                    <span><%= _label %></span>
+                </a>
+                <% }); %>
+              </span>
+            </div>
+            <% } %>
+
+            <% const _hasEditor = Boolean(ev.updated_by && String(ev.updated_by).trim()); %>
+            <% if (ev.created_by || _hasEditor) { %>
+            <% const _fmtDtThai = typeof formatThaiDateTime === 'function' ? formatThaiDateTime : function(s) { return s || ''; }; %>
+            <div class="event-audit-list">
+              <% if (ev.created_by) { %>
+              <% const _mCreatorName = (typeof getFullNameForName === 'function' ? getFullNameForName(ev.created_by) : '') || ev.created_by; %>
+              <% const _mCreatorAvatar = typeof getAvatarForName === 'function' ? getAvatarForName(ev.created_by) : ''; %>
+              <% const _crAtThai = _fmtDtThai(ev.created_at_thai || ev.created_at || ''); %>
+              <div class="audit-row">
+                <div class="audit-actor">
+                  <span class="meta-icon"><i class="bi bi-person-fill"></i></span>
+                  <% if (_mCreatorAvatar) { %>
+                    <img src="<%= _mCreatorAvatar %>" alt="<%= _mCreatorName %>" class="inline-avatar-xs">
+                  <% } else { %>
+                    <span class="inline-avatar-fallback" style="width:20px;height:20px;font-size:.62rem;"><%= (_mCreatorName || 'U').trim().charAt(0).toUpperCase() %></span>
+                  <% } %>
+                  <span class="audit-name">ผู้บันทึก: <%= _mCreatorName %></span>
+                </div>
+                <div class="audit-time"><%= _crAtThai ? '(' + _crAtThai + ')' : '' %></div>
+              </div>
+              <% } %>
+
+              <% if (_hasEditor) { %>
+              <% const _upByName = String(ev.updated_by).trim(); %>
+              <% const _upAtThai = _fmtDtThai(ev.updated_at_thai || ev.updated_at || ''); %>
+              <% const _mUpdaterName = (typeof getFullNameForName === 'function' ? getFullNameForName(_upByName) : '') || _upByName; %>
+              <% const _mUpdaterAvatar = typeof getAvatarForName === 'function' ? getAvatarForName(_upByName) : ''; %>
+              <div class="audit-row">
+                <div class="audit-actor">
+                  <span class="meta-icon"><i class="bi bi-pencil-square"></i></span>
+                  <% if (_mUpdaterAvatar) { %>
+                    <img src="<%= _mUpdaterAvatar %>" alt="<%= _mUpdaterName %>" class="inline-avatar-xs">
+                  <% } else { %>
+                    <span class="inline-avatar-fallback" style="width:20px;height:20px;font-size:.62rem;"><%= (_mUpdaterName || 'U').trim().charAt(0).toUpperCase() %></span>
+                  <% } %>
+                  <span class="audit-name">ผู้แก้ไข: <%= _mUpdaterName %></span>
+                </div>
+                <div class="audit-time"><%= _upAtThai ? '(' + _upAtThai + ')' : '' %></div>
+              </div>
+              <% } %>
+            </div>
+            <% } %>
+          </div>
+
+          <% if (can('edit_event') || can('delete_event')) { %>
+          <div class="event-actions">
+            <% if (can('edit_event')) { %>
+            <a href="/editEvent?id=<%= ev.id %>" class="tb-btn tb-btn-gold tb-btn-sm action-pill"><i class="bi bi-pencil-square"></i> แก้ไข</a>
+            <% } %>
+            <% if (can('delete_event')) { %>
+            <button type="button" class="tb-btn tb-btn-danger tb-btn-sm action-pill" onclick="confirmDeleteMobile(<%= ev.id %>, <%= JSON.stringify(ev.title) %>)"><i class="bi bi-trash"></i> ลบ</button>
+            <% } %>
+          </div>
+          <% } %>
+
+        </div>
+      <% }); %>
+    </div>
+  <% }); } %>
+</main>
+
+<div class="modal-overlay" id="mobileDeleteModal">
+  <div class="modal-sheet" style="max-width:400px">
+    <div class="modal-head" style="background:var(--vc-danger-solid);color:#fff">
+      <h5><i class="bi bi-trash3-fill"></i> ย้ายนัดหมายลงถังขยะ</h5>
+      <button class="modal-close" onclick="closeDeleteMobile()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body-custom">
+      <p id="mobileDeleteTitle" style="font-size:.92rem;margin:0;color:var(--text-primary)"></p>
+      <p style="font-size:.76rem;margin:.5rem 0 0;color:var(--text-muted)">รายการจะถูกย้ายไปยังถังขยะ สามารถกู้คืนหรือลบถาวรได้ภายหลัง</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="closeDeleteMobile()">ยกเลิก</button>
+      <a id="mobileDeleteConfirmLink" href="#" class="tb-btn tb-btn-danger tb-btn-sm"><i class="bi bi-trash3"></i> ย้ายลงถังขยะ</a>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="personSheet" role="dialog" aria-modal="true"
+     aria-labelledby="personSheetTitle"
+     onclick="ManageMobileApp.closeSheet(this)">
+  <div class="sheet-panel" onclick="event.stopPropagation()">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h4 id="personSheetTitle">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        รายชื่อผู้ปฏิบัติงาน
+      </h4>
+      <button class="sheet-close" type="button" onclick="ManageMobileApp.closeSheet(document.getElementById('personSheet'))" aria-label="ปิด">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="sheet-body" id="personSheetBody"></div>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="conflictSheet" role="dialog" aria-modal="true"
+     aria-labelledby="conflictSheetTitle"
+     style="z-index: 2020;"
+     onclick="ManageMobileApp.closeSheet(this)">
+  <div class="sheet-panel" onclick="event.stopPropagation()">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h4 id="conflictSheetTitle">
+        <i class="bi bi-exclamation-circle-fill" style="color:#dc2626" aria-hidden="true"></i>
+        ภารกิจที่ติดในช่วงเวลาเดียวกัน
+      </h4>
+      <button class="sheet-close" type="button" onclick="ManageMobileApp.closeSheet(document.getElementById('conflictSheet'))" aria-label="ปิด">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="sheet-body" id="conflictSheetBody"></div>
+  </div>
+</div>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+function confirmDeleteMobile(id, title) {
+  document.getElementById('mobileDeleteTitle').textContent = 'ต้องการย้ายนัดหมาย "' + title + '" ลงถังขยะหรือไม่?';
+  var rawDelUrl = '/m_manage?delete=' + id;
+  document.getElementById('mobileDeleteConfirmLink').href = window.__dpmpryAppendSid ? window.__dpmpryAppendSid(rawDelUrl) : rawDelUrl;
+  document.getElementById('mobileDeleteModal').classList.add('open');
+}
+function closeDeleteMobile() {
+  document.getElementById('mobileDeleteModal').classList.remove('open');
+}
+document.getElementById('mobileDeleteModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeDeleteMobile();
+});
+
+const ManageMobileApp = {
+  openSheet(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  },
+  closeSheet(el) {
+    if (!el) return;
+    el.classList.remove('open');
+    if (!document.querySelector('.sheet-overlay.open')) {
+      document.body.style.overflow = '';
+    }
+  },
+  showPersonModalFromEl(el) {
+    const title = el.getAttribute('data-tag') || '';
+    const groupFull = el.getAttribute('data-group-full') || '';
+    const personsCsv = el.getAttribute('data-persons') || '';
+    const isGroup = el.getAttribute('data-is-group') === '1';
+    let personObjects = null;
+    try {
+      const raw = el.getAttribute('data-person-objects');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) personObjects = parsed;
+      }
+    } catch (_) {}
+    this.showPersonModal(title, personsCsv, personObjects, isGroup, groupFull);
+  },
+  showPersonModal(title, personsCsv, personObjects, isGroup, groupFull) {
+    const titleEl = document.getElementById('personSheetTitle');
+    const bodyEl = document.getElementById('personSheetBody');
+    if (!titleEl || !bodyEl) return;
+
+    titleEl.innerHTML = '';
+    const icon = document.createElement('i');
+    icon.className = 'bi bi-people';
+    icon.setAttribute('aria-hidden', 'true');
+    titleEl.appendChild(icon);
+    titleEl.appendChild(document.createTextNode(' รายชื่อ ' + title));
+
+    bodyEl.innerHTML = '';
+    const items = Array.isArray(personObjects) && personObjects.length > 0
+      ? personObjects
+      : personsCsv.split(',').map(s => s.trim()).filter(Boolean).map(p => ({
+          name: p,
+          avatar: '',
+          position: '',
+          initials: [...p].slice(0, 2).join('')
+        }));
+
+    if (isGroup && items.length > 0) {
+      const summary = document.createElement('div');
+      summary.className = 'person-sheet-summary';
+      const sumIc = document.createElement('i');
+      sumIc.className = 'bi bi-person-check-fill';
+      sumIc.setAttribute('aria-hidden', 'true');
+      summary.appendChild(sumIc);
+      const prefix = groupFull && groupFull !== title ? `${groupFull} · ` : '';
+      summary.appendChild(document.createTextNode(` ${prefix}รายชื่อที่เลือกปฏิบัติงาน (${items.length} ท่าน)`));
+      bodyEl.appendChild(summary);
+    }
+
+    items.forEach(item => {
+      const nameStr = String(item.name || '').trim();
+      if (!nameStr) return;
+      const fallbackInitials = item.initials || [...nameStr].slice(0, 2).join('');
+      const row = document.createElement('div');
+      row.className = 'person-list-item';
+      const av = document.createElement('div');
+      av.className = 'person-avatar';
+      av.setAttribute('aria-hidden', 'true');
+      if (item.avatar) {
+        const img = document.createElement('img');
+        img.src = item.avatar;
+        img.alt = nameStr;
+        img.onerror = () => { av.textContent = fallbackInitials; };
+        av.appendChild(img);
+      } else {
+        av.textContent = fallbackInitials;
+      }
+      const infoWrap = document.createElement('div');
+      infoWrap.className = 'person-info-wrap';
+      const span = document.createElement('span');
+      span.style.fontWeight = '600';
+      span.textContent = nameStr;
+      infoWrap.appendChild(span);
+      if (item.position) {
+        const sub = document.createElement('span');
+        sub.style.cssText = 'font-size:.72rem;color:var(--text-muted);line-height:1.25;';
+        sub.textContent = item.position;
+        infoWrap.appendChild(sub);
+      }
+      row.appendChild(av);
+      row.appendChild(infoWrap);
+
+      if (Array.isArray(item.conflicts) && item.conflicts.length > 0) {
+        const conflictBtn = document.createElement('button');
+        conflictBtn.type = 'button';
+        conflictBtn.className = 'person-conflict-btn';
+        const ic = document.createElement('i');
+        ic.className = 'bi bi-exclamation-circle-fill';
+        ic.setAttribute('aria-hidden', 'true');
+        conflictBtn.appendChild(ic);
+        conflictBtn.appendChild(document.createTextNode(' ติดภารกิจ'));
+        conflictBtn.setAttribute('aria-label', `ดูภารกิจที่ติดของ ${nameStr}`);
+        conflictBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.showConflictModal(nameStr, item.conflicts);
+        });
+        row.appendChild(conflictBtn);
+      }
+
+      bodyEl.appendChild(row);
+    });
+
+    this.openSheet('personSheet');
+  },
+  showConflictModal(personName, conflicts) {
+    const titleEl = document.getElementById('conflictSheetTitle');
+    const bodyEl = document.getElementById('conflictSheetBody');
+    if (!titleEl || !bodyEl) return;
+
+    titleEl.innerHTML = '';
+    const icon = document.createElement('i');
+    icon.className = 'bi bi-exclamation-circle-fill';
+    icon.style.color = '#dc2626';
+    icon.setAttribute('aria-hidden', 'true');
+    titleEl.appendChild(icon);
+    titleEl.appendChild(document.createTextNode(' ติดภารกิจ: ' + personName));
+
+    bodyEl.innerHTML = '';
+    (conflicts || []).forEach(cf => {
+      const card = document.createElement('div');
+      card.className = 'conflict-card';
+
+      const top = document.createElement('div');
+      top.className = 'conflict-card-top';
+
+      const timeBadge = document.createElement('span');
+      timeBadge.className = 'event-time-badge';
+      const clockIc = document.createElement('i');
+      clockIc.className = 'bi bi-clock-fill';
+      clockIc.setAttribute('aria-hidden', 'true');
+      const timeLbl = document.createElement('span');
+      timeLbl.className = 'time-label';
+      timeLbl.textContent = 'เวลา';
+      const timeVal = document.createElement('strong');
+      timeVal.textContent = cf.timeRange || '—';
+      timeBadge.appendChild(clockIc);
+      timeBadge.appendChild(timeLbl);
+      timeBadge.appendChild(timeVal);
+      top.appendChild(timeBadge);
+
+      if (cf.catName) {
+        const catBadge = document.createElement('span');
+        catBadge.className = 'cat-badge';
+        catBadge.style.background = cf.catColor || '#0891b2';
+        const catIc = document.createElement('i');
+        catIc.className = 'bi bi-' + (cf.catIcon || 'calendar-event');
+        catIc.setAttribute('aria-hidden', 'true');
+        catBadge.appendChild(catIc);
+        catBadge.appendChild(document.createTextNode(' ' + cf.catName));
+        top.appendChild(catBadge);
+      }
+      card.appendChild(top);
+
+      const title = document.createElement('h5');
+      title.className = 'conflict-card-title';
+      title.textContent = cf.title || 'ไม่มีชื่อวาระงาน';
+      card.appendChild(title);
+
+      if (cf.thaiDate) {
+        const dateRow = document.createElement('div');
+        dateRow.className = 'conflict-card-meta';
+        const ic = document.createElement('i');
+        ic.className = 'bi bi-calendar-event';
+        ic.setAttribute('aria-hidden', 'true');
+        const txt = document.createElement('span');
+        txt.textContent = cf.thaiDate;
+        dateRow.appendChild(ic);
+        dateRow.appendChild(txt);
+        card.appendChild(dateRow);
+      }
+      if (cf.location) {
+        const locRow = document.createElement('div');
+        locRow.className = 'conflict-card-meta';
+        const ic = document.createElement('i');
+        ic.className = 'bi bi-geo-alt';
+        ic.setAttribute('aria-hidden', 'true');
+        const txt = document.createElement('span');
+        txt.textContent = cf.location;
+        locRow.appendChild(ic);
+        locRow.appendChild(txt);
+        card.appendChild(locRow);
+      }
+      if (cf.department) {
+        const deptRow = document.createElement('div');
+        deptRow.className = 'conflict-card-meta';
+        const ic = document.createElement('i');
+        ic.className = 'bi bi-building';
+        ic.setAttribute('aria-hidden', 'true');
+        const txt = document.createElement('span');
+        const b = document.createElement('b');
+        b.textContent = 'เจ้าของเรื่อง: ';
+        txt.appendChild(b);
+        txt.appendChild(document.createTextNode(cf.department));
+        deptRow.appendChild(ic);
+        deptRow.appendChild(txt);
+        card.appendChild(deptRow);
+      }
+      if (cf.description) {
+        const descRow = document.createElement('div');
+        descRow.className = 'conflict-card-meta';
+        const ic = document.createElement('i');
+        ic.className = 'bi bi-people';
+        ic.setAttribute('aria-hidden', 'true');
+        const txt = document.createElement('span');
+        const b = document.createElement('b');
+        b.textContent = cf.hasDirector ? 'ลงนัด: ' : 'มอบหมาย: ';
+        txt.appendChild(b);
+        txt.appendChild(document.createTextNode(cf.description));
+        descRow.appendChild(ic);
+        descRow.appendChild(txt);
+        card.appendChild(descRow);
+      }
+
+      const targetEl = cf.id ? document.getElementById('m-event-' + cf.id) : null;
+      if (targetEl) {
+        const jumpBtn = document.createElement('button');
+        jumpBtn.type = 'button';
+        jumpBtn.className = 'conflict-jump-btn';
+        const jumpIc = document.createElement('i');
+        jumpIc.className = 'bi bi-arrow-right-circle';
+        jumpIc.setAttribute('aria-hidden', 'true');
+        jumpBtn.appendChild(jumpIc);
+        jumpBtn.appendChild(document.createTextNode(' ไปยังวาระงานนี้'));
+        jumpBtn.addEventListener('click', () => this.jumpToEvent(cf.id));
+        card.appendChild(jumpBtn);
+      }
+
+      bodyEl.appendChild(card);
+    });
+
+    this.openSheet('conflictSheet');
+  },
+  jumpToEvent(eventId) {
+    const conflictEl = document.getElementById('conflictSheet');
+    const personEl = document.getElementById('personSheet');
+    if (conflictEl) this.closeSheet(conflictEl);
+    if (personEl) this.closeSheet(personEl);
+
+    const target = document.getElementById('m-event-' + eventId);
+    if (!target) return;
+    setTimeout(() => {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target.classList.remove('conflict-highlight');
+      void target.offsetWidth;
+      target.classList.add('conflict-highlight');
+    }, 120);
+  }
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const conflictEl = document.getElementById('conflictSheet');
+    if (conflictEl && conflictEl.classList.contains('open')) {
+      ManageMobileApp.closeSheet(conflictEl);
+      return;
+    }
+    document.querySelectorAll('.sheet-overlay.open').forEach(el => ManageMobileApp.closeSheet(el));
+  }
+});
+</script>
+</body>
+</html>

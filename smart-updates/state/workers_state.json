@@ -1,0 +1,41 @@
+{
+  "activeSlot": "A",
+  "currentReleaseDir": "/app/applet",
+  "previousReleaseDir": null,
+  "slotA": {
+    "slot": "A",
+    "role": "production",
+    "pid": 256,
+    "port": 8080,
+    "releaseId": "core-active-initial",
+    "version": "3.8.0-061269",
+    "status": "healthy",
+    "activeConnections": 0,
+    "startedAt": "2026-12-12 15:25:08",
+    "lastHealthCheckAt": "2026-12-12 15:25:08",
+    "checks": {
+      "httpHealth": true,
+      "dbConnectivity": true,
+      "apiCompatibility": true,
+      "authSystem": true
+    }
+  },
+  "slotB": {
+    "slot": "B",
+    "role": "standby",
+    "pid": null,
+    "port": null,
+    "releaseId": "standby",
+    "version": "3.8.0-061269",
+    "status": "stopped",
+    "activeConnections": 0,
+    "startedAt": null,
+    "lastHealthCheckAt": null,
+    "checks": {
+      "httpHealth": false,
+      "dbConnectivity": false,
+      "apiCompatibility": false,
+      "authSystem": false
+    }
+  }
+}

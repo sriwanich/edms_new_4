@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จัดการข้อมูลประธาน — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/admin_page_styles') %>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'จัดการข้อมูลประธาน',
+  pageIcon: 'bi-person-square',
+  activeNav: 'chairman'
+}) %>
+
+<%
+  const _totalChairmans = typeof totalChairmans !== 'undefined' ? totalChairmans : chairmanList.length;
+  const _searchQuery = typeof searchQuery !== 'undefined' ? searchQuery : '';
+  const _showDupOnly = typeof showDuplicatesOnly !== 'undefined' && Boolean(showDuplicatesOnly);
+  const _dup = (typeof duplicateSummary !== 'undefined' && duplicateSummary)
+    ? duplicateSummary
+    : { total: _totalChairmans, duplicateGroupCount: 0, duplicateExtraCount: 0, duplicateTotalItemsCount: 0, groups: [], byId: {}, usageById: {} };
+  const _canMasterEdit = typeof can === 'function' ? can('manage_master_options') : true;
+%>
+
+<main class="app-main adm-main">
+  <header class="adm-head">
+    <div class="adm-head-body">
+      <div class="adm-kicker"><i class="bi bi-database-fill-gear" aria-hidden="true"></i> ข้อมูลหลักวาระงาน · <%= typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สนง.ปภ.จ.ระยอง' %></div>
+      <h1 class="adm-title"><i class="bi bi-person-badge-fill" aria-hidden="true"></i> รายชื่อประธานการประชุม / พิธีการ</h1>
+      <p class="adm-desc">บริหารจัดการรายชื่อผู้บริหารและประธานการประชุม เพื่อใช้แสดงในตัวเลือกแบบฟอร์มนัดหมาย</p>
+    </div>
+    <% if (_canMasterEdit) { %>
+    <div class="adm-head-actions">
+      <button type="button" class="tb-btn <%= _dup.duplicateExtraCount > 0 ? 'tb-btn-gold' : 'tb-btn-ghost' %>" onclick="checkDuplicatesNow()">
+        <i class="bi bi-search"></i> ตรวจสอบรายการซ้ำ<% if (_dup.duplicateExtraCount > 0) { %> (<%= _dup.duplicateExtraCount %>)<% } %>
+      </button>
+      <button type="button" class="tb-btn tb-btn-primary" onclick="showAddModal()">
+        <i class="bi bi-plus-circle-fill"></i> เพิ่มประธานใหม่
+      </button>
+    </div>
+    <% } %>
+  </header>
+
+  <% if (!_canMasterEdit) { %>
+  <div class="adm-alert is-info" role="status">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-eye-fill"></i></div>
+      <div>
+        <div class="adm-alert-title">โหมดดูข้อมูลอย่างเดียว</div>
+        <div class="adm-alert-sub">บทบาทของคุณสามารถเรียกดูรายชื่อประธานได้ แต่ไม่มีสิทธิ์เพิ่ม แก้ไข หรือลบข้อมูลตัวเลือกหลัก</div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <% if (_dup.duplicateExtraCount > 0) { %>
+  <div class="adm-alert is-danger" role="alert">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <div>
+        <div class="adm-alert-title">ตรวจพบรายชื่อประธานที่มีข้อความซ้ำกัน <%= _dup.duplicateGroupCount %> กลุ่ม (ซ้ำเกินมา <%= _dup.duplicateExtraCount %> รายการ)</div>
+        <div class="adm-alert-sub">ระบบเปรียบเทียบโดยไม่นับเว้นวรรคหัวท้าย ช่องว่างซ้ำ และตัวพิมพ์เล็ก-ใหญ่<%= _canMasterEdit ? ' สามารถเลือกลบเฉพาะรายการที่ซ้ำหรือล้างอัตโนมัติให้เหลือกลุ่มละ 1 รายการได้' : '' %></div>
+      </div>
+    </div>
+    <div class="adm-alert-actions">
+      <a href="/chairman<%= _showDupOnly ? (_searchQuery ? '?search=' + encodeURIComponent(_searchQuery) : '') : ('?dup=1' + (_searchQuery ? '&search=' + encodeURIComponent(_searchQuery) : '')) %>" class="tb-btn tb-btn-ghost tb-btn-sm">
+        <i class="bi <%= _showDupOnly ? 'bi-list-ul' : 'bi-funnel-fill' %>"></i>
+        <%= _showDupOnly ? 'แสดงทั้งหมด' : 'แสดงเฉพาะรายการซ้ำ (' + _dup.duplicateTotalItemsCount + ')' %>
+      </a>
+      <% if (_canMasterEdit) { %>
+      <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="openDuplicateModal()">
+        <i class="bi bi-ui-checks-grid"></i> ตรวจสอบและเลือกลบ
+      </button>
+      <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="confirmAutoDeduplicate(<%= _dup.duplicateExtraCount %>, <%= _dup.duplicateGroupCount %>)">
+        <i class="bi bi-trash-fill"></i> ลบรายการซ้ำทั้งหมด
+      </button>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <section class="adm-panel" aria-label="ค้นหาและคัดกรองรายชื่อประธาน">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title"><i class="bi bi-search" aria-hidden="true"></i> ค้นหาและคัดกรองรายชื่อประธาน</h2>
+      <% if (_searchQuery || _showDupOnly) { %>
+        <a href="/chairman" class="tb-btn tb-btn-ghost tb-btn-sm"><i class="bi bi-arrow-counterclockwise"></i> ล้างตัวกรอง</a>
+      <% } %>
+    </div>
+    <div class="adm-panel-body">
+      <form method="GET" action="/chairman" class="adm-search-form">
+        <input type="text" class="form-control flex-fill" style="min-width:0;flex:1 1 220px" placeholder="ค้นหาชื่อ / ตำแหน่งประธาน..." name="search" value="<%= _searchQuery %>">
+        <% if (_dup.duplicateExtraCount > 0) { %>
+          <label class="adm-dup-toggle">
+            <input type="checkbox" class="form-check-input mt-0" name="dup" value="1" <%= _showDupOnly ? 'checked' : '' %> onchange="this.form.submit()">
+            <span>เฉพาะรายการข้อความซ้ำ (<%= _dup.duplicateTotalItemsCount %>)</span>
+          </label>
+        <% } %>
+        <button type="submit" class="tb-btn tb-btn-primary"><i class="bi bi-search"></i> ค้นหา</button>
+      </form>
+      <% if (_searchQuery || _showDupOnly) { %>
+        <div class="adm-meta-inline mt-2">
+          พบ <%= chairmanList.length %> รายการ<%= _searchQuery ? ' จากคำค้นหา "' + _searchQuery + '"' : '' %><%= _showDupOnly ? ' (กรองเฉพาะรายการข้อความซ้ำ)' : '' %>
+        </div>
+      <% } %>
+    </div>
+  </section>
+
+  <section class="adm-panel" aria-label="รายชื่อประธานในระบบ">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title"><i class="bi bi-list-ul" aria-hidden="true"></i> รายชื่อประธานในระบบ</h2>
+      <span class="adm-panel-meta">แสดง <%= chairmanList.length %> ตำแหน่ง</span>
+    </div>
+
+    <% if (!chairmanList.length) { %>
+      <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <h5>ยังไม่มีรายชื่อประธาน</h5>
+        <p><%= _showDupOnly ? 'ไม่พบรายการข้อความซ้ำตามเงื่อนไขที่เลือก' : (_searchQuery ? 'ไม่พบรายชื่อประธานที่ตรงกับคำค้นหา "' + _searchQuery + '"' : 'กดปุ่มเพิ่มประธานใหม่เพื่อเริ่มบันทึกข้อมูลรายชื่อประธานการประชุมและพิธีการ') %></p>
+      </div>
+    <% } else { %>
+      <!-- Desktop Table View -->
+      <div class="adm-desktop-table">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th class="center" style="width:76px">ลำดับ</th>
+              <th>ชื่อ / ตำแหน่งประธาน</th>
+              <th class="center" style="width:104px">รหัส</th>
+              <% if (_canMasterEdit) { %><th class="right" style="width:200px">จัดการ</th><% } %>
+            </tr>
+          </thead>
+          <tbody>
+            <% chairmanList.forEach(function(chairman, index) {
+                 const dupInfo = _dup.byId ? _dup.byId[chairman.id] : null;
+                 const usedCount = (_dup.usageById && _dup.usageById[chairman.id]) ? Number(_dup.usageById[chairman.id]) : 0;
+                 const rowCls = dupInfo ? (dupInfo.isPrimary ? 'is-dup-primary' : 'is-dup-extra') : '';
+            %>
+            <tr class="<%= rowCls %>">
+              <td class="center"><span class="adm-row-num"><%= String(index + 1).padStart(2, '0') %></span></td>
+              <td>
+                <div class="adm-item-name">
+                  <span><%= chairman.name %></span>
+                  <% if (dupInfo) { %>
+                    <% if (dupInfo.isPrimary) { %>
+                      <span class="adm-tag adm-tag-warning ms-2"><i class="bi bi-layers-fill"></i> รายการหลัก · ซ้ำกัน <%= dupInfo.groupSize %> รายการ</span>
+                    <% } else { %>
+                      <span class="adm-tag adm-tag-danger ms-2"><i class="bi bi-exclamation-triangle-fill"></i> ซ้ำกับ #<%= dupInfo.keepId %></span>
+                    <% } %>
+                  <% } %>
+                  <% if (usedCount > 0) { %>
+                    <span class="adm-meta-inline ms-2">· ใช้งาน <%= usedCount %> วาระ</span>
+                  <% } %>
+                </div>
+              </td>
+              <td class="center"><span class="adm-id-code">#<%= chairman.id %></span></td>
+              <% if (_canMasterEdit) { %>
+              <td class="right">
+                <div class="adm-row-actions">
+                  <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editChairman(<%= chairman.id %>, <%= JSON.stringify(chairman.name) %>)">
+                    <i class="bi bi-pencil"></i> แก้ไข
+                  </button>
+                  <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="deleteChairman(<%= chairman.id %>, <%= JSON.stringify(chairman.name) %>, <%= Boolean(dupInfo && !dupInfo.isPrimary) %>)">
+                    <i class="bi bi-trash"></i> <%= (dupInfo && !dupInfo.isPrimary) ? 'ลบรายการซ้ำ' : 'ลบ' %>
+                  </button>
+                </div>
+              </td>
+              <% } %>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile List View -->
+      <div class="adm-mobile-list">
+        <% chairmanList.forEach(function(chairman, index) {
+             const dupInfo = _dup.byId ? _dup.byId[chairman.id] : null;
+             const usedCount = (_dup.usageById && _dup.usageById[chairman.id]) ? Number(_dup.usageById[chairman.id]) : 0;
+             const cardCls = dupInfo ? (dupInfo.isPrimary ? 'is-dup-primary' : 'is-dup-extra') : '';
+        %>
+        <div class="adm-mobile-item <%= cardCls %>">
+          <div class="adm-mobile-top">
+            <div style="min-width:0;flex:1">
+              <div class="adm-mobile-title"><%= chairman.name %></div>
+              <div class="adm-mobile-meta">ลำดับที่ <%= index + 1 %> · รหัส #<%= chairman.id %><%= usedCount > 0 ? ' · ใช้งาน ' + usedCount + ' วาระ' : '' %></div>
+              <% if (dupInfo) { %>
+                <div class="mt-1">
+                  <% if (dupInfo.isPrimary) { %>
+                    <span class="adm-tag adm-tag-warning"><i class="bi bi-layers-fill"></i> รายการหลัก · ซ้ำกัน <%= dupInfo.groupSize %> รายการ</span>
+                  <% } else { %>
+                    <span class="adm-tag adm-tag-danger"><i class="bi bi-exclamation-triangle-fill"></i> ข้อความซ้ำกับ #<%= dupInfo.keepId %></span>
+                  <% } %>
+                </div>
+              <% } %>
+            </div>
+          </div>
+          <% if (_canMasterEdit) { %>
+          <div class="adm-mobile-actions">
+            <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editChairman(<%= chairman.id %>, <%= JSON.stringify(chairman.name) %>)">
+              <i class="bi bi-pencil"></i> แก้ไข
+            </button>
+            <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="deleteChairman(<%= chairman.id %>, <%= JSON.stringify(chairman.name) %>, <%= Boolean(dupInfo && !dupInfo.isPrimary) %>)">
+              <i class="bi bi-trash"></i> <%= (dupInfo && !dupInfo.isPrimary) ? 'ลบรายการซ้ำ' : 'ลบ' %>
+            </button>
+          </div>
+          <% } %>
+        </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
+</main>
+
+<% if (_canMasterEdit) { %>
+<div class="modal fade" id="duplicateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-ui-checks-grid me-2 text-warning"></i>ตรวจสอบและลบรายชื่อประธานที่ซ้ำกัน</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small mb-3" style="color:var(--text-muted)">
+          ระบบเลือกรายการซ้ำส่วนเกินให้อัตโนมัติ (คงไว้กลุ่มละ 1 รายการที่มีการใช้งานสูงสุดหรือรหัสเก่าสุด) คุณสามารถปรับติ๊กเลือกรายการที่ต้องการลบเพิ่มเติมได้
+        </p>
+        <div id="duplicateGroupsContainer"></div>
+      </div>
+      <div class="modal-footer justify-content-between flex-wrap gap-2">
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="resetRecommendedDupSelection()">
+          <i class="bi bi-magic"></i> เลือกเฉพาะรายการซ้ำแนะนำ
+        </button>
+        <div class="d-flex gap-2">
+          <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ปิด</button>
+          <button type="button" class="tb-btn tb-btn-danger" id="deleteSelectedDupBtn" onclick="submitSelectedDuplicates()">
+            <i class="bi bi-trash-fill"></i> ลบรายการซ้ำที่เลือก
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+const EXISTING_CHAIRMANS = <%- JSON.stringify((typeof allChairmans !== 'undefined' && Array.isArray(allChairmans) ? allChairmans : (chairmanList || [])).map(function(c) { return { id: c.id, name: c.name }; })) %>;
+let latestDuplicateGroups = <%- JSON.stringify(_dup.groups || []) %>;
+let duplicateModal = null;
+
+function normalizeText(raw) {
+  return String(raw || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function findLocalDuplicate(name, excludeId) {
+  const norm = normalizeText(name);
+  if (!norm) return null;
+  for (let i = 0; i < EXISTING_CHAIRMANS.length; i++) {
+    const item = EXISTING_CHAIRMANS[i];
+    if (excludeId && Number(item.id) === Number(excludeId)) continue;
+    if (normalizeText(item.name) === norm) return item;
+  }
+  return null;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const modalEl = document.getElementById('duplicateModal');
+  if (modalEl && window.bootstrap) {
+    duplicateModal = new bootstrap.Modal(modalEl);
+  }
+  <% if (actionMessage) { %>
+    Swal.fire({
+      icon: '<%= actionType %>',
+      title: '<%= actionType === "success" ? "สำเร็จ!" : "เกิดข้อผิดพลาด!" %>',
+      text: <%- JSON.stringify(actionMessage) %>,
+      confirmButtonColor: '#18181b',
+      confirmButtonText: 'ตกลง',
+      timer: 2400
+    });
+  <% } %>
+});
+
+function submitChairmanForm(fields) {
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = '/chairman';
+  Object.keys(fields).forEach(function(k) {
+    const inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.name = k;
+    inp.value = String(fields[k]);
+    form.appendChild(inp);
+  });
+  document.body.appendChild(form);
+  form.submit();
+}
+
+function showAddModal() {
+  Swal.fire({
+    title: '<i class="bi bi-person-plus me-2"></i>เพิ่มประธานใหม่',
+    html: '<div class="text-start"><label class="form-label" for="chairman_name">ชื่อ / ตำแหน่งประธาน</label><input type="text" id="chairman_name" class="form-control" placeholder="กรุณากรอกชื่อประธานหรือตำแหน่ง" required><div id="chairmanLiveDupWarn" class="small mt-2 d-none" style="color:#dc2626"></div></div>',
+    didOpen: function() {
+      const inp = document.getElementById('chairman_name');
+      const warn = document.getElementById('chairmanLiveDupWarn');
+      if (inp && warn) {
+        inp.addEventListener('input', function() {
+          const dup = findLocalDuplicate(inp.value, null);
+          if (dup) {
+            warn.textContent = 'พบรายชื่อประธานซ้ำกับรหัส #' + dup.id + ' ("' + dup.name + '")';
+            warn.classList.remove('d-none');
+          } else {
+            warn.textContent = '';
+            warn.classList.add('d-none');
+          }
+        });
+      }
+    },
+    showCancelButton: true,
+    confirmButtonText: '<i class="bi bi-check-circle me-1"></i>เพิ่มข้อมูล',
+    cancelButtonText: '<i class="bi bi-x-circle me-1"></i>ยกเลิก',
+    confirmButtonColor: '#18181b',
+    cancelButtonColor: '#64748b',
+    preConfirm: function() {
+      const name = (document.getElementById('chairman_name').value || '').trim().replace(/\s+/g, ' ');
+      if (!name) {
+        Swal.showValidationMessage('กรุณากรอกชื่อประธาน');
+        return false;
+      }
+      const dup = findLocalDuplicate(name, null);
+      if (dup) {
+        Swal.showValidationMessage('มีรายชื่อประธาน "' + name + '" อยู่ในระบบแล้ว (ซ้ำกับรหัส #' + dup.id + ')');
+        return false;
+      }
+      return { name: name };
+    }
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      submitChairmanForm({ action: 'add', name: result.value.name });
+    }
+  });
+}
+
+function editChairman(id, currentName) {
+  Swal.fire({
+    title: '<i class="bi bi-pencil-square me-2"></i>แก้ไขข้อมูลประธาน',
+    html: '<div class="text-start"><label class="form-label" for="chairman_name">ชื่อ / ตำแหน่งประธาน</label><input type="text" id="chairman_name" class="form-control" required><div id="chairmanLiveDupWarn" class="small mt-2 d-none" style="color:#dc2626"></div></div>',
+    didOpen: function() {
+      const inp = document.getElementById('chairman_name');
+      const warn = document.getElementById('chairmanLiveDupWarn');
+      if (inp) inp.value = currentName || '';
+      if (inp && warn) {
+        const check = function() {
+          const dup = findLocalDuplicate(inp.value, id);
+          if (dup) {
+            warn.textContent = 'พบรายชื่อประธานซ้ำกับรหัส #' + dup.id + ' ("' + dup.name + '")';
+            warn.classList.remove('d-none');
+          } else {
+            warn.textContent = '';
+            warn.classList.add('d-none');
+          }
+        };
+        check();
+        inp.addEventListener('input', check);
+      }
+    },
+    showCancelButton: true,
+    confirmButtonText: '<i class="bi bi-check-circle me-1"></i>บันทึกข้อมูล',
+    cancelButtonText: '<i class="bi bi-x-circle me-1"></i>ยกเลิก',
+    confirmButtonColor: '#e8a020',
+    cancelButtonColor: '#64748b',
+    preConfirm: function() {
+      const name = (document.getElementById('chairman_name').value || '').trim().replace(/\s+/g, ' ');
+      if (!name) {
+        Swal.showValidationMessage('กรุณากรอกชื่อประธาน');
+        return false;
+      }
+      const dup = findLocalDuplicate(name, id);
+      if (dup) {
+        Swal.showValidationMessage('มีรายชื่อประธาน "' + name + '" อยู่ในระบบแล้ว (ซ้ำกับรหัส #' + dup.id + ')');
+        return false;
+      }
+      return { name: name };
+    }
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      submitChairmanForm({ action: 'edit', id: id, name: result.value.name });
+    }
+  });
+}
+
+function deleteChairman(id, name, isDupExtra) {
+  Swal.fire({
+    title: isDupExtra ? 'ยืนยันการลบรายการซ้ำ?' : 'ยืนยันการลบข้อมูล?',
+    html: '<span id="delChairmanPrompt"></span><br><strong id="delChairmanTargetName"></strong><br>ใช่หรือไม่?',
+    didOpen: function() {
+      const p = document.getElementById('delChairmanPrompt');
+      const el = document.getElementById('delChairmanTargetName');
+      if (p) p.textContent = isDupExtra ? 'คุณต้องการลบรายชื่อประธานที่ซ้ำกันรายการนี้' : 'คุณต้องการลบรายชื่อประธาน';
+      if (el) el.textContent = '"' + (name || '') + '" (รหัส #' + id + ')';
+    },
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: '<i class="bi bi-trash me-1"></i>ลบข้อมูล',
+    cancelButtonText: '<i class="bi bi-x-circle me-1"></i>ยกเลิก',
+    confirmButtonColor: '#e05252',
+    cancelButtonColor: '#64748b',
+    reverseButtons: true
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      submitChairmanForm({ action: 'delete', id: id });
+    }
+  });
+}
+
+function renderDuplicateGroupsModal(groups) {
+  const container = document.getElementById('duplicateGroupsContainer');
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (!groups || !groups.length) {
+    const empty = document.createElement('div');
+    empty.className = 'text-center py-4 text-muted';
+    empty.textContent = 'ไม่พบรายชื่อประธานที่มีข้อความซ้ำกัน';
+    container.appendChild(empty);
+    return;
+  }
+
+  groups.forEach(function(group, gIdx) {
+    const card = document.createElement('div');
+    card.className = 'dup-group-card';
+
+    const head = document.createElement('div');
+    head.className = 'dup-group-head';
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = (gIdx + 1) + '. "' + group.displayName + '"';
+    const countSpan = document.createElement('span');
+    countSpan.className = 'adm-tag adm-tag-danger';
+    countSpan.textContent = 'ซ้ำกัน ' + group.items.length + ' รายการ';
+    head.appendChild(titleSpan);
+    head.appendChild(countSpan);
+    card.appendChild(head);
+
+    group.items.forEach(function(item) {
+      const row = document.createElement('label');
+      row.className = 'dup-item-row';
+      row.style.cursor = 'pointer';
+
+      const left = document.createElement('div');
+      left.className = 'd-flex align-items-center gap-2 flex-wrap';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'form-check-input mt-0 dup-select-cb';
+      cb.value = String(item.id);
+      cb.setAttribute('data-recommended', item.isPrimary ? '0' : '1');
+      cb.setAttribute('data-group', group.normalized);
+      cb.checked = !item.isPrimary;
+
+      const labelText = document.createElement('span');
+      labelText.className = 'fw-semibold';
+      labelText.textContent = '#' + item.id + ' · ' + item.name;
+
+      const usageBadge = document.createElement('span');
+      usageBadge.className = 'small text-muted tabular-nums';
+      usageBadge.textContent = item.usageCount > 0 ? '(ใช้งาน ' + item.usageCount + ' วาระ)' : '(ยังไม่ถูกอ้างอิง)';
+
+      left.appendChild(cb);
+      left.appendChild(labelText);
+      left.appendChild(usageBadge);
+
+      const right = document.createElement('span');
+      right.className = item.isPrimary ? 'adm-tag adm-tag-warning' : 'adm-tag adm-tag-danger';
+      right.textContent = item.isPrimary ? 'แนะนำให้เก็บไว้' : 'รายการซ้ำ · เลือกลบ';
+
+      row.appendChild(left);
+      row.appendChild(right);
+      card.appendChild(row);
+    });
+
+    container.appendChild(card);
+  });
+}
+
+function resetRecommendedDupSelection() {
+  document.querySelectorAll('.dup-select-cb').forEach(function(cb) {
+    cb.checked = cb.getAttribute('data-recommended') === '1';
+  });
+}
+
+function openDuplicateModal(groupsOverride) {
+  const groups = Array.isArray(groupsOverride) ? groupsOverride : latestDuplicateGroups;
+  renderDuplicateGroupsModal(groups);
+  if (duplicateModal) duplicateModal.show();
+}
+
+function checkDuplicatesNow() {
+  fetch('/chairman', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ action: 'check_duplicates' })
+  })
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) {
+        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message || 'ไม่สามารถตรวจสอบได้', confirmButtonColor: '#18181b' });
+        return;
+      }
+      latestDuplicateGroups = data.groups || [];
+      if (!data.duplicateExtraCount) {
+        Swal.fire({
+          icon: 'success',
+          title: 'ไม่พบข้อความซ้ำ',
+          text: 'ตรวจสอบรายชื่อประธานทั้งหมด ' + (data.total || 0) + ' รายการแล้ว ไม่พบรายการที่มีข้อความซ้ำกัน',
+          confirmButtonColor: '#18181b'
+        });
+      } else {
+        openDuplicateModal(latestDuplicateGroups);
+      }
+    })
+    .catch(() => {
+      Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: 'เกิดข้อผิดพลาดในการตรวจสอบรายการซ้ำ', confirmButtonColor: '#18181b' });
+    });
+}
+
+function submitSelectedDuplicates() {
+  const checked = Array.prototype.slice.call(document.querySelectorAll('.dup-select-cb:checked'))
+    .map(function(cb) { return Number(cb.value); })
+    .filter(function(n) { return Number.isInteger(n) && n > 0; });
+
+  if (!checked.length) {
+    Swal.fire({ icon: 'info', title: 'ยังไม่ได้เลือกรายการ', text: 'กรุณาเลือกรายการซ้ำที่ต้องการลบอย่างน้อย 1 รายการ', confirmButtonColor: '#18181b' });
+    return;
+  }
+
+  Swal.fire({
+    icon: 'warning',
+    title: 'ยืนยันการลบรายการซ้ำ?',
+    text: 'ต้องการลบรายชื่อประธานที่เลือกจำนวน ' + checked.length + ' รายการ ใช่หรือไม่? (ระบบจะเก็บรายการหลักไว้กลุ่มละอย่างน้อย 1 รายการ)',
+    showCancelButton: true,
+    confirmButtonColor: '#e05252',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ลบรายการที่เลือก',
+    cancelButtonText: 'ยกเลิก'
+  }).then(function(res) {
+    if (!res.isConfirmed) return;
+    fetch('/chairman', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ action: 'delete_duplicates', mode: 'selected', ids: checked })
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          Swal.fire({ icon: 'success', title: 'สำเร็จ', text: data.message, confirmButtonColor: '#18181b' }).then(() => location.reload());
+        } else {
+          Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message || 'ไม่สามารถลบรายการได้', confirmButtonColor: '#18181b' });
+        }
+      });
+  });
+}
+
+function confirmAutoDeduplicate(extraCount, groupCount) {
+  Swal.fire({
+    icon: 'warning',
+    title: 'ลบรายการซ้ำทั้งหมด?',
+    text: 'ระบบจะลบรายชื่อประธานที่ข้อความซ้ำเกินมา ' + extraCount + ' รายการ (จาก ' + groupCount + ' กลุ่ม) โดยเก็บรายการหลักไว้กลุ่มละ 1 รายการ',
+    showCancelButton: true,
+    confirmButtonColor: '#e05252',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ลบรายการซ้ำทั้งหมด',
+    cancelButtonText: 'ยกเลิก'
+  }).then(function(res) {
+    if (!res.isConfirmed) return;
+    fetch('/chairman', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ action: 'delete_duplicates', mode: 'auto' })
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success) {
+          Swal.fire({ icon: 'success', title: 'สำเร็จ', text: data.message, confirmButtonColor: '#18181b' }).then(() => location.reload());
+        } else {
+          Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: data.message || 'ไม่สามารถลบรายการซ้ำได้', confirmButtonColor: '#18181b' });
+        }
+      });
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>บันทึกประวัติการใช้งานระบบ (Audit Log) — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="desktop" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+@media (max-width: 768px) {
+  .section-title .tb-btn { width: 100%; justify-content: center; }
+  .data-table { min-width: 680px; }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'บันทึกประวัติการใช้งานระบบ (Audit Trail)',
+  pageIcon: 'bi-journal-check',
+  activeNav: 'audit'
+}) %>
+
+<main class="app-main">
+  <div class="section-title">
+    <div class="section-title-left"><i class="bi bi-journal-check"></i> บันทึกประวัติกิจกรรมระบบ</div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <% if (typeof can === 'function' && can('clear_audit_log') && (typeof hasClearableLogs === 'boolean' ? hasClearableLogs : totalLogs > 0)) { %>
+      <button type="button" class="tb-btn tb-btn-danger" onclick="openClearAuditModal()"><i class="bi bi-trash3-fill"></i> ล้างประวัติทั้งหมด</button>
+      <form id="clearAuditForm" action="/audit/clear" method="POST" style="display:none;"></form>
+      <% } %>
+      <% if (typeof can === 'function' && can('backup_system')) { %>
+      <a href="/api/backup" class="tb-btn tb-btn-gold"><i class="bi bi-download"></i> สำรองข้อมูล JSON</a>
+      <% } %>
+    </div>
+  </div>
+
+  <% if (typeof clearNotice !== 'undefined' && clearNotice) { %>
+  <div class="alert <%= clearNotice.mysqlErr ? 'alert-warning' : 'alert-success' %> d-flex align-items-start gap-2 py-2 px-3 mb-3" role="status" style="border-radius:var(--r-sm);font-size:.86rem;">
+    <i class="bi <%= clearNotice.mysqlErr ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill' %> mt-1"></i>
+    <div>
+      <strong>ล้างประวัติระบบเรียบร้อยแล้ว (<%= Number(clearNotice.count || 0).toLocaleString() %> รายการ)</strong>
+      <% if (clearNotice.mysqlSaved) { %>
+        — บันทึกข้อมูลแล้ว
+      <% } else if (clearNotice.mysqlErr) { %>
+        — แต่บันทึกข้อมูลไม่สำเร็จ: <%= clearNotice.mysqlErr %>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <% if (typeof lastAuditClear !== 'undefined' && lastAuditClear) {
+       const _clrFullName = (typeof getFullNameForUsername === 'function' ? getFullNameForUsername(lastAuditClear.username, lastAuditClear.actor_name) : '') || lastAuditClear.actor_name || lastAuditClear.username;
+  %>
+  <div class="surface-card mb-3" style="border-left:4px solid #dc2626;">
+    <div class="card-body py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2" style="font-size:.86rem;">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <i class="bi bi-shield-check text-danger" style="font-size:1.05rem;"></i>
+        <span>ล้างประวัติระบบล่าสุดโดย <strong><%= _clrFullName %></strong> <span style="color:var(--text-muted)">(@<%= lastAuditClear.username %>)</span></span>
+        <span style="color:var(--text-muted)">•</span>
+        <span class="td-num"><i class="bi bi-clock"></i> <%= lastAuditClear.cleared_at %></span>
+        <span style="color:var(--text-muted)">•</span>
+        <span>ล้างไป <strong><%= Number(lastAuditClear.cleared_count || 0).toLocaleString() %></strong> รายการ</span>
+      </div>
+      <% if (lastAuditClear.mysql_saved) { %>
+        <span class="count-pill" style="background:rgba(22,163,74,.12);color:#15803d;border-color:rgba(22,163,74,.25);"><i class="bi bi-database-check me-1"></i>บันทึกใน MySQL แล้ว</span>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <div class="surface-card">
+    <div class="card-header-bar">
+      <div class="card-header-title"><i class="bi bi-search"></i> ค้นหาประวัติการใช้งาน</div>
+      <% if (q || actionFilter) { %>
+        <a href="/audit" class="tb-btn tb-btn-ghost tb-btn-sm"><i class="bi bi-arrow-counterclockwise"></i> ล้างตัวกรอง</a>
+      <% } %>
+    </div>
+    <div class="card-body">
+      <form method="GET" action="/audit" class="row g-3 align-items-end">
+        <div class="col-12 col-md-5">
+          <label class="form-label">ค้นหาผู้ใช้หรือรายละเอียด</label>
+          <input type="text" name="q" class="form-control" value="<%= q %>" placeholder="ชื่อผู้ใช้, ชื่อผู้ดำเนินการ, รายละเอียด...">
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label">ประเภทการดำเนินการ</label>
+          <select name="action" class="form-select">
+            <option value="">ทั้งหมด (<%= totalLogs %>)</option>
+            <% actionTypes.forEach(function(act) { %>
+              <option value="<%= act %>" <%= actionFilter === act ? 'selected' : '' %>><%= act %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+          <button type="submit" class="tb-btn tb-btn-primary flex-fill justify-content-center"><i class="bi bi-search"></i> ค้นหา</button>
+          <a href="/audit" class="tb-btn tb-btn-ghost">ล้างค่า</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="surface-card">
+    <div class="card-header-bar">
+      <div class="card-header-title"><i class="bi bi-list-columns-reverse"></i> รายการบันทึกกิจกรรม</div>
+      <span class="count-pill"><% if (filteredTotal > 0) { %>แสดง <%= startItem.toLocaleString() %>–<%= endItem.toLocaleString() %> จาก <%= filteredTotal.toLocaleString() %> รายการ<% } else { %>0 รายการ<% } %></span>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:170px">วัน / เวลา</th>
+            <th style="width:200px">ผู้ดำเนินการ</th>
+            <th style="width:175px">กิจกรรม</th>
+            <th>รายละเอียดการเปลี่ยนแปลง</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!logs.length) { %>
+            <tr><td colspan="4" class="text-center py-4" style="color:var(--text-muted)">ไม่พบบันทึกประวัติการใช้งาน</td></tr>
+          <% } else { logs.forEach(function(log) { %>
+            <tr>
+              <td class="td-num" style="white-space:nowrap"><%= log.created_at %></td>
+              <td>
+                <% const _actorFullName = (typeof getFullNameForUsername === 'function' ? getFullNameForUsername(log.username, log.actor_name) : '') || log.actor_name; %>
+                <% const _actorAvatar = (typeof getAvatarForUsername === 'function' ? getAvatarForUsername(log.username) : '') || (typeof getAvatarForName === 'function' ? getAvatarForName(_actorFullName) : ''); %>
+                <span class="d-inline-flex align-items-center gap-2">
+                  <% if (_actorAvatar) { %>
+                    <img src="<%= _actorAvatar %>" alt="<%= _actorFullName %>" class="inline-avatar-sm">
+                  <% } else { %>
+                    <span class="inline-avatar-fallback" style="width:30px;height:30px;font-size:.72rem;"><%= (_actorFullName || log.username || 'U').charAt(0).toUpperCase() %></span>
+                  <% } %>
+                  <span><strong><%= _actorFullName %></strong> <span class="small" style="color:var(--text-muted)">(@<%= log.username %>)</span></span>
+                </span>
+              </td>
+              <td>
+                <% if (log.action === 'CLEAR_AUDIT_LOGS') { %>
+                  <span class="count-pill" style="background:rgba(220,38,38,.1);color:#dc2626;border-color:rgba(220,38,38,.25);"><i class="bi bi-trash3-fill me-1"></i><%= log.action %></span>
+                <% } else { %>
+                  <span class="count-pill"><%= log.action %></span>
+                <% } %>
+              </td>
+              <td><%= log.detail %></td>
+            </tr>
+          <% }); } %>
+        </tbody>
+      </table>
+    </div>
+    <% if (filteredTotal > 0) { %>
+    <div class="pagination-bar">
+      <div class="pagination-info">
+        <i class="bi bi-info-circle"></i>
+        แสดง <%= startItem.toLocaleString() %>–<%= endItem.toLocaleString() %>
+        จากทั้งหมด <%= filteredTotal.toLocaleString() %> รายการ
+        (หน้า <%= currentPage %>/<%= totalPages %> • หน้าละ <%= perPage %> รายการ)
+      </div>
+      <nav class="pagination-nav" aria-label="Pagination">
+        <% if (currentPage <= 1) { %>
+          <span class="page-btn disabled" aria-disabled="true"><i class="bi bi-chevron-double-left"></i></span>
+          <span class="page-btn disabled" aria-disabled="true"><i class="bi bi-chevron-left"></i></span>
+        <% } else { %>
+          <a class="page-btn" href="<%= buildPageUrl(1) %>" title="หน้าแรก"><i class="bi bi-chevron-double-left"></i></a>
+          <a class="page-btn" href="<%= buildPageUrl(currentPage - 1) %>" title="หน้าก่อนหน้า"><i class="bi bi-chevron-left"></i></a>
+        <% } %>
+
+        <% const startP = Math.max(1, currentPage - 2); const endP = Math.min(totalPages, currentPage + 2);
+           if (startP > 1) { %>
+             <a class="page-btn" href="<%= buildPageUrl(1) %>">1</a>
+             <% if (startP > 2) { %><span class="page-btn disabled" style="border:none">…</span><% } %>
+        <% }
+           for (let i = startP; i <= endP; i++) { %>
+             <a class="page-btn <%= i === currentPage ? 'active' : '' %>" href="<%= buildPageUrl(i) %>" <%= i === currentPage ? 'aria-current="page"' : '' %>><%= i %></a>
+        <% }
+           if (endP < totalPages) { %>
+             <% if (endP < totalPages - 1) { %><span class="page-btn disabled" style="border:none">…</span><% } %>
+             <a class="page-btn" href="<%= buildPageUrl(totalPages) %>"><%= totalPages %></a>
+        <% } %>
+
+        <% if (currentPage >= totalPages) { %>
+          <span class="page-btn disabled" aria-disabled="true"><i class="bi bi-chevron-right"></i></span>
+          <span class="page-btn disabled" aria-disabled="true"><i class="bi bi-chevron-double-right"></i></span>
+        <% } else { %>
+          <a class="page-btn" href="<%= buildPageUrl(currentPage + 1) %>" title="หน้าถัดไป"><i class="bi bi-chevron-right"></i></a>
+          <a class="page-btn" href="<%= buildPageUrl(totalPages) %>" title="หน้าสุดท้าย"><i class="bi bi-chevron-double-right"></i></a>
+        <% } %>
+      </nav>
+    </div>
+    <% } %>
+  </div>
+</main>
+
+<div class="modal-overlay" id="confirmAuditModal" role="dialog" aria-modal="true">
+  <div class="modal-sheet" style="max-width:460px">
+    <div class="modal-head">
+      <h5><i class="bi bi-exclamation-triangle-fill text-danger"></i> ยืนยันการล้างประวัติระบบ</h5>
+      <button type="button" class="modal-close" onclick="closeClearAuditModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body-custom">
+      <p style="margin:0 0 .75rem;font-size:.92rem;line-height:1.6;color:var(--text-primary)">
+        คุณต้องการลบข้อมูลประวัติระบบ (Audit Trail) ทั้งหมดในระบบใช่หรือไม่?
+      </p>
+      <div style="padding:.75rem .9rem;border-radius:var(--r-sm);background:var(--bg-elevated);border:1px solid var(--border);font-size:.79rem;color:var(--text-muted)">
+        <i class="bi bi-info-circle text-primary"></i> ระบบจะทำการลบประวัติเดิมทั้งหมดและบันทึกประวัติการลบพร้อมระบุชื่อผู้ดำเนินการและเวลาไว้เป็นหลักฐานความโปร่งใส
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="tb-btn tb-btn-ghost" onclick="closeClearAuditModal()">ยกเลิก</button>
+      <button type="button" class="tb-btn tb-btn-danger" id="confirmClearAuditOkBtn" onclick="executeClearAudit()">
+        <i class="bi bi-trash3-fill"></i> ยืนยันล้างประวัติ
+      </button>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+  function openClearAuditModal() {
+    document.getElementById('confirmAuditModal').classList.add('open');
+  }
+  function closeClearAuditModal() {
+    document.getElementById('confirmAuditModal').classList.remove('open');
+  }
+  function executeClearAudit() {
+    var btn = document.getElementById('confirmClearAuditOkBtn');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังล้างข้อมูล...';
+    }
+    document.getElementById('clearAuditForm').submit();
+  }
+</script>
+</body>
+</html>

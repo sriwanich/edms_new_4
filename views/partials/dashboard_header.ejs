@@ -1,0 +1,596 @@
+<%
+  const _brand = (typeof siteBrand !== 'undefined' && siteBrand) ? siteBrand : {
+    title: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)',
+    subtitle: 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง',
+    shortSubtitle: 'สนง.ปภ.จังหวัดระยอง',
+    logoUrl: '/images/logo.webp',
+    splashLogoUrl: '/images/logo.webp',
+    footerText: '© 2569 สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง',
+  };
+  const _pageTitle = typeof pageTitle !== 'undefined' ? pageTitle : _brand.title;
+  const _pageIcon = typeof pageIcon !== 'undefined' ? pageIcon : 'bi-speedometer2';
+  const _activeNav = typeof activeNav !== 'undefined' ? activeNav : '';
+  const _headerTitle = _brand.title;
+  const _headerSubtitle = _brand.subtitle;
+  const _headerShortSubtitle = _brand.shortSubtitle;
+  const _headerLogoUrl = _brand.logoUrl;
+  const _dateThai = typeof currentDateThai !== 'undefined' ? currentDateThai : (typeof todayThai !== 'undefined' ? todayThai : '');
+  const _hasUser = Boolean(typeof currentUser !== 'undefined' && currentUser);
+  const _isStaffNav = _hasUser;
+  const _isAdmin = Boolean(_hasUser && currentUser.role === 'admin');
+  const _can = (typeof can === 'function') ? can : (() => _isAdmin);
+  const _canPage = (typeof canPage === 'function') ? canPage : _can;
+  const _hasMasterMenu = _canPage('page_persons') || _canPage('page_positions') || _canPage('page_duty_status') || _canPage('page_ceremonial_teams') || _canPage('page_departments') || _canPage('page_chairman') || _canPage('page_dress') || _canPage('page_categories') || _can('manage_changelog');
+  const _liveBoardHref = '/shows';
+  const _reportCompactOnly = Boolean(_hasUser && currentUser.report_compact_only);
+  const _canViewStdReport = _can('view_report') && !_reportCompactOnly;
+  const _canViewCompactReport = _can('view_report_compact');
+  const _canViewAnyReport = _canViewStdReport || _canViewCompactReport;
+  const _reportHref = _canViewStdReport ? '/report' : '/report?format=compact';
+  const _reportLinkTitle = (_canViewStdReport && _canViewCompactReport)
+    ? 'พิมพ์วาระงาน (เวอร์ชั่นเต็ม A4 และเวอร์ชั่นย่อ 7 วัน)'
+    : (_canViewCompactReport ? 'พิมพ์วาระงาน' : 'พิมพ์วาระงาน');
+  const _totpSysOn = typeof totpSystemConfig !== 'undefined' && totpSystemConfig ? Boolean(totpSystemConfig.enabled) : true;
+  const _totpUserOn = Boolean(typeof currentUserTotpEnabled !== 'undefined' ? currentUserTotpEnabled : (_hasUser && currentUser.totp_enabled));
+  const _canUseTotp = _hasUser && _totpSysOn && _can('use_totp_2fa');
+
+  const _isMob = typeof isMobile !== 'undefined' && isMobile;
+  const _hideToolbar = _isMob || (typeof hideToolbar !== 'undefined' && Boolean(hideToolbar));
+  const _homeHref = _isMob ? '/mobile' : '/desktop';
+  const _dashHref = _isMob ? '/m_dashboard' : '/dashboard';
+  const _manageHref = _isMob ? '/m_manage' : '/manage';
+  const _oldEventsHref = _isMob ? '/m_old_events' : '/old_events';
+  const _edmsHref = _isMob ? '/m_edms' : '/edms';
+
+  const _mainMenuPages = [
+    'old_events', 'report',
+    'persons', 'positions', 'duty_status', 'setting', 'permissions', 'online_users',
+    'departments', 'chairman', 'dress', 'ceremonial_teams', 'categories',
+    'system_settings', 'integrations', 'api_management', 'audit', 'duplicate_files', 'backup_center', 'hot_updates', 'add_changelog', 'changelog', 'manual'
+  ];
+  const _isMainMenuActive = _mainMenuPages.includes(_activeNav);
+  const _viewPages = ['calendar', 'cards', 'shows'];
+  const _isViewsActive = _viewPages.includes(_activeNav);
+  const _profileAction = (typeof profileAction !== 'undefined' && profileAction) ? profileAction : '';
+  const _showTodayStatus = typeof showTodayStatus !== 'undefined' && showTodayStatus;
+  const _showNotificationBtn = Boolean(typeof showNotificationBtn !== 'undefined' && showNotificationBtn && _hasUser);
+  const _showShareBtn = typeof showShareBtn !== 'undefined' && showShareBtn;
+  const _hideUserMenu = typeof hideUserMenu !== 'undefined' && Boolean(hideUserMenu);
+  const _headerShareBtn = typeof headerShareBtn !== 'undefined' && Boolean(headerShareBtn);
+  const _defaultBrandHome = (!_hasUser || _canPage('page_home')) ? _homeHref : (_can('view_dashboard') ? _dashHref : (_can('view_manage_events') ? _manageHref : _homeHref));
+  const _brandHref = (typeof brandHref !== 'undefined' && brandHref) ? brandHref : _defaultBrandHome;
+%>
+<div id="toast-container"></div>
+<% if (typeof flashError !== 'undefined' && flashError) { %>
+<script>document.addEventListener('DOMContentLoaded',()=>showToast(<%- JSON.stringify(flashError) %>,'danger'));</script>
+<% } %>
+<% if (typeof flashSuccess !== 'undefined' && flashSuccess) { %>
+<script>document.addEventListener('DOMContentLoaded',()=>showToast(<%- JSON.stringify(flashSuccess) %>,'success'));</script>
+<% } %>
+
+<header class="app-header<%= _isMob ? ' is-mobile-page' : '' %>">
+  <div class="header-inner">
+    <div class="header-brand">
+      <a href="<%= _brandHref %>" class="header-brand-link" title="<%= _brandHref === '/shows' ? 'หน้าจอแสดงผล' : 'กลับหน้าแรก' %>">
+        <img src="<%= _headerLogoUrl %>" alt="โลโก้ <%= _headerShortSubtitle %>" class="header-logo" width="44" height="44" decoding="async" fetchpriority="high">
+        <div class="header-text">
+          <h1><%= _headerTitle %></h1>
+          <p>
+            <span class="header-subtitle-full"><%= _headerSubtitle %></span>
+            <span class="header-subtitle-short"><%= _headerShortSubtitle %></span>
+          </p>
+        </div>
+      </a>
+    </div>
+    <div class="header-center">
+      <div class="header-clock" id="liveClock">--:--:--</div>
+      <div class="header-date" id="liveDate"><%= _dateThai %></div>
+    </div>
+    <div class="header-actions">
+      <% if (_hasUser && !_hideUserMenu) { %>
+        <button type="button"
+                class="header-notif-btn"
+                id="globalHeaderNotifBtn"
+                title="ศูนย์แจ้งเตือนวาระงานและการลา"
+                aria-label="ศูนย์แจ้งเตือนวาระงานและการลา"
+                onclick="if (typeof window.openGlobalNotifCenter === 'function') window.openGlobalNotifCenter()">
+          <i class="bi bi-bell-fill" aria-hidden="true"></i>
+          <span class="header-notif-count is-zero" id="globalHeaderNotifBadge">0</span>
+        </button>
+      <% } %>
+
+      <% if (_hasUser && !_hideUserMenu) { %>
+        <%
+          const _hdrAvatar = (typeof getAvatarForUsername === 'function' ? getAvatarForUsername(currentUser.username) : '') || currentUser.profile_image || currentUser.avatar || '';
+          const _hdrFirstName = (currentUser.first_name || '').trim() || currentUser.username || 'ผู้ใช้งาน';
+          const _hdrLastName = (currentUser.last_name || '').trim();
+          const _hdrInitial = _hdrFirstName.charAt(0).toUpperCase();
+          const _hdrFullName = (_hdrFirstName + (_hdrLastName ? ' ' + _hdrLastName : '')).trim();
+          const _hdrRoleKey = currentUser.role === 'admin' ? 'admin' : (currentUser.role === 'editor' ? 'editor' : 'user');
+          const _hdrRoleLabel = _hdrRoleKey === 'admin' ? 'Admin' : (_hdrRoleKey === 'editor' ? 'Editor' : 'User');
+        %>
+        <div class="header-user-menu-wrap" id="headerUserMenuWrap">
+          <button type="button" class="user-chip" id="headerUserChip" data-role="<%= _hdrRoleKey %>" aria-haspopup="menu" aria-expanded="false" aria-controls="headerUserDropdown" title="<%= _hdrFullName %> (<%= _hdrRoleLabel %>)">
+            <% const _hdrRoleFullLabel = _hdrRoleKey === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : (_hdrRoleKey === 'editor' ? 'ผู้แก้ไขข้อมูล (Editor)' : 'ผู้ใช้งานทั่วไป (User)'); %>
+            <span class="header-user-avatar-slot" data-live-user-avatar-box data-initial="<%= _hdrInitial %>" data-avatar-name="<%= _hdrFullName %>" data-avatar-role="<%= _hdrRoleFullLabel %>">
+              <% if (_hdrAvatar) { %>
+                <img src="<%= _hdrAvatar %>" alt="<%= _hdrFullName %>" class="header-user-avatar" width="26" height="26" decoding="async" data-avatar-name="<%= _hdrFullName %>" data-avatar-role="<%= _hdrRoleFullLabel %>" title="คลิกเพื่อดูรูปโปรไฟล์ขนาดใหญ่">
+              <% } else { %>
+                <span class="inline-avatar-fallback" style="width:26px;height:26px;font-size:.72rem;"><%= _hdrInitial %></span>
+              <% } %>
+            </span>
+            <span class="header-user-name"><span class="header-user-first"><%= _hdrFirstName %></span><% if (_hdrLastName) { %><span class="header-user-last"> <%= _hdrLastName %></span><% } %></span>
+            <span class="role-badge <%= _hdrRoleKey %>"><%= _hdrRoleLabel %></span>
+          </button>
+          <div class="header-user-dropdown" id="headerUserDropdown" role="menu" aria-labelledby="headerUserChip" hidden>
+            <div class="header-user-dropdown-head">
+              <div class="header-user-dropdown-name"><%= _hdrFullName %></div>
+              <span class="role-badge <%= _hdrRoleKey %>"><%= _hdrRoleLabel %></span>
+            </div>
+            <% if (_can('edit_own_profile')) { %>
+              <% if (_profileAction) { %>
+                <button type="button" class="header-user-menu-item" role="menuitem" onclick="closeHeaderUserMenu(); <%= _profileAction %>">
+                  <i class="bi bi-person-gear" aria-hidden="true"></i>
+                  <span>แก้ไขโปรไฟล์</span>
+                </button>
+              <% } else { %>
+                <a href="<%= _dashHref %>?open_profile=1" class="header-user-menu-item" role="menuitem">
+                  <i class="bi bi-person-gear" aria-hidden="true"></i>
+                  <span>แก้ไขโปรไฟล์</span>
+                </a>
+              <% } %>
+            <% } %>
+            <% if (_canUseTotp) { %>
+              <button type="button" class="header-user-menu-item" role="menuitem" onclick="closeHeaderUserMenu(); if (window.openTotpManageModal) window.openTotpManageModal();">
+                <i class="bi bi-qr-code-scan" aria-hidden="true"></i>
+                <span style="flex:1; text-align:left; white-space:nowrap;">Google Authenticator (2FA)</span>
+                <span data-totp-status-pill class="badge rounded-pill <%= _totpUserOn ? 'bg-success' : 'bg-secondary' %>" style="font-size:0.65rem; flex-shrink:0;"><%= _totpUserOn ? 'เปิด' : 'ปิด' %></span>
+              </button>
+            <% } %>
+            <% if (_can('view_dashboard') && _activeNav !== 'dashboard') { %>
+              <a href="<%= _dashHref %>" class="header-user-menu-item" role="menuitem">
+                <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                <span>แดชบอร์ด</span>
+              </a>
+            <% } %>
+            <% if (_can('view_manage_events') && _activeNav !== 'manage') { %>
+              <a href="<%= _manageHref %>" class="header-user-menu-item" role="menuitem">
+                <i class="bi bi-calendar-plus" aria-hidden="true"></i>
+                <span>จัดการนัดหมาย</span>
+              </a>
+            <% } %>
+            <% if (_can('manage_trash') && _activeNav !== 'trash') { %>
+              <a href="/trash" class="header-user-menu-item" role="menuitem">
+                <i class="bi bi-trash3" aria-hidden="true"></i>
+                <span>ถังขยะวาระงาน<% if (typeof trashedEventsCount !== 'undefined' && trashedEventsCount > 0) { %> (<%= trashedEventsCount %>)<% } %></span>
+              </a>
+            <% } %>
+            <% if (_canPage('page_shows') && _activeNav !== 'shows') { %>
+              <a href="<%= _liveBoardHref %>" class="header-user-menu-item" role="menuitem">
+                <i class="bi bi-tv" aria-hidden="true"></i>
+                <span>หน้าจอแสดงผล</span>
+              </a>
+            <% } %>
+            <% if (_can('view_audit_log') && _activeNav !== 'audit') { %>
+              <a href="<%= _isMob ? '/m_audit' : '/audit' %>" class="header-user-menu-item" role="menuitem">
+                <i class="bi bi-journal-check" aria-hidden="true"></i>
+                <span>ประวัติระบบ</span>
+              </a>
+            <% } %>
+            <% if (_canPage('page_home') && _activeNav !== 'home') { %>
+              <a href="<%= _homeHref %>" class="header-user-menu-item" role="menuitem">
+                <i class="bi bi-house-door" aria-hidden="true"></i>
+                <span>หน้าแรก</span>
+              </a>
+            <% } %>
+            <a href="<%= _edmsHref %>" class="header-user-menu-item <%= _activeNav === 'edms' ? 'active' : '' %>" role="menuitem">
+              <i class="bi bi-journal-text" aria-hidden="true"></i>
+              <span>ระบบสารบรรณ (EDMS)</span>
+            </a>
+            <div class="header-user-menu-divider" role="separator"></div>
+            <a href="/logout" class="header-user-menu-item danger" role="menuitem">
+              <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+              <span>ออกจากระบบ</span>
+            </a>
+          </div>
+        </div>
+      <% } %>
+      <% if (_headerShareBtn) { %>
+        <button type="button" class="header-share-btn" data-bs-toggle="modal" data-bs-target="#shareModal" title="แชร์ตาราง" aria-label="แชร์ตาราง">
+          <i class="bi bi-share-fill" aria-hidden="true"></i>
+          <span class="header-share-label">แชร์ตาราง</span>
+        </button>
+      <% } %>
+      <button class="theme-toggle" id="themeToggle" type="button" title="สลับธีม">
+        <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<%- include('mobile_main_menu') %>
+<script src="/smart-update-client.js?v=20261221" defer></script>
+<script>
+(function() {
+  var wrap = document.getElementById('headerUserMenuWrap');
+  var btn = document.getElementById('headerUserChip');
+  var menu = document.getElementById('headerUserDropdown');
+  if (!wrap || !btn || !menu) return;
+  function adjustDropdownPosition() {
+    menu.style.right = '0px';
+    menu.style.left = 'auto';
+    var rect = menu.getBoundingClientRect();
+    var pad = window.innerWidth <= 375 ? 8 : 12;
+    if (rect.left < pad) {
+      var shift = Math.min(pad - rect.left, (window.innerWidth - pad) - rect.right);
+      if (shift > 0) {
+        menu.style.right = (-shift) + 'px';
+      }
+    }
+  }
+  function setOpen(open) {
+    wrap.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      menu.removeAttribute('hidden');
+      adjustDropdownPosition();
+    } else {
+      menu.setAttribute('hidden', '');
+      menu.style.right = '';
+      menu.style.left = '';
+    }
+  }
+  window.closeHeaderUserMenu = function() { setOpen(false); };
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    setOpen(menu.hasAttribute('hidden'));
+  });
+  window.addEventListener('resize', function() {
+    if (!menu.hasAttribute('hidden')) adjustDropdownPosition();
+  });
+  document.addEventListener('click', function(e) {
+    if (!wrap.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') setOpen(false);
+  });
+})();
+</script>
+
+<% if (!_hideToolbar) { %>
+<nav class="app-toolbar" id="appToolbar" aria-label="เมนูนำทางหลัก">
+  <div class="toolbar-left">
+    <div class="toolbar-top-row">
+      <div class="today-label"><i class="bi <%= _pageIcon %>"></i> <%= _pageTitle %></div>
+      <button type="button" class="toolbar-mobile-toggle" id="toolbarMobileToggle" aria-expanded="false" aria-controls="toolbarPills">
+        <i class="bi bi-list" aria-hidden="true"></i>
+        <span>เมนูระบบ</span>
+        <i class="bi bi-chevron-down toolbar-mobile-chevron" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="toolbar-pills" id="toolbarPills">
+    <% if (_isStaffNav) { %>
+      <% if (_canPage('page_home')) { %>
+      <a href="<%= _homeHref %>" class="toolbar-pill-btn <%= _activeNav === 'home' ? 'active' : '' %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-house-door"></i></span> หน้าแรก
+      </a>
+      <% } %>
+      <% if (_can('view_dashboard')) { %>
+      <a href="<%= _dashHref %>" class="toolbar-pill-btn <%= _activeNav === 'dashboard' ? 'active' : '' %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-speedometer2"></i></span> แดชบอร์ด
+      </a>
+      <% } %>
+      <% if (_can('view_manage_events')) { %>
+      <a href="<%= _manageHref %>" class="toolbar-pill-btn <%= _activeNav === 'manage' ? 'active' : '' %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-calendar-plus"></i></span> จัดการวาระงาน
+      </a>
+      <% } %>
+      <% const _hasViewsDropdown = _canPage('page_calendar') || _canPage('page_cards') || _canPage('page_shows'); %>
+      <% if (_hasViewsDropdown) { %>
+      <div class="dropdown" style="display: inline-block;">
+        <button class="toolbar-pill-btn dropdown-toggle <%= _isViewsActive ? 'active' : '' %>" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="toolbar-pill-icon"><i class="bi bi-grid-1x2"></i></span> มุมมอง &amp; แสดงผล
+        </button>
+        <ul class="dropdown-menu dropdown-menu-themed">
+          <% if (_canPage('page_calendar')) { %>
+          <li><a class="dropdown-item <%= _activeNav === 'calendar' ? 'active' : '' %>" href="/calendar"><i class="bi bi-calendar3"></i> มุมมองปฏิทินรายเดือน</a></li>
+          <% } %>
+          <% if (_canPage('page_cards')) { %>
+          <li><a class="dropdown-item <%= _activeNav === 'cards' ? 'active' : '' %>" href="/cards"><i class="bi bi-grid-3x3-gap"></i> มุมมองการ์ดภารกิจ</a></li>
+          <% } %>
+          <% if (_canPage('page_shows')) { %>
+          <li><a class="dropdown-item <%= _activeNav === 'shows' ? 'active' : '' %>" href="<%= _liveBoardHref %>"><i class="bi bi-tv"></i> หน้าจอแสดงผล</a></li>
+          <% } %>
+        </ul>
+      </div>
+      <% } %>
+      <% if (_canViewAnyReport) { %>
+      <a href="<%= _reportHref %>" class="toolbar-pill-btn <%= _activeNav === 'report' ? 'active' : '' %>" title="<%= _reportLinkTitle %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-printer-fill"></i></span> พิมพ์วาระงาน
+      </a>
+      <% } %>
+      <a href="<%= _edmsHref %>" class="toolbar-pill-btn <%= _activeNav === 'edms' ? 'active' : '' %>" title="เปิดระบบสารบรรณอิเล็กทรอนิกส์ (EDMS)">
+        <span class="toolbar-pill-icon"><i class="bi bi-journal-text"></i></span> ระบบสารบรรณ
+      </a>
+      <%
+        const _canSysSettingsNav = _canPage('page_system_settings') && (_can('manage_system_settings') || _can('manage_legal_documents') || _can('manage_fail2ban') || _can('manage_system_totp'));
+        const _hasEventsReportCat = _can('view_old_events') || _canViewAnyReport;
+        const _hasPeopleUsersCat = _canPage('page_persons') || _canPage('page_positions') || _canPage('page_duty_status') || _canPage('page_users') || _canPage('page_permissions') || _can('view_online_users');
+        const _hasMasterDataCat = _canPage('page_departments') || _canPage('page_chairman') || _canPage('page_dress') || _canPage('page_ceremonial_teams') || _canPage('page_categories');
+        const _hasSystemCat = _canSysSettingsNav || _can('manage_integrations') || _can('manage_api_keys') || _can('view_audit_log') || _can('inspect_duplicate_files') || _can('backup_system') || (_isAdmin && _can('manage_smart_updates')) || _can('manage_changelog') || _canPage('page_changelogs') || _canPage('page_manual');
+        const _visibleCatCount = (_hasEventsReportCat ? 1 : 0) + (_hasPeopleUsersCat ? 1 : 0) + (_hasMasterDataCat ? 1 : 0) + (_hasSystemCat ? 1 : 0);
+      %>
+      <% if (_visibleCatCount > 0) { %>
+      <div class="dropdown" style="display: inline-block;">
+        <button class="toolbar-pill-btn dropdown-toggle <%= _isMainMenuActive ? 'active' : '' %>" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+          <span class="toolbar-pill-icon"><i class="bi bi-grid-fill"></i></span> เมนูหลัก
+        </button>
+        <div class="dropdown-menu dropdown-menu-themed main-menu-dropdown<%= _visibleCatCount <= 1 ? ' is-single-col' : '' %>">
+          <div class="main-menu-grid">
+            <% if (_hasEventsReportCat) { %>
+            <div class="main-menu-cat">
+              <div class="main-menu-cat-head"><i class="bi bi-calendar2-check-fill"></i> <span>วาระงาน &amp; รายงาน</span></div>
+              <% if (_can('view_old_events')) { %>
+              <a class="main-menu-item <%= _activeNav === 'old_events' ? 'active' : '' %>" href="<%= _oldEventsHref %>">
+                <span class="main-menu-ic amber"><i class="bi bi-clock-history"></i></span>
+                <span class="main-menu-label">วาระงานที่ผ่านมา</span>
+              </a>
+              <% } %>
+              <% if (_canViewStdReport) { %>
+              <a class="main-menu-item <%= _activeNav === 'report' ? 'active' : '' %>" href="/report">
+                <span class="main-menu-ic indigo"><i class="bi bi-file-earmark-text-fill"></i></span>
+                <span class="main-menu-label">พิมพ์วาระงาน</span>
+              </a>
+              <% } %>
+              <% if (_canViewCompactReport) { %>
+              <a class="main-menu-item <%= _activeNav === 'report' ? 'active' : '' %>" href="/report?format=compact">
+                <span class="main-menu-ic teal"><i class="bi bi-table"></i></span>
+                <span class="main-menu-label">พิมพ์วาระงาน</span>
+              </a>
+              <% } %>
+            </div>
+            <% } %>
+
+            <% if (_hasPeopleUsersCat) { %>
+            <div class="main-menu-cat">
+              <div class="main-menu-cat-head"><i class="bi bi-people-fill"></i> <span>บุคลากร &amp; ผู้ใช้งาน</span></div>
+              <% if (_canPage('page_persons')) { %>
+              <a class="main-menu-item <%= _activeNav === 'persons' ? 'active' : '' %>" href="/persons">
+                <span class="main-menu-ic blue"><i class="bi bi-person-badge-fill"></i></span>
+                <span class="main-menu-label">ข้อมูลบุคลากร</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_positions')) { %>
+              <a class="main-menu-item <%= _activeNav === 'positions' ? 'active' : '' %>" href="/positions">
+                <span class="main-menu-ic purple"><i class="bi bi-briefcase-fill"></i></span>
+                <span class="main-menu-label">ข้อมูลตำแหน่ง</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_duty_status')) { %>
+              <a class="main-menu-item <%= _activeNav === 'duty_status' ? 'active' : '' %>" href="/duty-status">
+                <span class="main-menu-ic green"><i class="bi bi-calendar2-check"></i></span>
+                <span class="main-menu-label">สถานะปฏิบัติราชการ</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_users')) { %>
+              <a class="main-menu-item <%= _activeNav === 'setting' ? 'active' : '' %>" href="<%= _isMob ? '/m_setting' : '/setting' %>">
+                <span class="main-menu-ic blue"><i class="bi bi-people"></i></span>
+                <span class="main-menu-label">จัดการผู้ใช้งาน</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_permissions')) { %>
+              <a class="main-menu-item <%= _activeNav === 'permissions' ? 'active' : '' %>" href="<%= _isMob ? '/m_permissions' : '/permissions' %>">
+                <span class="main-menu-ic rose"><i class="bi bi-shield-check"></i></span>
+                <span class="main-menu-label">กำหนดสิทธิ์ผู้ใช้งาน</span>
+              </a>
+              <% } %>
+              <% if (_can('view_online_users')) { %>
+              <a class="main-menu-item <%= _activeNav === 'online_users' ? 'active' : '' %>" href="/online-users">
+                <span class="main-menu-ic teal"><i class="bi bi-broadcast"></i></span>
+                <span class="main-menu-label">ผู้ใช้ออนไลน์ในระบบ</span>
+              </a>
+              <% } %>
+            </div>
+            <% } %>
+
+            <% if (_hasMasterDataCat) { %>
+            <div class="main-menu-cat">
+              <div class="main-menu-cat-head"><i class="bi bi-database-fill-gear"></i> <span>ข้อมูลหลัก</span></div>
+              <% if (_canPage('page_departments')) { %>
+              <a class="main-menu-item <%= _activeNav === 'departments' ? 'active' : '' %>" href="/departments">
+                <span class="main-menu-ic indigo"><i class="bi bi-building"></i></span>
+                <span class="main-menu-label">รายชื่อหน่วยงาน</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_chairman')) { %>
+              <a class="main-menu-item <%= _activeNav === 'chairman' ? 'active' : '' %>" href="/chairman">
+                <span class="main-menu-ic teal"><i class="bi bi-person-square"></i></span>
+                <span class="main-menu-label">รายชื่อประธาน</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_dress')) { %>
+              <a class="main-menu-item <%= _activeNav === 'dress' ? 'active' : '' %>" href="/dress">
+                <span class="main-menu-ic amber"><i class="bi bi-person-lines-fill"></i></span>
+                <span class="main-menu-label">การแต่งกาย</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_ceremonial_teams')) { %>
+              <a class="main-menu-item <%= _activeNav === 'ceremonial_teams' ? 'active' : '' %>" href="/ceremonial-teams">
+                <span class="main-menu-ic purple"><i class="bi bi-award-fill"></i></span>
+                <span class="main-menu-label">ชุดเวรพิธีการ</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_categories')) { %>
+              <a class="main-menu-item <%= _activeNav === 'categories' ? 'active' : '' %>" href="/categories">
+                <span class="main-menu-ic rose"><i class="bi bi-tags"></i></span>
+                <span class="main-menu-label">ประเภทภารกิจ</span>
+              </a>
+              <% } %>
+            </div>
+            <% } %>
+
+            <% if (_hasSystemCat) { %>
+            <div class="main-menu-cat">
+              <div class="main-menu-cat-head"><i class="bi bi-sliders"></i> <span>ระบบ &amp; การเชื่อมต่อ</span></div>
+              <% if (_canSysSettingsNav) { %>
+              <a class="main-menu-item <%= _activeNav === 'system_settings' ? 'active' : '' %>" href="<%= _isMob ? '/m_system_settings' : '/system-settings' %>">
+                <span class="main-menu-ic indigo"><i class="bi bi-gear-fill"></i></span>
+                <span class="main-menu-label">ตั้งค่าระบบ</span>
+              </a>
+              <% } %>
+              <% if (_can('manage_integrations')) { %>
+              <a class="main-menu-item <%= _activeNav === 'integrations' ? 'active' : '' %>" href="/integrations">
+                <span class="main-menu-ic teal"><i class="bi bi-broadcast-pin"></i></span>
+                <span class="main-menu-label">การเชื่อมต่อ</span>
+              </a>
+              <% } %>
+              <% if (_can('manage_api_keys')) { %>
+              <a class="main-menu-item <%= _activeNav === 'api_management' ? 'active' : '' %>" href="/api-management">
+                <span class="main-menu-ic purple"><i class="bi bi-code-slash"></i></span>
+                <span class="main-menu-label">API Management</span>
+              </a>
+              <% } %>
+              <% if (_can('view_audit_log')) { %>
+              <a class="main-menu-item <%= _activeNav === 'audit' ? 'active' : '' %>" href="<%= _isMob ? '/m_audit' : '/audit' %>">
+                <span class="main-menu-ic indigo"><i class="bi bi-journal-check"></i></span>
+                <span class="main-menu-label">ประวัติระบบ</span>
+              </a>
+              <% } %>
+              <% if (_can('inspect_duplicate_files')) { %>
+              <a class="main-menu-item <%= _activeNav === 'duplicate_files' ? 'active' : '' %>" href="/duplicate-files">
+                <span class="main-menu-ic amber"><i class="bi bi-files"></i></span>
+                <span class="main-menu-label">ตรวจสอบไฟล์ซ้ำ</span>
+              </a>
+              <% } %>
+              <% if (_can('backup_system')) { %>
+              <a class="main-menu-item <%= _activeNav === 'backup_center' ? 'active' : '' %>" href="/backup">
+                <span class="main-menu-ic green"><i class="bi bi-archive-fill"></i></span>
+                <span class="main-menu-label">สำรองข้อมูล &amp; กู้คืนข้อมูล</span>
+              </a>
+              <% } %>
+              <% if (_isAdmin && _can('manage_smart_updates')) { %>
+              <a class="main-menu-item <%= _activeNav === 'hot_updates' ? 'active' : '' %>" href="/smart-updates">
+                <span class="main-menu-ic teal"><i class="bi bi-rocket-takeoff-fill"></i></span>
+                <span class="main-menu-label">Smart Update Engine</span>
+              </a>
+              <% } %>
+              <% if (_can('manage_changelog')) { %>
+              <a class="main-menu-item <%= _activeNav === 'add_changelog' ? 'active' : '' %>" href="/add_changelog">
+                <span class="main-menu-ic gray"><i class="bi bi-card-list"></i></span>
+                <span class="main-menu-label">จัดการบันทึกการเปลี่ยนแปลง</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_changelogs')) { %>
+              <a class="main-menu-item <%= _activeNav === 'changelog' ? 'active' : '' %>" href="/changelogs">
+                <span class="main-menu-ic amber"><i class="bi bi-journal-code"></i></span>
+                <span class="main-menu-label">บันทึกการเปลี่ยนแปลง</span>
+              </a>
+              <% } %>
+              <% if (_canPage('page_manual')) { %>
+              <a class="main-menu-item <%= _activeNav === 'manual' ? 'active' : '' %>" href="/manual">
+                <span class="main-menu-ic blue"><i class="bi bi-book-half"></i></span>
+                <span class="main-menu-label">คู่มือการใช้งาน</span>
+              </a>
+              <% } %>
+            </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+      <% } %>
+    <% } else { %>
+      <a href="<%= _homeHref %>" class="toolbar-pill-btn <%= _activeNav === 'home' ? 'active' : '' %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-house-door"></i></span> หน้าแรก
+      </a>
+      <a href="/calendar" class="toolbar-pill-btn <%= _activeNav === 'calendar' ? 'active' : '' %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-calendar3"></i></span> มุมมองปฏิทิน
+      </a>
+      <a href="/cards" class="toolbar-pill-btn <%= _activeNav === 'cards' ? 'active' : '' %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-grid-3x3-gap"></i></span> มุมมองการ์ด
+      </a>
+      <a href="/shows" class="toolbar-pill-btn <%= _activeNav === 'shows' ? 'active' : '' %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-tv"></i></span> หน้าจอแสดงผล
+      </a>
+      <a href="/manual" class="toolbar-pill-btn <%= _activeNav === 'manual' ? 'active' : '' %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-book-half"></i></span> คู่มือการใช้งาน
+      </a>
+      <a href="/login" class="toolbar-pill-btn <%= _activeNav === 'login' ? 'active' : '' %>">
+        <span class="toolbar-pill-icon"><i class="bi bi-box-arrow-in-right"></i></span> เข้าสู่ระบบ
+      </a>
+    <% } %>
+    </div>
+  </div>
+
+  <%
+    const _hasRightUtility = Boolean(_showTodayStatus || (_showNotificationBtn && _hasUser) || _showShareBtn);
+    const _hasTrashBtn = Boolean(_isStaffNav && _can('manage_trash'));
+    const _trashCountNum = (typeof trashedEventsCount !== 'undefined' && Number(trashedEventsCount) > 0) ? Number(trashedEventsCount) : 0;
+  %>
+  <% if (_isStaffNav || _hasRightUtility) { %>
+  <div class="toolbar-right">
+    <% if (_showTodayStatus) { %>
+      <% if (typeof totalEvents !== 'undefined' && totalEvents > 0) { %>
+        <span class="status-pill has-events">
+          <i class="bi bi-calendar-check"></i> มีวาระงาน <%= totalEvents %> รายการ
+        </span>
+      <% } else if (typeof completedEvents !== 'undefined' && completedEvents > 0) { %>
+        <span class="status-pill done-events">
+          <i class="bi bi-check-circle"></i> วาระงานวันนี้เสร็จสิ้นแล้ว
+        </span>
+      <% } else { %>
+        <span class="status-pill no-events">
+          <i class="bi bi-calendar-x"></i> ไม่มีวาระงานในวันนี้
+        </span>
+      <% } %>
+    <% } %>
+    <% if (_showNotificationBtn && _hasUser) { %>
+      <button type="button" class="toolbar-pill-btn notif-btn-wrap" id="notificationBtn">
+        <span class="toolbar-pill-icon"><i class="bi bi-bell-fill"></i></span>
+        <span>แจ้งเตือน</span>
+        <span class="notif-badge is-zero" id="notifBadge">0</span>
+      </button>
+    <% } %>
+    <% if (_showShareBtn) { %>
+      <button type="button" class="toolbar-pill-btn" data-bs-toggle="modal" data-bs-target="#shareModal">
+        <span class="toolbar-pill-icon"><i class="bi bi-share-fill"></i></span>
+        <span>แชร์ตาราง</span>
+      </button>
+    <% } %>
+    <% if (_isStaffNav) { %>
+      <div class="toolbar-end-actions<%= _hasRightUtility ? ' has-divider' : '' %>" role="group" aria-label="ถังขยะและออกจากระบบ">
+        <% if (_hasTrashBtn) { %>
+          <a href="/trash"
+             class="toolbar-pill-btn toolbar-trash-btn <%= _activeNav === 'trash' ? 'active' : '' %><%= _trashCountNum > 0 ? ' has-items' : '' %>"
+             title="ถังขยะวาระงาน<%= _trashCountNum > 0 ? ' (' + _trashCountNum + ' รายการ)' : '' %>"
+             aria-label="ถังขยะวาระงาน<%= _trashCountNum > 0 ? ' (' + _trashCountNum + ' รายการ)' : '' %>">
+            <span class="toolbar-pill-icon" aria-hidden="true"><i class="bi bi-trash3-fill"></i></span>
+            <span>ถังขยะ</span>
+            <% if (_trashCountNum > 0) { %>
+              <span class="toolbar-trash-count"><%= _trashCountNum %></span>
+            <% } %>
+          </a>
+        <% } %>
+        <a href="/logout"
+           class="toolbar-pill-btn toolbar-logout-btn danger"
+           title="ออกจากระบบ"
+           aria-label="ออกจากระบบ">
+          <span class="toolbar-pill-icon" aria-hidden="true"><i class="bi bi-box-arrow-right"></i></span>
+          <span>ออกจากระบบ</span>
+        </a>
+      </div>
+    <% } %>
+  </div>
+  <% } %>
+</nav>
+<script>
+(function() {
+  var toolbar = document.getElementById('appToolbar');
+  var toggle = document.getElementById('toolbarMobileToggle');
+  if (!toolbar || !toggle) return;
+  toggle.addEventListener('click', function() {
+    var isOpen = toolbar.classList.toggle('is-nav-open');
+    toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+})();
+</script>
+<% } %>

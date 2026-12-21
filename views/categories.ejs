@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>จัดการประเภทภารกิจ — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/admin_page_styles') %>
+<style>
+.cat-swatch {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0,0,0,.14);
+  transition: background-color .18s ease;
+}
+.cat-swatch-lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 1.4rem;
+}
+
+.cat-live-preview {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: .85rem 1rem;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  flex-wrap: wrap;
+}
+.cat-preview-info { flex: 1; min-width: 170px; }
+.cat-preview-label { font-size: .74rem; color: var(--text-muted); font-weight: 500; }
+.cat-preview-title { font-size: .96rem; font-weight: 700; color: var(--text-primary); margin-top: 1px; }
+.cat-preview-meta { font-family: 'JetBrains Mono', monospace; font-size: .74rem; color: var(--text-muted); margin-top: 2px; }
+.cat-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .34rem .78rem;
+  border-radius: 8px;
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 600;
+  max-width: 100%;
+}
+.cat-preview-badge span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.color-picker-row { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.color-input-box { width: 52px; height: 38px; padding: 3px; border-radius: 8px; flex-shrink: 0; }
+.color-presets { display: flex; align-items: center; gap: .38rem; flex-wrap: wrap; }
+.color-preset-btn {
+  width: 26px; height: 26px; border-radius: 7px; border: 2px solid transparent;
+  cursor: pointer; padding: 0;
+  transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.15);
+}
+.color-preset-btn:hover { transform: scale(1.08); }
+.color-preset-btn.active {
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--brand-500);
+}
+
+.icon-picker-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: .85rem;
+}
+.icon-picker-toolbar {
+  display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; margin-bottom: .65rem;
+}
+.icon-search-wrap { position: relative; flex: 1 1 220px; }
+.icon-search-wrap > i {
+  position: absolute; left: .75rem; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); pointer-events: none; font-size: .9rem;
+}
+.icon-search-input { padding-left: 2.15rem !important; height: 38px; font-size: .88rem; }
+.icon-custom-wrap { flex: 0 1 250px; min-width: 190px; }
+.icon-custom-wrap .input-group-text {
+  font-family: 'JetBrains Mono', monospace; font-size: .78rem;
+  background: var(--bg-surface); color: var(--text-muted); border-color: var(--border-strong);
+}
+.icon-custom-input { font-family: 'JetBrains Mono', monospace; font-size: .84rem; height: 38px; }
+
+.icon-group-tabs {
+  display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .7rem;
+}
+.icon-group-tab {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-radius: 8px;
+  padding: .3rem .72rem;
+  font-size: .77rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.icon-group-tab:hover { border-color: var(--brand-400); color: var(--brand-600); }
+[data-theme="dark"] .icon-group-tab:hover { color: var(--accent-sky); }
+.icon-group-tab.active {
+  background: var(--brand-600); border-color: var(--brand-600); color: #fff;
+}
+.icon-group-tab .tab-count { font-size: .7rem; opacity: .82; font-variant-numeric: tabular-nums; }
+
+.icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: .45rem;
+  max-height: 248px;
+  overflow-y: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+.icon-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .28rem; padding: .55rem .3rem; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary);
+  cursor: pointer; text-align: center;
+  transition: border-color .15s ease, background-color .15s ease;
+  min-height: 66px;
+}
+.icon-tile:hover { border-color: var(--brand-400); }
+.icon-tile i { font-size: 1.28rem; line-height: 1; }
+.icon-tile-label {
+  font-size: .68rem; line-height: 1.15; color: var(--text-muted);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.icon-tile.active {
+  background: var(--brand-600); border-color: var(--brand-600); color: #fff;
+}
+.icon-tile.active .icon-tile-label { color: rgba(255,255,255,.92); font-weight: 600; }
+
+.icon-picker-empty {
+  grid-column: 1 / -1; text-align: center; padding: 1.5rem .75rem;
+  color: var(--text-muted); font-size: .86rem;
+}
+.icon-picker-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .5rem; flex-wrap: wrap; margin-top: .55rem;
+  font-size: .75rem; color: var(--text-muted);
+}
+
+.cat-color-dot {
+  display: inline-block; width: 11px; height: 11px; border-radius: 3px;
+  vertical-align: middle; margin-right: 5px;
+}
+
+@media (max-width: 768px) {
+  .icon-picker-grid {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    max-height: 220px;
+  }
+  .icon-custom-wrap {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'จัดการประเภทภารกิจ / หมวดหมู่',
+  pageIcon: 'bi-tags-fill',
+  activeNav: 'categories'
+}) %>
+
+<%
+  const _catList = Array.isArray(categories) ? categories : [];
+  const _usageMap = (typeof categoryUsageMap !== 'undefined' && categoryUsageMap) ? categoryUsageMap : {};
+  const _usedCatCount = _catList.filter(function(c) { return Number(_usageMap[c.id] || 0) > 0; }).length;
+  const _totalCatEvents = _catList.reduce(function(sum, c) { return sum + Number(_usageMap[c.id] || 0); }, 0);
+  const _canMasterEdit = typeof can === 'function' ? can('manage_master_options') : true;
+  const _startOpenAdd = _canMasterEdit && (!_catList.length || Boolean(flashError));
+%>
+
+<main class="app-main adm-main">
+  <header class="adm-head">
+    <div class="adm-head-body">
+      <div class="adm-kicker"><i class="bi bi-database-fill-gear" aria-hidden="true"></i> ข้อมูลหลักวาระงาน · <%= typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สนง.ปภ.จ.ระยอง' %></div>
+      <h1 class="adm-title"><i class="bi bi-tags-fill" aria-hidden="true"></i> ข้อมูลประเภทภารกิจและหมวดหมู่</h1>
+      <p class="adm-desc">กำหนดหมวดหมู่สีและสัญลักษณ์ไอคอนสำหรับจำแนกภารกิจในปฏิทิน ตารางงาน และรายงานสถิติ</p>
+    </div>
+    <% if (_canMasterEdit) { %>
+    <div class="adm-head-actions single-action">
+      <button type="button" class="tb-btn tb-btn-primary" id="toggleAddCategoryBtn" onclick="toggleAddCategoryPanel()">
+        <i class="bi bi-plus-circle-fill"></i> <span id="toggleAddCategoryBtnText"><%= _startOpenAdd ? 'ซ่อนแบบฟอร์มเพิ่มประเภท' : 'เพิ่มประเภทภารกิจใหม่' %></span>
+      </button>
+    </div>
+    <% } %>
+  </header>
+
+  <% if (flashSuccess) { %>
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      <i class="bi bi-check-circle-fill me-1"></i> <%= flashSuccess %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+  <% if (flashError) { %>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i> <%= flashError %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+
+  <% if (_canMasterEdit) { %>
+  <section class="adm-panel<%= _startOpenAdd ? '' : ' is-collapsed' %>" id="addCategoryPanel" aria-label="เพิ่มประเภทภารกิจใหม่">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title"><i class="bi bi-plus-circle-fill" aria-hidden="true"></i> เพิ่มประเภทภารกิจใหม่</h2>
+      <div class="adm-panel-actions">
+        <span class="adm-panel-meta" id="addIconCatalogCount">100+ ไอคอนพร้อมใช้</span>
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="toggleAddCategoryPanel()">
+          <i class="bi bi-chevron-<%= _startOpenAdd ? 'up' : 'down' %>" id="addCategoryChevron"></i>
+          <span id="addCategoryHeadToggleText"><%= _startOpenAdd ? 'ย่อลง' : 'เปิดฟอร์ม' %></span>
+        </button>
+      </div>
+    </div>
+    <div class="adm-panel-body">
+      <form method="POST" action="/categories" class="row g-3">
+        <input type="hidden" name="action" value="add">
+
+        <div class="col-12 col-lg-7">
+          <label class="form-label" style="font-weight:600" for="addCatName">ชื่อประเภทภารกิจ <span class="text-danger">*</span></label>
+          <input type="text" name="name" id="addCatName" class="form-control" required placeholder="เช่น ประชุมคณะทำงาน / ลงพื้นที่ตรวจราชการ / ฝึกซ้อมแผน ปภ." style="height:42px">
+        </div>
+
+        <div class="col-12 col-lg-5">
+          <label class="form-label" style="font-weight:600" for="addCatColor">สีประจำหมวด</label>
+          <div class="color-picker-row">
+            <input type="color" name="color" id="addCatColor" class="form-control form-control-color color-input-box" value="#1e6fd9" title="เลือกสีอิสระ">
+            <div class="color-presets" data-color-presets="add"></div>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <div class="cat-live-preview">
+            <span class="cat-swatch cat-swatch-lg" id="addPreviewSwatch" style="background:#1e6fd9">
+              <i class="bi bi-people-fill" id="addPreviewIcon"></i>
+            </span>
+            <div class="cat-preview-info">
+              <div class="cat-preview-label">ตัวอย่างการแสดงผล</div>
+              <div class="cat-preview-title" id="addPreviewTitle">ประเภทภารกิจใหม่</div>
+              <div class="cat-preview-meta" id="addPreviewMeta">#1e6fd9 · bi-people-fill</div>
+            </div>
+            <span class="cat-preview-badge" id="addPreviewBadge" style="background:#1e6fd9">
+              <i class="bi bi-people-fill" id="addPreviewBadgeIcon"></i>
+              <span id="addPreviewBadgeText">ประเภทภารกิจใหม่</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label" style="font-weight:600">เลือกไอคอนประจำหมวดหมู่</label>
+          <div class="icon-picker-box" id="addIconPicker">
+            <div class="icon-picker-toolbar">
+              <div class="icon-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="search" class="form-control icon-search-input" id="addIconSearch" placeholder="ค้นหาไอคอน เช่น ประชุม, ไฟ, น้ำ, รถ, รางวัล, shield...">
+              </div>
+              <div class="icon-custom-wrap">
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-code-slash"></i></span>
+                  <input type="text" name="icon" id="addIconInput" class="form-control icon-custom-input" value="bi-people-fill" required placeholder="เช่น bi-people-fill" aria-label="คลาสไอคอน Bootstrap">
+                </div>
+              </div>
+            </div>
+            <div class="icon-group-tabs" id="addIconTabs"></div>
+            <div class="icon-picker-grid" id="addIconGrid"></div>
+            <div class="icon-picker-footer">
+              <span id="addIconSelectedDesc">ไอคอนที่เลือก: ประชุม / คณะทำงาน (bi-people-fill)</span>
+              <span>คลิกเลือกจากตาราง หรือพิมพ์ชื่อคลาส Bootstrap Icons อื่นได้</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 d-flex justify-content-end gap-2 flex-wrap">
+          <button type="button" class="tb-btn tb-btn-ghost" onclick="toggleAddCategoryPanel(false)">ยกเลิก</button>
+          <button type="submit" class="tb-btn tb-btn-primary" style="min-height:44px; padding:0 22px">
+            <i class="bi bi-plus-lg"></i> เพิ่มประเภทภารกิจ
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+  <% } else { %>
+  <div class="adm-alert is-info" role="status">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-eye-fill"></i></div>
+      <div>
+        <div class="adm-alert-title">โหมดดูข้อมูลอย่างเดียว</div>
+        <div class="adm-alert-sub">บทบาทของคุณสามารถเรียกดูประเภทภารกิจได้ แต่ไม่มีสิทธิ์เพิ่ม แก้ไข หรือลบข้อมูลตัวเลือกหลัก</div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <section class="adm-panel" aria-label="รายการประเภทภารกิจ">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title"><i class="bi bi-list-ul" aria-hidden="true"></i> รายการประเภทภารกิจ</h2>
+      <span class="adm-panel-meta">ทั้งหมด <%= _catList.length %> หมวดหมู่</span>
+    </div>
+
+    <% if (!_catList.length) { %>
+      <div class="empty-state">
+        <i class="bi bi-tags"></i>
+        <h5>ยังไม่มีประเภทภารกิจ</h5>
+        <p>เพิ่มประเภทภารกิจแรกด้วยแบบฟอร์มด้านบน</p>
+      </div>
+    <% } else { %>
+      <!-- Desktop Table View -->
+      <div class="adm-desktop-table">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th class="center" style="width:74px">ลำดับ</th>
+              <th class="center" style="width:80px">สัญลักษณ์</th>
+              <th>ชื่อประเภทภารกิจ</th>
+              <th>รหัสสีและไอคอน</th>
+              <% if (_canMasterEdit) { %><th class="right" style="width:185px">จัดการ</th><% } %>
+            </tr>
+          </thead>
+          <tbody>
+            <% _catList.forEach(function(cat, idx) {
+              const _usageCount = Number(_usageMap[cat.id] || 0);
+            %>
+              <tr>
+                <td class="center"><span class="adm-row-num"><%= String(idx + 1).padStart(2, '0') %></span></td>
+                <td class="center">
+                  <span class="cat-swatch" style="background:<%= cat.color %>"><i class="bi <%= cat.icon %>"></i></span>
+                </td>
+                <td>
+                  <div class="adm-item-name">
+                    <%= cat.name %>
+                    <% if (_usageCount > 0) { %>
+                      <span class="adm-meta-inline ms-2">· ใช้งาน <%= _usageCount %> วาระ</span>
+                    <% } %>
+                  </div>
+                </td>
+                <td>
+                  <span class="cat-color-dot" style="background:<%= cat.color %>"></span>
+                  <span class="adm-id-code"><%= cat.color %> · <%= cat.icon %></span>
+                </td>
+                <% if (_canMasterEdit) { %>
+                <td class="right">
+                  <div class="adm-row-actions">
+                    <button
+                      type="button"
+                      class="tb-btn tb-btn-gold tb-btn-sm js-edit-cat-btn"
+                      data-cat-id="<%= cat.id %>"
+                      data-cat-name="<%= cat.name %>"
+                      data-cat-color="<%= cat.color %>"
+                      data-cat-icon="<%= cat.icon %>"
+                    ><i class="bi bi-pencil"></i> แก้ไข</button>
+                    <button
+                      type="button"
+                      class="tb-btn tb-btn-danger tb-btn-sm js-delete-cat-btn"
+                      data-cat-id="<%= cat.id %>"
+                      data-cat-name="<%= cat.name %>"
+                      data-cat-color="<%= cat.color %>"
+                      data-cat-icon="<%= cat.icon %>"
+                      data-cat-usage="<%= _usageCount %>"
+                    ><i class="bi bi-trash"></i> ลบ</button>
+                  </div>
+                </td>
+                <% } %>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile List View -->
+      <div class="adm-mobile-list">
+        <% _catList.forEach(function(cat, idx) {
+          const _usageCount = Number(_usageMap[cat.id] || 0);
+        %>
+        <div class="adm-mobile-item">
+          <div class="adm-mobile-top" style="align-items:center;justify-content:flex-start;gap:.8rem">
+            <span class="cat-swatch" style="background:<%= cat.color %>">
+              <i class="bi <%= cat.icon %>"></i>
+            </span>
+            <div style="min-width:0;flex:1">
+              <div class="adm-mobile-title"><%= cat.name %></div>
+              <div class="adm-mobile-meta">ลำดับที่ <%= idx + 1 %> · <%= cat.color %> · <%= cat.icon %><% if (_usageCount > 0) { %> · <%= _usageCount %> วาระ<% } %></div>
+            </div>
+          </div>
+          <% if (_canMasterEdit) { %>
+          <div class="adm-mobile-actions">
+            <button
+              type="button"
+              class="tb-btn tb-btn-gold tb-btn-sm js-edit-cat-btn"
+              data-cat-id="<%= cat.id %>"
+              data-cat-name="<%= cat.name %>"
+              data-cat-color="<%= cat.color %>"
+              data-cat-icon="<%= cat.icon %>"
+            >
+              <i class="bi bi-pencil"></i> แก้ไข
+            </button>
+            <button
+              type="button"
+              class="tb-btn tb-btn-danger tb-btn-sm js-delete-cat-btn"
+              data-cat-id="<%= cat.id %>"
+              data-cat-name="<%= cat.name %>"
+              data-cat-color="<%= cat.color %>"
+              data-cat-icon="<%= cat.icon %>"
+              data-cat-usage="<%= _usageCount %>"
+            >
+              <i class="bi bi-trash"></i> ลบ
+            </button>
+          </div>
+          <% } %>
+        </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
+</main>
+
+<% if (_canMasterEdit) { %>
+<!-- Shared Edit Category Modal -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <form method="POST" action="/categories" class="modal-content" id="editCategoryForm">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>แก้ไขประเภทภารกิจ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="id" id="editCatId" value="">
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-md-7">
+            <label class="form-label" style="font-weight:600">ชื่อประเภท <span class="text-danger">*</span></label>
+            <input type="text" name="name" id="editCatName" class="form-control" required>
+          </div>
+          <div class="col-12 col-md-5">
+            <label class="form-label" style="font-weight:600">สีประจำหมวด</label>
+            <div class="color-picker-row">
+              <input type="color" name="color" id="editCatColor" class="form-control form-control-color color-input-box" value="#1e6fd9">
+              <div class="color-presets" data-color-presets="edit"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cat-live-preview mb-3">
+          <span class="cat-swatch cat-swatch-lg" id="editPreviewSwatch" style="background:#1e6fd9">
+            <i class="bi bi-calendar-event" id="editPreviewIcon"></i>
+          </span>
+          <div class="cat-preview-info">
+            <div class="cat-preview-label">ตัวอย่างการแสดงผล</div>
+            <div class="cat-preview-title" id="editPreviewTitle">ชื่อประเภทภารกิจ</div>
+            <div class="cat-preview-meta" id="editPreviewMeta">#1e6fd9 · bi-calendar-event</div>
+          </div>
+          <span class="cat-preview-badge" id="editPreviewBadge" style="background:#1e6fd9">
+            <i class="bi bi-calendar-event" id="editPreviewBadgeIcon"></i>
+            <span id="editPreviewBadgeText">ชื่อประเภทภารกิจ</span>
+          </span>
+        </div>
+
+        <label class="form-label" style="font-weight:600">เลือกไอคอน Bootstrap Icons</label>
+        <div class="icon-picker-box" id="editIconPicker">
+          <div class="icon-picker-toolbar">
+            <div class="icon-search-wrap">
+              <i class="bi bi-search"></i>
+              <input type="search" class="form-control icon-search-input" id="editIconSearch" placeholder="ค้นหาไอคอน เช่น ประชุม, ไฟ, น้ำ, รถ, รางวัล...">
+            </div>
+            <div class="icon-custom-wrap">
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-code-slash"></i></span>
+                <input type="text" name="icon" id="editIconInput" class="form-control icon-custom-input" value="bi-calendar-event" required placeholder="เช่น bi-people-fill">
+              </div>
+            </div>
+          </div>
+          <div class="icon-group-tabs" id="editIconTabs"></div>
+          <div class="icon-picker-grid" id="editIconGrid"></div>
+          <div class="icon-picker-footer">
+            <span id="editIconSelectedDesc">ไอคอนที่เลือก: bi-calendar-event</span>
+            <span>คลิกเลือกจากตาราง หรือพิมพ์คลาส bi-* ได้</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="submit" class="tb-btn tb-btn-primary"><i class="bi bi-check-lg"></i> บันทึกข้อมูล</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteCategoryModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="POST" action="/categories" class="modal-content" id="deleteCategoryForm">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle-fill me-2"></i>ยืนยันการลบประเภทภารกิจ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="id" id="deleteCatId" value="">
+        <div class="cat-live-preview mb-3">
+          <span class="cat-swatch" id="deleteCatSwatch" style="background:#dc2626">
+            <i class="bi bi-tag-fill" id="deleteCatIcon"></i>
+          </span>
+          <div class="cat-preview-info">
+            <div class="cat-preview-label">หมวดหมู่ที่จะลบ</div>
+            <div class="cat-preview-title" id="deleteCatNameText">-</div>
+          </div>
+        </div>
+        <p class="mb-2" style="font-size:.92rem">คุณต้องการลบประเภทภารกิจนี้ใช่หรือไม่? เมื่อลบแล้วจะไม่สามารถกู้คืนได้</p>
+        <div class="alert alert-warning py-2 px-3 mb-0 d-none" id="deleteCatUsageWarn" style="font-size:.84rem">
+          <i class="bi bi-info-circle-fill me-1"></i>
+          <span id="deleteCatUsageText"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="submit" class="tb-btn tb-btn-danger"><i class="bi bi-trash-fill"></i> ยืนยันการลบ</button>
+      </div>
+    </form>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+function toggleAddCategoryPanel(forceOpen) {
+  var panel = document.getElementById('addCategoryPanel');
+  if (!panel) return;
+  var shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('is-collapsed');
+  panel.classList.toggle('is-collapsed', !shouldOpen);
+  var btnText = document.getElementById('toggleAddCategoryBtnText');
+  var headText = document.getElementById('addCategoryHeadToggleText');
+  var chevron = document.getElementById('addCategoryChevron');
+  if (btnText) btnText.textContent = shouldOpen ? 'ซ่อนแบบฟอร์มเพิ่มประเภท' : 'เพิ่มประเภทภารกิจใหม่';
+  if (headText) headText.textContent = shouldOpen ? 'ย่อลง' : 'เปิดฟอร์ม';
+  if (chevron) chevron.className = shouldOpen ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+  if (shouldOpen) {
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    var nameInp = document.getElementById('addCatName');
+    if (nameInp) setTimeout(function() { nameInp.focus(); }, 180);
+  }
+}
+
+(function () {
+  var COLOR_PRESETS = [
+    { hex: '#1e6fd9', name: 'น้ำเงินราชการ' },
+    { hex: '#0d7a5a', name: 'เขียวตรวจราชการ' },
+    { hex: '#7c3aed', name: 'ม่วงประชุม' },
+    { hex: '#e8a020', name: 'เหลืองทองพิธีการ' },
+    { hex: '#dc2626', name: 'แดงฉุกเฉิน' },
+    { hex: '#0891b2', name: 'ฟ้าประสานงาน' },
+    { hex: '#ea580c', name: 'ส้มบรรเทาภัย' },
+    { hex: '#059669', name: 'เขียวอบรม' },
+    { hex: '#db2777', name: 'ชมพูสังคม' },
+    { hex: '#4f46e5', name: 'ครามวิชาการ' },
+    { hex: '#475569', name: 'เทาปฏิบัติการ' },
+    { hex: '#0f172a', name: 'กรมท่าเข้ม' }
+  ];
+
+  var ICON_GROUPS = [
+    { id: 'all', label: 'ทั้งหมด', icon: 'bi-grid-fill' },
+    { id: 'meeting', label: 'ประชุม / ประสาน', icon: 'bi-people-fill' },
+    { id: 'field', label: 'ลงพื้นที่ / เดินทาง', icon: 'bi-geo-alt-fill' },
+    { id: 'disaster', label: 'ปภ. / ฉุกเฉิน', icon: 'bi-shield-fill-exclamation' },
+    { id: 'training', label: 'อบรม / แผนงาน', icon: 'bi-mortarboard-fill' },
+    { id: 'ceremony', label: 'พิธีการ / เกียรติยศ', icon: 'bi-award-fill' },
+    { id: 'office', label: 'เอกสาร / ทั่วไป', icon: 'bi-calendar-event-fill' }
+  ];
+
+  var ICON_CATALOG = [
+    { cls: 'bi-people-fill', label: 'ประชุมกลุ่ม', group: 'meeting', kw: 'meeting conference team คณะทำงาน ประชุม' },
+    { cls: 'bi-person-workspace', label: 'ปฏิบัติงาน', group: 'meeting', kw: 'work office desk ทำงาน นั่งโต๊ะ ประสาน' },
+    { cls: 'bi-person-check-fill', label: 'ผู้รับผิดชอบ', group: 'meeting', kw: 'assign approve อนุมัติ ผู้รับผิดชอบ' },
+    { cls: 'bi-person-badge-fill', label: 'บุคลากร', group: 'meeting', kw: 'staff officer เจ้าหน้าที่ บัตร' },
+    { cls: 'bi-person-lines-fill', label: 'รายชื่อผู้ร่วม', group: 'meeting', kw: 'contact list รายชื่อ ติดต่อ' },
+    { cls: 'bi-chat-dots-fill', label: 'หารือ/สนทนา', group: 'meeting', kw: 'discuss talk หารือ พูดคุย ประสาน' },
+    { cls: 'bi-chat-square-text-fill', label: 'ชี้แจง', group: 'meeting', kw: 'statement memo ชี้แจง ข้อความ' },
+    { cls: 'bi-megaphone-fill', label: 'ประชาสัมพันธ์', group: 'meeting', kw: 'announce pr ประกาศ แจ้งข่าว' },
+    { cls: 'bi-mic-fill', label: 'บรรยาย/แถลง', group: 'meeting', kw: 'speech seminar ไมโครโฟน สัมมนา แถลงข่าว' },
+    { cls: 'bi-camera-video-fill', label: 'ประชุมออนไลน์', group: 'meeting', kw: 'zoom online video วิดีโอคอนเฟอเรนซ์' },
+    { cls: 'bi-broadcast', label: 'ถ่ายทอด/วิทยุ', group: 'meeting', kw: 'radio live signal สื่อสาร วิทยุ' },
+    { cls: 'bi-broadcast-pin', label: 'ศูนย์สื่อสาร', group: 'meeting', kw: 'command center ศูนย์บัญชาการ สัญญาณ' },
+    { cls: 'bi-telephone-fill', label: 'สายด่วน/โทร', group: 'meeting', kw: 'phone call hotline โทรศัพท์ สายด่วน' },
+    { cls: 'bi-envelope-paper-fill', label: 'หนังสือเชิญ', group: 'meeting', kw: 'letter invite จดหมาย หนังสือเชิญ' },
+    { cls: 'bi-diagram-3-fill', label: 'โครงสร้าง/เครือข่าย', group: 'meeting', kw: 'network org บูรณาการ เครือข่าย' },
+
+    { cls: 'bi-geo-alt-fill', label: 'ลงพื้นที่', group: 'field', kw: 'location pin site ลงพื้นที่ พิกัด' },
+    { cls: 'bi-compass-fill', label: 'สำรวจพื้นที่', group: 'field', kw: 'survey direction ทิศทาง สำรวจ' },
+    { cls: 'bi-map-fill', label: 'แผนที่พื้นที่', group: 'field', kw: 'map area แผนที่ เขตพื้นที่' },
+    { cls: 'bi-pin-map-fill', label: 'ปักหมุดจุดตรวจ', group: 'field', kw: 'checkpoint ตรวจเยี่ยม ปักหมุด' },
+    { cls: 'bi-signpost-split-fill', label: 'ตรวจเส้นทาง', group: 'field', kw: 'route road จราจร เส้นทาง' },
+    { cls: 'bi-signpost-2-fill', label: 'จุดบริการ', group: 'field', kw: 'signpost จุดบริการประชาชน อำนวยความสะดวก' },
+    { cls: 'bi-car-front-fill', label: 'เดินทางรถยนต์', group: 'field', kw: 'car travel vehicle รถยนต์ เดินทาง' },
+    { cls: 'bi-truck', label: 'รถกู้ภัย/ขนส่ง', group: 'field', kw: 'truck rescue logistic รถบรรทุก กู้ภัย' },
+    { cls: 'bi-truck-front-fill', label: 'ขบวนรถปฏิบัติการ', group: 'field', kw: 'fleet convoy ขบวนรถ ภารกิจ' },
+    { cls: 'bi-airplane-fill', label: 'เดินทางต่างพื้นที่', group: 'field', kw: 'flight travel เครื่องบิน เดินทาง ราชการ' },
+    { cls: 'bi-binoculars-fill', label: 'ตรวจติดตาม', group: 'field', kw: 'inspect monitor สังเกตการณ์ ตรวจราชการ' },
+    { cls: 'bi-globe-asia-australia', label: 'ระดับภูมิภาค', group: 'field', kw: 'region provincial ภูมิภาค จังหวัด' },
+    { cls: 'bi-houses-fill', label: 'ชุมชน/หมู่บ้าน', group: 'field', kw: 'community village ชุมชน หมู่บ้าน เยี่ยมบ้าน' },
+    { cls: 'bi-buildings-fill', label: 'เมือง/อำเภอ', group: 'field', kw: 'city district อำเภอ เทศบาล เมือง' },
+
+    { cls: 'bi-shield-check', label: 'ป้องกัน/ซ้อมแผน', group: 'disaster', kw: 'safety prevention ฝึกซ้อมแผน ป้องกัน' },
+    { cls: 'bi-shield-fill-exclamation', label: 'เฝ้าระวังภัย', group: 'disaster', kw: 'alert defense เฝ้าระวัง ศูนย์ปฏิบัติการ' },
+    { cls: 'bi-shield-shaded', label: 'รักษาความปลอดภัย', group: 'disaster', kw: 'security guard ปลอดภัย รักษาการ' },
+    { cls: 'bi-exclamation-triangle-fill', label: 'เร่งด่วน/เตือนภัย', group: 'disaster', kw: 'urgent warning ฉุกเฉิน เร่งด่วน เตือนภัย' },
+    { cls: 'bi-exclamation-octagon-fill', label: 'เหตุวิกฤต', group: 'disaster', kw: 'critical emergency วิกฤต อันตราย' },
+    { cls: 'bi-fire', label: 'อัคคีภัย/ไฟป่า', group: 'disaster', kw: 'fire wildfire ดับเพลิง ไฟไหม้ ไฟป่า ฝุ่น' },
+    { cls: 'bi-droplet-fill', label: 'ภัยแล้ง/น้ำประปา', group: 'disaster', kw: 'water drought น้ำ ภัยแล้ง' },
+    { cls: 'bi-water', label: 'อุทกภัย/น้ำท่วม', group: 'disaster', kw: 'flood river น้ำท่วม อุทกภัย ลำน้ำ' },
+    { cls: 'bi-tsunami', label: 'คลื่น/ภัยทางทะเล', group: 'disaster', kw: 'tsunami wave สึนามิ ทะเล ชายฝั่ง' },
+    { cls: 'bi-cloud-lightning-rain-fill', label: 'พายุฝนฟ้าคะนอง', group: 'disaster', kw: 'storm thunder พายุ ฝนฟ้าคะนอง' },
+    { cls: 'bi-cloud-rain-heavy-fill', label: 'ฝนตกหนัก', group: 'disaster', kw: 'rain monsoon มรสุม ฝนตกหนัก' },
+    { cls: 'bi-wind', label: 'วาตภัย/PM2.5', group: 'disaster', kw: 'wind storm pm25 ลมแรง วาตภัย หมอกควัน' },
+    { cls: 'bi-tornado', label: 'พายุหมุน', group: 'disaster', kw: 'tornado cyclone พายุหมุน' },
+    { cls: 'bi-thermometer-sun', label: 'อากาศร้อน/ภัยแล้ง', group: 'disaster', kw: 'heat temperature อุณหภูมิ อากาศร้อน' },
+    { cls: 'bi-heart-pulse-fill', label: 'กู้ชีพ/แพทย์ฉุกเฉิน', group: 'disaster', kw: 'ems medical กู้ชีพ สุขภาพ' },
+    { cls: 'bi-hospital-fill', label: 'โรงพยาบาล/สาธารณสุข', group: 'disaster', kw: 'hospital health โรงพยาบาล การแพทย์' },
+    { cls: 'bi-bandaid-fill', label: 'ปฐมพยาบาล', group: 'disaster', kw: 'firstaid บาดเจ็บ ช่วยเหลือ' },
+    { cls: 'bi-life-preserver', label: 'กู้ภัย/ช่วยเหลือ', group: 'disaster', kw: 'rescue help กู้ภัย ช่วยเหลือผู้ประสบภัย' },
+    { cls: 'bi-cone-striped', label: 'อุบัติเหตุถนน', group: 'disaster', kw: 'road safety traffic อุบัติเหตุทางถนน กรวย' },
+    { cls: 'bi-radioactive', label: 'สารเคมี/วัตถุอันตราย', group: 'disaster', kw: 'hazmat chemical สารเคมี วัตถุอันตราย' },
+    { cls: 'bi-alarm-fill', label: 'แจ้งเตือนด่วน', group: 'disaster', kw: 'alarm siren ไซเรน แจ้งเตือน' },
+    { cls: 'bi-bell-fill', label: 'รับแจ้งเหตุ', group: 'disaster', kw: 'notify alert แจ้งเหตุ กระดิ่ง' },
+    { cls: 'bi-lightning-fill', label: 'ปฏิบัติการเร็ว', group: 'disaster', kw: 'fast response เคลื่อนที่เร็ว ไฟฟ้า' },
+    { cls: 'bi-activity', label: 'ปฏิบัติการ/ติดตาม', group: 'disaster', kw: 'operation status ปฏิบัติการ สถานการณ์' },
+
+    { cls: 'bi-mortarboard-fill', label: 'ฝึกอบรม/พัฒนา', group: 'training', kw: 'training course อบรม สัมมนา พัฒนา' },
+    { cls: 'bi-book-fill', label: 'คู่มือ/ระเบียบ', group: 'training', kw: 'manual guide คู่มือ กฎหมาย ระเบียบ' },
+    { cls: 'bi-journal-text', label: 'บันทึกองค์ความรู้', group: 'training', kw: 'journal note บันทึก วิชาการ' },
+    { cls: 'bi-journal-bookmark-fill', label: 'หลักสูตร/แผน', group: 'training', kw: 'curriculum plan หลักสูตร แผนแม่บท' },
+    { cls: 'bi-easel-fill', label: 'บรรยาย/สอน', group: 'training', kw: 'presentation workshop เวิร์กชอป บรรยาย' },
+    { cls: 'bi-easel2-fill', label: 'จัดนิทรรศการ', group: 'training', kw: 'exhibition showcase นิทรรศการ นำเสนอ' },
+    { cls: 'bi-lightbulb-fill', label: 'นวัตกรรม/ระดมสมอง', group: 'training', kw: 'idea innovation นวัตกรรม ความคิด' },
+    { cls: 'bi-clipboard-check-fill', label: 'ประเมินผล/ตรวจรับ', group: 'training', kw: 'audit evaluate ประเมินผล ตรวจรับ' },
+    { cls: 'bi-clipboard2-data-fill', label: 'รายงานสถิติ', group: 'training', kw: 'report data ข้อมูล สถิติ รายงาน' },
+    { cls: 'bi-clipboard2-pulse-fill', label: 'ติดตามผลแผน', group: 'training', kw: 'tracking kpi ติดตาม ตัวชี้วัด' },
+    { cls: 'bi-bar-chart-fill', label: 'วิเคราะห์ข้อมูล', group: 'training', kw: 'chart analytics กราฟ วิเคราะห์' },
+    { cls: 'bi-graph-up-arrow', label: 'ยุทธศาสตร์/พัฒนา', group: 'training', kw: 'strategy growth ยุทธศาสตร์ แนวโน้ม' },
+    { cls: 'bi-pie-chart-fill', label: 'สัดส่วนงบ/ข้อมูล', group: 'training', kw: 'pie summary สรุปผล' },
+    { cls: 'bi-cpu-fill', label: 'เทคโนโลยี/ดิจิทัล', group: 'training', kw: 'tech digital system ระบบสารสนเทศ ดิจิทัล' },
+
+    { cls: 'bi-award-fill', label: 'พิธีการ/มอบรางวัล', group: 'ceremony', kw: 'ceremony award พิธีการ รางวัล เกียรติบัตร' },
+    { cls: 'bi-trophy-fill', label: 'เชิดชูเกียรติ', group: 'ceremony', kw: 'trophy honor ชนะเลิศ เกียรติยศ' },
+    { cls: 'bi-star-fill', label: 'วาระพิเศษ', group: 'ceremony', kw: 'vip special พิเศษ สำคัญ' },
+    { cls: 'bi-flag-fill', label: 'รัฐพิธี/วันสำคัญ', group: 'ceremony', kw: 'national flag ธงชาติ รัฐพิธี วันสำคัญ' },
+    { cls: 'bi-bank2', label: 'ศาลากลาง/ราชการ', group: 'ceremony', kw: 'government hall ศาลากลาง ส่วนราชการ' },
+    { cls: 'bi-building-fill', label: 'หน่วยงาน/อาคาร', group: 'ceremony', kw: 'agency office อาคาร สำนักงาน' },
+    { cls: 'bi-bookmark-star-fill', label: 'ภารกิจสำคัญ', group: 'ceremony', kw: 'priority highlight เน้นย้ำ สำคัญ' },
+    { cls: 'bi-flower1', label: 'พิธีมงคล/จิตอาสา', group: 'ceremony', kw: 'volunteer ceremony ดอกไม้ พิธี จิตอาสา' },
+    { cls: 'bi-hand-thumbs-up-fill', label: 'กิจกรรมรณรงค์', group: 'ceremony', kw: 'campaign support รณรงค์ ส่งเสริม' },
+    { cls: 'bi-gem', label: 'งานเฉลิมฉลอง', group: 'ceremony', kw: 'celebrate gala เฉลิมฉลอง' },
+    { cls: 'bi-sun-fill', label: 'กิจกรรมกลางแจ้ง', group: 'ceremony', kw: 'outdoor morning กลางแจ้ง เช้า' },
+    { cls: 'bi-suit-heart-fill', label: 'จิตอาสา/สังคม', group: 'ceremony', kw: 'charity volunteer จิตอาสา บริจาค สังคม' },
+    { cls: 'bi-patch-check-fill', label: 'รับรองมาตรฐาน', group: 'ceremony', kw: 'certify verify รับรอง มาตรฐาน' },
+    { cls: 'bi-stars', label: 'งานเทศกาล/พิธีเปิด', group: 'ceremony', kw: 'opening festival พิธีเปิด เทศกาล' },
+
+    { cls: 'bi-calendar-event', label: 'นัดหมายทั่วไป', group: 'office', kw: 'calendar schedule ทั่วไป นัดหมาย' },
+    { cls: 'bi-calendar-event-fill', label: 'กำหนดการประจำวัน', group: 'office', kw: 'event daily กิจกรรม กำหนดการ' },
+    { cls: 'bi-calendar-check-fill', label: 'ยืนยันกำหนดการ', group: 'office', kw: 'confirm schedule ยืนยัน วาระ' },
+    { cls: 'bi-calendar2-week-fill', label: 'แผนงานสัปดาห์', group: 'office', kw: 'weekly plan รายสัปดาห์' },
+    { cls: 'bi-clock-fill', label: 'นัดเวลา/เวรยาม', group: 'office', kw: 'time shift เวลา อยู่เวร' },
+    { cls: 'bi-stopwatch-fill', label: 'จับเวลา/ซักซ้อม', group: 'office', kw: 'timer drill กำหนดเวลา ซักซ้อม' },
+    { cls: 'bi-file-earmark-text-fill', label: 'งานสารบรรณ/เอกสาร', group: 'office', kw: 'document paper เอกสาร สารบรรณ หนังสือ' },
+    { cls: 'bi-folder-fill', label: 'แฟ้มงาน/โครงการ', group: 'office', kw: 'folder project โครงการ แฟ้ม' },
+    { cls: 'bi-archive-fill', label: 'คลังพัสดุ/เก็บข้อมูล', group: 'office', kw: 'archive supply พัสดุ คลัง' },
+    { cls: 'bi-briefcase-fill', label: 'บริหารจัดการ', group: 'office', kw: 'admin management บริหาร งานราชการ' },
+    { cls: 'bi-cash-coin', label: 'งบประมาณ/การเงิน', group: 'office', kw: 'budget finance เงิน งบประมาณ จัดซื้อจัดจ้าง' },
+    { cls: 'bi-bank', label: 'การคลัง/บัญชี', group: 'office', kw: 'treasury bank บัญชี คลัง' },
+    { cls: 'bi-gear-fill', label: 'ระบบ/ซ่อมบำรุง', group: 'office', kw: 'setting maintenance ระบบ ตั้งค่า บำรุงรักษา' },
+    { cls: 'bi-tools', label: 'เครื่องมือ/อุปกรณ์', group: 'office', kw: 'tools equipment เครื่องมือ ครุภัณฑ์' },
+    { cls: 'bi-wrench-adjustable', label: 'ช่าง/ปรับปรุงระบบ', group: 'office', kw: 'repair fix ช่าง แก้ไข' },
+    { cls: 'bi-tag-fill', label: 'หมวดหมู่งาน', group: 'office', kw: 'tag category หมวดหมู่ ป้าย' },
+    { cls: 'bi-tags-fill', label: 'หลายภารกิจ', group: 'office', kw: 'tags multi ภารกิจรวม' },
+    { cls: 'bi-check-circle-fill', label: 'ตรวจรับ/แล้วเสร็จ', group: 'office', kw: 'done complete ตรวจรับ เสร็จสิ้น' },
+    { cls: 'bi-layers-fill', label: 'งานบูรณาการ', group: 'office', kw: 'layers integrate บูรณาการ หลายฝ่าย' },
+    { cls: 'bi-grid-fill', label: 'ภารกิจรวม', group: 'office', kw: 'grid overview ภาพรวม' },
+    { cls: 'bi-list-task', label: 'รายการงานย่อย', group: 'office', kw: 'task checklist รายการงาน' },
+    { cls: 'bi-kanban-fill', label: 'บริหารโครงการ', group: 'office', kw: 'kanban workflow ติดตามงาน' },
+    { cls: 'bi-printer-fill', label: 'พิมพ์เอกสาร/เผยแพร่', group: 'office', kw: 'print publish พิมพ์ เอกสาร' },
+    { cls: 'bi-send-fill', label: 'ส่งหนังสือ/รายงาน', group: 'office', kw: 'send submit ส่งงาน นำส่ง' },
+    { cls: 'bi-box-seam-fill', label: 'ถุงยังชีพ/สิ่งของ', group: 'office', kw: 'relief box ถุงยังชีพ แจกจ่าย สิ่งของ' },
+    { cls: 'bi-rocket-takeoff-fill', label: 'โครงการนำร่อง', group: 'office', kw: 'launch pilot เปิดตัว นำร่อง' }
+  ];
+
+  var totalCountBadge = document.getElementById('addIconCatalogCount');
+  if (totalCountBadge) {
+    totalCountBadge.textContent = ICON_CATALOG.length + ' ไอคอนพร้อมใช้';
+  }
+
+  function normalizeIconValue(val) {
+    var s = String(val || '').trim().toLowerCase().replace(/^bi\s+/, '');
+    if (!s) return 'bi-calendar-event';
+    if (!s.startsWith('bi-')) s = 'bi-' + s;
+    return /^bi-[a-z0-9-]+$/.test(s) ? s : 'bi-calendar-event';
+  }
+
+  function createPickerController(opts) {
+    var nameInput = document.getElementById(opts.nameInputId);
+    var colorInput = document.getElementById(opts.colorInputId);
+    var iconInput = document.getElementById(opts.iconInputId);
+    var searchInput = document.getElementById(opts.searchInputId);
+    var tabsEl = document.getElementById(opts.tabsId);
+    var gridEl = document.getElementById(opts.gridId);
+    var presetsEl = document.querySelector('[data-color-presets="' + opts.presetKey + '"]');
+
+    var previewSwatch = document.getElementById(opts.previewSwatchId);
+    var previewIcon = document.getElementById(opts.previewIconId);
+    var previewTitle = document.getElementById(opts.previewTitleId);
+    var previewMeta = document.getElementById(opts.previewMetaId);
+    var previewBadge = document.getElementById(opts.previewBadgeId);
+    var previewBadgeIcon = document.getElementById(opts.previewBadgeIconId);
+    var previewBadgeText = document.getElementById(opts.previewBadgeTextId);
+    var selectedDescEl = document.getElementById(opts.selectedDescId);
+
+    var activeGroup = 'all';
+    var searchTerm = '';
+
+    if (presetsEl) {
+      presetsEl.innerHTML = '';
+      COLOR_PRESETS.forEach(function (preset) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'color-preset-btn';
+        btn.style.background = preset.hex;
+        btn.title = preset.name + ' (' + preset.hex + ')';
+        btn.setAttribute('aria-label', preset.name);
+        btn.dataset.hex = preset.hex;
+        btn.addEventListener('click', function () {
+          colorInput.value = preset.hex;
+          updatePreview();
+        });
+        presetsEl.appendChild(btn);
+      });
+    }
+
+    function renderTabs() {
+      tabsEl.innerHTML = '';
+      ICON_GROUPS.forEach(function (grp) {
+        var count = grp.id === 'all'
+          ? ICON_CATALOG.length
+          : ICON_CATALOG.filter(function (i) { return i.group === grp.id; }).length;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'icon-group-tab' + (activeGroup === grp.id ? ' active' : '');
+        btn.innerHTML = '<i class="bi ' + grp.icon + '"></i><span>' + grp.label + '</span><span class="tab-count">(' + count + ')</span>';
+        btn.addEventListener('click', function () {
+          activeGroup = grp.id;
+          renderTabs();
+          renderGrid();
+        });
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function renderGrid() {
+      var q = searchTerm.trim().toLowerCase();
+      var currentIcon = normalizeIconValue(iconInput.value);
+      var filtered = ICON_CATALOG.filter(function (item) {
+        if (activeGroup !== 'all' && item.group !== activeGroup) return false;
+        if (!q) return true;
+        return (
+          item.label.toLowerCase().indexOf(q) !== -1 ||
+          item.cls.toLowerCase().indexOf(q) !== -1 ||
+          item.kw.toLowerCase().indexOf(q) !== -1
+        );
+      });
+
+      gridEl.innerHTML = '';
+      if (!filtered.length) {
+        var empty = document.createElement('div');
+        empty.className = 'icon-picker-empty';
+        empty.innerHTML = '<i class="bi bi-search me-1"></i> ไม่พบไอคอนที่ตรงกับ "' + q.replace(/[<>&"]/g, '') + '" — คุณยังสามารถพิมพ์คลาส <code>bi-*</code> ลงในช่องด้านบนได้โดยตรง';
+        gridEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(function (item) {
+        var tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'icon-tile' + (currentIcon === item.cls ? ' active' : '');
+        tile.title = item.label + ' (' + item.cls + ')';
+        tile.dataset.icon = item.cls;
+        tile.innerHTML = '<i class="bi ' + item.cls + '"></i><span class="icon-tile-label">' + item.label + '</span>';
+        tile.addEventListener('click', function () {
+          iconInput.value = item.cls;
+          updatePreview();
+          markActiveTile();
+        });
+        gridEl.appendChild(tile);
+      });
+    }
+
+    function markActiveTile() {
+      var currentIcon = normalizeIconValue(iconInput.value);
+      var tiles = gridEl.querySelectorAll('.icon-tile');
+      tiles.forEach(function (t) {
+        t.classList.toggle('active', t.dataset.icon === currentIcon);
+      });
+    }
+
+    function updatePreview() {
+      var color = (colorInput.value || '#1e6fd9').toLowerCase();
+      var rawIcon = (iconInput.value || '').trim();
+      var iconClass = normalizeIconValue(rawIcon);
+      var titleText = (nameInput.value || '').trim() || opts.defaultTitle;
+
+      previewSwatch.style.background = color;
+      previewBadge.style.background = color;
+      previewIcon.className = 'bi ' + iconClass;
+      previewBadgeIcon.className = 'bi ' + iconClass;
+      previewTitle.textContent = titleText;
+      previewBadgeText.textContent = titleText;
+      previewMeta.textContent = color + ' · ' + iconClass;
+
+      var matched = ICON_CATALOG.find(function (i) { return i.cls === iconClass; });
+      if (selectedDescEl) {
+        selectedDescEl.textContent = matched
+          ? 'ไอคอนที่เลือก: ' + matched.label + ' (' + iconClass + ')'
+          : 'ไอคอนที่กำหนดเอง: ' + iconClass;
+      }
+
+      if (presetsEl) {
+        presetsEl.querySelectorAll('.color-preset-btn').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.hex === color);
+        });
+      }
+    }
+
+    nameInput.addEventListener('input', updatePreview);
+    colorInput.addEventListener('input', updatePreview);
+    iconInput.addEventListener('input', function () {
+      updatePreview();
+      markActiveTile();
+    });
+    searchInput.addEventListener('input', function () {
+      searchTerm = searchInput.value || '';
+      renderGrid();
+    });
+
+    renderTabs();
+    renderGrid();
+    updatePreview();
+
+    return {
+      setValues: function (vals) {
+        nameInput.value = vals.name || '';
+        colorInput.value = /^#[0-9a-f]{6}$/i.test(vals.color || '') ? vals.color.toLowerCase() : '#1e6fd9';
+        iconInput.value = normalizeIconValue(vals.icon);
+        searchTerm = '';
+        searchInput.value = '';
+        activeGroup = 'all';
+        renderTabs();
+        renderGrid();
+        updatePreview();
+      }
+    };
+  }
+
+  createPickerController({
+    presetKey: 'add',
+    nameInputId: 'addCatName',
+    colorInputId: 'addCatColor',
+    iconInputId: 'addIconInput',
+    searchInputId: 'addIconSearch',
+    tabsId: 'addIconTabs',
+    gridId: 'addIconGrid',
+    previewSwatchId: 'addPreviewSwatch',
+    previewIconId: 'addPreviewIcon',
+    previewTitleId: 'addPreviewTitle',
+    previewMetaId: 'addPreviewMeta',
+    previewBadgeId: 'addPreviewBadge',
+    previewBadgeIconId: 'addPreviewBadgeIcon',
+    previewBadgeTextId: 'addPreviewBadgeText',
+    selectedDescId: 'addIconSelectedDesc',
+    defaultTitle: 'ประเภทภารกิจใหม่'
+  });
+
+  var editController = createPickerController({
+    presetKey: 'edit',
+    nameInputId: 'editCatName',
+    colorInputId: 'editCatColor',
+    iconInputId: 'editIconInput',
+    searchInputId: 'editIconSearch',
+    tabsId: 'editIconTabs',
+    gridId: 'editIconGrid',
+    previewSwatchId: 'editPreviewSwatch',
+    previewIconId: 'editPreviewIcon',
+    previewTitleId: 'editPreviewTitle',
+    previewMetaId: 'editPreviewMeta',
+    previewBadgeId: 'editPreviewBadge',
+    previewBadgeIconId: 'editPreviewBadgeIcon',
+    previewBadgeTextId: 'editPreviewBadgeText',
+    selectedDescId: 'editIconSelectedDesc',
+    defaultTitle: 'ชื่อประเภทภารกิจ'
+  });
+
+  var editModalEl = document.getElementById('editCategoryModal');
+  var editModal = (editModalEl && typeof bootstrap !== 'undefined') ? bootstrap.Modal.getOrCreateInstance(editModalEl) : null;
+  var editIdInput = document.getElementById('editCatId');
+
+  var deleteModalEl = document.getElementById('deleteCategoryModal');
+  var deleteModal = (deleteModalEl && typeof bootstrap !== 'undefined') ? bootstrap.Modal.getOrCreateInstance(deleteModalEl) : null;
+  var deleteIdInput = document.getElementById('deleteCatId');
+  var deleteSwatchEl = document.getElementById('deleteCatSwatch');
+  var deleteIconEl = document.getElementById('deleteCatIcon');
+  var deleteNameTextEl = document.getElementById('deleteCatNameText');
+  var deleteUsageWarnEl = document.getElementById('deleteCatUsageWarn');
+  var deleteUsageTextEl = document.getElementById('deleteCatUsageText');
+
+  document.addEventListener('click', function (e) {
+    var editBtn = e.target && e.target.closest ? e.target.closest('.js-edit-cat-btn') : null;
+    if (editBtn) {
+      editIdInput.value = editBtn.dataset.catId || '';
+      editController.setValues({
+        name: editBtn.dataset.catName || '',
+        color: editBtn.dataset.catColor || '#1e6fd9',
+        icon: editBtn.dataset.catIcon || 'bi-calendar-event'
+      });
+      if (editModal) editModal.show();
+      return;
+    }
+
+    var delBtn = e.target && e.target.closest ? e.target.closest('.js-delete-cat-btn') : null;
+    if (delBtn) {
+      var cid = delBtn.dataset.catId || '';
+      var cname = delBtn.dataset.catName || '';
+      var ccolor = delBtn.dataset.catColor || '#dc2626';
+      var cicon = normalizeIconValue(delBtn.dataset.catIcon || 'bi-tag-fill');
+      var cusage = Number(delBtn.dataset.catUsage || 0);
+
+      deleteIdInput.value = cid;
+      deleteSwatchEl.style.background = ccolor;
+      deleteIconEl.className = 'bi ' + cicon;
+      deleteNameTextEl.textContent = cname;
+      if (cusage > 0) {
+        deleteUsageTextEl.textContent = 'หมวดหมู่นี้ถูกใช้งานในวาระงาน ' + cusage + ' รายการ หากลบแล้ววาระงานเดิมจะยังคงอยู่และแสดงเป็น "อื่นๆ"';
+        deleteUsageWarnEl.classList.remove('d-none');
+      } else {
+        deleteUsageWarnEl.classList.add('d-none');
+      }
+      if (deleteModal) deleteModal.show();
+    }
+  });
+})();
+</script>
+</body>
+</html>

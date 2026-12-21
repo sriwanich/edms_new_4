@@ -1,0 +1,3154 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<%
+  const _brand = (typeof siteBrand !== 'undefined' && siteBrand) ? siteBrand : {
+    title: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)',
+    subtitle: 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง',
+    shortSubtitle: 'สนง.ปภ.จังหวัดระยอง',
+    logoUrl: '/images/logo.webp',
+  };
+  const _isCompact = reportFormat === 'compact';
+  const _compactOnlyUser = Boolean(typeof compactOnlyUser !== 'undefined' && compactOnlyUser);
+  const _hasUser = Boolean(typeof currentUser !== 'undefined' && currentUser);
+  const _canViewStandard = typeof canViewStandardReport !== 'undefined'
+    ? Boolean(canViewStandardReport)
+    : Boolean(_hasUser && typeof can === 'function' && can('view_report') && !_compactOnlyUser);
+  const _canViewCompact = typeof canViewCompactReport !== 'undefined'
+    ? Boolean(canViewCompactReport)
+    : Boolean(_hasUser && typeof can === 'function' && can('view_report_compact'));
+  const _canSwitchReportFormat = _canViewStandard && _canViewCompact;
+  const _canExportReport = Boolean(_hasUser && typeof can === 'function' && can('export_report'));
+  const _canEditCompact = Boolean(_hasUser && typeof can === 'function' && can('edit_compact_report'));
+  const _compactDaysList = Array.isArray(compactDays) ? compactDays : [];
+  const _reportEventsList = Array.isArray(reportEvents) ? reportEvents : [];
+  const _compactTotalCount = _compactDaysList.reduce(function(sum, d) {
+    return sum + (Array.isArray(d.events) ? d.events.length : 0);
+  }, 0);
+  const _displayItemCount = _isCompact ? _compactTotalCount : _reportEventsList.length;
+
+  let _normalCount = 0;
+  let _postponedCount = 0;
+  let _cancelledCount = 0;
+  if (_isCompact) {
+    _compactDaysList.forEach(function(d) {
+      (d.events || []).forEach(function(ev) {
+        const st = (ev && ev.status) ? String(ev.status) : 'ปกติ';
+        if (st === 'เลื่อน') _postponedCount++;
+        else if (st === 'ยกเลิก') _cancelledCount++;
+        else _normalCount++;
+      });
+    });
+  } else {
+    _reportEventsList.forEach(function(ev) {
+      const st = (ev && ev.status) ? String(ev.status) : 'ปกติ';
+      if (st === 'เลื่อน') _postponedCount++;
+      else if (st === 'ยกเลิก') _cancelledCount++;
+      else _normalCount++;
+    });
+  }
+  const _travelCount = Array.isArray(activeTravelRecords) ? activeTravelRecords.length : 0;
+  const _leaveCount = Array.isArray(activeLeaveRecords) ? activeLeaveRecords.length : 0;
+  const _catIdNum = (typeof catFilter !== 'undefined' && catFilter) ? Number(catFilter) : 0;
+  const _compactFilterQs =
+    (executiveName ? '&executive=' + encodeURIComponent(executiveName) : '') +
+    (deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '') +
+    (_catIdNum ? '&category_id=' + encodeURIComponent(_catIdNum) : '') +
+    (statusFilter ? '&status=' + encodeURIComponent(statusFilter) : '');
+  const _stdFilterQs =
+    (deptFilter ? '&department=' + encodeURIComponent(deptFilter) : '') +
+    (_catIdNum ? '&category_id=' + encodeURIComponent(_catIdNum) : '') +
+    (statusFilter ? '&status=' + encodeURIComponent(statusFilter) : '');
+%>
+<title><%= _isCompact ? 'รายงานกำหนดการ (แบบย่อ 7 วัน)' : 'รายงานวาระงานราชการ (A4)' %> — <%= _brand.title %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/admin_page_styles') %>
+<style>
+.report-format-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.9rem;
+}
+.report-format-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--vc-border);
+  background: var(--vc-surface-subtle);
+}
+.report-format-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  min-height: 36px;
+  padding: 0.42rem 0.95rem;
+  border-radius: 7px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--vc-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.report-format-tab:hover {
+  background: var(--vc-surface-hover);
+  color: var(--vc-text);
+}
+.report-format-tab.active {
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  font-weight: 600;
+}
+.report-format-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.42rem 0.95rem;
+  border-radius: 8px;
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.report-quick-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.report-quick-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.38rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  border: 1px solid var(--vc-border);
+  background: var(--vc-surface);
+  color: var(--vc-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.report-quick-pill:hover {
+  border-color: var(--vc-border-hover);
+  background: var(--vc-surface-hover);
+  color: var(--vc-text);
+}
+.report-quick-pill.active {
+  background: var(--vc-primary-bg);
+  border-color: var(--vc-primary-border);
+  color: var(--vc-primary-text);
+  font-weight: 600;
+}
+
+.report-filter-grid {
+  display: grid;
+  gap: 0.75rem 0.85rem;
+  align-items: end;
+}
+.report-filter-grid.is-compact {
+  grid-template-columns:
+    minmax(130px, 0.95fr)
+    minmax(130px, 0.95fr)
+    minmax(170px, 1.25fr)
+    minmax(145px, 1.05fr)
+    minmax(145px, 1.05fr)
+    minmax(115px, 0.8fr)
+    minmax(130px, auto);
+}
+.report-filter-grid.is-standard {
+  grid-template-columns:
+    minmax(150px, 1.05fr)
+    minmax(130px, 0.95fr)
+    minmax(130px, 0.95fr)
+    minmax(145px, 1.05fr)
+    minmax(145px, 1.05fr)
+    minmax(115px, 0.8fr)
+    minmax(125px, auto);
+}
+.report-filter-field {
+  min-width: 0;
+}
+.report-filter-field .form-label {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.report-filter-field .form-control,
+.report-filter-field .form-select {
+  min-height: 42px;
+  font-size: 0.86rem;
+  border-radius: 9px;
+}
+.report-filter-submit {
+  min-height: 42px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 10px;
+  font-weight: 600;
+  width: 100%;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* ── Live Search & Quick View Controls Bar ── */
+.report-view-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+.report-search-wrap {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 440px;
+  min-width: 0;
+}
+.report-search-wrap > i.bi-search {
+  position: absolute;
+  left: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+.report-search-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.45rem 2.3rem 0.45rem 2.3rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.86rem;
+}
+.report-search-input:focus {
+  outline: none;
+  border-color: var(--brand-500);
+  box-shadow: 0 0 0 3px rgba(30, 111, 217, 0.14);
+}
+.report-search-clear {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.report-search-clear.is-visible {
+  display: inline-flex;
+}
+.report-search-clear:hover {
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--text-primary);
+}
+.report-view-toggles {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.report-toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-height: 38px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.report-toggle-chip:hover {
+  border-color: var(--vc-border-hover);
+  color: var(--vc-text);
+  background: var(--vc-surface-hover);
+}
+.report-toggle-chip.is-active {
+  background: var(--vc-primary-bg);
+  border-color: var(--vc-primary-border);
+  color: var(--vc-primary-text);
+}
+.report-card-meta {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.compact-quick-bar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.05fr) auto;
+  gap: 0.75rem 0.9rem;
+  align-items: center;
+}
+.compact-quick-hint {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.compact-quick-select {
+  min-height: 42px;
+  font-size: 0.86rem;
+  border-radius: 9px;
+}
+.compact-quick-btn {
+  min-height: 42px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  justify-content: center;
+}
+.compact-guest-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.compact-guest-btn {
+  min-height: 40px;
+  padding: 0.45rem 1rem;
+  border-radius: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Official A4 Standard Report Paper ── */
+.report-paper {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  padding: 1.75rem 2rem;
+  font-family: 'Sarabun', 'Anuphan', sans-serif;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: auto;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+.report-paper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-bottom: 1.1rem;
+  margin-bottom: 1.15rem;
+  border-bottom: 2px solid #0f172a;
+  flex-wrap: wrap;
+}
+.report-paper-brand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.report-paper-logo {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.report-paper-org {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #1e40af;
+}
+.report-paper-title {
+  font-size: 1.38rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 2px 0;
+}
+.report-paper-sub {
+  font-size: 0.9rem;
+  color: #475569;
+}
+.report-paper-meta {
+  text-align: right;
+  font-size: 0.85rem;
+  color: #334155;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+.report-std-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.report-std-table th,
+.report-std-table td {
+  border: 1px solid #cbd5e1;
+  padding: 0.65rem 0.7rem;
+  vertical-align: top;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: auto;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+.report-std-table th {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 700;
+  white-space: nowrap;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+.report-std-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+.report-std-row.is-search-hidden {
+  display: none !important;
+}
+.report-status-text {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+.report-status-text.is-normal { color: #047857; }
+.report-status-text.is-postponed { color: #b45309; }
+.report-status-text.is-cancelled { color: #dc2626; }
+
+/* ── Compact Schedule Paper ── */
+.compact-paper-wrap {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  padding: 1.25rem;
+  overflow-x: auto;
+  font-family: 'Sarabun', 'Anuphan', sans-serif;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: auto;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+.compact-day-block {
+  margin-bottom: 1.15rem;
+}
+.compact-day-block:last-child {
+  margin-bottom: 0;
+}
+.compact-day-block.is-empty-day-hidden,
+.compact-day-block.is-search-hidden {
+  display: none !important;
+}
+.compact-ev-row.is-search-hidden {
+  display: none !important;
+}
+.compact-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  border: 1.5px solid #1e293b;
+  font-size: 0.92rem;
+  color: #000000;
+  background: #ffffff;
+}
+.compact-table th,
+.compact-table td {
+  border: 1px solid #1e293b;
+  padding: 0.42rem 0.6rem;
+  vertical-align: middle;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: auto;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+.compact-table th {
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+.compact-org-banner {
+  background: #0044cc !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  font-size: 1rem;
+  text-align: center;
+  padding: 0.48rem 0.75rem !important;
+}
+.compact-exec-banner {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 0.96rem;
+  text-align: center;
+  padding: 0.42rem 0.75rem !important;
+}
+.compact-col-head th {
+  background: #f1f5f9;
+  color: #0f172a;
+  font-weight: 700;
+  text-align: center;
+  font-size: 0.88rem;
+}
+.compact-day-banner {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #000000;
+  text-align: center;
+  padding: 0.4rem 0.75rem !important;
+  position: relative;
+}
+.compact-day-banner-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 28px;
+  padding: 0 0.5rem;
+}
+.compact-day-banner-actions {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.compact-day-cap-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(15, 23, 42, 0.28);
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  font-family: 'Anuphan', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: all 0.14s ease;
+  line-height: 1.35;
+}
+.compact-day-cap-btn:hover {
+  background: #0a0a0a;
+  border-color: #0a0a0a;
+  color: #ffffff;
+}
+.compact-export-day-card {
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.compact-export-day-card:hover {
+  border-color: var(--brand-500) !important;
+}
+@media (max-width: 780px) {
+  .compact-day-banner-inner {
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.25rem 0.2rem;
+  }
+  .compact-day-banner-actions {
+    position: static;
+    transform: none;
+    margin-top: 0.2rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+.compact-custom-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-family: 'Anuphan', sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: 5px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+.compact-subline-cell {
+  border-top: none !important;
+  border-bottom: none !important;
+  vertical-align: top !important;
+  padding-top: 0.2rem !important;
+  padding-bottom: 0.2rem !important;
+}
+.compact-subline-first {
+  border-top: 1px solid #1e293b !important;
+  padding-top: 0.45rem !important;
+}
+.compact-subline-last {
+  border-bottom: 1px solid #1e293b !important;
+  padding-bottom: 0.45rem !important;
+}
+.compact-inline-actions {
+  margin-top: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.compact-inline-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.18rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #d4d4d8;
+  background: #f4f4f5;
+  color: #18181b;
+  font-family: var(--vc-font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.compact-inline-add-btn:hover {
+  background: #0a0a0a;
+  border-color: #0a0a0a;
+  color: #ffffff;
+}
+.compact-inline-add-btn.has-data {
+  border-color: rgba(5, 150, 105, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+}
+.compact-inline-add-btn.has-data:hover {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+.compact-preview-box {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  font-family: 'Sarabun', 'Anuphan', sans-serif;
+  font-size: 0.88rem;
+}
+.compact-preview-row {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 0.65rem;
+  padding: 0.18rem 0;
+  align-items: start;
+}
+.compact-preview-row > :last-child {
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: auto;
+  hyphens: none;
+  -webkit-hyphens: none;
+}
+.compact-preview-row.is-main {
+  font-weight: 600;
+}
+
+/* ── Compact Tasks Editor ── */
+.compact-sec-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.compact-sec-card:hover {
+  border-color: var(--vc-border-strong);
+}
+.compact-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed var(--vc-border);
+  flex-wrap: wrap;
+}
+.compact-sec-num {
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--vc-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.compact-sec-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.sys-input-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+.compact-sub-time-input {
+  cursor: pointer;
+  min-width: 112px;
+}
+.compact-time-dropdown {
+  min-width: 265px;
+  z-index: 1065;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated, #ffffff);
+  color: var(--text-primary, #0f172a);
+}
+.compact-time-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+.compact-time-chip {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.24rem 0.35rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.14s ease;
+}
+.compact-time-chip:hover,
+.compact-time-chip.active {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+  color: #ffffff;
+}
+
+@media (max-width: 1200px) {
+  .report-filter-grid.is-compact,
+  .report-filter-grid.is-standard {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .report-filter-grid .report-filter-submit-field {
+    grid-column: 1 / -1;
+  }
+  .compact-quick-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .compact-quick-hint {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .report-format-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .report-format-tab {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.6rem;
+    font-size: 0.8rem;
+  }
+  .report-format-badge {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .report-quick-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    width: 100%;
+  }
+  .report-quick-pill {
+    width: 100%;
+    min-height: 42px;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.81rem;
+  }
+  .report-quick-pill:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .report-filter-grid.is-compact,
+  .report-filter-grid.is-standard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .report-filter-field.is-span-2-mobile {
+    grid-column: 1 / -1;
+  }
+  .report-filter-field .form-control,
+  .report-filter-field .form-select,
+  .report-filter-submit {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+  .report-search-wrap {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .report-search-input {
+    min-height: 44px;
+  }
+  .report-view-toggles,
+  .report-toggle-chip {
+    width: 100%;
+    justify-content: center;
+    min-height: 42px;
+  }
+  .compact-quick-bar {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  .compact-quick-select,
+  .compact-quick-btn,
+  .compact-guest-btn {
+    width: 100%;
+    min-height: 44px;
+    font-size: 0.88rem;
+  }
+  .compact-paper-wrap {
+    padding: 0.75rem;
+    border-radius: 12px;
+  }
+  .compact-inline-add-btn {
+    min-height: 36px;
+    padding: 0.32rem 0.72rem;
+    font-size: 0.78rem;
+  }
+  .report-paper {
+    padding: 1.05rem 0.95rem;
+    border-radius: 12px;
+  }
+  .report-paper-head {
+    gap: 0.75rem;
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.9rem;
+  }
+  .report-paper-logo {
+    width: 48px;
+    height: 48px;
+  }
+  .report-paper-title {
+    font-size: 1.12rem;
+  }
+  .report-paper-meta {
+    text-align: left;
+    width: 100%;
+  }
+  .compact-sec-actions .btn {
+    min-width: 38px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .compact-time-dropdown {
+    min-width: min(265px, calc(100vw - 2.5rem));
+  }
+  #compactEventEditorModal .modal-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+  #compactEventEditorModal .modal-footer .compact-modal-footer-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    width: 100%;
+  }
+  #compactEventEditorModal .modal-footer .compact-modal-footer-actions .tb-btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .compact-modal-add-btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .report-filter-grid.is-compact,
+  .report-filter-grid.is-standard {
+    grid-template-columns: 1fr;
+  }
+  .report-format-tabs {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Orientation Toggle & Off-screen Capture Stage ── */
+.report-orient-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.report-orient-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.34rem 0.65rem;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.report-orient-btn:hover {
+  color: var(--text-primary);
+}
+.report-orient-btn.is-active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.report-orient-modal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.report-orient-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.report-orient-card:hover {
+  border-color: var(--border-strong);
+}
+.report-orient-card.is-active {
+  border-color: var(--brand-500, #2563eb);
+  background: rgba(37, 99, 235, 0.06);
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2);
+}
+.report-orient-card__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid currentColor;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.report-orient-card.is-active .report-orient-card__icon {
+  color: var(--brand-500, #2563eb);
+}
+.report-orient-card__title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.report-orient-card__sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+.report-capture-stage {
+  position: fixed;
+  left: -99999px;
+  top: 0;
+  z-index: -1;
+  background: #ffffff !important;
+  color: #000000 !important;
+  box-sizing: border-box !important;
+  padding: 20px !important;
+  overflow: visible !important;
+  font-family: 'Sarabun', 'Anuphan', sans-serif !important;
+}
+.report-capture-stage *,
+.report-capture-stage *::before,
+.report-capture-stage *::after {
+  box-sizing: border-box !important;
+}
+.report-capture-stage .compact-paper-wrap,
+.report-capture-stage .report-paper {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+.report-capture-stage .compact-table,
+.report-capture-stage .report-std-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+.report-capture-stage .compact-table th,
+.report-capture-stage .compact-table td,
+.report-capture-stage .report-std-table th,
+.report-capture-stage .report-std-table td {
+  word-break: break-word !important;
+  overflow-wrap: break-word !important;
+  white-space: normal !important;
+}
+.report-capture-stage.is-portrait .compact-table {
+  font-size: 0.84rem !important;
+}
+.report-capture-stage.is-portrait .compact-table th,
+.report-capture-stage.is-portrait .compact-table td {
+  padding: 0.36rem 0.42rem !important;
+  line-height: 1.38 !important;
+}
+.report-capture-stage.is-portrait .compact-org-banner {
+  font-size: 0.96rem !important;
+  padding: 0.44rem 0.55rem !important;
+}
+.report-capture-stage.is-portrait .compact-exec-banner {
+  font-size: 0.9rem !important;
+  padding: 0.36rem 0.55rem !important;
+}
+.report-capture-stage.is-portrait .compact-col-head th {
+  font-size: 0.8rem !important;
+}
+.report-capture-stage.is-portrait .compact-day-block {
+  margin-bottom: 0.9rem !important;
+}
+.report-capture-stage.is-landscape .compact-table {
+  font-size: 0.94rem !important;
+}
+.report-capture-stage.is-landscape .compact-table th,
+.report-capture-stage.is-landscape .compact-table td {
+  padding: 0.46rem 0.62rem !important;
+  line-height: 1.42 !important;
+}
+.report-capture-stage.is-landscape .compact-org-banner {
+  font-size: 1.05rem !important;
+  padding: 0.5rem 0.75rem !important;
+}
+.report-capture-stage.is-landscape .compact-exec-banner {
+  font-size: 0.98rem !important;
+  padding: 0.44rem 0.75rem !important;
+}
+.report-capture-stage.is-landscape .compact-col-head th {
+  font-size: 0.88rem !important;
+}
+.report-capture-stage.is-landscape .compact-day-block {
+  margin-bottom: 1.05rem !important;
+}
+.report-capture-stage .compact-day-block:last-child {
+  margin-bottom: 0 !important;
+}
+@media (max-width: 576px) {
+  .report-orient-modal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  .no-print,
+  .adm-head,
+  .adm-summary-strip,
+  .adm-panel,
+  .app-header,
+  .app-toolbar,
+  .app-footer,
+  .global-duty-dock,
+  #toast-container {
+    display: none !important;
+  }
+  html,
+  body,
+  [data-theme="dark"] body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .adm-main,
+  .app-main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .report-paper,
+  .compact-paper-wrap,
+  [data-theme="dark"] .report-paper,
+  [data-theme="dark"] .compact-paper-wrap {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .report-std-table th {
+    background: #f4f4f5 !important;
+    color: #000000 !important;
+    border-color: #cbd5e1 !important;
+    white-space: normal !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+  }
+  .report-std-table td {
+    color: #000000 !important;
+    border-color: #cbd5e1 !important;
+  }
+  .compact-table th {
+    text-align: center !important;
+    vertical-align: middle !important;
+  }
+  .report-std-table thead {
+    display: table-header-group;
+  }
+  .report-std-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .report-status-text {
+    color: #000000 !important;
+  }
+  .compact-org-banner {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .compact-day-banner {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .compact-day-block {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: _isCompact ? 'รายงานวาระงาน' : 'รายงานวาระงาน',
+  pageIcon: 'bi-printer-fill',
+  activeNav: 'report'
+}) %>
+
+<main class="adm-main">
+  <!-- Institutional Header & Export Actions -->
+  <section class="adm-head no-print">
+    <div class="adm-head-body">
+      <div class="adm-kicker">
+        <i class="bi bi-file-earmark-text-fill"></i>
+        <span><%= _brand.subtitle %></span>
+      </div>
+      <h1 class="adm-title">
+        <i class="bi bi-printer-fill"></i>
+        <span><%= _isCompact ? 'ออกรายงานกำหนดการ' : 'ออกรายงานกำหนดการ(เต็ม)' %></span>
+      </h1>
+      <p class="adm-desc">
+        <i class="bi bi-calendar-range me-1"></i><%= rangeTitle %> · อัปเดต ณ <%= currentDateThai %>
+      </p>
+    </div>
+    <% if (_canExportReport) { %>
+    <div class="adm-head-actions">
+      <div class="report-orient-toggle" role="group" aria-label="เลือกแนวหน้ากระดาษและรูปภาพ">
+        <button type="button" class="report-orient-btn" data-orient-btn="portrait" onclick="setReportOrientation('portrait')" title="แนวตั้ง (A4 Portrait / มือถือ / LINE)">
+          <i class="bi bi-file-earmark"></i> แนวตั้ง
+        </button>
+        <button type="button" class="report-orient-btn" data-orient-btn="landscape" onclick="setReportOrientation('landscape')" title="แนวนอน (A4 Landscape / PC / จอกว้าง)">
+          <i class="bi bi-file-earmark-ruled"></i> แนวนอน
+        </button>
+      </div>
+      <button type="button" class="tb-btn tb-btn-gold" onclick="window.print()">
+        <i class="bi bi-printer-fill"></i> พิมพ์วาระงาน
+      </button>
+      <button type="button" class="tb-btn tb-btn-primary" onclick="exportReportPdf(this)">
+        <i class="bi bi-file-earmark-pdf-fill"></i> ส่งออก PDF
+      </button>
+      <button type="button" class="tb-btn tb-btn-ghost" onclick="handleExportImageClick(this)">
+        <i class="bi bi-image-fill"></i> ส่งออกรูปภาพ
+      </button>
+    </div>
+    <% } %>
+  </section>
+
+  <!-- Format Switcher & Filters Panel -->
+  <section class="adm-panel no-print">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title">
+        <i class="bi bi-funnel-fill"></i> รูปแบบรายงานและตัวกรองข้อมูล
+      </h2>
+      <span class="report-card-meta" id="reportMatchCountText">ทั้งหมด <%= _displayItemCount %> รายการ</span>
+    </div>
+    <div class="adm-panel-body">
+      <div class="report-format-row">
+        <% if (_canSwitchReportFormat) { %>
+        <div class="report-format-tabs" role="tablist" aria-label="เลือกรูปแบบรายงาน">
+          <a href="/report?range=<%= encodeURIComponent(range || 'upcoming') %><%= _stdFilterQs %>"
+             class="report-format-tab <%= !_isCompact ? 'active' : '' %>">
+            <i class="bi bi-file-earmark-text"></i> <span>เวอร์ชั่นเต็ม</span>
+          </a>
+          <a href="/report?format=compact<%= _compactFilterQs %>"
+             class="report-format-tab <%= _isCompact ? 'active' : '' %>">
+            <i class="bi bi-table"></i> <span>เวอร์ชั่นย่อ</span>
+          </a>
+        </div>
+        <% } else if (_isCompact) { %>
+        <% } else { %>
+        <div class="report-format-badge">
+          <i class="bi bi-file-earmark-text"></i> <span>เวอร์ชั่นเต็ม</span>
+        </div>
+        <% } %>
+
+        <% if (_isCompact) { %>
+          <div class="report-quick-pills">
+            <a href="/report?format=compact&from=<%= encodeURIComponent(today) %><%= _compactFilterQs %>"
+               class="report-quick-pill <%= fromDate === today ? 'active' : '' %>">
+              7 วันจากวันนี้
+            </a>
+            <a href="/report?format=compact&from=<%= encodeURIComponent(currentWeekMonday) %><%= _compactFilterQs %>"
+               class="report-quick-pill <%= fromDate === currentWeekMonday && fromDate !== today ? 'active' : '' %>">
+              สัปดาห์นี้ (จันทร์–อาทิตย์)
+            </a>
+          </div>
+        <% } else { %>
+          <div class="report-quick-pills">
+            <a href="/report?range=today<%= _stdFilterQs %>" class="report-quick-pill <%= range === 'today' ? 'active' : '' %>">วันนี้</a>
+            <a href="/report?range=week<%= _stdFilterQs %>" class="report-quick-pill <%= range === 'week' ? 'active' : '' %>">7 วันข้างหน้า</a>
+            <a href="/report?range=month<%= _stdFilterQs %>" class="report-quick-pill <%= range === 'month' ? 'active' : '' %>">เดือนนี้</a>
+            <a href="/report?range=upcoming<%= _stdFilterQs %>" class="report-quick-pill <%= range === 'upcoming' ? 'active' : '' %>">กำลังจะมาถึง</a>
+            <a href="/report?range=all<%= _stdFilterQs %>" class="report-quick-pill <%= range === 'all' ? 'active' : '' %>">ทั้งหมด</a>
+          </div>
+        <% } %>
+      </div>
+
+      <% if (_isCompact) { %>
+        <form method="GET" action="/report" class="report-filter-grid is-compact">
+          <input type="hidden" name="format" value="compact">
+          <div class="report-filter-field">
+            <label class="form-label" for="compactFromInput">เริ่มวันที่ (แสดง <%= compactDayCount %> วัน)</label>
+            <input type="date" id="compactFromInput" name="from" class="form-control" value="<%= fromDate %>">
+          </div>
+          <div class="report-filter-field">
+            <label class="form-label" for="compactToInput">ถึงวันที่</label>
+            <input type="date" id="compactToInput" name="to" class="form-control" value="<%= toDate %>">
+          </div>
+          <div class="report-filter-field is-span-2-mobile">
+            <label class="form-label" for="compactExecInput">ชื่อหัวหน้า</label>
+            <input type="text" id="compactExecInput" name="executive" class="form-control" value="<%= executiveName %>" placeholder="นายวิชิต สุทธโส">
+          </div>
+          <div class="report-filter-field">
+            <label class="form-label" for="compactDeptSelect">หน่วยงาน</label>
+            <select id="compactDeptSelect" name="department" class="form-select">
+              <option value="">ทุกหน่วยงาน</option>
+              <% (departments || []).forEach(function(d) { %>
+                <option value="<%= d.name %>" <%= deptFilter === d.name ? 'selected' : '' %>><%= d.name %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="report-filter-field">
+            <label class="form-label" for="compactCatSelect">หมวดหมู่งาน</label>
+            <select id="compactCatSelect" name="category_id" class="form-select">
+              <option value="">ทุกหมวดหมู่</option>
+              <% (categories || []).forEach(function(c) { %>
+                <option value="<%= c.id %>" <%= _catIdNum === Number(c.id) ? 'selected' : '' %>><%= c.name %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="report-filter-field">
+            <label class="form-label" for="compactStatusSelect">สถานะ</label>
+            <select id="compactStatusSelect" name="status" class="form-select">
+              <option value="">ทุกสถานะ</option>
+              <option value="ปกติ" <%= statusFilter === 'ปกติ' ? 'selected' : '' %>>ปกติ</option>
+              <option value="เลื่อน" <%= statusFilter === 'เลื่อน' ? 'selected' : '' %>>เลื่อน</option>
+              <option value="ยกเลิก" <%= statusFilter === 'ยกเลิก' ? 'selected' : '' %>>ยกเลิก</option>
+            </select>
+          </div>
+          <div class="report-filter-field report-filter-submit-field is-span-2-mobile">
+            <button type="submit" class="tb-btn tb-btn-primary report-filter-submit">
+              <i class="bi bi-funnel-fill"></i> แสดง <%= compactDayCount %> วัน
+            </button>
+          </div>
+        </form>
+      <% } else { %>
+        <form method="GET" action="/report" class="report-filter-grid is-standard">
+          <div class="report-filter-field is-span-2-mobile">
+            <label class="form-label" for="stdRangeSelect">ช่วงเวลา</label>
+            <select id="stdRangeSelect" name="range" class="form-select">
+              <option value="upcoming" <%= range === 'upcoming' ? 'selected' : '' %>>กำลังจะมาถึงทั้งหมด</option>
+              <option value="today" <%= range === 'today' ? 'selected' : '' %>>วันนี้</option>
+              <option value="week" <%= range === 'week' ? 'selected' : '' %>>7 วันข้างหน้า</option>
+              <option value="month" <%= range === 'month' ? 'selected' : '' %>>เดือนนี้</option>
+              <option value="custom" <%= range === 'custom' ? 'selected' : '' %>>กำหนดช่วงวันที่เอง</option>
+              <option value="all" <%= range === 'all' ? 'selected' : '' %>>ทั้งหมด</option>
+            </select>
+          </div>
+          <div class="report-filter-field">
+            <label class="form-label" for="stdFromInput">ตั้งแต่วันที่</label>
+            <input type="date" id="stdFromInput" name="from" class="form-control" value="<%= fromDate %>">
+          </div>
+          <div class="report-filter-field">
+            <label class="form-label" for="stdToInput">ถึงวันที่</label>
+            <input type="date" id="stdToInput" name="to" class="form-control" value="<%= toDate %>">
+          </div>
+          <div class="report-filter-field">
+            <label class="form-label" for="stdDeptSelect">หน่วยงาน / ฝ่าย</label>
+            <select id="stdDeptSelect" name="department" class="form-select">
+              <option value="">ทุกหน่วยงาน</option>
+              <% (departments || []).forEach(function(d) { %>
+                <option value="<%= d.name %>" <%= deptFilter === d.name ? 'selected' : '' %>><%= d.name %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="report-filter-field">
+            <label class="form-label" for="stdCatSelect">หมวดหมู่งาน</label>
+            <select id="stdCatSelect" name="category_id" class="form-select">
+              <option value="">ทุกหมวดหมู่</option>
+              <% (categories || []).forEach(function(c) { %>
+                <option value="<%= c.id %>" <%= _catIdNum === Number(c.id) ? 'selected' : '' %>><%= c.name %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="report-filter-field">
+            <label class="form-label" for="stdStatusSelect">สถานะ</label>
+            <select id="stdStatusSelect" name="status" class="form-select">
+              <option value="">ทุกสถานะ</option>
+              <option value="ปกติ" <%= statusFilter === 'ปกติ' ? 'selected' : '' %>>ปกติ</option>
+              <option value="เลื่อน" <%= statusFilter === 'เลื่อน' ? 'selected' : '' %>>เลื่อน</option>
+              <option value="ยกเลิก" <%= statusFilter === 'ยกเลิก' ? 'selected' : '' %>>ยกเลิก</option>
+            </select>
+          </div>
+          <div class="report-filter-field report-filter-submit-field is-span-2-mobile">
+            <button type="submit" class="tb-btn tb-btn-primary report-filter-submit">
+              <i class="bi bi-funnel-fill"></i> กรองข้อมูล
+            </button>
+          </div>
+        </form>
+      <% } %>
+
+      <!-- Live Search & Quick Display Toggles -->
+      <div class="report-view-bar">
+        <div class="report-search-wrap">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search"
+                 id="reportKeywordSearch"
+                 class="report-search-input"
+                 placeholder="ค้นหาด่วนในหน้านี้ (เรื่อง, สถานที่, ประธาน, ฝ่าย... กด /)"
+                 autocomplete="off"
+                 aria-label="ค้นหารายการในรายงาน">
+          <button type="button" id="clearReportSearchBtn" class="report-search-clear" title="ล้างคำค้นหา (Esc)" aria-label="ล้างคำค้นหา">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <div class="report-view-toggles">
+          <% if (_isCompact) { %>
+            <button type="button" class="report-toggle-chip" id="toggleHideEmptyDays" aria-pressed="false">
+              <i class="bi bi-calendar-check"></i>
+              <span>ซ่อนวันว่าง</span>
+            </button>
+          <% } else if (_travelCount > 0 || _leaveCount > 0) { %>
+            <button type="button" class="report-toggle-chip is-active" id="toggleLeaveSummary" aria-pressed="true">
+              <i class="bi bi-person-badge"></i>
+              <span>แสดงสรุปไปราชการ / ลา (<%= _travelCount + _leaveCount %>)</span>
+            </button>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <% if (_isCompact) { %>
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- COMPACT PER-MISSION ADDITIONS BAR -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <%
+      const _editableMissions = [];
+      _compactDaysList.forEach(function(d) {
+        (d.events || []).forEach(function(ev) {
+          if (!ev.isCustomCompactTask) {
+            _editableMissions.push({
+              id: ev.id,
+              date: d.date,
+              thaiDateFull: d.thaiDateFull,
+              timeCompact: ev.timeCompact || '-',
+              title: ev.title || '',
+              location: ev.location || '-',
+              defaultOperatorDisplay: ev.defaultOperatorDisplay || ev.operatorDisplay || '-',
+              defaultNoteDisplay: ev.defaultNoteDisplay || ev.noteDisplay || '-',
+              hasAdditions: Boolean(ev.hasAdditions),
+              additionCount: Number(ev.additionCount || 0)
+            });
+          }
+        });
+      });
+      const _editedMissionsCount = _editableMissions.filter(function(m) { return m.hasAdditions; }).length;
+    %>
+    <section class="adm-panel no-print" id="compactCustomTasksEditorCard">
+      <div class="adm-panel-head">
+        <h2 class="adm-panel-title">
+          <i class="bi bi-journal-plus"></i>
+          <span>เพิ่มข้อมูลภารกิจย่อยในแต่ละวาระงาน</span>
+        </h2>
+        <div class="report-card-meta">
+          <span><%= _editedMissionsCount %>/<%= _editableMissions.length %> ภารกิจ</span>
+        </div>
+      </div>
+      <div class="adm-panel-body">
+        <% if (_canEditCompact) { %>
+          <div class="compact-quick-bar">
+            <div class="compact-quick-hint">
+              <i class="bi bi-info-circle me-1 text-primary"></i>
+              กดปุ่ม <strong>"+ เพิ่มภารกิจย่อย"</strong> ในตารางด้านล่างหรือเลือกภารกิจเพื่อเพิ่มรายละเอียด
+            </div>
+            <div>
+              <select class="form-select compact-quick-select" id="compactMissionQuickSelect" aria-label="เลือกภารกิจเพื่อเพิ่มเวลาและรายละเอียด">
+                <% if (_editableMissions.length === 0) { %>
+                  <option value="">-- ไม่มีวาระงานในช่วงวันที่ที่เลือก --</option>
+                <% } else { %>
+                  <% _editableMissions.forEach(function(m) { %>
+                    <option value="<%= m.id %>">
+                      <%= m.thaiDateFull %> · <%= m.timeCompact %> · <%= m.title.length > 55 ? m.title.slice(0, 55) + '…' : m.title %><%= m.hasAdditions ? ' (+' + m.additionCount + ')' : '' %>
+                    </option>
+                  <% }); %>
+                <% } %>
+              </select>
+            </div>
+            <div>
+              <button type="button"
+                      class="tb-btn tb-btn-primary compact-quick-btn w-100"
+                      onclick="openSelectedMissionFromBar()"
+                      <%= _editableMissions.length === 0 ? 'disabled' : '' %>>
+                <i class="bi bi-plus-circle"></i> เพิ่ม / แก้ไข ภารกิจย่อย
+              </button>
+            </div>
+          </div>
+        <% } else if (_hasUser) { %>
+          <div class="text-muted small">
+            <i class="bi bi-shield-lock me-1"></i> บทบาทของคุณถูกจำกัดสิทธิ์การเพิ่มหรือแก้ไขภารกิจย่อยในรายงาน (<code>edit_compact_report</code>)
+          </div>
+        <% } else { %>
+          <div class="compact-guest-bar">
+            <span><i class="bi bi-lock me-1"></i>เข้าสู่ระบบเจ้าหน้าที่เพื่อเพิ่มเวลาและข้อมูลย่อยในแต่ละภารกิจของรายงานแบบย่อ</span>
+            <a href="/login?next=<%= encodeURIComponent('/report?format=compact&from=' + (fromDate || '') + '&to=' + (toDate || '')) %>" class="tb-btn tb-btn-ghost compact-guest-btn">
+              <i class="bi bi-box-arrow-in-right"></i> เข้าสู่ระบบ
+            </a>
+          </div>
+        <% } %>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- COMPACT VERSION AGENDA TABLE -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <section class="compact-paper-wrap" id="reportExportTarget">
+      <% if (_compactDaysList.length === 0) { %>
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-calendar-x fs-1 d-block mb-2 opacity-50"></i>
+          ไม่พบข้อมูลวาระงานในช่วงวันที่ที่เลือก
+        </div>
+      <% } else { %>
+        <div id="compactSearchEmptyNotice" class="text-center py-5 text-muted d-none no-print">
+          <i class="bi bi-search fs-2 d-block mb-2 opacity-50"></i>
+          ไม่พบวาระงานที่ตรงกับคำค้นหาในหน้านี้
+          <div class="mt-2">
+            <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="clearReportKeywordSearch()">ล้างคำค้นหา</button>
+          </div>
+        </div>
+        <% _compactDaysList.forEach(function(day) { %>
+          <div class="compact-day-block" id="compactDayBlock_<%= day.date %>" data-day-date="<%= day.date %>" data-day-title="<%= day.thaiDateFull %>" data-event-count="<%= day.events ? day.events.length : 0 %>">
+            <table class="compact-table" id="compactTable_<%= day.date %>">
+              <colgroup>
+                <col style="width:11%">
+                <col style="width:27%">
+                <col style="width:15%">
+                <col style="width:22%">
+                <col style="width:13%">
+                <col style="width:12%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th colspan="6" class="compact-org-banner"><%= _brand.subtitle %></th>
+                </tr>
+                <tr>
+                  <th colspan="6" class="compact-exec-banner"><%= executiveName %></th>
+                </tr>
+                <tr class="compact-col-head">
+                  <th>เวลา</th>
+                  <th>ภารกิจ</th>
+                  <th>ฝ่ายดำเนินการ</th>
+                  <th>สถานที่</th>
+                  <th>การดำเนินการ</th>
+                  <th>หมายเหตุ</th>
+                </tr>
+                <tr>
+                  <th colspan="6" class="compact-day-banner" style="background:<%= day.bannerBg %>;">
+                    <div class="compact-day-banner-inner">
+                      <span><%= day.thaiDateFull %></span>
+                      <div class="compact-day-banner-actions no-print">
+                        <% if (day.events && day.events.length > 0) { %>
+                        <% if (_canExportReport) { %>
+                        <button type="button"
+                                class="compact-day-cap-btn"
+                                data-day-date="<%= day.date %>"
+                                data-day-title="<%= day.thaiDateFull %>"
+                                onclick="exportCompactSingleDayImage(this)"
+                                title="แคปรูปเฉพาะวาระงานวันนี้ให้พอดีกรอบ">
+                          <i class="bi bi-camera-fill"></i> แคปรูปวันนี้
+                        </button>
+                        <% } %>
+                        <% } %>
+                      </div>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (!day.events || day.events.length === 0) { %>
+                  <tr>
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                  </tr>
+                <% } else { %>
+                  <% day.events.forEach(function(ev, evIdx) {
+                    const lines = (Array.isArray(ev.compactLines) && ev.compactLines.length > 0)
+                      ? ev.compactLines
+                      : [{ time_display: ev.timeCompact || '-', title: ev.title, isMain: true }];
+                    const rowCount = lines.length;
+                    const evKey = day.date + '_' + evIdx;
+                    const evSearchHaystack = [
+                      ev.timeCompact,
+                      ev.title,
+                      lines.map(function(l) { return l.title; }).join(' '),
+                      ev.operatorDisplay,
+                      ev.location,
+                      ev.actionDisplay,
+                      ev.noteDisplay,
+                      day.thaiDateFull
+                    ].filter(Boolean).join(' ').toLowerCase();
+                  %>
+                    <% lines.forEach(function(line, lineIdx) {
+                      const isFirst = lineIdx === 0;
+                      const isLast = lineIdx === rowCount - 1;
+                      const subCls = 'compact-subline-cell' + (isFirst ? ' compact-subline-first' : '') + (isLast ? ' compact-subline-last' : '');
+                    %>
+                      <tr class="compact-ev-row"
+                          data-ev-group="<%= evKey %>"
+                          data-day-date="<%= day.date %>"
+                          data-search="<%= evSearchHaystack %>"
+                          <% if (isFirst) { %>
+                          data-export-time="<%= ev.timeCompact || '-' %>"
+                          data-export-title="<%= ev.title || '' %>"
+                          data-export-operator="<%= ev.operatorDisplay || '-' %>"
+                          data-export-location="<%= ev.location || '-' %>"
+                          data-export-action="<%= ev.actionDisplay || '-' %>"
+                          data-export-note="<%= ev.noteDisplay || '-' %>"
+                          <% } %>>
+                        <td class="text-center fw-semibold <%= subCls %>" style="white-space:nowrap;"><%= line.time_display || '-' %></td>
+                        <td class="<%= subCls %>">
+                          <span><%= line.title %></span>
+                          <% if (isLast && ev.isCustomCompactTask) { %>
+                            <span class="compact-custom-pill no-print">เพิ่มเติม</span>
+                          <% } %>
+                          <% if (isLast && _canEditCompact && !ev.isCustomCompactTask) { %>
+                            <div class="compact-inline-actions no-print">
+                              <button type="button"
+                                      class="compact-inline-add-btn<%= ev.hasAdditions ? ' has-data' : '' %>"
+                                      onclick="openCompactEventEditor(<%= ev.id %>)"
+                                      title="เพิ่มข้อมูลในภารกิจย่อยนี้">
+                                <i class="bi <%= ev.hasAdditions ? 'bi-pencil-square' : 'bi-plus-lg' %>"></i>
+                                <span><%= ev.hasAdditions ? ('แก้ไขเพิ่มเติม (' + (ev.additionCount > 0 ? '+' + ev.additionCount : 'ปรับหมายเหตุ/ฝ่าย') + ')') : 'เพิ่มภารกิจย่อย' %></span>
+                              </button>
+                            </div>
+                          <% } %>
+                        </td>
+                        <% if (isFirst) { %>
+                          <td rowspan="<%= rowCount %>" class="text-center" style="white-space:pre-line;"><%= ev.operatorDisplay || '-' %></td>
+                          <td rowspan="<%= rowCount %>"><%= ev.location || '-' %></td>
+                          <td rowspan="<%= rowCount %>" class="text-center" style="white-space:pre-line;"><%= ev.actionDisplay || '-' %></td>
+                          <td rowspan="<%= rowCount %>" class="text-center" style="white-space:pre-line;"><%= ev.noteDisplay || '-' %></td>
+                        <% } %>
+                      </tr>
+                    <% }); %>
+                  <% }); %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        <% }); %>
+      <% } %>
+    </section>
+
+    <% if (_canEditCompact) { %>
+    <!-- Modal Editor for Adding Time & Sub-missions inside a Specific Event -->
+    <div class="modal fade no-print" id="compactEventEditorModal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header" style="background:var(--vc-surface-subtle);color:var(--vc-text);border-bottom:1px solid var(--vc-border);">
+            <div>
+              <h5 class="modal-title mb-0"><i class="bi bi-journal-plus me-2"></i>ข้อมูลภารกิจย่อยเพิ่มเติม</h5>
+              <div class="small" style="color:var(--vc-text-muted);" id="compactModalEventSubtitle">บันทึกลงฐานข้อมูลโดยไม่กระทบวาระงานหลัก</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="p-3 mb-3 border rounded-3 bg-body-tertiary">
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-1">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="compactModalEventDateBadge">-</span>
+                <span class="badge bg-body-secondary text-secondary"><i class="bi bi-database-check me-1"></i>บันทึกข้อมูล</span>
+              </div>
+              <div class="fw-bold" id="compactModalEventTitle">-</div>
+              <div class="small text-muted mt-1" id="compactModalEventLocation">-</div>
+            </div>
+
+            <div class="mb-4">
+              <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <h6 class="fw-bold mb-0">
+                  <i class="bi bi-list-nested me-1 text-primary"></i> รายการภารกิจย่อยในภารกิจนี้
+                  <span class="report-card-meta ms-1" id="compactSubItemCountText">0</span>
+                </h6>
+                <button type="button" class="tb-btn tb-btn-ghost compact-modal-add-btn" onclick="addCompactSubItemCard()">
+                  <i class="bi bi-plus-lg"></i>เพิ่มข้อมูลภารกิจย่อย
+                </button>
+              </div>
+
+              <div id="compactSubItemsEditorList"></div>
+              <datalist id="compactMissionTitleList">
+                <option value="เจ้าหน้าที่พร้อมกันที่ศาลากลาง">
+                <option value="ล้อหมุนออกจากศาลากลาง">
+              </datalist>
+            </div>
+
+            <div class="p-3 mb-3 border rounded-3 bg-body-tertiary">
+              <h6 class="fw-bold mb-2 text-primary-emphasis">
+                <i class="bi bi-sliders me-1"></i> ปรับข้อความเพิ่มเติม (เว้นว่างเพื่อใช้ค่าปกติ)
+              </h6>
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold mb-1" for="compactOperatorOverrideInput">ฝ่ายดำเนินการ (ค่าปกติ: <span id="compactDefaultOpHint">-</span>)</label>
+                  <textarea class="form-control form-control-sm" id="compactOperatorOverrideInput" rows="2" placeholder="เช่น หน.ปภ. + โน๊ต + มาย + ปลา + น้อง"></textarea>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-semibold mb-1" for="compactNoteOverrideInput">หมายเหตุ (ค่าปกติ: <span id="compactDefaultNoteHint">-</span>)</label>
+                  <textarea class="form-control form-control-sm" id="compactNoteOverrideInput" rows="2" placeholder="เช่น - นิคขับรถทรานฟอร์เมอร์&#10;- ชิว ขับ (05)"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="small fw-bold text-muted mb-1"><i class="bi bi-eye me-1"></i> ตัวอย่างลำดับการแสดงผลในช่องภารกิจย่อย</div>
+              <div class="compact-preview-box" id="compactLiveLinesPreview"></div>
+            </div>
+          </div>
+          <div class="modal-footer justify-content-between">
+            <span class="small text-muted"><i class="bi bi-shield-check me-1"></i>ข้อมูลที่บันทึกจะใช้เฉพาะหน้าพิมพ์วาระงานเท่านั้น</span>
+            <div class="d-flex align-items-center gap-2 compact-modal-footer-actions">
+              <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+              <button type="button" class="tb-btn tb-btn-primary" id="saveCompactEventModalBtn" onclick="saveCompactEventAdditionToMysql(this)">
+                <i class="bi bi-save2-fill"></i> บันทึกข้อมูล
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <% if (_canExportReport) { %>
+    <!-- Compact Report Export Image Selection Modal -->
+    <div class="modal fade no-print" id="compactExportImageModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-md">
+        <div class="modal-content" style="border-radius: 16px; overflow: hidden; border: 1px solid var(--border-strong); box-shadow: var(--shadow-xl);">
+          <div class="modal-header" style="background: var(--bg-elevated); border-bottom: 1px solid var(--border); padding: 1.15rem 1.4rem;">
+            <div>
+              <h5 class="modal-title mb-0" style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">
+                <i class="bi bi-image-fill me-2" style="color: var(--brand-500);"></i> ส่งออกวาระงานเป็นรูปภาพ (PNG)
+              </h5>
+              <div class="small text-muted mt-1">แคปรูปภาพให้พอดีกับตารางวาระงาน คมชัด เหมาะสำหรับส่งต่อทาง LINE</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-3">
+            <div class="mb-3">
+              <div class="small fw-bold text-secondary mb-2">
+                <i class="bi bi-aspect-ratio me-1 text-primary"></i> ขนาด/แนวของรูปภาพที่แคป
+              </div>
+              <div class="report-orient-modal-grid" role="group" aria-label="เลือกแนวรูปภาพที่แคป">
+                <button type="button" class="report-orient-card" data-orient-btn="portrait" onclick="setReportOrientation('portrait')">
+                  <span class="report-orient-card__icon" style="width:22px;height:30px;" aria-hidden="true"></span>
+                  <span>
+                    <span class="report-orient-card__title d-block">แนวตั้ง (Portrait)</span>
+                    <span class="report-orient-card__sub d-block">พอดี A4 แนวตั้ง / มือถือ / LINE (794px)</span>
+                  </span>
+                </button>
+                <button type="button" class="report-orient-card" data-orient-btn="landscape" onclick="setReportOrientation('landscape')">
+                  <span class="report-orient-card__icon" style="width:30px;height:22px;" aria-hidden="true"></span>
+                  <span>
+                    <span class="report-orient-card__title d-block">แนวนอน (Landscape)</span>
+                    <span class="report-orient-card__sub d-block">พอดี A4 แนวนอน / PC / นำเสนอ (1123px)</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="small fw-bold text-secondary mb-2 d-flex align-items-center justify-content-between">
+                <span><i class="bi bi-calendar-event me-1 text-primary"></i> เลือกวาระงานรายวัน (แคปพอดีตารางวันนั้นๆ)</span>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">แนะนำสำหรับ LINE</span>
+              </div>
+              <div class="compact-export-day-list" style="display: flex; flex-direction: column; gap: 7px; max-height: 280px; overflow-y: auto; padding-right: 2px;">
+                <%
+                  let daysWithEventsCount = 0;
+                  _compactDaysList.forEach(function(day) {
+                    const evCount = day.events ? day.events.length : 0;
+                    if (evCount > 0) daysWithEventsCount++;
+                %>
+                  <div class="compact-export-day-card" style="display: flex; align-items: center; justify-content: space-between; padding: 0.65rem 0.85rem; border-radius: 8px; border: 1px solid var(--border); background: <%= evCount > 0 ? 'var(--bg-surface)' : 'var(--bg-base)' %>; opacity: <%= evCount > 0 ? '1' : '0.68' %>;">
+                    <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+                      <span style="width: 12px; height: 12px; border-radius: 50%; background: <%= day.bannerBg %>; border: 1px solid rgba(0,0,0,0.2); flex-shrink: 0;"></span>
+                      <div style="min-width: 0;">
+                        <div style="font-weight: 700; font-size: 0.86rem; color: var(--text-primary);"><%= day.thaiDateFull %></div>
+                        <div class="small text-muted" style="font-size: 0.76rem;">
+                          <%= evCount > 0 ? (evCount + ' วาระงาน') : 'ไม่มีวาระงาน' %>
+                          <% if (evCount > 0 && day.events[0]) { %>
+                            · <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: inline-block; vertical-align: bottom;"><%= day.events[0].title %></span>
+                          <% } %>
+                        </div>
+                      </div>
+                    </div>
+                    <button type="button"
+                            class="tb-btn tb-btn-sm tb-btn-primary"
+                            data-day-date="<%= day.date %>"
+                            data-day-title="<%= day.thaiDateFull %>"
+                            onclick="exportCompactSingleDayImage(this)"
+                            style="flex-shrink: 0; padding: 0.3rem 0.75rem; font-size: 0.78rem;"
+                            <%= evCount === 0 ? 'title="ไม่มีวาระงานแต่สามารถแคปตารางเปล่าได้"' : '' %>>
+                      <i class="bi bi-camera-fill me-1"></i> แคปรูปวันนี้
+                    </button>
+                  </div>
+                <% }); %>
+              </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border); padding-top: 0.85rem;">
+              <div class="small fw-bold text-secondary mb-2"><i class="bi bi-layers me-1"></i> ตัวเลือกการรวมหลายวัน</div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <button type="button" class="tb-btn tb-btn-ghost w-100" style="padding: 0.5rem 0.6rem; font-size: 0.8rem; justify-content: center;"
+                        onclick="exportCompactOnlyActiveDaysImage(this)">
+                  <i class="bi bi-check2-circle text-success me-1"></i> รวมเฉพาะวันที่มีวาระงาน (<%= daysWithEventsCount %> วัน)
+                </button>
+                <button type="button" class="tb-btn tb-btn-ghost w-100" style="padding: 0.5rem 0.6rem; font-size: 0.8rem; justify-content: center;"
+                        onclick="exportCompactAllDaysImage(this)">
+                  <i class="bi bi-calendar-range me-1"></i> รวมทั้งหมด (<%= _compactDaysList.length %> วัน)
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer justify-content-between p-2" style="background: var(--bg-elevated); border-top: 1px solid var(--border);">
+            <span class="small text-muted ps-2"><i class="bi bi-info-circle me-1"></i><span id="compactExportOrientHint">ขนาด A4 แนวตั้ง (794px) คมชัดพอดีมือถือ / LINE</span></span>
+            <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ปิด</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+  <% } else { %>
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- STANDARD OFFICIAL A4 REPORT -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <section class="report-paper" id="reportExportTarget">
+      <div class="report-paper-head">
+        <div class="report-paper-brand">
+          <img src="<%= _brand.logoUrl %>" alt="โลโก้หน่วยงาน" class="report-paper-logo">
+          <div>
+            <div class="report-paper-org"><%= _brand.subtitle %></div>
+            <h1 class="report-paper-title">รายงานกำหนดการและวาระการปฏิบัติราชการ</h1>
+            <div class="report-paper-sub"><%= rangeTitle %></div>
+          </div>
+        </div>
+        <div class="report-paper-meta">
+          <div>จัดพิมพ์เมื่อ: <strong><%= currentDateThai %></strong></div>
+          <div>จำนวนรายการ: <strong id="paperItemCount"><%= _reportEventsList.length %> รายการ</strong></div>
+        </div>
+      </div>
+
+      <% if (_reportEventsList.length === 0) { %>
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-calendar2-x fs-1 d-block mb-2 opacity-50"></i>
+          ไม่พบข้อมูลวาระการปฏิบัติราชการตามเงื่อนไขที่เลือก
+        </div>
+      <% } else { %>
+        <div style="overflow-x:auto;">
+          <table class="report-std-table" id="reportStdTable">
+            <thead>
+              <tr>
+                <th style="width:54px;">ลำดับ</th>
+                <th style="width:155px;">วัน / เวลา</th>
+                <th>เรื่อง / ภารกิจราชการ</th>
+                <th style="width:130px;">ประธาน</th>
+                <th style="width:180px;">สถานที่</th>
+                <th style="width:125px;">การแต่งกาย</th>
+                <th style="width:165px;">ผู้ปฏิบัติ / หน่วยงาน</th>
+                <th style="width:76px;">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% _reportEventsList.forEach(function(ev, idx) {
+                const stText = ev.status || 'ปกติ';
+                const stCls = stText === 'เลื่อน' ? 'is-postponed' : (stText === 'ยกเลิก' ? 'is-cancelled' : 'is-normal');
+                const rowSearchHaystack = [
+                  ev.thaiDate,
+                  ev.timeLabel,
+                  ev.title,
+                  ev.categoryName,
+                  ev.chairman,
+                  ev.location,
+                  ev.Dress,
+                  ev.department,
+                  ev.description,
+                  stText
+                ].filter(Boolean).join(' ').toLowerCase();
+              %>
+                <tr class="report-std-row"
+                    data-search="<%= rowSearchHaystack %>"
+                    data-export-date="<%= ev.thaiDate || '' %>"
+                    data-export-time="<%= ev.timeLabel || '' %>"
+                    data-export-title="<%= ev.title || '' %>"
+                    data-export-category="<%= ev.categoryName || '' %>"
+                    data-export-chairman="<%= ev.chairman || '-' %>"
+                    data-export-location="<%= ev.location || '-' %>"
+                    data-export-dress="<%= ev.Dress || '-' %>"
+                    data-export-department="<%= ev.department || '' %>"
+                    data-export-desc="<%= ev.description || '' %>"
+                    data-export-status="<%= stText %>">
+                  <td class="text-center fw-semibold js-std-seq" style="font-variant-numeric:tabular-nums;"><%= idx + 1 %></td>
+                  <td>
+                    <div class="fw-bold"><%= ev.thaiDate %></div>
+                    <div class="text-muted small"><%= ev.timeLabel %></div>
+                  </td>
+                  <td>
+                    <div class="fw-semibold"><%= ev.title %></div>
+                    <% if (ev.categoryName) { %>
+                      <div class="small text-muted">หมวดหมู่: <%= ev.categoryName %></div>
+                    <% } %>
+                    <% if (ev.status === 'เลื่อน' && ev.postpone_date) { %>
+                      <div class="small text-warning-emphasis">เลื่อนไป: <%= ev.postpone_date %></div>
+                    <% } else if (ev.status === 'ยกเลิก' && ev.cancel_reason) { %>
+                      <div class="small text-danger">เหตุผล: <%= ev.cancel_reason %></div>
+                    <% } %>
+                  </td>
+                  <td><%= ev.chairman || '-' %></td>
+                  <td><%= ev.location || '-' %></td>
+                  <td><%= ev.Dress || '-' %></td>
+                  <td>
+                    <% if (ev.department) { %><div class="fw-semibold"><%= ev.department %></div><% } %>
+                    <% if (ev.description) { %><div class="small text-muted"><%= ev.description %></div><% } %>
+                    <% if (!ev.department && !ev.description) { %>-<% } %>
+                  </td>
+                  <td class="text-center">
+                    <span class="report-status-text <%= stCls %>"><%= stText %></span>
+                  </td>
+                </tr>
+              <% }); %>
+              <tr id="reportKeywordEmptyRow" class="d-none no-print">
+                <td colspan="8" class="text-center py-4 text-muted">
+                  ไม่พบวาระงานที่ตรงกับคำค้นหา —
+                  <button type="button" class="btn btn-link btn-sm p-0 align-baseline" onclick="clearReportKeywordSearch()">ล้างคำค้นหา</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (_travelCount > 0 || _leaveCount > 0) { %>
+        <div class="mt-4 pt-3 border-top" id="reportLeaveSummarySection">
+          <div class="fw-bold mb-2"><i class="bi bi-person-badge me-1"></i> สรุปบุคลากรไปราชการ / ลาปฏิบัติราชการ</div>
+          <div class="row g-3 small">
+            <% if (_travelCount > 0) { %>
+              <div class="col-md-6">
+                <div class="fw-semibold text-primary mb-1">ไปราชการ (<%= _travelCount %> รายการ)</div>
+                <ul class="mb-0 ps-3">
+                  <% activeTravelRecords.forEach(function(lv) { %>
+                    <li><strong><%= lv.name %></strong> — <%= lv.leave_type %> (<%= lv.startLabel %> – <%= lv.endLabel %>)<%= lv.location ? ' ณ ' + lv.location : '' %></li>
+                  <% }); %>
+                </ul>
+              </div>
+            <% } %>
+            <% if (_leaveCount > 0) { %>
+              <div class="col-md-6">
+                <div class="fw-semibold text-danger mb-1">การลา (<%= _leaveCount %> รายการ)</div>
+                <ul class="mb-0 ps-3">
+                  <% activeLeaveRecords.forEach(function(lv) { %>
+                    <li><strong><%= lv.name %></strong> — <%= lv.leave_type %> (<%= lv.startLabel %> – <%= lv.endLabel %>)</li>
+                  <% }); %>
+                </ul>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      <% } %>
+    </section>
+  <% } %>
+</main>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+
+<script>
+// ── Report Interactive Filtering, Live Search, Clipboard & Export Utilities ──
+var REPORT_IS_COMPACT = <%= _isCompact ? 'true' : 'false' %>;
+var REPORT_CAN_EXPORT = <%= _canExportReport ? 'true' : 'false' %>;
+var REPORT_TOTAL_BASE = <%= _displayItemCount %>;
+var REPORT_FROM_DATE = <%- JSON.stringify(fromDate || today) %>;
+
+function loadExternalScript(urls, checkFn) {
+  if (checkFn()) return Promise.resolve();
+  return new Promise(function(resolve, reject) {
+    var idx = 0;
+    function tryNext() {
+      if (idx >= urls.length) {
+        reject(new Error('ไม่สามารถโหลดไลบรารีส่งออกรายงานได้'));
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = urls[idx++];
+      s.async = true;
+      s.onload = function() {
+        if (checkFn()) resolve();
+        else tryNext();
+      };
+      s.onerror = tryNext;
+      document.head.appendChild(s);
+    }
+    tryNext();
+  });
+}
+
+function ensureHtml2Canvas() {
+  return loadExternalScript(
+    [
+      'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+      'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
+    ],
+    function() { return typeof window.html2canvas === 'function'; }
+  );
+}
+
+function ensureJsPdf() {
+  return loadExternalScript(
+    [
+      'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+      'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'
+    ],
+    function() { return Boolean(window.jspdf && window.jspdf.jsPDF); }
+  );
+}
+
+// Auto-switch range selector to 'custom' when editing custom dates in Standard mode
+(function initStandardDateAutoCustom() {
+  var rangeSel = document.getElementById('stdRangeSelect');
+  var fromInp = document.getElementById('stdFromInput');
+  var toInp = document.getElementById('stdToInput');
+  if (!rangeSel) return;
+  [fromInp, toInp].forEach(function(inp) {
+    if (!inp) return;
+    inp.addEventListener('change', function() {
+      rangeSel.value = 'custom';
+    });
+  });
+})();
+
+// Client-side Live Search & View Toggles
+function applyReportClientFilters() {
+  var searchEl = document.getElementById('reportKeywordSearch');
+  var clearBtn = document.getElementById('clearReportSearchBtn');
+  var countEl = document.getElementById('reportMatchCountText');
+  var paperCountEl = document.getElementById('paperItemCount');
+  var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+
+  if (clearBtn) {
+    clearBtn.classList.toggle('is-visible', q.length > 0);
+  }
+
+  if (REPORT_IS_COMPACT) {
+    var hideEmptyBtn = document.getElementById('toggleHideEmptyDays');
+    var hideEmpty = Boolean(hideEmptyBtn && hideEmptyBtn.getAttribute('aria-pressed') === 'true');
+    var dayBlocks = Array.prototype.slice.call(document.querySelectorAll('.compact-day-block'));
+    var matchedEvents = 0;
+    var visibleDays = 0;
+
+    dayBlocks.forEach(function(block) {
+      var rows = Array.prototype.slice.call(block.querySelectorAll('.compact-ev-row'));
+      var baseCnt = parseInt(block.getAttribute('data-event-count'), 10) || 0;
+      var matchedGroups = Object.create(null);
+
+      if (!q) {
+        rows.forEach(function(r) { r.classList.remove('is-search-hidden'); });
+        var emptyHidden = hideEmpty && baseCnt === 0;
+        block.classList.toggle('is-empty-day-hidden', emptyHidden);
+        block.classList.remove('is-search-hidden');
+        matchedEvents += baseCnt;
+        if (!emptyHidden) visibleDays++;
+      } else {
+        rows.forEach(function(r) {
+          var hay = (r.getAttribute('data-search') || '').toLowerCase();
+          var hit = hay.indexOf(q) !== -1;
+          r.classList.toggle('is-search-hidden', !hit);
+          if (hit) {
+            matchedGroups[r.getAttribute('data-ev-group') || ''] = true;
+          }
+        });
+        var dayMatchCount = Object.keys(matchedGroups).length;
+        block.classList.toggle('is-search-hidden', dayMatchCount === 0);
+        block.classList.remove('is-empty-day-hidden');
+        matchedEvents += dayMatchCount;
+        if (dayMatchCount > 0) visibleDays++;
+      }
+    });
+
+    var compactEmptyNotice = document.getElementById('compactSearchEmptyNotice');
+    if (compactEmptyNotice) {
+      compactEmptyNotice.classList.toggle('d-none', !(q && visibleDays === 0 && dayBlocks.length > 0));
+    }
+
+    if (countEl) {
+      countEl.textContent = q
+        ? ('พบ ' + matchedEvents + ' / ' + REPORT_TOTAL_BASE + ' รายการ (' + visibleDays + ' วัน)')
+        : ('ทั้งหมด ' + REPORT_TOTAL_BASE + ' รายการ');
+    }
+  } else {
+    var stdRows = Array.prototype.slice.call(document.querySelectorAll('#reportStdTable .report-std-row'));
+    var visibleCount = 0;
+    stdRows.forEach(function(row) {
+      var hay = (row.getAttribute('data-search') || '').toLowerCase();
+      var hit = !q || hay.indexOf(q) !== -1;
+      row.classList.toggle('is-search-hidden', !hit);
+      if (hit) {
+        visibleCount++;
+        var seqCell = row.querySelector('.js-std-seq');
+        if (seqCell) seqCell.textContent = String(visibleCount);
+      }
+    });
+
+    var emptyRow = document.getElementById('reportKeywordEmptyRow');
+    if (emptyRow) {
+      emptyRow.classList.toggle('d-none', !(stdRows.length > 0 && visibleCount === 0));
+    }
+    if (countEl) {
+      countEl.textContent = q
+        ? ('แสดง ' + visibleCount + ' / ' + REPORT_TOTAL_BASE + ' รายการ')
+        : ('ทั้งหมด ' + REPORT_TOTAL_BASE + ' รายการ');
+    }
+    if (paperCountEl) {
+      paperCountEl.textContent = (q ? visibleCount : REPORT_TOTAL_BASE) + ' รายการ';
+    }
+  }
+}
+
+window.clearReportKeywordSearch = function() {
+  var searchEl = document.getElementById('reportKeywordSearch');
+  if (searchEl) {
+    searchEl.value = '';
+    applyReportClientFilters();
+    searchEl.focus();
+  }
+};
+
+(function initReportClientControls() {
+  var searchEl = document.getElementById('reportKeywordSearch');
+  var clearBtn = document.getElementById('clearReportSearchBtn');
+  var hideEmptyBtn = document.getElementById('toggleHideEmptyDays');
+  var leaveBtn = document.getElementById('toggleLeaveSummary');
+  var leaveSection = document.getElementById('reportLeaveSummarySection');
+
+  if (searchEl) {
+    searchEl.addEventListener('input', applyReportClientFilters);
+    searchEl.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && searchEl.value) {
+        e.preventDefault();
+        window.clearReportKeywordSearch();
+      }
+    });
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener('click', window.clearReportKeywordSearch);
+  }
+  if (hideEmptyBtn) {
+    hideEmptyBtn.addEventListener('click', function() {
+      var next = hideEmptyBtn.getAttribute('aria-pressed') !== 'true';
+      hideEmptyBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+      hideEmptyBtn.classList.toggle('is-active', next);
+      applyReportClientFilters();
+    });
+  }
+  if (leaveBtn && leaveSection) {
+    leaveBtn.addEventListener('click', function() {
+      var next = leaveBtn.getAttribute('aria-pressed') !== 'true';
+      leaveBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+      leaveBtn.classList.toggle('is-active', next);
+      leaveSection.classList.toggle('d-none', !next);
+    });
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      var tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && searchEl) {
+        e.preventDefault();
+        searchEl.focus();
+      }
+    }
+  });
+})();
+
+function csvCell(val) {
+  var s = String(val == null ? '' : val).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  if (/[",\n]/.test(s)) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+window.exportReportCsv = function() {
+  if (!REPORT_CAN_EXPORT) {
+    if (typeof window.showToast === 'function') window.showToast('บทบาทของคุณไม่มีสิทธิ์ส่งออกรายงาน', 'danger');
+    return;
+  }
+  var rows = [];
+  if (REPORT_IS_COMPACT) {
+    rows.push(['วันที่', 'เวลา', 'ภารกิจ', 'ฝ่ายดำเนินการ', 'สถานที่', 'การดำเนินการ', 'หมายเหตุ']);
+    var dayBlocks = Array.prototype.slice.call(document.querySelectorAll('.compact-day-block'));
+    dayBlocks.forEach(function(block) {
+      if (block.classList.contains('is-search-hidden') || block.classList.contains('is-empty-day-hidden')) return;
+      var dayTitle = block.getAttribute('data-day-title') || block.getAttribute('data-day-date') || '';
+      var evRows = Array.prototype.slice.call(block.querySelectorAll('.compact-ev-row[data-export-title]'));
+      evRows.forEach(function(r) {
+        if (r.classList.contains('is-search-hidden')) return;
+        rows.push([
+          dayTitle,
+          r.getAttribute('data-export-time') || '-',
+          r.getAttribute('data-export-title') || '',
+          r.getAttribute('data-export-operator') || '-',
+          r.getAttribute('data-export-location') || '-',
+          r.getAttribute('data-export-action') || '-',
+          r.getAttribute('data-export-note') || '-'
+        ]);
+      });
+    });
+  } else {
+    rows.push(['ลำดับ', 'วันที่', 'เวลา', 'เรื่อง / ภารกิจ', 'หมวดหมู่', 'ประธาน', 'สถานที่', 'การแต่งกาย', 'หน่วยงาน / รายละเอียด', 'สถานะ']);
+    var stdRows = Array.prototype.slice.call(document.querySelectorAll('#reportStdTable .report-std-row'));
+    var seq = 0;
+    stdRows.forEach(function(r) {
+      if (r.classList.contains('is-search-hidden')) return;
+      seq++;
+      var dept = r.getAttribute('data-export-department') || '';
+      var desc = r.getAttribute('data-export-desc') || '';
+      var orgText = [dept, desc].filter(Boolean).join(' · ') || '-';
+      rows.push([
+        seq,
+        r.getAttribute('data-export-date') || '',
+        r.getAttribute('data-export-time') || '',
+        r.getAttribute('data-export-title') || '',
+        r.getAttribute('data-export-category') || '-',
+        r.getAttribute('data-export-chairman') || '-',
+        r.getAttribute('data-export-location') || '-',
+        r.getAttribute('data-export-dress') || '-',
+        orgText,
+        r.getAttribute('data-export-status') || 'ปกติ'
+      ]);
+    });
+  }
+
+  if (rows.length <= 1) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('ไม่มีรายการสำหรับส่งออก CSV', 'warning');
+    }
+    return;
+  }
+
+  var csvContent = '\uFEFF' + rows.map(function(row) {
+    return row.map(csvCell).join(',');
+  }).join('\r\n');
+
+  var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'report-' + (REPORT_IS_COMPACT ? 'compact' : 'standard') + '-' + REPORT_FROM_DATE + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+
+  if (typeof window.showToast === 'function') {
+    window.showToast('ส่งออกไฟล์ CSV สำหรับ Excel เรียบร้อยแล้ว (' + (rows.length - 1) + ' รายการ)', 'success');
+  }
+};
+
+window.copyCompactDayText = async function(btnEl) {
+  var dateStr = btnEl ? btnEl.getAttribute('data-day-date') : '';
+  var dateTitle = btnEl ? btnEl.getAttribute('data-day-title') : '';
+  var block = document.getElementById('compactDayBlock_' + dateStr);
+  if (!block) return;
+
+  var evRows = Array.prototype.slice.call(block.querySelectorAll('.compact-ev-row[data-export-title]')).filter(function(r) {
+    return !r.classList.contains('is-search-hidden');
+  });
+  if (!evRows.length) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('ไม่มีรายการวาระงานในวันนี้', 'info');
+    }
+    return;
+  }
+
+  var execEl = block.querySelector('.compact-exec-banner');
+  var execName = execEl ? execEl.textContent.trim() : '';
+  var lines = [
+    '📅 วาระงาน ' + (dateTitle || dateStr),
+    execName ? ('👤 ' + execName) : '',
+    '────────────────'
+  ].filter(Boolean);
+
+  evRows.forEach(function(r, idx) {
+    var time = r.getAttribute('data-export-time') || '-';
+    var title = r.getAttribute('data-export-title') || '';
+    var op = r.getAttribute('data-export-operator') || '-';
+    var loc = r.getAttribute('data-export-location') || '-';
+    var note = r.getAttribute('data-export-note') || '';
+    lines.push((idx + 1) + '. ⏰ ' + time + ' — ' + title);
+    if (loc && loc !== '-') lines.push('   📍 สถานที่: ' + loc);
+    if (op && op !== '-') lines.push('   👥 ฝ่ายดำเนินการ: ' + op.replace(/\n+/g, ', '));
+    if (note && note !== '-') lines.push('   📝 หมายเหตุ: ' + note.replace(/\n+/g, ' / '));
+  });
+
+  var text = lines.join('\n');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    if (typeof window.showToast === 'function') {
+      window.showToast('คัดลอกข้อความ LINE วัน' + (dateTitle || dateStr) + ' แล้ว', 'success');
+    }
+  } catch (err) {
+    if (typeof window.showToast === 'function') {
+      window.showToast('ไม่สามารถคัดลอกข้อความได้', 'danger');
+    }
+  }
+};
+
+var REPORT_ORIENT_STORAGE_KEY = 'reportCaptureOrientation';
+var REPORT_ORIENTATION = 'portrait';
+try {
+  var _savedOrient = localStorage.getItem(REPORT_ORIENT_STORAGE_KEY);
+  if (_savedOrient === 'portrait' || _savedOrient === 'landscape') {
+    REPORT_ORIENTATION = _savedOrient;
+  }
+} catch (_) {}
+
+function getReportOrientation() {
+  return REPORT_ORIENTATION === 'landscape' ? 'landscape' : 'portrait';
+}
+
+function getReportOrientationLabel(orient) {
+  return orient === 'landscape' ? 'แนวนอน' : 'แนวตั้ง';
+}
+
+function getReportCaptureWidth(orient) {
+  // Exact A4 width at 96dpi: portrait 210mm = 794px, landscape 297mm = 1123px
+  return orient === 'landscape' ? 1123 : 794;
+}
+
+function syncDynamicPrintPageRule(orient) {
+  var styleId = 'dynamicPrintPageStyle';
+  var el = document.getElementById(styleId);
+  if (!el) {
+    el = document.createElement('style');
+    el.id = styleId;
+    document.head.appendChild(el);
+  }
+  el.textContent = '@media print { @page { size: A4 ' + (orient === 'landscape' ? 'landscape' : 'portrait') + '; margin: 10mm; } }';
+}
+
+function setReportOrientation(orient) {
+  var next = orient === 'landscape' ? 'landscape' : 'portrait';
+  REPORT_ORIENTATION = next;
+  try { localStorage.setItem(REPORT_ORIENT_STORAGE_KEY, next); } catch (_) {}
+  var btns = document.querySelectorAll('[data-orient-btn]');
+  Array.prototype.forEach.call(btns, function(b) {
+    var active = b.getAttribute('data-orient-btn') === next;
+    b.classList.toggle('is-active', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  var infoEl = document.getElementById('compactExportOrientHint');
+  if (infoEl) {
+    infoEl.textContent = next === 'landscape'
+      ? 'ขนาด A4 แนวนอน (1123px) คมชัดพอดีกรอบตาราง'
+      : 'ขนาด A4 แนวตั้ง (794px) คมชัดพอดีมือถือ / LINE';
+  }
+  syncDynamicPrintPageRule(next);
+}
+
+// Initialize orientation toggle state on load
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function() { setReportOrientation(REPORT_ORIENTATION); });
+} else {
+  setReportOrientation(REPORT_ORIENTATION);
+}
+
+function handleExportImageClick(btnEl) {
+  if (!REPORT_CAN_EXPORT) {
+    if (typeof window.showToast === 'function') window.showToast('บทบาทของคุณไม่มีสิทธิ์ส่งออกรายงาน', 'danger');
+    return;
+  }
+  if (REPORT_IS_COMPACT) {
+    setReportOrientation(getReportOrientation());
+    var modalEl = document.getElementById('compactExportImageModal');
+    if (modalEl && typeof bootstrap !== 'undefined') {
+      var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      modal.show();
+      return;
+    }
+  }
+  exportReportImage(btnEl);
+}
+
+function buildCaptureStage(targetEl, orient, customPrepareFn) {
+  var stageWidth = getReportCaptureWidth(orient);
+  var stage = document.createElement('div');
+  stage.className = 'report-capture-stage is-' + orient;
+  stage.style.width = stageWidth + 'px';
+  stage.style.minWidth = stageWidth + 'px';
+  stage.style.maxWidth = stageWidth + 'px';
+
+  var clone = targetEl.cloneNode(true);
+  clone.removeAttribute('id');
+
+  // Remove interactive/no-print controls from cloned capture only
+  Array.prototype.slice.call(clone.querySelectorAll('.no-print')).forEach(function(el) {
+    if (el.parentNode) el.parentNode.removeChild(el);
+  });
+
+  // Ensure hidden day blocks remain untouched; allow custom filter on the clone
+  if (typeof customPrepareFn === 'function') {
+    customPrepareFn(clone);
+  }
+
+  stage.appendChild(clone);
+  document.body.appendChild(stage);
+  return { stage: stage, clone: clone, stageWidth: stageWidth };
+}
+
+function computeSafeCanvasScale(widthPx, heightPx, preferredScale) {
+  // Stay well under mobile Safari/Chrome max canvas area (~16.7M–25M px)
+  var maxArea = 16000000;
+  var maxDim = 14000;
+  var s = preferredScale || 2.5;
+  if (widthPx * s > maxDim) s = Math.min(s, maxDim / Math.max(1, widthPx));
+  if (heightPx * s > maxDim) s = Math.min(s, maxDim / Math.max(1, heightPx));
+  if (widthPx * heightPx * s * s > maxArea) {
+    s = Math.min(s, Math.sqrt(maxArea / Math.max(1, widthPx * heightPx)));
+  }
+  return Math.max(1, Math.round(s * 100) / 100);
+}
+
+async function captureElementToPng(targetEl, filename, successMsg, btnEl, customPrepareFn) {
+  if (!targetEl) return;
+  var orient = getReportOrientation();
+  var orig = btnEl ? btnEl.innerHTML : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<span class="spinner-border spinner-border-sm"></span> กำลังแคปรูปภาพ...';
+  }
+  var stageObj = null;
+  try {
+    await ensureHtml2Canvas();
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+
+    stageObj = buildCaptureStage(targetEl, orient, customPrepareFn);
+    var stage = stageObj.stage;
+    var stageWidth = stageObj.stageWidth;
+
+    await new Promise(function(resolve) { requestAnimationFrame(function() { requestAnimationFrame(resolve); }); });
+
+    var stageHeight = Math.max(100, Math.ceil(stage.scrollHeight || stage.getBoundingClientRect().height || 100));
+    var safeScale = computeSafeCanvasScale(stageWidth, stageHeight, orient === 'landscape' ? 2.25 : 2.5);
+
+    var canvas = await window.html2canvas(stage, {
+      scale: safeScale,
+      width: stageWidth,
+      height: stageHeight,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+      scrollX: 0,
+      scrollY: 0,
+      windowWidth: stageWidth + 40,
+      windowHeight: stageHeight + 40
+    });
+
+    var outName = String(filename || ('agenda-compact-' + Date.now() + '.png'));
+    if (/\.png$/i.test(outName) && outName.indexOf('-' + orient + '.png') === -1) {
+      outName = outName.replace(/\.png$/i, '-' + orient + '.png');
+    }
+
+    var link = document.createElement('a');
+    link.download = outName;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+
+    var modalEl = document.getElementById('compactExportImageModal');
+    if (modalEl && typeof bootstrap !== 'undefined') {
+      var modalInst = bootstrap.Modal.getInstance(modalEl);
+      if (modalInst) modalInst.hide();
+    }
+
+    if (typeof window.showToast === 'function') {
+      var labelSuffix = ' (' + getReportOrientationLabel(orient) + ')';
+      window.showToast((successMsg || 'ส่งออกไฟล์รูปภาพ PNG เรียบร้อยแล้ว') + labelSuffix, 'success');
+    }
+  } catch (err) {
+    console.error('Capture image failed:', err);
+    if (typeof window.showToast === 'function') {
+      window.showToast('ไม่สามารถสร้างรูปภาพได้ กรุณาลองใหม่อีกครั้ง หรือใช้ปุ่มพิมพ์วาระงาน (A4)', 'danger');
+    }
+  } finally {
+    if (stageObj && stageObj.stage && stageObj.stage.parentNode) {
+      stageObj.stage.parentNode.removeChild(stageObj.stage);
+    }
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = orig;
+    }
+  }
+}
+
+async function exportCompactSingleDayImage(btnEl, argDate, argTitle) {
+  if (!REPORT_CAN_EXPORT) {
+    if (typeof window.showToast === 'function') window.showToast('บทบาทของคุณไม่มีสิทธิ์ส่งออกรายงาน', 'danger');
+    return;
+  }
+  var dateStr = argDate || (btnEl ? btnEl.getAttribute('data-day-date') : '');
+  var dateTitle = argTitle || (btnEl ? btnEl.getAttribute('data-day-title') : '');
+  var table = document.getElementById('compactTable_' + dateStr) || document.getElementById('compactDayBlock_' + dateStr);
+  if (!table) {
+    return exportReportImage(btnEl);
+  }
+  var fname = 'agenda-compact-' + (dateStr || 'day') + '.png';
+  var msg = 'แคปรูปภาพวาระงานวัน' + (dateTitle ? (' ' + dateTitle) : '') + ' เรียบร้อยแล้ว';
+  await captureElementToPng(table, fname, msg, btnEl);
+}
+
+async function exportCompactOnlyActiveDaysImage(btnEl) {
+  var target = document.getElementById('reportExportTarget');
+  if (!target) return;
+  var fname = 'agenda-compact-active-days-' + REPORT_FROM_DATE + '.png';
+  var msg = 'แคปรูปภาพเฉพาะวันที่มีวาระงานเรียบร้อยแล้ว';
+
+  await captureElementToPng(target, fname, msg, btnEl, function prepare(clone) {
+    var dayBlocks = Array.prototype.slice.call(clone.querySelectorAll('.compact-day-block'));
+    dayBlocks.forEach(function(b) {
+      var cnt = parseInt(b.getAttribute('data-event-count'), 10) || 0;
+      if (cnt === 0) {
+        b.style.display = 'none';
+      }
+    });
+  });
+}
+
+async function exportCompactAllDaysImage(btnEl) {
+  var target = document.getElementById('reportExportTarget');
+  if (!target) return;
+  var fname = 'agenda-compact-all-days-' + REPORT_FROM_DATE + '.png';
+  var msg = 'แคปรูปภาพวาระงานทั้งหมดเรียบร้อยแล้ว';
+
+  await captureElementToPng(target, fname, msg, btnEl);
+}
+
+async function exportReportImage(btnEl) {
+  if (REPORT_IS_COMPACT) {
+    return handleExportImageClick(btnEl);
+  }
+  var target = document.getElementById('reportExportTarget');
+  if (!target) return;
+  var fname = 'report-standard-' + REPORT_FROM_DATE + '.png';
+  await captureElementToPng(target, fname, 'ส่งออกไฟล์รูปภาพ PNG เรียบร้อยแล้ว', btnEl);
+}
+
+async function exportReportPdf(btnEl) {
+  if (!REPORT_CAN_EXPORT) {
+    if (typeof window.showToast === 'function') window.showToast('บทบาทของคุณไม่มีสิทธิ์ส่งออกรายงาน', 'danger');
+    return;
+  }
+  var target = document.getElementById('reportExportTarget');
+  if (!target) return;
+  var orient = getReportOrientation();
+  var orig = btnEl ? btnEl.innerHTML : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.innerHTML = '<span class="spinner-border spinner-border-sm"></span> กำลังสร้าง PDF...';
+  }
+  var stageObj = null;
+  try {
+    await ensureHtml2Canvas();
+    await ensureJsPdf();
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+
+    stageObj = buildCaptureStage(target, orient, null);
+    var stage = stageObj.stage;
+    var stageWidth = stageObj.stageWidth;
+
+    await new Promise(function(resolve) { requestAnimationFrame(function() { requestAnimationFrame(resolve); }); });
+    var stageHeight = Math.max(100, Math.ceil(stage.scrollHeight || stage.getBoundingClientRect().height || 100));
+    var safeScale = computeSafeCanvasScale(stageWidth, stageHeight, 2);
+
+    var canvas = await window.html2canvas(stage, {
+      scale: safeScale,
+      width: stageWidth,
+      height: stageHeight,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+      scrollX: 0,
+      scrollY: 0,
+      windowWidth: stageWidth + 40,
+      windowHeight: stageHeight + 40
+    });
+
+    var imgData = canvas.toDataURL('image/png');
+    var jsPDF = window.jspdf.jsPDF;
+    var pdf = new jsPDF({ orientation: orient, unit: 'mm', format: 'a4' });
+    var pageW = pdf.internal.pageSize.getWidth();
+    var pageH = pdf.internal.pageSize.getHeight();
+    var margin = 8;
+    var imgW = pageW - margin * 2;
+    var imgH = (canvas.height * imgW) / canvas.width;
+    var heightLeft = imgH;
+    var posY = margin;
+
+    pdf.addImage(imgData, 'PNG', margin, posY, imgW, imgH);
+    heightLeft -= (pageH - margin * 2);
+    while (heightLeft > 0) {
+      pdf.addPage();
+      posY = margin - (imgH - heightLeft);
+      pdf.addImage(imgData, 'PNG', margin, posY, imgW, imgH);
+      heightLeft -= (pageH - margin * 2);
+    }
+    pdf.save('report-' + (REPORT_IS_COMPACT ? 'compact' : 'standard') + '-' + REPORT_FROM_DATE + '-' + orient + '.pdf');
+    if (typeof window.showToast === 'function') {
+      window.showToast('ส่งออกไฟล์ PDF (' + getReportOrientationLabel(orient) + ') เรียบร้อยแล้ว', 'success');
+    }
+  } catch (err) {
+    console.error('Export PDF failed, falling back to print:', err);
+    window.print();
+  } finally {
+    if (stageObj && stageObj.stage && stageObj.stage.parentNode) {
+      stageObj.stage.parentNode.removeChild(stageObj.stage);
+    }
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = orig;
+    }
+  }
+}
+</script>
+
+<% if (_isCompact && _canEditCompact) { %>
+<%
+  const _clientMissions = [];
+  _compactDaysList.forEach(function(d) {
+    (d.events || []).forEach(function(ev) {
+      if (!ev.isCustomCompactTask) {
+        _clientMissions.push({
+          id: Number(ev.id),
+          date: d.date,
+          thaiDateFull: d.thaiDateFull,
+          timeCompact: ev.timeCompact || '-',
+          title: ev.title || '',
+          location: ev.location || '-',
+          defaultOperatorDisplay: ev.defaultOperatorDisplay || ev.operatorDisplay || '-',
+          defaultNoteDisplay: ev.defaultNoteDisplay || ev.noteDisplay || '-'
+        });
+      }
+    });
+  });
+  const _clientAdditions = (typeof compactEventAdditions !== 'undefined' && compactEventAdditions) ? compactEventAdditions : {};
+%>
+<script>
+// ── Per-Mission Compact Sub-Items Editor ──
+(function() {
+  var missionsList = <%- JSON.stringify(_clientMissions) %>;
+  var additionsMap = <%- JSON.stringify(_clientAdditions) %>;
+  var activeEventId = null;
+  var activeSubItems = [];
+
+  function escHtml(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function toast(msg, type) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(msg, type || 'info');
+    }
+  }
+
+  var DEFAULT_MISSION_TITLE_OPTIONS = [
+    'เจ้าหน้าที่ ถึงศาลากลางพร้อมกัน',
+    'ล้อหมุนออกจากศาลากลาง'
+  ];
+
+  function refreshMissionTitleDatalist() {
+    var dl = document.getElementById('compactMissionTitleList');
+    if (!dl) return;
+    var seen = Object.create(null);
+    var opts = [];
+    function pushOpt(t) {
+      var v = String(t || '').trim();
+      if (!v || seen[v]) return;
+      seen[v] = true;
+      opts.push(v);
+    }
+    DEFAULT_MISSION_TITLE_OPTIONS.forEach(pushOpt);
+    Object.keys(additionsMap || {}).forEach(function(k) {
+      var rec = additionsMap[k];
+      if (rec && Array.isArray(rec.sub_items)) {
+        rec.sub_items.forEach(function(s) { if (s && s.title) pushOpt(s.title); });
+      }
+    });
+    (activeSubItems || []).forEach(function(s) { if (s && s.title) pushOpt(s.title); });
+    dl.innerHTML = opts.map(function(o) {
+      return '<option value="' + escHtml(o) + '">';
+    }).join('');
+  }
+
+  var QUICK_TIME_PRESETS = [
+    '07:00', '07:15', '07:30',
+    '08:00', '08:30', '09:00',
+    '10:00', '13:00', '15:00',
+    '15:30', '16:00', '20:30'
+  ];
+
+  function parseTimeToHHMM(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    var m = s.match(/(\d{1,2})\s*[.:]\s*(\d{2})/);
+    if (!m) return '';
+    var hh = parseInt(m[1], 10);
+    var mm = parseInt(m[2], 10);
+    if (isNaN(hh) || isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return '';
+    return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+  }
+
+  function formatHHMMToThai(hhmm) {
+    var m = String(hhmm || '').trim().match(/^(\d{2}):(\d{2})$/);
+    if (!m) return '';
+    return m[1] + '.' + m[2] + ' น.';
+  }
+
+  function buildHourOptionsHtml(selectedHour) {
+    var html = '<option value="">ชม.</option>';
+    for (var h = 0; h < 24; h++) {
+      var val = String(h).padStart(2, '0');
+      html += '<option value="' + val + '"' + (val === selectedHour ? ' selected' : '') + '>' + val + '</option>';
+    }
+    return html;
+  }
+
+  function buildMinuteOptionsHtml(selectedMin) {
+    var html = '<option value="">นาที</option>';
+    for (var m = 0; m < 60; m++) {
+      var val = String(m).padStart(2, '0');
+      html += '<option value="' + val + '"' + (val === selectedMin ? ' selected' : '') + '>' + val + '</option>';
+    }
+    return html;
+  }
+
+  function applyCardTimeValue(card, hhmm, rawOverride) {
+    var idx = Number(card.getAttribute('data-sub-idx'));
+    var thaiDisplay = rawOverride !== undefined ? rawOverride : formatHHMMToThai(hhmm);
+    var hiddenInp = card.querySelector('[data-sub-time]');
+    var pickerInp = card.querySelector('[data-sub-time-picker]');
+    var hourSel = card.querySelector('[data-sub-hour]');
+    var minSel = card.querySelector('[data-sub-min]');
+    var previewEl = card.querySelector('[data-sub-time-preview]');
+
+    if (hiddenInp) hiddenInp.value = thaiDisplay;
+    if (pickerInp && pickerInp.value !== (hhmm || '')) pickerInp.value = hhmm || '';
+    var parts = hhmm ? hhmm.split(':') : ['', ''];
+    if (hourSel) hourSel.value = parts[0] || '';
+    if (minSel) minSel.value = parts[1] || '';
+    if (previewEl) previewEl.textContent = thaiDisplay || 'ยังไม่ระบุเวลา';
+
+    card.querySelectorAll('.compact-time-chip').forEach(function(chip) {
+      chip.classList.toggle('active', chip.getAttribute('data-preset-hhmm') === hhmm);
+    });
+
+    if (!isNaN(idx) && activeSubItems[idx]) {
+      activeSubItems[idx].time_display = thaiDisplay;
+    }
+    renderLivePreview();
+  }
+
+  function findMission(eventId) {
+    var eid = Number(eventId);
+    for (var i = 0; i < missionsList.length; i++) {
+      if (Number(missionsList[i].id) === eid) return missionsList[i];
+    }
+    return null;
+  }
+
+  function collectSubItemsFromModal() {
+    var cards = Array.prototype.slice.call(document.querySelectorAll('#compactSubItemsEditorList .compact-sec-card'));
+    activeSubItems = cards.map(function(card) {
+      var timeInp = card.querySelector('[data-sub-time]');
+      var pickerInp = card.querySelector('[data-sub-time-picker]');
+      var placeSel = card.querySelector('[data-sub-placement]');
+      var titleInp = card.querySelector('[data-sub-title]');
+      var timeVal = (timeInp ? timeInp.value : '').trim();
+      if (!timeVal && pickerInp && pickerInp.value) {
+        timeVal = formatHHMMToThai(pickerInp.value);
+      }
+      return {
+        time_display: timeVal,
+        placement: (placeSel && placeSel.value === 'after') ? 'after' : 'before',
+        title: (titleInp ? titleInp.value : '').trim()
+      };
+    });
+    return activeSubItems;
+  }
+
+  function renderLivePreview() {
+    var box = document.getElementById('compactLiveLinesPreview');
+    if (!box) return;
+    var mission = findMission(activeEventId);
+    if (!mission) { box.innerHTML = ''; return; }
+    var beforeRows = activeSubItems.filter(function(s) { return s.placement !== 'after' && s.title; });
+    var afterRows = activeSubItems.filter(function(s) { return s.placement === 'after' && s.title; });
+    var allRows = []
+      .concat(beforeRows.map(function(s) { return { time: s.time_display || '-', title: s.title, isMain: false }; }))
+      .concat([{ time: mission.timeCompact || '-', title: mission.title, isMain: true }])
+      .concat(afterRows.map(function(s) { return { time: s.time_display || '-', title: s.title, isMain: false }; }));
+
+    box.innerHTML = allRows.map(function(r) {
+      return (
+        '<div class="compact-preview-row' + (r.isMain ? ' is-main' : '') + '">' +
+          '<div class="text-center">' + escHtml(r.time) + '</div>' +
+          '<div>' + escHtml(r.title) + (r.isMain ? ' <span class="badge bg-primary-subtle text-primary ms-1" style="font-size:.65rem;">หลัก</span>' : '') + '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function renderSubItemsCards() {
+    var listEl = document.getElementById('compactSubItemsEditorList');
+    var countEl = document.getElementById('compactSubItemCountText');
+    if (countEl) countEl.textContent = String(activeSubItems.length);
+    if (!listEl) return;
+
+    if (!activeSubItems.length) {
+      listEl.innerHTML =
+        '<div class="text-center text-muted py-4 border rounded-3 bg-body-tertiary">' +
+          '<i class="bi bi-clock-history d-block fs-4 mb-1 opacity-50"></i>' +
+          'ยังไม่มีรายการเวลาและภารกิจย่อย — กดปุ่ม <strong>"เพิ่มข้อมูลภารกิจย่อย"</strong> เช่น 07.00 น. เจ้าหน้าที่พร้อมกันที่ศาลากลาง' +
+        '</div>';
+      renderLivePreview();
+      return;
+    }
+
+    listEl.innerHTML = activeSubItems.map(function(item, idx) {
+      var isAfter = item.placement === 'after';
+      var placeBadge = isAfter
+        ? '<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">หลังภารกิจหลัก</span>'
+        : '<span class="badge bg-primary-subtle text-primary border border-primary-subtle">ก่อนภารกิจหลัก</span>';
+      var hhmm = parseTimeToHHMM(item.time_display || '');
+      var displayTime = (item.time_display || '').trim() || (hhmm ? formatHHMMToThai(hhmm) : '');
+      var parts = hhmm ? hhmm.split(':') : ['', ''];
+      var presetsHtml = QUICK_TIME_PRESETS.map(function(preset) {
+        return '<button type="button" class="compact-time-chip' + (preset === hhmm ? ' active' : '') + '" data-preset-hhmm="' + preset + '">' + preset.replace(':', '.') + ' น.</button>';
+      }).join('');
+
+      return (
+        '<div class="compact-sec-card" data-sub-idx="' + idx + '">' +
+          '<div class="compact-sec-head">' +
+            '<span class="compact-sec-num">' +
+              '<i class="bi bi-bookmark-fill"></i>' +
+              '<span>รายการที่ ' + (idx + 1) + '</span>' +
+              placeBadge +
+            '</span>' +
+            '<div class="compact-sec-actions">' +
+              '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="moveCompactSubItemCard(' + idx + ', -1)" ' + (idx === 0 ? 'disabled' : '') + ' title="เลื่อนขึ้น"><i class="bi bi-arrow-up"></i></button>' +
+              '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="moveCompactSubItemCard(' + idx + ', 1)" ' + (idx === activeSubItems.length - 1 ? 'disabled' : '') + ' title="เลื่อนลง"><i class="bi bi-arrow-down"></i></button>' +
+              '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeCompactSubItemCard(' + idx + ')" title="ลบรายการนี้"><i class="bi bi-trash3"></i></button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="row g-2">' +
+            '<div class="col-12 col-sm-6 col-md-5">' +
+              '<label class="form-label small fw-semibold mb-1"><i class="bi bi-clock me-1 text-primary"></i>เวลา (กดเลือกเวลา)</label>' +
+              '<input type="hidden" data-sub-time value="' + escHtml(displayTime) + '">' +
+              '<div class="input-group input-group-sm">' +
+                '<input type="time" class="form-control form-control-sm sys-input-mono compact-sub-time-input" data-sub-time-picker value="' + escHtml(hhmm) + '" title="กดเพื่อเลือกเวลา">' +
+                '<button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config=\'{"strategy":"fixed"}\' aria-expanded="false" title="กดเลือกชั่วโมง / นาที">' +
+                  '<i class="bi bi-clock"></i> เลือก' +
+                '</button>' +
+                '<div class="dropdown-menu p-2 shadow-sm compact-time-dropdown">' +
+                  '<div class="small fw-semibold text-muted mb-1">เลือกชั่วโมง และ นาที</div>' +
+                  '<div class="d-flex align-items-center gap-1 mb-2">' +
+                    '<select class="form-select form-select-sm text-center fw-semibold" data-sub-hour aria-label="ชั่วโมง">' + buildHourOptionsHtml(parts[0]) + '</select>' +
+                    '<span class="fw-bold px-1">:</span>' +
+                    '<select class="form-select form-select-sm text-center fw-semibold" data-sub-min aria-label="นาที">' + buildMinuteOptionsHtml(parts[1]) + '</select>' +
+                    '<span class="small text-muted ps-1">น.</span>' +
+                  '</div>' +
+                  '<div class="small fw-semibold text-muted mb-1">เวลาที่ใช้บ่อย</div>' +
+                  '<div class="compact-time-chips mb-2">' + presetsHtml + '</div>' +
+                  '<div class="d-flex justify-content-between pt-1 border-top">' +
+                    '<button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0" data-clear-time>ล้างเวลา</button>' +
+                    '<button type="button" class="btn btn-sm btn-primary py-0 px-2" data-close-time-menu>ตกลง</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="form-text mt-1" style="font-size:.72rem;">แสดงในตาราง: <strong data-sub-time-preview>' + escHtml(displayTime || 'ยังไม่ระบุเวลา') + '</strong></div>' +
+            '</div>' +
+            '<div class="col-12 col-sm-6 col-md-7">' +
+              '<label class="form-label small fw-semibold mb-1">ตำแหน่งเทียบภารกิจหลัก</label>' +
+              '<select class="form-select form-select-sm" data-sub-placement>' +
+                '<option value="before"' + (!isAfter ? ' selected' : '') + '>แสดงก่อนภารกิจหลัก</option>' +
+                '<option value="after"' + (isAfter ? ' selected' : '') + '>แสดงหลังภารกิจหลัก</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="col-12">' +
+              '<label class="form-label small fw-semibold mb-1"><i class="bi bi-list-task me-1 text-primary"></i>ข้อมูลภารกิจ <span class="text-danger">*</span></label>' +
+              '<div class="input-group input-group-sm">' +
+                '<span class="input-group-text"><i class="bi bi-list-task"></i></span>' +
+                '<input type="text" class="form-control form-control-sm" data-sub-title list="compactMissionTitleList" value="' + escHtml(item.title || '') + '" placeholder="พิมพ์ค้นหาหรือกรอกข้อมูลภารกิจ (เช่น เจ้าหน้าที่ ถึงศาลากลางพร้อมกัน, ล้อหมุนออกจากศาลากลาง)..." autocomplete="off">' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    listEl.querySelectorAll('.compact-sec-card').forEach(function(card) {
+      var pickerInp = card.querySelector('[data-sub-time-picker]');
+      var hourSel = card.querySelector('[data-sub-hour]');
+      var minSel = card.querySelector('[data-sub-min]');
+      var placeSel = card.querySelector('[data-sub-placement]');
+      var titleInp = card.querySelector('[data-sub-title]');
+      var toggleBtn = card.querySelector('.dropdown-toggle');
+
+      if (pickerInp) {
+        pickerInp.addEventListener('click', function() {
+          try { if (typeof pickerInp.showPicker === 'function') pickerInp.showPicker(); } catch (_) {}
+        });
+        pickerInp.addEventListener('input', function() {
+          applyCardTimeValue(card, pickerInp.value);
+        });
+        pickerInp.addEventListener('change', function() {
+          applyCardTimeValue(card, pickerInp.value);
+        });
+      }
+
+      function syncFromHourMinSelect() {
+        var h = hourSel ? hourSel.value : '';
+        var m = minSel ? minSel.value : '';
+        if (!h && !m) {
+          applyCardTimeValue(card, '', '');
+          return;
+        }
+        if (!h) h = '08';
+        if (!m) m = '00';
+        applyCardTimeValue(card, h + ':' + m);
+      }
+
+      if (hourSel) hourSel.addEventListener('change', syncFromHourMinSelect);
+      if (minSel) minSel.addEventListener('change', syncFromHourMinSelect);
+
+      card.querySelectorAll('.compact-time-chip').forEach(function(chip) {
+        chip.addEventListener('click', function() {
+          var preset = chip.getAttribute('data-preset-hhmm') || '';
+          applyCardTimeValue(card, preset);
+          if (toggleBtn && typeof bootstrap !== 'undefined') {
+            bootstrap.Dropdown.getOrCreateInstance(toggleBtn).hide();
+          }
+        });
+      });
+
+      var clearBtn = card.querySelector('[data-clear-time]');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function() {
+          applyCardTimeValue(card, '', '');
+          if (toggleBtn && typeof bootstrap !== 'undefined') {
+            bootstrap.Dropdown.getOrCreateInstance(toggleBtn).hide();
+          }
+        });
+      }
+
+      var closeBtn = card.querySelector('[data-close-time-menu]');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', function() {
+          if (toggleBtn && typeof bootstrap !== 'undefined') {
+            bootstrap.Dropdown.getOrCreateInstance(toggleBtn).hide();
+          }
+        });
+      }
+
+      if (titleInp) {
+        titleInp.addEventListener('input', function() {
+          collectSubItemsFromModal();
+          renderLivePreview();
+        });
+        titleInp.addEventListener('change', function() {
+          collectSubItemsFromModal();
+          refreshMissionTitleDatalist();
+          renderLivePreview();
+        });
+      }
+
+      if (placeSel) {
+        placeSel.addEventListener('change', function() {
+          collectSubItemsFromModal();
+          renderSubItemsCards();
+        });
+      }
+    });
+
+    renderLivePreview();
+  }
+
+  window.openCompactEventEditor = function(eventId) {
+    var mission = findMission(eventId);
+    if (!mission) {
+      toast('ไม่พบข้อมูลภารกิจที่เลือก', 'danger');
+      return;
+    }
+    activeEventId = Number(mission.id);
+    var existing = additionsMap[String(activeEventId)] || null;
+    activeSubItems = (existing && Array.isArray(existing.sub_items))
+      ? existing.sub_items.map(function(s) {
+          return {
+            time_display: s.time_display || '',
+            title: s.title || '',
+            placement: s.placement === 'after' ? 'after' : 'before'
+          };
+        })
+      : [{ time_display: '', title: '', placement: 'before' }];
+
+    var dateBadge = document.getElementById('compactModalEventDateBadge');
+    var titleEl = document.getElementById('compactModalEventTitle');
+    var locEl = document.getElementById('compactModalEventLocation');
+    var opHint = document.getElementById('compactDefaultOpHint');
+    var noteHint = document.getElementById('compactDefaultNoteHint');
+    var opInput = document.getElementById('compactOperatorOverrideInput');
+    var noteInput = document.getElementById('compactNoteOverrideInput');
+
+    if (dateBadge) dateBadge.textContent = mission.thaiDateFull + ' · เวลาหลัก ' + (mission.timeCompact || '-');
+    if (titleEl) titleEl.textContent = mission.title;
+    if (locEl) locEl.textContent = 'สถานที่: ' + (mission.location || '-');
+    if (opHint) opHint.textContent = mission.defaultOperatorDisplay || '-';
+    if (noteHint) noteHint.textContent = mission.defaultNoteDisplay || '-';
+    if (opInput) opInput.value = (existing && existing.operator_override) ? existing.operator_override : '';
+    if (noteInput) noteInput.value = (existing && existing.note_override) ? existing.note_override : '';
+
+    var quickSel = document.getElementById('compactMissionQuickSelect');
+    if (quickSel) quickSel.value = String(activeEventId);
+
+    refreshMissionTitleDatalist();
+    renderSubItemsCards();
+
+    var modalEl = document.getElementById('compactEventEditorModal');
+    if (modalEl && typeof bootstrap !== 'undefined') {
+      var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      modal.show();
+    }
+  };
+
+  window.openSelectedMissionFromBar = function() {
+    var sel = document.getElementById('compactMissionQuickSelect');
+    if (!sel || !sel.value) return;
+    window.openCompactEventEditor(Number(sel.value));
+  };
+
+  window.addCompactSubItemCard = function() {
+    collectSubItemsFromModal();
+    activeSubItems.push({ time_display: '', title: '', placement: 'before' });
+    renderSubItemsCards();
+    var lastIdx = activeSubItems.length - 1;
+    var card = document.querySelector('#compactSubItemsEditorList .compact-sec-card[data-sub-idx="' + lastIdx + '"]');
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var timeInp = card.querySelector('[data-sub-time-picker]');
+      if (timeInp) setTimeout(function() { timeInp.focus(); }, 180);
+    }
+  };
+
+  window.removeCompactSubItemCard = function(idx) {
+    collectSubItemsFromModal();
+    activeSubItems.splice(idx, 1);
+    renderSubItemsCards();
+  };
+
+  window.moveCompactSubItemCard = function(idx, delta) {
+    collectSubItemsFromModal();
+    var targetIdx = idx + delta;
+    if (targetIdx < 0 || targetIdx >= activeSubItems.length) return;
+    var tmp = activeSubItems[idx];
+    activeSubItems[idx] = activeSubItems[targetIdx];
+    activeSubItems[targetIdx] = tmp;
+    renderSubItemsCards();
+  };
+
+  window.saveCompactEventAdditionToMysql = async function(btnEl) {
+    if (!activeEventId) return;
+    var items = collectSubItemsFromModal();
+    var nonEmptyItems = [];
+    for (var i = 0; i < items.length; i++) {
+      var hasTime = Boolean(items[i].time_display);
+      var hasTitle = Boolean(items[i].title);
+      if (hasTime && !hasTitle) {
+        toast('รายการที่ ' + (i + 1) + ' กรุณาระบุข้อมูลภารกิจด้วย', 'danger');
+        var badCard = document.querySelector('#compactSubItemsEditorList .compact-sec-card[data-sub-idx="' + i + '"]');
+        var badInp = badCard ? badCard.querySelector('[data-sub-title]') : null;
+        if (badInp) badInp.focus();
+        return;
+      }
+      if (hasTitle) {
+        nonEmptyItems.push(items[i]);
+      }
+    }
+
+    var opOverride = (document.getElementById('compactOperatorOverrideInput')?.value || '').trim();
+    var noteOverride = (document.getElementById('compactNoteOverrideInput')?.value || '').trim();
+
+    var orig = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<i class="bi bi-hourglass-split"></i> กำลังบันทึก...';
+    }
+    var sid = '';
+    try { sid = sessionStorage.getItem('dpmpry_sid') || ''; } catch (_) {}
+
+    try {
+      var resp = await fetch('/api/compact-event-additions/save', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, sid ? { 'X-Session-Id': sid } : {}),
+        body: JSON.stringify({
+          event_id: activeEventId,
+          sub_items: nonEmptyItems,
+          operator_override: opOverride,
+          note_override: noteOverride
+        })
+      });
+      var data = await resp.json();
+      if (!resp.ok || !data.success) {
+        throw new Error((data && data.message) || 'ไม่สามารถบันทึกข้อมูลได้');
+      }
+      toast(data.message || 'บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
+      setTimeout(function() { window.location.reload(); }, 500);
+    } catch (err) {
+      toast((err && err.message) || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล', 'danger');
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = orig;
+      }
+    }
+  };
+})();
+</script>
+<% } %>
+</body>
+</html>

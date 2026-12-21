@@ -1,0 +1,17 @@
+{
+  "id": "agenda-health-insights",
+  "name": "Agenda Health Insights Plugin",
+  "version": "1.0.0",
+  "description": "สรุปความหนาแน่นและสถานะสุขภาพตารางงานแบบโมดูลาร์ (รองรับ Hot Reload ไม่รีสตาร์ท Node.js)",
+  "entry": "index.mjs",
+  "sha256": "201fa65942a23d7fef16d56a1477cf4ae4af46b424349bb5713725a14abf3363",
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "compatibility": {
+    "minNodeVersion": "20.0.0",
+    "apiVersion": "1.0"
+  },
+  "routesPrefix": "/api/plugins/agenda-health-insights",
+  "author": "DPMPRY Architecture"
+}

@@ -1,0 +1,2981 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ศูนย์เชื่อมต่อระบบภายนอก (Integrations Hub) — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="<%= (typeof isMobile !== 'undefined' && isMobile) ? 'mobile' : 'desktop' %>" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/status_dashboard_styles') %>
+
+<style>
+/* ── Integrations Hub — Unified Obsidian Dark & Crisp Light System ── */
+:root {
+  --hub-sans: var(--vc-font-sans, 'Anuphan', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  --hub-mono: var(--vc-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+}
+
+body.integrations-page {
+  --hub-bg: #f5f7fb;
+  --hub-card: #ffffff;
+  --hub-elevated: #f8fafc;
+  --hub-subtle: #f1f5f9;
+  --hub-hover: #f8fafc;
+  --hub-border: #e2e8f0;
+  --hub-border-strong: #cbd5e1;
+  --hub-border-hover: #94a3b8;
+  --hub-text: #0a0a0a;
+  --hub-text-2: #334155;
+  --hub-muted: #64748b;
+  --hub-primary-bg: #0a0a0a;
+  --hub-primary-text: #ffffff;
+  --hub-primary-hover: #27272a;
+  --hub-ring-track: #e5e7eb;
+  --hub-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  --hub-shadow-hover: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --hub-focus-ring: rgba(15, 23, 42, 0.10);
+  --hub-ok-bg: #ecfdf5;
+  --hub-ok-border: #a7f3d0;
+  --hub-ok-text: #047857;
+  --hub-ok-dot: #10b981;
+  --hub-warn-bg: #fffbeb;
+  --hub-warn-border: #fde68a;
+  --hub-warn-text: #b45309;
+  --hub-warn-dot: #f59e0b;
+  --hub-err-bg: #fef2f2;
+  --hub-err-border: #fecaca;
+  --hub-err-text: #b91c1c;
+  --hub-err-dot: #ef4444;
+  --hub-info-bg: #f0f9ff;
+  --hub-info-border: #bae6fd;
+  --hub-info-text: #0369a1;
+  background: var(--hub-bg);
+  color: var(--hub-text);
+  font-family: var(--hub-sans);
+  overflow-x: hidden;
+}
+
+[data-theme="dark"] body.integrations-page {
+  --hub-bg: #0c0d0f;
+  --hub-card: #121316;
+  --hub-elevated: #16181c;
+  --hub-subtle: #1b1d22;
+  --hub-hover: #17191d;
+  --hub-border: rgba(255, 255, 255, 0.095);
+  --hub-border-strong: rgba(255, 255, 255, 0.15);
+  --hub-border-hover: rgba(255, 255, 255, 0.24);
+  --hub-text: #f8fafc;
+  --hub-text-2: #d4d4d8;
+  --hub-muted: #8b8f98;
+  --hub-primary-bg: #ffffff;
+  --hub-primary-text: #0a0a0a;
+  --hub-primary-hover: #e4e4e7;
+  --hub-ring-track: rgba(255, 255, 255, 0.11);
+  --hub-shadow: none;
+  --hub-shadow-hover: none;
+  --hub-focus-ring: rgba(255, 255, 255, 0.14);
+  --hub-ok-bg: rgba(16, 185, 129, 0.13);
+  --hub-ok-border: rgba(52, 211, 153, 0.28);
+  --hub-ok-text: #e2f7ec;
+  --hub-ok-dot: #34d399;
+  --hub-warn-bg: rgba(245, 158, 11, 0.14);
+  --hub-warn-border: rgba(251, 191, 36, 0.30);
+  --hub-warn-text: #fde68a;
+  --hub-warn-dot: #fbbf24;
+  --hub-err-bg: rgba(239, 68, 68, 0.14);
+  --hub-err-border: rgba(248, 113, 113, 0.30);
+  --hub-err-text: #fecaca;
+  --hub-err-dot: #f87171;
+  --hub-info-bg: rgba(56, 189, 248, 0.12);
+  --hub-info-border: rgba(125, 211, 252, 0.26);
+  --hub-info-text: #bae6fd;
+  background: var(--hub-bg);
+  color: var(--hub-text);
+  color-scheme: dark;
+}
+
+body.integrations-page .app-main {
+  background: var(--hub-bg);
+}
+
+.hub-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+
+/* ── Flash Alerts ── */
+body.integrations-page .hub-alert {
+  border-radius: 12px;
+  border: 1px solid var(--hub-border);
+  box-shadow: none;
+  font-size: 0.86rem;
+}
+body.integrations-page .hub-alert.alert-success {
+  background: var(--hub-ok-bg);
+  border-color: var(--hub-ok-border);
+  color: var(--hub-ok-text);
+}
+body.integrations-page .hub-alert.alert-danger {
+  background: var(--hub-err-bg);
+  border-color: var(--hub-err-border);
+  color: var(--hub-err-text);
+}
+
+/* ── Top Hero Section ── */
+.hub-hero {
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border);
+  border-radius: 16px;
+  padding: 1.15rem 1.4rem;
+  box-shadow: var(--hub-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.hub-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.hub-hero-text {
+  min-width: 0;
+  flex: 1;
+}
+.hub-hero-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--hub-subtle);
+  border: 1px solid var(--hub-border);
+  color: var(--hub-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+.hub-hero-title {
+  font-size: clamp(1.04rem, 1.7vw, 1.22rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--hub-text);
+  margin: 0 0 0.2rem;
+  line-height: 1.3;
+  text-wrap: balance;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.hub-hero-sub {
+  font-size: 0.8rem;
+  color: var(--hub-muted);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  flex-wrap: wrap;
+  line-height: 1.45;
+}
+.hub-hero-sub .dot-sep {
+  opacity: 0.45;
+  user-select: none;
+}
+.hub-meta-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.hub-hero-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem;
+  border-radius: 12px;
+  background: var(--hub-elevated);
+  border: 1px solid var(--hub-border);
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+.hub-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.82rem;
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 0.81rem;
+  font-weight: 600;
+  color: var(--hub-text-2);
+  background: transparent;
+  border: 1px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.hub-hero-btn:hover {
+  color: var(--hub-text);
+  background: var(--hub-card);
+  border-color: var(--hub-border);
+}
+.hub-hero-btn:focus-visible,
+.hub-tab-btn:focus-visible,
+.hub-filter-btn:focus-visible {
+  outline: 2px solid var(--hub-text);
+  outline-offset: 2px;
+}
+
+/* ── Connection Status Dashboard (Scoped to .csd-shell.csd-hub) ── */
+.csd-shell.csd-hub {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  gap: 1rem;
+  box-shadow: none;
+}
+
+/* Split Frameless Title + Separate Live-Update Card */
+.csd-shell.csd-hub .csd-banner {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0.15rem 0 0.2rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+}
+.csd-shell.csd-hub .csd-banner-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.csd-shell.csd-hub .csd-banner-icon,
+.csd-shell.csd-hub .csd-banner-sep {
+  display: none;
+}
+.csd-shell.csd-hub .csd-banner-title {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.5vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+  color: var(--hub-text);
+  text-wrap: balance;
+}
+.csd-shell.csd-hub .csd-banner-sub {
+  margin: 0.4rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--hub-muted);
+  line-height: 1.4;
+}
+
+.csd-shell.csd-hub .csd-banner-right {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-width: 270px;
+  padding: 0.9rem 1.1rem;
+  border-radius: 14px;
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border);
+  box-shadow: var(--hub-shadow);
+  flex-shrink: 0;
+}
+.csd-shell.csd-hub .csd-banner-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+  font-variant-numeric: tabular-nums;
+}
+.csd-shell.csd-hub .csd-banner-meta-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--hub-text-2);
+  line-height: 1.25;
+}
+.csd-shell.csd-hub .csd-live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+  flex-shrink: 0;
+}
+.csd-shell.csd-hub .csd-banner-time {
+  font-family: var(--hub-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: var(--hub-text);
+  line-height: 1.3;
+}
+.csd-shell.csd-hub .csd-refresh-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--hub-border-strong);
+  background: var(--hub-subtle);
+  color: var(--hub-text);
+  font-size: 1.05rem;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.2s ease;
+}
+.csd-shell.csd-hub .csd-refresh-btn:hover {
+  background: var(--hub-hover);
+  border-color: var(--hub-border-hover);
+  transform: rotate(45deg);
+}
+.csd-shell.csd-hub .csd-refresh-btn:disabled {
+  opacity: 0.65;
+  transform: none;
+  cursor: wait;
+}
+.csd-shell.csd-hub .csd-refresh-btn:focus-visible {
+  outline: 2px solid var(--hub-text);
+  outline-offset: 2px;
+}
+
+/* Service Cards Grid */
+.csd-shell.csd-hub .csd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.csd-shell.csd-hub .csd-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.05rem;
+  padding: 1.2rem 1.3rem;
+  border-radius: 16px;
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border);
+  box-shadow: var(--hub-shadow);
+  color: var(--hub-text);
+  overflow: hidden;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+.csd-shell.csd-hub .csd-card:hover {
+  border-color: var(--hub-border-hover);
+  background: var(--hub-hover);
+  box-shadow: var(--hub-shadow-hover);
+}
+.csd-shell.csd-hub .csd-card:focus-visible {
+  outline: 2px solid var(--hub-text);
+  outline-offset: 2px;
+}
+
+/* Card Header */
+.csd-shell.csd-hub .csd-card-head {
+  gap: 0.75rem;
+}
+.csd-shell.csd-hub .csd-card-brand {
+  gap: 0.75rem;
+}
+.csd-shell.csd-hub .csd-brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.csd-shell.csd-hub .csd-brand-icon.is-plain {
+  background: transparent;
+  border-color: transparent;
+}
+.csd-shell.csd-hub .csd-brand-icon.is-sync {
+  background: var(--hub-subtle);
+  border: 1px solid var(--hub-border);
+  color: var(--hub-text);
+  font-size: 1.08rem;
+}
+.csd-shell.csd-hub .csd-gh-mark {
+  fill: #0f172a;
+}
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-gh-mark {
+  fill: #ffffff;
+}
+.csd-shell.csd-hub .csd-card-title {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--hub-text);
+}
+
+/* Status Pills */
+.csd-shell.csd-hub .csd-status-pill {
+  padding: 0.28rem 0.82rem;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+}
+.csd-shell.csd-hub .csd-status-pill::before {
+  width: 7px;
+  height: 7px;
+}
+.csd-shell.csd-hub .csd-status-pill.is-live {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+.csd-shell.csd-hub .csd-status-pill.is-live::before {
+  background: #0f172a;
+}
+.csd-shell.csd-hub .csd-status-pill.is-ok {
+  background: var(--hub-ok-bg);
+  border-color: var(--hub-ok-border);
+  color: var(--hub-ok-text);
+}
+.csd-shell.csd-hub .csd-status-pill.is-ok::before {
+  background: var(--hub-ok-dot);
+}
+.csd-shell.csd-hub .csd-status-pill.is-warn {
+  background: var(--hub-warn-bg);
+  border-color: var(--hub-warn-border);
+  color: var(--hub-warn-text);
+}
+.csd-shell.csd-hub .csd-status-pill.is-warn::before {
+  background: var(--hub-warn-dot);
+}
+.csd-shell.csd-hub .csd-status-pill.is-err {
+  background: var(--hub-err-bg);
+  border-color: var(--hub-err-border);
+  color: var(--hub-err-text);
+}
+.csd-shell.csd-hub .csd-status-pill.is-err::before {
+  background: var(--hub-err-dot);
+}
+.csd-shell.csd-hub .csd-status-pill.is-muted {
+  background: var(--hub-subtle);
+  border-color: var(--hub-border);
+  color: var(--hub-muted);
+}
+.csd-shell.csd-hub .csd-status-pill.is-muted::before {
+  background: var(--hub-muted);
+}
+
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-status-pill.is-live {
+  background: #1a1b1f;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+}
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-status-pill.is-live::before {
+  background: #ffffff;
+}
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-status-pill.is-muted {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #a1a1aa;
+}
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-status-pill.is-muted::before {
+  background: #71717a;
+}
+
+/* Ring Colors — Light Mode (Vibrant Attachment 2 Palette, zero black rings) */
+.csd-shell.csd-hub .csd-card.tone-blue    { --csd-ring-color: #0066ff; }
+.csd-shell.csd-hub .csd-card.tone-emerald { --csd-ring-color: #059669; }
+.csd-shell.csd-hub .csd-card.tone-teal    { --csd-ring-color: #00a896; }
+.csd-shell.csd-hub .csd-card.tone-cyan    { --csd-ring-color: #0284c7; }
+.csd-shell.csd-hub .csd-card.tone-indigo  { --csd-ring-color: #4f46e5; }
+.csd-shell.csd-hub .csd-card.tone-amber   { --csd-ring-color: #d97706; }
+.csd-shell.csd-hub .csd-card.tone-rose    { --csd-ring-color: #dc2626; }
+.csd-shell.csd-hub .csd-card.tone-slate   { --csd-ring-color: #94a3b8; }
+html:not([data-theme="dark"]) .csd-shell.csd-hub #hubKpiMysqlCard.tone-cyan { --csd-ring-color: #059669; }
+html:not([data-theme="dark"]) .csd-shell.csd-hub #hubKpiGhCard.tone-indigo  { --csd-ring-color: #059669; }
+
+html.csd-grads-ready:not([data-theme="dark"]) .csd-shell.csd-hub .csd-card.tone-blue    { --csd-ring-color: url(#csdGradBlue) #0066ff; }
+html.csd-grads-ready:not([data-theme="dark"]) .csd-shell.csd-hub .csd-card.tone-emerald { --csd-ring-color: url(#csdGradEmerald) #059669; }
+html.csd-grads-ready:not([data-theme="dark"]) .csd-shell.csd-hub .csd-card.tone-teal    { --csd-ring-color: url(#csdGradTeal) #00a896; }
+html.csd-grads-ready:not([data-theme="dark"]) .csd-shell.csd-hub .csd-card.tone-cyan    { --csd-ring-color: url(#csdGradCyan) #0284c7; }
+html.csd-grads-ready:not([data-theme="dark"]) .csd-shell.csd-hub .csd-card.tone-indigo  { --csd-ring-color: url(#csdGradIndigo) #4f46e5; }
+html.csd-grads-ready:not([data-theme="dark"]) .csd-shell.csd-hub .csd-card.tone-amber   { --csd-ring-color: url(#csdGradAmber) #d97706; }
+html.csd-grads-ready:not([data-theme="dark"]) .csd-shell.csd-hub .csd-card.tone-rose    { --csd-ring-color: url(#csdGradRose) #dc2626; }
+html.csd-grads-ready:not([data-theme="dark"]) .csd-shell.csd-hub #hubKpiMysqlCard.tone-cyan { --csd-ring-color: url(#csdGradEmerald) #059669; }
+html.csd-grads-ready:not([data-theme="dark"]) .csd-shell.csd-hub #hubKpiGhCard.tone-indigo  { --csd-ring-color: url(#csdGradEmerald) #059669; }
+
+/* Ring Colors — Dark Mode (Exact Reference Accents) */
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-card.tone-blue    { --csd-ring-color: #f4f4f5; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-card.tone-emerald { --csd-ring-color: #6ee7b7; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-card.tone-teal    { --csd-ring-color: #f4f4f5; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-card.tone-cyan    { --csd-ring-color: #93c5fd; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-card.tone-indigo  { --csd-ring-color: #f4f4f5; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-card.tone-amber   { --csd-ring-color: #fcd34d; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-card.tone-rose    { --csd-ring-color: #fda4af; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-card.tone-slate   { --csd-ring-color: #71717a; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub #hubKpiDriveCard.tone-emerald { --csd-ring-color: #f4f4f5; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub #hubKpiDriveCard.tone-amber   { --csd-ring-color: #fcd34d; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub #hubKpiDriveCard.tone-rose    { --csd-ring-color: #fda4af; }
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub #hubKpiDriveCard.tone-slate   { --csd-ring-color: #71717a; }
+
+/* Card Body & Ring */
+.csd-shell.csd-hub .csd-card-body {
+  gap: 1.05rem;
+  align-items: center;
+  padding-right: 1.5rem;
+}
+.csd-shell.csd-hub .csd-ring-wrap {
+  width: 74px;
+  height: 74px;
+}
+.csd-shell.csd-hub .csd-card.is-breakdown .csd-ring-wrap {
+  width: 76px;
+  height: 76px;
+}
+.csd-shell.csd-hub .csd-ring-track {
+  stroke: var(--hub-ring-track);
+  stroke-width: 4.5;
+}
+.csd-shell.csd-hub .csd-ring-arc {
+  stroke: var(--csd-ring-color);
+  stroke-width: 4.5;
+}
+.csd-shell.csd-hub .csd-card.is-breakdown .csd-ring-track,
+.csd-shell.csd-hub .csd-card.is-breakdown .csd-ring-arc {
+  stroke-width: 5;
+}
+.csd-shell.csd-hub .csd-ring-center {
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--hub-text);
+  font-variant-numeric: tabular-nums;
+}
+.csd-shell.csd-hub .csd-card.is-breakdown .csd-ring-center {
+  font-size: 1.22rem;
+}
+.csd-shell.csd-hub .csd-v-divider {
+  width: 1px;
+  height: 50px;
+  min-height: 44px;
+  align-self: center;
+  background: var(--hub-border);
+}
+.csd-shell.csd-hub .csd-info {
+  gap: 0.25rem;
+}
+.csd-shell.csd-hub .csd-val {
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--hub-text);
+  line-height: 1.3;
+}
+.csd-shell.csd-hub .csd-sub {
+  font-size: 0.84rem;
+  color: var(--hub-muted);
+  line-height: 1.4;
+}
+.csd-shell.csd-hub .csd-sub strong {
+  color: var(--hub-text-2);
+  font-weight: 600;
+}
+
+/* Breakdown Card (Sync History) */
+.csd-shell.csd-hub .csd-breakdown-row {
+  font-size: 0.82rem;
+  color: var(--hub-text-2);
+}
+.csd-shell.csd-hub .csd-breakdown-val {
+  color: var(--hub-text);
+  font-weight: 700;
+}
+.csd-shell.csd-hub .csd-h-divider {
+  background: var(--hub-border);
+}
+
+/* Subtle Monochrome Watermark */
+.csd-shell.csd-hub .csd-watermark {
+  right: 16px;
+  bottom: 14px;
+  width: 62px;
+  height: 52px;
+  color: #0f172a;
+  opacity: 0.085;
+  filter: none;
+}
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-watermark {
+  color: #ffffff;
+  opacity: 0.14;
+}
+
+/* CSD Footer Summary Bar */
+.csd-shell.csd-hub .csd-footer {
+  margin-top: 0.15rem;
+  gap: 0.75rem;
+}
+.csd-shell.csd-hub .csd-health-pill {
+  padding: 0.65rem 1.05rem;
+  border-radius: 12px;
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border);
+  box-shadow: var(--hub-shadow);
+  color: var(--hub-text);
+  font-size: 0.83rem;
+}
+.csd-shell.csd-hub .csd-health-icon {
+  color: var(--hub-ok-dot);
+}
+.csd-shell.csd-hub .csd-health-main {
+  color: var(--hub-ok-text);
+  font-weight: 700;
+}
+[data-theme="dark"] body.integrations-page .csd-shell.csd-hub .csd-health-main {
+  color: #6ee7b7;
+}
+.csd-shell.csd-hub .csd-health-icon.is-warn,
+.csd-shell.csd-hub .csd-health-main.is-warn {
+  color: var(--hub-warn-dot);
+}
+.csd-shell.csd-hub .csd-health-sep {
+  background: var(--hub-border);
+}
+.csd-shell.csd-hub .csd-health-sub {
+  color: var(--hub-muted);
+}
+.csd-shell.csd-hub .csd-detail-btn {
+  padding: 0.6rem 1.15rem;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--hub-primary-bg);
+  background: var(--hub-primary-bg);
+  color: var(--hub-primary-text);
+  font-size: 0.83rem;
+  font-weight: 600;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+.csd-shell.csd-hub .csd-detail-btn:hover {
+  background: var(--hub-primary-hover);
+  border-color: var(--hub-primary-hover);
+}
+.csd-shell.csd-hub .csd-detail-btn:focus-visible {
+  outline: 2px solid var(--hub-text);
+  outline-offset: 2px;
+}
+
+/* ── Master Workspace Container ── */
+.hub-workspace {
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border);
+  border-radius: 16px;
+  box-shadow: var(--hub-shadow);
+  overflow: hidden;
+  min-width: 0;
+}
+.hub-ws-header {
+  padding: 0.85rem 1.25rem;
+  background: var(--hub-elevated);
+  border-bottom: 1px solid var(--hub-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+/* Segmented Tabs */
+.hub-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border);
+  border-radius: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.hub-tabs::-webkit-scrollbar { display: none; }
+.hub-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 7px 14px;
+  min-height: 38px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--hub-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  transition: background-color 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+.hub-tab-btn:hover {
+  color: var(--hub-text);
+  background: var(--hub-subtle);
+}
+.hub-tab-btn.active {
+  background: var(--hub-primary-bg);
+  color: var(--hub-primary-text);
+  box-shadow: none;
+}
+body.integrations-page .hub-tab-btn.active .bi {
+  color: inherit !important;
+}
+.hub-tab-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--hub-subtle);
+  color: var(--hub-text-2);
+}
+.hub-tab-btn.active .hub-tab-badge {
+  background: rgba(128, 128, 128, 0.28);
+  color: inherit;
+}
+
+/* Tab Panes */
+.hub-pane {
+  display: none;
+  padding: 1.3rem;
+}
+.hub-pane.active {
+  display: block;
+}
+
+/* Section Cards within Tabs */
+.hub-section-card {
+  background: var(--hub-elevated);
+  border: 1px solid var(--hub-border);
+  border-radius: 14px;
+  padding: 1.2rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.hub-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--hub-border);
+}
+.hub-section-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--hub-text);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hub-section-sub {
+  font-size: 0.78rem;
+  color: var(--hub-muted);
+  margin: 0.2rem 0 0;
+  line-height: 1.4;
+}
+
+/* Inline Callout Row (replaces Bootstrap bg-light/text-dark) */
+.hub-callout-row {
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  flex-wrap: wrap;
+}
+.hub-callout-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--hub-text);
+  line-height: 1.35;
+}
+.hub-callout-sub {
+  font-size: 0.77rem;
+  color: var(--hub-muted);
+  margin-top: 0.15rem;
+  line-height: 1.4;
+}
+
+/* Key-Value Info Grids */
+.kv-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (max-width: 900px) {
+  .kv-grid-3 { grid-template-columns: 1fr; }
+}
+.kv-item {
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border);
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.kv-label {
+  font-size: 0.75rem;
+  color: var(--hub-muted);
+  font-weight: 600;
+}
+.kv-val {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--hub-text);
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.kv-sub {
+  font-size: 0.75rem;
+  color: var(--hub-muted);
+  line-height: 1.4;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* LINE Bot Profile & Quota Enhancers */
+.line-bot-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.line-bot-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(52, 211, 153, 0.4);
+  flex-shrink: 0;
+  background: var(--hub-subtle);
+}
+.line-quota-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--hub-ring-track);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.line-quota-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #10b981;
+  transition: width 0.3s ease, background-color 0.25s ease;
+}
+.line-quota-bar-fill.is-warn { background: #f59e0b; }
+.line-quota-bar-fill.is-full { background: #ef4444; }
+.line-bot-status-banner {
+  border-radius: 10px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  line-height: 1.45;
+}
+.line-bot-status-banner.is-info {
+  background: var(--hub-info-bg);
+  border: 1px solid var(--hub-info-border);
+  color: var(--hub-info-text);
+}
+.line-bot-status-banner.is-warn {
+  background: var(--hub-warn-bg);
+  border: 1px solid var(--hub-warn-border);
+  color: var(--hub-warn-text);
+}
+.line-bot-status-banner.is-error {
+  background: var(--hub-err-bg);
+  border: 1px solid var(--hub-err-border);
+  color: var(--hub-err-text);
+}
+.line-bot-checked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--hub-muted);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status Badge */
+.hub-badge-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.26rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--hub-ok-bg);
+  color: var(--hub-ok-text);
+  border: 1px solid var(--hub-ok-border);
+  white-space: nowrap;
+}
+[data-theme="dark"] body.integrations-page .hub-badge-ok {
+  color: #6ee7b7;
+}
+
+/* Code / Copy Box */
+.copy-box {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border-strong);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--hub-mono);
+  font-size: 0.8rem;
+  color: var(--hub-text);
+  word-break: break-all;
+  min-width: 0;
+}
+.copy-box .btn {
+  flex-shrink: 0;
+}
+
+/* Toggle Switches & Checkboxes */
+.switch-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--hub-text-2);
+  cursor: pointer;
+  user-select: none;
+}
+.switch-inline input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #10b981;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Live Sync Activity Rows */
+.sync-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-height: 480px;
+  overflow-y: auto;
+}
+.sync-row {
+  background: var(--hub-elevated);
+  border: 1px solid var(--hub-border);
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.sync-row:hover {
+  border-color: var(--hub-border-strong);
+  background: var(--hub-hover);
+}
+
+/* Discovered Targets Chips */
+.target-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.78rem;
+  border-radius: 10px;
+  background: var(--hub-card);
+  border: 1px solid var(--hub-border);
+  color: var(--hub-text);
+  font-size: 0.78rem;
+  flex-wrap: wrap;
+}
+
+/* Unified Buttons & Form Controls */
+body.integrations-page .tb-btn {
+  border-radius: 9px;
+  font-family: var(--hub-sans);
+  white-space: nowrap;
+}
+body.integrations-page .tb-btn-primary {
+  background: var(--hub-primary-bg);
+  color: var(--hub-primary-text);
+  border-color: var(--hub-primary-bg);
+}
+body.integrations-page .tb-btn-primary:hover {
+  background: var(--hub-primary-hover);
+  color: var(--hub-primary-text);
+  border-color: var(--hub-primary-hover);
+}
+body.integrations-page .tb-btn-ghost {
+  background: var(--hub-card);
+  color: var(--hub-text-2);
+  border-color: var(--hub-border-strong);
+}
+body.integrations-page .tb-btn-ghost:hover {
+  background: var(--hub-subtle);
+  color: var(--hub-text);
+  border-color: var(--hub-border-hover);
+}
+body.integrations-page .tb-btn-warning {
+  background: var(--hub-warn-bg);
+  color: var(--hub-warn-text);
+  border: 1px solid var(--hub-warn-border);
+  font-weight: 600;
+}
+body.integrations-page .tb-btn-warning:hover {
+  border-color: var(--hub-warn-dot);
+  color: var(--hub-warn-text);
+}
+
+body.integrations-page .form-label {
+  color: var(--hub-text-2);
+}
+body.integrations-page .form-control,
+body.integrations-page .form-select {
+  background-color: var(--hub-card);
+  color: var(--hub-text);
+  border: 1px solid var(--hub-border-strong);
+  border-radius: 9px;
+  min-height: 36px;
+}
+body.integrations-page .form-control::placeholder {
+  color: var(--hub-muted);
+  opacity: 0.8;
+}
+body.integrations-page .form-control:focus,
+body.integrations-page .form-select:focus {
+  background-color: var(--hub-card);
+  color: var(--hub-text);
+  border-color: var(--hub-text);
+  box-shadow: 0 0 0 3px var(--hub-focus-ring);
+}
+body.integrations-page .btn-outline-secondary {
+  color: var(--hub-text-2);
+  border-color: var(--hub-border-strong);
+  background: var(--hub-card);
+  border-radius: 8px;
+  font-weight: 600;
+}
+body.integrations-page .btn-outline-secondary:hover {
+  color: var(--hub-text);
+  border-color: var(--hub-border-hover);
+  background: var(--hub-subtle);
+}
+body.integrations-page .btn-outline-secondary.active,
+body.integrations-page .btn-outline-secondary:active {
+  background: var(--hub-primary-bg);
+  border-color: var(--hub-primary-bg);
+  color: var(--hub-primary-text);
+}
+
+/* Dark-Mode Bootstrap Utility & Modal Harmonization */
+[data-theme="dark"] body.integrations-page .text-muted {
+  color: var(--hub-muted) !important;
+}
+[data-theme="dark"] body.integrations-page .border,
+[data-theme="dark"] body.integrations-page .border-top,
+[data-theme="dark"] body.integrations-page .border-bottom {
+  border-color: var(--hub-border) !important;
+}
+[data-theme="dark"] body.integrations-page .text-success {
+  color: #34d399 !important;
+}
+[data-theme="dark"] body.integrations-page .text-danger {
+  color: #f87171 !important;
+}
+[data-theme="dark"] body.integrations-page .text-primary {
+  color: #60a5fa !important;
+}
+[data-theme="dark"] body.integrations-page .text-info {
+  color: #38bdf8 !important;
+}
+[data-theme="dark"] body.integrations-page .text-warning {
+  color: #fbbf24 !important;
+}
+[data-theme="dark"] body.integrations-page .bg-success-subtle {
+  background-color: var(--hub-ok-bg) !important;
+  border-color: var(--hub-ok-border) !important;
+}
+[data-theme="dark"] body.integrations-page .bg-danger-subtle {
+  background-color: var(--hub-err-bg) !important;
+  border-color: var(--hub-err-border) !important;
+}
+[data-theme="dark"] body.integrations-page .bg-primary-subtle {
+  background-color: var(--hub-info-bg) !important;
+  border-color: var(--hub-info-border) !important;
+}
+[data-theme="dark"] body.integrations-page .btn-close {
+  filter: invert(1) grayscale(100%) brightness(190%);
+  opacity: 0.78;
+}
+[data-theme="dark"] body.integrations-page .btn-close:hover {
+  opacity: 1;
+}
+
+.hub-modal-content {
+  --bg-surface: var(--hub-card);
+  --bg-elevated: var(--hub-elevated);
+  --text-primary: var(--hub-text);
+  --text-muted: var(--hub-muted);
+  --border: var(--hub-border);
+  background: var(--hub-card);
+  color: var(--hub-text);
+  border: 1px solid var(--hub-border-strong);
+  border-radius: 16px;
+}
+.hub-modal-header {
+  border-bottom: 1px solid var(--hub-border);
+}
+.hub-modal-footer {
+  border-top: 1px solid var(--hub-border);
+}
+
+/* ── Tablet & Mobile Responsive Layout Refinements ── */
+@media (max-width: 991.98px) {
+  .hub-hero {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.05rem 1.15rem;
+    gap: 0.9rem;
+  }
+  .hub-hero-left {
+    flex: none;
+  }
+  .hub-hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.5rem;
+    padding: 0.85rem 0 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid var(--hub-border);
+    border-radius: 0;
+  }
+  .hub-hero-btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.65rem;
+    background: var(--hub-elevated);
+    border: 1px solid var(--hub-border);
+    border-radius: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hub-hero-actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .csd-shell.csd-hub .csd-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.95rem;
+    padding: 0.1rem 0 0.15rem;
+  }
+  .csd-shell.csd-hub .csd-banner-left {
+    flex: none;
+  }
+  .csd-shell.csd-hub .csd-banner-right {
+    width: 100%;
+    min-width: 0;
+    padding: 0.9rem 1rem;
+    border-top: 1px solid var(--hub-border);
+  }
+  .csd-shell.csd-hub .csd-grid {
+    grid-template-columns: 1fr;
+    gap: 0.95rem;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .hub-shell {
+    gap: 1.15rem;
+  }
+  .hub-hero {
+    padding: 1rem;
+    border-radius: 14px;
+  }
+  .hub-hero-left {
+    align-items: flex-start;
+    gap: 0.78rem;
+  }
+  .hub-hero-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 1.2rem;
+  }
+  .hub-hero-sub {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+  }
+  .hub-hero-sub .dot-sep-primary {
+    display: none;
+  }
+  .csd-shell.csd-hub .csd-banner-title {
+    font-size: 1.55rem;
+  }
+  .csd-shell.csd-hub .csd-card {
+    padding: 1.1rem 1.1rem;
+    border-radius: 16px;
+  }
+  .csd-shell.csd-hub .csd-card-body {
+    gap: 0.9rem;
+    padding-right: 1.1rem;
+  }
+  .csd-shell.csd-hub .csd-ring-wrap {
+    width: 70px;
+    height: 70px;
+  }
+  .csd-shell.csd-hub .csd-watermark {
+    right: 12px;
+    bottom: 12px;
+    width: 54px;
+    height: 46px;
+  }
+  .hub-ws-header {
+    padding: 0.75rem 0.9rem;
+    gap: 0.65rem;
+  }
+  .hub-tab-btn {
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+  }
+  .hub-pane {
+    padding: 0.95rem;
+  }
+  .hub-section-card {
+    padding: 1rem;
+  }
+  .copy-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .copy-box .btn {
+    align-self: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-hero-btn,
+  .hub-tab-btn,
+  .sync-row,
+  .csd-shell.csd-hub .csd-card,
+  .csd-shell.csd-hub .csd-refresh-btn,
+  .csd-shell.csd-hub .csd-detail-btn {
+    transition: none;
+  }
+}
+
+@media print {
+  body.integrations-page,
+  [data-theme="dark"] body.integrations-page {
+    --hub-bg: #ffffff;
+    --hub-card: #ffffff;
+    --hub-elevated: #f8fafc;
+    --hub-subtle: #f1f5f9;
+    --hub-border: #d4d4d8;
+    --hub-border-strong: #a1a1aa;
+    --hub-text: #0a0a0a;
+    --hub-text-2: #27272a;
+    --hub-muted: #52525b;
+    --hub-ring-track: #e4e4e7;
+    background: #ffffff !important;
+    color: #0a0a0a !important;
+  }
+  .hub-hero-actions,
+  .csd-refresh-btn,
+  .csd-detail-btn,
+  .tb-btn {
+    display: none !important;
+  }
+  .csd-shell.csd-hub .csd-card,
+  .hub-section-card {
+    break-inside: avoid;
+  }
+}
+</style>
+</head>
+<body class="integrations-page">
+<%- include('partials/dashboard_header', {
+  pageTitle: 'ศูนย์เชื่อมต่อข้อมูล (Integrations Hub)',
+  pageIcon: 'bi-broadcast-pin',
+  activeNav: 'integrations'
+}) %>
+
+<%
+  const _settings = (typeof settings !== 'undefined' && settings) ? settings : {};
+  const _line = (typeof lineStatus !== 'undefined' && lineStatus) ? lineStatus : {};
+  const _lineDiag = (typeof lineBotDiagnostics !== 'undefined' && lineBotDiagnostics) ? lineBotDiagnostics : null;
+  const _hasLiveBot = Boolean(_lineDiag && _lineDiag.ok && _lineDiag.bot);
+  const _bot = _hasLiveBot ? _lineDiag.bot : null;
+  const _botName = _hasLiveBot
+    ? (_bot.displayName || 'LINE Official Account')
+    : (_line.hasAccessToken
+        ? (_lineDiag && !_lineDiag.ok ? 'กำลังเชื่อมต่อ LINE OA...' : 'กำลังดึงข้อมูล...')
+        : 'ยังไม่ได้ตั้งค่า Access Token');
+  const _botAvatar = (_bot && _bot.pictureUrl && /^https?:\/\//i.test(_bot.pictureUrl)) ? _bot.pictureUrl : '';
+  const _botBasicId = (_bot && (_bot.basicId || _bot.userId)) ? (_bot.basicId || _bot.userId) : '-';
+  let _botModeMeta = _line.hasAccessToken ? 'กำลังตรวจสอบสถานะบอท...' : 'กรุณาระบุ LINE_CHANNEL_ACCESS_TOKEN ในหน้าตั้งค่าระบบ';
+  if (_hasLiveBot) {
+    const _parts = [];
+    if (_bot.chatMode) _parts.push(_bot.chatMode === 'bot' ? 'โหมดบอท (Bot)' : 'โหมดแชท (Chat)');
+    if (_lineDiag.webhook) _parts.push(_lineDiag.webhook.active ? 'Webhook เปิดใช้งาน' : 'Webhook ปิดอยู่');
+    _botModeMeta = _parts.length ? _parts.join(' · ') : 'เชื่อมต่อบัญชี LINE OA สำเร็จ';
+  }
+  const _botUserIdMeta = _hasLiveBot
+    ? (_bot.userId && _bot.userId !== _botBasicId
+        ? ('Bot ID: ' + _bot.userId)
+        : (_lineDiag.webhook && _lineDiag.webhook.endpoint ? _lineDiag.webhook.endpoint : 'พร้อมรับส่งข้อความ'))
+    : '-';
+
+  const _q = (_hasLiveBot && _lineDiag.quota) ? _lineDiag.quota : null;
+  const _qUsed = (_q && typeof _q.used === 'number') ? _q.used : null;
+  const _qLimit = (_q && typeof _q.limit === 'number') ? _q.limit : null;
+  const _qType = (_q && _q.type) ? String(_q.type) : 'unknown';
+  let _quotaVal = '-';
+  let _quotaDetail = _line.hasAccessToken ? 'คลิก "ตรวจสอบโควตาบอท" เพื่ออัปเดตล่าสุด' : 'รอการตั้งค่า Token';
+  let _showQuotaBar = false;
+  let _quotaPct = 0;
+  let _quotaBarClass = '';
+  let _kpiLineQuota = '';
+  let _lineBannerType = '';
+  let _lineBannerText = '';
+
+  if (_hasLiveBot) {
+    if (_qType === 'none') {
+      _quotaVal = 'ไม่จำกัดโควตา';
+      _quotaDetail = _qUsed !== null ? ('ส่งแล้วเดือนนี้ ' + _qUsed.toLocaleString('th-TH') + ' ข้อความ') : 'บัญชีไม่จำกัดโควตาข้อความรายเดือน';
+      _kpiLineQuota = _qUsed !== null ? ('ส่งแล้ว ' + _qUsed.toLocaleString('th-TH') + ' (ไม่จำกัด)') : 'ไม่จำกัดโควตา';
+    } else if (_qLimit !== null && _qLimit > 0 && _qUsed !== null) {
+      const _rem = Math.max(0, _qLimit - _qUsed);
+      _quotaPct = Math.min(100, Math.round((_qUsed / _qLimit) * 100));
+      _showQuotaBar = true;
+      _quotaBarClass = _quotaPct >= 95 ? 'is-full' : (_quotaPct >= 75 ? 'is-warn' : '');
+      _quotaVal = _qUsed.toLocaleString('th-TH') + ' / ' + _qLimit.toLocaleString('th-TH') + ' ข้อความ';
+      _quotaDetail = 'คงเหลือ ' + _rem.toLocaleString('th-TH') + ' ข้อความ (ใช้ไป ' + _quotaPct + '%)';
+      _kpiLineQuota = 'โควตา ' + _qUsed.toLocaleString('th-TH') + '/' + _qLimit.toLocaleString('th-TH');
+      if (_qUsed >= _qLimit) {
+        _lineBannerType = 'is-warn';
+        _lineBannerText = 'โควตาการส่งข้อความ Push เดือนนี้ถูกใช้ครบ ' + _qUsed.toLocaleString('th-TH') + '/' + _qLimit.toLocaleString('th-TH') + ' ข้อความแล้ว (ยังตอบกลับผ่าน Reply Token ได้ตามปกติ)';
+      }
+    } else if (_qLimit !== null && _qLimit > 0) {
+      _quotaVal = 'สูงสุด ' + _qLimit.toLocaleString('th-TH') + ' ข้อความ/เดือน';
+      _quotaDetail = 'ไม่สามารถดึงยอดใช้จริงเดือนนี้จาก LINE API ได้';
+      _kpiLineQuota = 'โควตา ' + _qLimit.toLocaleString('th-TH') + '/เดือน';
+    } else {
+      _quotaVal = _qUsed !== null ? ('ใช้แล้ว ' + _qUsed.toLocaleString('th-TH') + ' ข้อความ') : 'ไม่ทราบโควตา';
+      _quotaDetail = 'ไม่สามารถอ่านเพดานโควตาจาก LINE API ได้';
+    }
+  }
+  const _checkedAtLabel = (_hasLiveBot && _lineDiag.checkedAt) ? ('ตรวจล่าสุด ' + _lineDiag.checkedAt + ' น.') : '';
+
+  const _mysql = (typeof mysqlStatus !== 'undefined' && mysqlStatus) ? mysqlStatus : {};
+  const _gcal = (typeof gcalSyncStatus !== 'undefined' && gcalSyncStatus) ? gcalSyncStatus : {};
+  const _drive = (typeof driveConfigSummary !== 'undefined' && driveConfigSummary) ? driveConfigSummary : {};
+  const _gh = (typeof githubStatus !== 'undefined' && githubStatus) ? githubStatus : {};
+  const _initialTab = (typeof initialWorkspaceTab !== 'undefined' && initialWorkspaceTab) ? initialWorkspaceTab : 'calendar';
+  const _summary = (typeof syncActivitySummary !== 'undefined' && syncActivitySummary) ? syncActivitySummary : {};
+%>
+
+<main class="app-main">
+  <div class="hub-shell">
+
+    <!-- Flash message banners -->
+    <% if (typeof flashSuccess !== 'undefined' && flashSuccess) { %>
+      <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 hub-alert">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <div><%= flashSuccess %></div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+    <% if (typeof flashError !== 'undefined' && flashError) { %>
+      <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 hub-alert">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div><%= flashError %></div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    <% } %>
+
+    <!-- 1. Hero Header -->
+    <header class="hub-hero">
+      <div class="hub-hero-left">
+        <div class="hub-hero-icon" aria-hidden="true">
+          <i class="bi bi-broadcast-pin"></i>
+        </div>
+        <div class="hub-hero-text">
+          <h1 class="hub-hero-title">ศูนย์เชื่อมต่อระบบภายนอก (Integrations Hub)</h1>
+          <p class="hub-hero-sub">
+            <span class="hub-meta-group">
+              <span>Google Calendar API</span>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <span>LINE Official Account</span>
+            </span>
+            <span class="dot-sep dot-sep-primary" aria-hidden="true">·</span>
+            <span class="hub-meta-group">
+              <span>Google Drive</span>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <span>MySQL</span>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <span>GitHub Sync</span>
+            </span>
+          </p>
+        </div>
+      </div>
+      <nav class="hub-hero-actions" aria-label="เมนูด่วนศูนย์เชื่อมต่อ">
+        <button type="button" class="hub-hero-btn" onclick="refreshAllStatuses(this)">
+          <i class="bi bi-arrow-repeat"></i> <span>รีเฟรชสถานะ</span>
+        </button>
+        <% if (typeof canBackupSystem !== 'undefined' && canBackupSystem) { %>
+        <a href="/backup" class="hub-hero-btn">
+          <i class="bi bi-archive"></i> <span>ศูนย์สำรองข้อมูล (.tar)</span>
+        </a>
+        <% } %>
+        <% if (typeof canManageSmartUpdates !== 'undefined' && canManageSmartUpdates) { %>
+        <a href="/smart-updates" class="hub-hero-btn">
+          <i class="bi bi-git"></i> <span>Smart Updates</span>
+        </a>
+        <% } %>
+      </nav>
+    </header>
+
+    <%
+      const _gcalTot = Number(_gcal.totalEvents || 0);
+      const _gcalSynced = Number(_gcal.syncedEventsCount || 0);
+      const _gcalPct = _gcalTot > 0 ? Math.round((_gcalSynced / _gcalTot) * 100) : (_gcal.configured ? 100 : 0);
+      const _linePct = _quotaPct > 0 ? _quotaPct : ((_hasLiveBot || _line.hasAccessToken) ? 100 : 0);
+      const _drivePct = _drive.hasRefreshToken ? 100 : 15;
+      const _mysqlPct = _mysql.connected ? 100 : (_mysql.configured ? 50 : 25);
+      const _ghPct = _gh.enabled ? 100 : 0;
+      const _syncTot = Number(_summary.total || 0);
+      const _syncOk = Number(_summary.successCount || 0);
+      const _syncFail = Number(_summary.failedCount || 0);
+      const _syncPct = _syncTot > 0 ? Math.round((_syncOk / _syncTot) * 100) : 0;
+
+      const _ringCirc = 163.36; // 2 * Math.PI * 26
+      const _ringCircLg = 188.50; // 2 * Math.PI * 30
+      const _dashFor = function(pctVal, circ) {
+        const p = Math.max(0, Math.min(100, Number(pctVal) || 0));
+        const v = (p > 0 && p < 3) ? 3 : p;
+        return (circ * (1 - v / 100)).toFixed(2);
+      };
+
+      const _gcalLive = Boolean(_gcal.configured && _settings.gcal_feed_enabled);
+      const _gcalTone = _gcal.configured ? (_settings.gcal_feed_enabled ? 'blue' : 'amber') : 'slate';
+      const _gcalPillClass = _gcalLive ? 'is-live' : (_gcal.configured ? 'is-warn' : 'is-muted');
+      const _gcalPillText = _gcalLive ? 'LIVE' : (_gcal.configured ? 'ปิดชั่วคราว' : 'รอตั้งค่า');
+
+      const _lineReady = Boolean(_hasLiveBot || _line.hasAccessToken);
+      const _lineTone = _lineReady ? 'emerald' : 'slate';
+      const _linePillClass = _lineReady ? 'is-ok' : 'is-muted';
+      const _linePillText = _lineReady ? 'ปกติ' : 'รอตั้งค่า';
+
+      const _driveReady = Boolean(_drive.hasRefreshToken);
+      const _driveTone = _driveReady ? 'emerald' : 'slate';
+      const _drivePillClass = _driveReady ? 'is-ok' : 'is-muted';
+      const _drivePillText = _driveReady ? 'ปกติ' : 'รอเชื่อมต่อ';
+
+      const _mysqlTone = _mysql.connected ? 'cyan' : (_mysql.configured ? 'amber' : 'slate');
+      const _mysqlPillClass = _mysql.connected ? 'is-ok' : (_mysql.configured ? 'is-warn' : 'is-muted');
+      const _mysqlPillText = _mysql.connected ? 'ปกติ' : (_mysql.configured ? 'พร้อมต่อ' : 'Local');
+
+      const _ghReady = Boolean(_gh.enabled);
+      const _ghTone = _ghReady ? 'indigo' : 'slate';
+      const _ghPillClass = _ghReady ? 'is-ok' : 'is-muted';
+      const _ghPillText = _ghReady ? 'ปกติ' : 'ยังไม่ต่อ';
+
+      const _syncTone = _syncFail > 0 ? 'rose' : 'teal';
+      const _syncPillClass = _syncFail > 0 ? 'is-err' : 'is-live';
+      const _syncPillText = _syncFail > 0 ? 'มีล้มเหลว' : 'ล่าสุด';
+
+      const _readyCount = (_gcalLive ? 1 : 0) + (_lineReady ? 1 : 0) + (_driveReady ? 1 : 0) + (_mysql.connected ? 1 : 0) + (_ghReady ? 1 : 0) + (_syncFail === 0 ? 1 : 0);
+      const _allHealthy = _readyCount === 6;
+      const _nowBkk = new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    %>
+    <!-- 2. Connection Status Dashboard -->
+    <section class="csd-shell csd-hub" aria-label="สถานะการเชื่อมต่อระบบแบบเรียลไทม์">
+      <div class="csd-banner">
+        <div class="csd-banner-left">
+          <div class="csd-banner-icon" aria-hidden="true">
+            <i class="bi bi-wifi"></i>
+          </div>
+          <div class="csd-banner-text">
+            <h2 class="csd-banner-title">Connection Status Dashboard</h2>
+            <p class="csd-banner-sub">สถานะการเชื่อมต่อระบบแบบเรียลไทม์</p>
+          </div>
+        </div>
+        <div class="csd-banner-right">
+          <div class="csd-banner-sep" aria-hidden="true"></div>
+          <div class="csd-banner-meta">
+            <span class="csd-banner-meta-top">
+              <span class="csd-live-dot" aria-hidden="true"></span>
+              <span>อัปเดตล่าสุด</span>
+            </span>
+            <span class="csd-banner-time" id="csdLastUpdated"><%= _nowBkk %></span>
+          </div>
+          <button type="button" class="csd-refresh-btn" onclick="refreshAllStatuses(this)" title="รีเฟรชสถานะล่าสุด" aria-label="รีเฟรชสถานะล่าสุด">
+            <i class="bi bi-arrow-repeat"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="csd-grid">
+        <!-- Card 1: Google Calendar -->
+        <button type="button" id="hubKpiGcalCard" class="csd-card tone-<%= _gcalTone %>" onclick="switchHubTab('calendar')">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon is-plain" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+                  <rect x="2" y="3" width="32" height="30" rx="6" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+                  <path d="M2 9C2 5.686 4.686 3 8 3H28C31.314 3 34 5.686 34 9V11H2V9Z" fill="#2563EB"/>
+                  <path d="M27 33H34V26L27 33Z" fill="#EA4335"/>
+                  <path d="M2 26V27C2 30.314 4.686 33 8 33H27L34 26H27V33" fill="#34A853" fill-opacity="0.9"/>
+                  <path d="M2 11H8V26H2V11Z" fill="#FBBC04" fill-opacity="0.2"/>
+                  <text x="18" y="24.5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="13" fill="#1D4ED8">31</text>
+                </svg>
+              </span>
+              <span class="csd-card-title">Google Calendar</span>
+            </div>
+            <span class="csd-status-pill <%= _gcalPillClass %>"><%= _gcalPillText %></span>
+          </div>
+
+          <div class="csd-card-body">
+            <div class="csd-ring-wrap">
+              <svg class="csd-ring-svg" viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="csd-ring-track" cx="32" cy="32" r="26" stroke-width="6"/>
+                <circle class="csd-ring-arc" data-ring-circ="163.36" cx="32" cy="32" r="26" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="163.36" stroke-dashoffset="<%= _dashFor(_gcalPct, _ringCirc) %>" transform="rotate(-90 32 32)"/>
+              </svg>
+              <span class="csd-ring-center" data-auto-pct-ring="true"><%= Math.round(_gcalPct) %>%</span>
+            </div>
+            <div class="csd-v-divider" aria-hidden="true"></div>
+            <div class="csd-info">
+              <div class="csd-val" id="kpiGcalStatus"><%= _gcal.configured ? (_settings.gcal_feed_enabled ? 'Real-time พร้อม' : 'ปิดชั่วคราว') : 'รอตั้งค่า' %></div>
+              <div class="csd-sub">ซิงค์แล้ว <strong><%= _gcalSynced %></strong> / <%= _gcalTot %><% if ((_gcal.pendingEventsCount || 0) > 0) { %> · รอ <%= _gcal.pendingEventsCount %><% } %></div>
+            </div>
+          </div>
+
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 64 54" width="62" height="52" fill="none">
+              <rect x="6" y="8" width="38" height="34" rx="5" stroke="currentColor" stroke-width="2.4"/>
+              <path d="M6 17H44M15 4V11M35 4V11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="44" cy="38" r="11.5" fill="var(--hub-card, #ffffff)" stroke="currentColor" stroke-width="2.4"/>
+              <path d="M44 32.5V38L47.8 40.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </button>
+
+        <!-- Card 2: LINE OA -->
+        <button type="button" id="hubKpiLineCard" class="csd-card tone-<%= _lineTone %>" onclick="switchHubTab('line')">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon is-plain" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+                  <rect x="2" y="2" width="32" height="32" rx="9" fill="#06C755"/>
+                  <path d="M27.5 16.4C27.5 11.7 23.1 7.9 17.8 7.9C12.5 7.9 8.1 11.7 8.1 16.4C8.1 20.6 11.6 24.1 16.4 24.8C16.7 24.9 17.2 25 17.3 25.3C17.4 25.6 17.4 26 17.3 26.3L17.1 27.6C17 28 16.7 29.1 18.4 28.4C20.1 27.7 27.5 23 27.5 16.4Z" fill="#FFFFFF"/>
+                  <text x="17.8" y="18.3" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="6.4" fill="#06C755">LINE</text>
+                </svg>
+              </span>
+              <span class="csd-card-title">LINE OA</span>
+            </div>
+            <span class="csd-status-pill <%= _linePillClass %>"><%= _linePillText %></span>
+          </div>
+
+          <div class="csd-card-body">
+            <div class="csd-ring-wrap">
+              <svg class="csd-ring-svg" viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="csd-ring-track" cx="32" cy="32" r="26" stroke-width="6"/>
+                <circle class="csd-ring-arc" data-ring-circ="163.36" cx="32" cy="32" r="26" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="163.36" stroke-dashoffset="<%= _dashFor(_linePct, _ringCirc) %>" transform="rotate(-90 32 32)"/>
+              </svg>
+              <span class="csd-ring-center" data-auto-pct-ring="true"><%= Math.round(_linePct) %>%</span>
+            </div>
+            <div class="csd-v-divider" aria-hidden="true"></div>
+            <div class="csd-info">
+              <div class="csd-val" id="kpiLineStatus"><%= _hasLiveBot ? _botName : (_line.hasAccessToken ? 'Token พร้อม' : 'รอตั้งค่า') %></div>
+              <div class="csd-sub" id="kpiLineSub"><span><%= _hasLiveBot ? ((_botBasicId && _botBasicId !== '-' ? _botBasicId : 'เชื่อมต่อแล้ว') + (_kpiLineQuota ? ' · ' + _kpiLineQuota : '')) : (_settings.line_scheduled_notify_enabled ? 'แจ้งเตือน 24 ชม. เปิด' : 'แจ้งเตือนอัตโนมัติ') %></span></div>
+            </div>
+          </div>
+
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 64 54" width="60" height="50" fill="none">
+              <path d="M56 24C56 13.5 45.2 5 32 5C18.8 5 8 13.5 8 24C8 33.4 16.4 41.2 27.6 42.7C28.4 42.8 29.5 43.1 29.7 43.7C30 44.3 29.9 45.2 29.8 45.8L29.3 48.6C29.1 49.5 28.5 52 32.3 50.4C36.1 48.8 56 38.4 56 24Z" fill="currentColor"/>
+              <text x="32" y="28" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="11" fill="var(--hub-card, #ffffff)">LINE</text>
+            </svg>
+          </div>
+        </button>
+
+        <!-- Card 3: Google Drive -->
+        <button type="button" id="hubKpiDriveCard" class="csd-card tone-<%= _driveTone %>" onclick="switchHubTab('drive')">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon is-plain" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+                  <path d="M13 6L23 6L32 22H22L13 6Z" fill="#FBBC05"/>
+                  <path d="M4 22L13 6L18 14.5L9 30L4 22Z" fill="#0F9D58"/>
+                  <path d="M9 30L14 22H32L27 30H9Z" fill="#4285F4"/>
+                </svg>
+              </span>
+              <span class="csd-card-title">Google Drive</span>
+            </div>
+            <span class="csd-status-pill <%= _drivePillClass %>"><%= _drivePillText %></span>
+          </div>
+
+          <div class="csd-card-body">
+            <div class="csd-ring-wrap">
+              <svg class="csd-ring-svg" viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="csd-ring-track" cx="32" cy="32" r="26" stroke-width="6"/>
+                <circle class="csd-ring-arc" data-ring-circ="163.36" cx="32" cy="32" r="26" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="163.36" stroke-dashoffset="<%= _dashFor(_drivePct, _ringCirc) %>" transform="rotate(-90 32 32)"/>
+              </svg>
+              <span class="csd-ring-center" data-auto-pct-ring="true"><%= Math.round(_drivePct) %>%</span>
+            </div>
+            <div class="csd-v-divider" aria-hidden="true"></div>
+            <div class="csd-info">
+              <div class="csd-val" id="kpiDriveStatus"><%= _drive.hasRefreshToken ? 'พร้อมเชื่อมต่อ' : 'ยังไม่ต่อ Token' %></div>
+              <div class="csd-sub"><%= _drive.autoUploadDrive ? 'อัปโหลดอัตโนมัติเปิด' : 'สำรองตามคำสั่ง' %></div>
+            </div>
+          </div>
+
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 64 54" width="58" height="48" fill="none">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M23 7H41L56 33L48 47H16L8 33L23 7ZM32 20L24 34H40L32 20Z" fill="currentColor"/>
+            </svg>
+          </div>
+        </button>
+
+        <!-- Card 4: MySQL Database -->
+        <button type="button" id="hubKpiMysqlCard" class="csd-card tone-<%= _mysqlTone %>" onclick="switchHubTab('mysql')">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon is-plain" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+                  <ellipse cx="18" cy="9" rx="11" ry="4" fill="#38BDF8"/>
+                  <path d="M7 9V15.5C7 17.7 11.9 19.5 18 19.5C24.1 19.5 29 17.7 29 15.5V9C29 11.2 24.1 13 18 13C11.9 13 7 11.2 7 9Z" fill="#0284C7"/>
+                  <path d="M7 16V22.5C7 24.7 11.9 26.5 18 26.5C24.1 26.5 29 24.7 29 22.5V16C29 18.2 24.1 20 18 20C11.9 20 7 18.2 7 16Z" fill="#0369A1"/>
+                  <path d="M7 23V29C7 31.2 11.9 33 18 33C24.1 33 29 31.2 29 29V23C29 25.2 24.1 27 18 27C11.9 27 7 25.2 7 23Z" fill="#075985"/>
+                </svg>
+              </span>
+              <span class="csd-card-title">MySQL Database</span>
+            </div>
+            <span class="csd-status-pill <%= _mysqlPillClass %>"><%= _mysqlPillText %></span>
+          </div>
+
+          <div class="csd-card-body">
+            <div class="csd-ring-wrap">
+              <svg class="csd-ring-svg" viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="csd-ring-track" cx="32" cy="32" r="26" stroke-width="6"/>
+                <circle class="csd-ring-arc" data-ring-circ="163.36" cx="32" cy="32" r="26" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="163.36" stroke-dashoffset="<%= _dashFor(_mysqlPct, _ringCirc) %>" transform="rotate(-90 32 32)"/>
+              </svg>
+              <span class="csd-ring-center" data-auto-pct-ring="true"><%= Math.round(_mysqlPct) %>%</span>
+            </div>
+            <div class="csd-v-divider" aria-hidden="true"></div>
+            <div class="csd-info">
+              <div class="csd-val" id="kpiMysqlStatus"><%= _mysql.connected ? 'ออนไลน์' : (_mysql.configured ? 'พร้อมเชื่อมต่อ' : 'Local Store') %></div>
+              <div class="csd-sub">วาระงาน <strong><%= ((_mysql.counts && _mysql.counts.events) || 0) %></strong> รายการ</div>
+            </div>
+          </div>
+
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 68 54" width="64" height="50" fill="none">
+              <path d="M47 26C44 17 34 11 22 11C18 11 14 12.5 11 14.5C15 14 19 15 21 18C16 20 12 24.5 11 30C15 26 20 24.5 25 26C21 29.5 19 34 20 39C24 34 29 31.5 35 31.5C41 31.5 45 34.5 47 38C48 34 48.5 30 47 26Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <text x="34" y="49" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="11" fill="currentColor">MySQL</text>
+            </svg>
+          </div>
+        </button>
+
+        <!-- Card 5: GitHub -->
+        <button type="button" id="hubKpiGhCard" class="csd-card tone-<%= _ghTone %>" onclick="switchHubTab('github')">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon is-plain" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+                  <path class="csd-gh-mark" fill-rule="evenodd" clip-rule="evenodd" d="M18 3C9.71 3 3 9.71 3 18C3 24.64 7.29 30.26 13.25 32.24C14 32.38 14.28 31.92 14.28 31.52C14.28 31.17 14.26 30.22 14.25 28.97C10.08 29.88 9.2 26.97 9.2 26.97C8.52 25.24 7.53 24.78 7.53 24.78C6.17 23.85 7.64 23.87 7.64 23.87C9.14 23.97 9.94 25.41 9.94 25.41C11.28 27.71 13.45 27.05 14.31 26.66C14.44 25.69 14.84 25.03 15.27 24.65C11.94 24.28 8.44 22.99 8.44 17.25C8.44 15.62 9.03 14.28 9.98 13.24C9.83 12.86 9.31 11.34 10.13 9.28C10.13 9.28 11.39 8.88 14.25 10.82C15.45 10.49 16.73 10.32 18 10.32C19.27 10.32 20.55 10.49 21.75 10.82C24.61 8.88 25.87 9.28 25.87 9.28C26.69 11.34 26.17 12.86 26.02 13.24C26.97 14.28 27.56 15.62 27.56 17.25C27.56 23.01 24.05 24.27 20.71 24.64C21.25 25.11 21.72 26.01 21.72 27.41C21.72 29.41 21.71 31.03 21.71 31.52C21.71 31.92 21.98 32.39 22.75 32.24C28.71 30.26 33 24.64 33 18C33 9.71 26.29 3 18 3Z"/>
+                </svg>
+              </span>
+              <span class="csd-card-title">GitHub</span>
+            </div>
+            <span class="csd-status-pill <%= _ghPillClass %>"><%= _ghPillText %></span>
+          </div>
+
+          <div class="csd-card-body">
+            <div class="csd-ring-wrap">
+              <svg class="csd-ring-svg" viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="csd-ring-track" cx="32" cy="32" r="26" stroke-width="6"/>
+                <circle class="csd-ring-arc" data-ring-circ="163.36" cx="32" cy="32" r="26" stroke-width="6" stroke-linecap="round"
+                  stroke-dasharray="163.36" stroke-dashoffset="<%= _dashFor(_ghPct, _ringCirc) %>" transform="rotate(-90 32 32)"/>
+              </svg>
+              <span class="csd-ring-center" data-auto-pct-ring="true"><%= Math.round(_ghPct) %>%</span>
+            </div>
+            <div class="csd-v-divider" aria-hidden="true"></div>
+            <div class="csd-info">
+              <div class="csd-val" id="kpiGhStatus"><%= _gh.enabled ? (_gh.repo || 'เชื่อมต่อแล้ว') : 'ยังไม่ได้ต่อ' %></div>
+              <div class="csd-sub"><%= _gh.branch ? ('สาขา ' + _gh.branch) : 'Smart Update' %></div>
+            </div>
+          </div>
+
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 64 56" width="56" height="50" fill="none">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M32 4C17.6 4 6 15.6 6 30C6 41.5 13.5 51.3 23.8 54.7C25.1 54.9 25.6 54.1 25.6 53.4C25.6 52.8 25.6 51.1 25.5 49C18.3 50.6 16.8 45.5 16.8 45.5C15.6 42.5 13.9 41.7 13.9 41.7C11.5 40.1 14.1 40.1 14.1 40.1C16.7 40.3 18.1 42.8 18.1 42.8C20.4 46.8 24.1 45.6 25.6 45C25.8 43.3 26.5 42.1 27.3 41.5C21.5 40.8 15.4 38.6 15.4 28.6C15.4 25.8 16.4 23.5 18.1 21.7C17.8 21 16.9 18.4 18.3 14.8C18.3 14.8 20.5 14.1 25.5 17.5C27.6 16.9 29.8 16.6 32 16.6C34.2 16.6 36.4 16.9 38.5 17.5C43.5 14.1 45.7 14.8 45.7 14.8C47.1 18.4 46.2 21 45.9 21.7C47.6 23.5 48.6 25.8 48.6 28.6C48.6 38.6 42.5 40.8 36.7 41.5C37.6 42.3 38.4 43.9 38.4 46.3C38.4 49.8 38.4 52.6 38.4 53.4C38.4 54.1 38.9 54.9 40.2 54.7C50.5 51.3 58 41.5 58 30C58 15.6 46.4 4 32 4Z" fill="currentColor"/>
+            </svg>
+          </div>
+        </button>
+
+        <!-- Card 6: ประวัติการซิงค์ -->
+        <button type="button" id="hubKpiSyncCard" class="csd-card is-breakdown tone-<%= _syncTone %>" onclick="switchHubTab('sync')">
+          <div class="csd-card-head">
+            <div class="csd-card-brand">
+              <span class="csd-brand-icon is-sync" aria-hidden="true">
+                <i class="bi bi-lightning-charge-fill"></i>
+              </span>
+              <span class="csd-card-title">ประวัติการซิงค์</span>
+            </div>
+            <span class="csd-status-pill <%= _syncPillClass %>"><%= _syncPillText %></span>
+          </div>
+
+          <div class="csd-card-body">
+            <div class="csd-ring-wrap">
+              <svg class="csd-ring-svg" viewBox="0 0 72 72" aria-hidden="true">
+                <circle class="csd-ring-track" cx="36" cy="36" r="30" stroke-width="5"/>
+                <circle class="csd-ring-arc" data-ring-circ="188.50" cx="36" cy="36" r="30" stroke-width="5" stroke-linecap="round"
+                  stroke-dasharray="188.50" stroke-dashoffset="<%= _dashFor(_syncPct, _ringCircLg) %>" transform="rotate(-90 36 36)"/>
+              </svg>
+              <span class="csd-ring-center" id="kpiSyncTotalCount"><%= _syncTot.toLocaleString() %></span>
+            </div>
+            <div class="csd-v-divider" aria-hidden="true"></div>
+            <div class="csd-breakdown-col">
+              <div class="csd-breakdown-rows">
+                <div class="csd-breakdown-row">
+                  <span class="csd-breakdown-dot tone-emerald"></span>
+                  <span class="csd-breakdown-label">สำเร็จ</span>
+                  <span class="csd-breakdown-val"><%= _syncOk.toLocaleString() %></span>
+                </div>
+                <div class="csd-breakdown-row">
+                  <span class="csd-breakdown-dot tone-rose"></span>
+                  <span class="csd-breakdown-label">ล้มเหลว</span>
+                  <span class="csd-breakdown-val"><%= _syncFail.toLocaleString() %></span>
+                </div>
+              </div>
+              <div class="csd-h-divider" aria-hidden="true"></div>
+              <div class="csd-sub" id="kpiSyncSummarySub">สำเร็จ <%= _syncOk %> · ล้มเหลว <%= _syncFail %></div>
+            </div>
+          </div>
+
+          <div class="csd-watermark" aria-hidden="true">
+            <svg viewBox="0 0 64 48" width="58" height="44" fill="none">
+              <rect x="6" y="34" width="9" height="10" rx="2" fill="currentColor"/>
+              <rect x="20" y="25" width="9" height="19" rx="2" fill="currentColor"/>
+              <rect x="34" y="16" width="9" height="28" rx="2" fill="currentColor"/>
+              <rect x="48" y="6" width="9" height="38" rx="2" fill="currentColor"/>
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <div class="csd-footer">
+        <div class="csd-health-pill">
+          <span class="csd-health-icon <%= _allHealthy ? '' : 'is-warn' %>" aria-hidden="true">
+            <i class="bi bi-<%= _allHealthy ? 'shield-fill-check' : 'shield-exclamation' %>"></i>
+          </span>
+          <span class="csd-health-main <%= _allHealthy ? '' : 'is-warn' %>">
+            <%= _allHealthy ? 'ระบบทำงานปกติทุกบริการ' : ('เชื่อมต่อพร้อมใช้งาน ' + _readyCount + ' / 6 บริการ') %>
+          </span>
+          <span class="csd-health-sep" aria-hidden="true"></span>
+          <span class="csd-health-sub">
+            อัตราซิงค์สำเร็จ <%= _syncTot > 0 ? (_syncPct + '%') : 'พร้อมซิงค์' %>
+          </span>
+        </div>
+        <button type="button" class="csd-detail-btn" onclick="switchHubTab('sync'); var wp = document.getElementById('hubWorkspacePanel'); if (wp) wp.scrollIntoView({ behavior: 'smooth', block: 'start' });">
+          <i class="bi bi-bar-chart-fill"></i>
+          <span>ดูรายละเอียดเพิ่มเติม</span>
+          <i class="bi bi-arrow-right"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. Master Interactive Workspace -->
+    <section class="hub-workspace" id="hubWorkspacePanel">
+      <div class="hub-ws-header">
+        <nav class="hub-tabs" role="tablist" aria-label="แท็บบริการเชื่อมต่อระบบภายนอก">
+          <button type="button" class="hub-tab-btn <%= _initialTab === 'calendar' ? 'active' : '' %>" data-tab="calendar" onclick="switchHubTab('calendar')">
+            <i class="bi bi-calendar2-check-fill text-primary"></i> Google Calendar
+          </button>
+          <button type="button" class="hub-tab-btn <%= _initialTab === 'line' ? 'active' : '' %>" data-tab="line" onclick="switchHubTab('line')">
+            <i class="bi bi-robot text-success"></i> LINE Bot &amp; OA
+          </button>
+          <button type="button" class="hub-tab-btn <%= _initialTab === 'drive' ? 'active' : '' %>" data-tab="drive" onclick="switchHubTab('drive')">
+            <i class="bi bi-google text-danger"></i> Google Drive
+          </button>
+          <button type="button" class="hub-tab-btn <%= _initialTab === 'mysql' ? 'active' : '' %>" data-tab="mysql" onclick="switchHubTab('mysql')">
+            <i class="bi bi-database-fill-check text-info"></i> MySQL ฐานข้อมูล
+          </button>
+          <button type="button" class="hub-tab-btn <%= _initialTab === 'github' ? 'active' : '' %>" data-tab="github" onclick="switchHubTab('github')">
+            <i class="bi bi-github"></i> GitHub Sync
+          </button>
+          <button type="button" class="hub-tab-btn <%= _initialTab === 'sync' ? 'active' : '' %>" data-tab="sync" onclick="switchHubTab('sync')">
+            <i class="bi bi-lightning-charge-fill text-warning"></i> ประวัติการซิงค์เรียลไทม์
+          </button>
+        </nav>
+
+        <% if (typeof can === 'function' && can('export_calendar')) { %>
+        <div class="d-flex align-items-center gap-2">
+          <a href="/api/calendar-feed.ics" class="tb-btn tb-btn-ghost tb-btn-sm" target="_blank" title="ดาวน์โหลดไฟล์ iCal Feed (.ics)">
+            <i class="bi bi-calendar-event"></i> .ics Feed
+          </a>
+        </div>
+        <% } %>
+      </div>
+
+      <!-- TAB 1: Google Calendar -->
+      <div class="hub-pane <%= _initialTab === 'calendar' ? 'active' : '' %>" id="pane-calendar">
+        <div class="d-flex flex-column gap-3">
+          <!-- OAuth & Sync Control Strip -->
+          <div class="hub-section-card">
+            <div class="hub-section-head">
+              <div>
+                <h3 class="hub-section-title"><i class="bi bi-shield-lock-fill text-primary"></i> สถานะ Google OAuth 2.0 &amp; การซิงค์วาระงาน</h3>
+                <p class="hub-section-sub">เชื่อมต่อ Google Calendar API แบบสองทาง (Real-time Dual-Way Sync) ป้องกันวาระงานซ้ำซ้อน 100%</p>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="testGcalConnection(this)">
+                  <i class="bi bi-check2-circle"></i> ทดสอบการเชื่อมต่อ API
+                </button>
+                <a href="/auth/google" class="tb-btn tb-btn-warning tb-btn-sm" title="เริ่มขั้นตอน 1-Click Google OAuth Consent Screen">
+                  <i class="bi bi-arrow-clockwise"></i> ต่ออายุ Google OAuth (1-Click)
+                </a>
+              </div>
+            </div>
+
+            <!-- Key Info Grid -->
+            <div class="kv-grid-3">
+              <div class="kv-item">
+                <span class="kv-label">สถานะการเชื่อมต่อ Calendar</span>
+                <span class="kv-val text-success">
+                  <i class="bi bi-check-circle-fill"></i> <%= _gcal.configured ? 'Google API พร้อมใช้งาน' : 'รอการกำหนด Client Secrets' %>
+                </span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">จำนวนวาระที่ซิงค์สำเร็จแล้ว</span>
+                <span class="kv-val font-monospace"><%= _gcal.syncedEventsCount || 0 %> / <%= _gcal.totalEvents || 0 %> รายการ</span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">ปฏิทินเป้าหมาย (Calendar ID)</span>
+                <span class="kv-val font-monospace"><%= _settings.gcal_calendar_id || 'primary' %></span>
+              </div>
+            </div>
+
+            <!-- Big Sync Action Row -->
+            <div class="hub-callout-row">
+              <div>
+                <div class="hub-callout-title"><i class="bi bi-cloud-arrow-up-fill text-primary me-1"></i> ซิงค์วาระงานทั้งหมดขึ้น Google Calendar</div>
+                <div class="hub-callout-sub">
+                  ตรวจสอบวาระงานทั้งหมดใน MySQL และส่งขึ้น Google Calendar แบบตัดรายการซ้ำอัตโนมัติ (Zero Duplicate)
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="tb-btn tb-btn-primary" id="btnSyncAllGcal" onclick="syncAllEventsToGoogleCalendar(this)">
+                  <i class="bi bi-cloud-arrow-up-fill"></i> ซิงค์วาระงานทั้งหมดทันที
+                </button>
+                <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="restoreDeletedGcalEvents(this)" title="กู้คืนวาระที่อาจเผลอลบในปฏิทิน">
+                  <i class="bi bi-arrow-counterclockwise"></i> ตรวจสอบวาระที่หายไป
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Calendar Configuration Form -->
+          <div class="hub-section-card">
+            <div class="hub-section-head">
+              <div>
+                <h3 class="hub-section-title"><i class="bi bi-sliders text-primary"></i> ตั้งค่าพารามิเตอร์ Google Calendar</h3>
+                <p class="hub-section-sub">กำหนด Calendar ID, อีเมลผู้เข้าร่วมอัตโนมัติ และ iCal Feed URL สำหรับแอปปฏิทินมือถือ</p>
+              </div>
+            </div>
+
+            <form method="POST" action="/integrations/settings" onsubmit="saveIntegrationsForm(event, this)">
+              <input type="hidden" name="form_section" value="calendar">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">Calendar ID ปลายทาง</label>
+                  <input type="text" class="form-control form-control-sm font-monospace" name="gcal_calendar_id" value="<%= _settings.gcal_calendar_id || 'primary' %>" placeholder="เช่น primary หรือ xxx@group.calendar.google.com">
+                  <div class="text-muted" style="font-size:0.72rem;margin-top:2px;">ใส่ "primary" เพื่อลงในปฏิทินหลักของบัญชี Google</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">อีเมลผู้เข้าร่วมถาวร (Mandatory Attendee)</label>
+                  <input type="email" class="form-control form-control-sm" name="gcal_mandatory_attendee" value="<%= _settings.gcal_mandatory_attendee || '' %>" placeholder="เช่น office@dpmpry.go.th (เว้นว่างได้)">
+                  <div class="text-muted" style="font-size:0.72rem;margin-top:2px;">จะถูกเชิญในทุกนัดหมายที่สร้างขึ้นบน Google Calendar</div>
+                </div>
+                <div class="col-12">
+                  <label class="switch-inline">
+                    <input type="checkbox" name="gcal_feed_enabled" value="true" <%= _settings.gcal_feed_enabled ? 'checked' : '' %>>
+                    <span>เปิดใช้งาน Real-time Sync ขึ้น Google Calendar อัตโนมัติเมื่อมีการ เพิ่ม/แก้ไข/ลบ วาระงาน</span>
+                  </label>
+                </div>
+                <div class="col-12 pt-2 border-top d-flex justify-content-between align-items-center">
+                  <div class="small text-muted">
+                    <i class="bi bi-info-circle me-1"></i> มีผลทันทีกับทุกการสร้างหรืออัปเดตนัดหมาย
+                  </div>
+                  <button type="submit" class="tb-btn tb-btn-primary tb-btn-sm">
+                    <i class="bi bi-save2"></i> บันทึกข้อมูล
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- iCal Subscription URL Box -->
+          <div class="hub-section-card">
+            <div class="hub-section-head">
+              <h3 class="hub-section-title"><i class="bi bi-calendar-event text-primary"></i> ลิงก์สมัครรับข้อมูลปฏิทิน iCal Feed (.ics)</h3>
+            </div>
+            <p class="small text-muted mb-2">สามารถนำ URL นี้ไป Subscribe ใน Apple Calendar (iPhone/iPad/Mac), Microsoft Outlook, หรือ Google Calendar ได้โดยตรง</p>
+            <div class="copy-box">
+              <span class="flex-grow-1"><%= icsFeedUrl %></span>
+              <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="copyToClipboard('<%= icsFeedUrl %>', 'iCal Feed URL')">
+                <i class="bi bi-clipboard"></i> คัดลอก
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LINE Messaging & Bot OA -->
+      <div class="hub-pane <%= _initialTab === 'line' ? 'active' : '' %>" id="pane-line">
+        <div class="d-flex flex-column gap-3">
+          <!-- Webhook URL Box -->
+          <div class="hub-section-card">
+            <div class="hub-section-head">
+              <div>
+                <h3 class="hub-section-title"><i class="bi bi-link-45deg text-success"></i> LINE Webhook URL (SSL Verified)</h3>
+                <p class="hub-section-sub">นำ URL นี้ไปใส่ใน LINE Developers Console &gt; Messaging API &gt; Webhook settings</p>
+              </div>
+              <span class="hub-badge-ok">
+                <i class="bi bi-shield-check"></i> Webhook Active
+              </span>
+            </div>
+            <div class="copy-box">
+              <span class="flex-grow-1 font-monospace"><%= webhookUrl %></span>
+              <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="copyToClipboard('<%= webhookUrl %>', 'Webhook URL')">
+                <i class="bi bi-clipboard"></i> คัดลอก URL
+              </button>
+            </div>
+          </div>
+
+          <!-- Bot Profile & Quota Live Info -->
+          <div class="hub-section-card" id="lineBotInfoCard">
+            <div class="hub-section-head">
+              <div>
+                <h3 class="hub-section-title"><i class="bi bi-robot text-success"></i> ข้อมูลบัญชี LINE Official Account &amp; โควตาข้อความ</h3>
+                <p class="hub-section-sub">ตรวจสอบโปรไฟล์บอทและปริมาณการส่งข้อความประจำเดือนอัตโนมัติ</p>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="line-bot-checked-pill <%= _checkedAtLabel ? '' : 'd-none' %>" id="lineBotCheckedAt"><%= _checkedAtLabel %></span>
+                <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="btnFetchLineBotInfo" onclick="fetchLineBotInfo(this, { showSuccessToast: true })">
+                  <i class="bi bi-arrow-repeat"></i> ตรวจสอบโควตาบอท
+                </button>
+              </div>
+            </div>
+            <div class="line-bot-status-banner <%= _lineBannerText ? _lineBannerType : 'is-info d-none' %>" id="lineBotStatusBanner" role="status">
+              <i class="bi <%= _lineBannerType === 'is-warn' ? 'bi-exclamation-circle-fill' : 'bi-info-circle-fill' %> mt-1 flex-shrink-0"></i>
+              <span id="lineBotStatusBannerText"><%= _lineBannerText %></span>
+            </div>
+            <div class="kv-grid-3">
+              <div class="kv-item">
+                <span class="kv-label">ชื่อบัญชี LINE Bot</span>
+                <div class="line-bot-profile-row">
+                  <img id="lineBotAvatar" class="line-bot-avatar oa-bot-avatar <%= _botAvatar ? '' : 'd-none' %>" src="<%= _botAvatar %>" alt="LINE Official Account Avatar" data-avatar-name="<%= _botName %>" data-avatar-role="LINE Official Account">
+                  <div class="min-w-0">
+                    <div class="kv-val" id="lineBotName"><%= _botName %></div>
+                    <div class="kv-sub" id="lineBotModeMeta"><%= _botModeMeta %></div>
+                  </div>
+                </div>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">LINE Basic ID / Premium ID</span>
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="kv-val font-monospace" id="lineBotBasicId"><%= _botBasicId %></span>
+                  <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 <%= (_botBasicId && _botBasicId !== '-') ? '' : 'd-none' %>" id="lineBotBasicIdCopyBtn" onclick="copyLineBotBasicId()" title="คัดลอก LINE ID">
+                    <i class="bi bi-clipboard"></i>
+                  </button>
+                </div>
+                <div class="kv-sub font-monospace" id="lineBotUserIdMeta"><%= _botUserIdMeta %></div>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">โควตาส่งข้อความเดือนนี้</span>
+                <span class="kv-val font-monospace" id="lineBotQuota"><%= _quotaVal %></span>
+                <div class="kv-sub" id="lineBotQuotaDetail"><%= _quotaDetail %></div>
+                <div class="line-quota-bar-track <%= _showQuotaBar ? '' : 'd-none' %>" id="lineBotQuotaBarWrap" aria-hidden="true">
+                  <div class="line-quota-bar-fill <%= _quotaBarClass %>" id="lineBotQuotaBarFill" style="width: <%= _quotaPct %>%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LINE Automated Notification Settings -->
+          <div class="hub-section-card">
+            <div class="hub-section-head">
+              <div>
+                <h3 class="hub-section-title"><i class="bi bi-alarm-fill text-success"></i> ระบบแจ้งเตือนสรุปงาน 24 ชม. และกลุ่มเป้าหมาย</h3>
+                <p class="hub-section-sub">ตั้งเวลาส่งสรุปวาระงานประจำวันเข้ากลุ่มไลน์ หรือบุคลากรที่รับผิดชอบ</p>
+              </div>
+            </div>
+
+            <form method="POST" action="/integrations/settings" onsubmit="saveIntegrationsForm(event, this)">
+              <input type="hidden" name="form_section" value="line">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">เวลาส่งสรุปงานอัตโนมัติประจำวัน (24 ชม.)</label>
+                  <input type="time" class="form-control form-control-sm font-monospace" name="line_scheduled_time" value="<%= _settings.line_scheduled_time || '08:00' %>">
+                  <div class="text-muted" style="font-size:0.72rem;margin-top:2px;">เช่น 08:00 น. หรือ 07:30 น.</div>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold">รหัสปลายทางเริ่มต้น (Default Group ID / User ID)</label>
+                  <input type="text" class="form-control form-control-sm font-monospace" name="line_default_target" value="<%= _settings.line_default_target || '' %>" placeholder="เช่น Cxxxxxxxx หรือ Uxxxxxxxx">
+                  <div class="text-muted" style="font-size:0.72rem;margin-top:2px;">รหัสกลุ่ม LINE หรือแชทที่ต้องการให้ส่งสรุปงานเข้า</div>
+                </div>
+                <div class="col-12">
+                  <div class="d-flex align-items-center gap-4 flex-wrap">
+                    <label class="switch-inline">
+                      <input type="checkbox" name="line_scheduled_notify_enabled" value="true" <%= _settings.line_scheduled_notify_enabled ? 'checked' : '' %>>
+                      <span>เปิดระบบส่งสรุปงานประจำวันอัตโนมัติ</span>
+                    </label>
+                    <label class="switch-inline">
+                      <input type="checkbox" name="line_notify_today" value="true" <%= _settings.line_notify_today ? 'checked' : '' %>>
+                      <span>ส่งสรุปวาระงาน "วันนี้"</span>
+                    </label>
+                    <label class="switch-inline">
+                      <input type="checkbox" name="line_notify_tomorrow" value="true" <%= _settings.line_notify_tomorrow ? 'checked' : '' %>>
+                      <span>ส่งสรุปวาระงาน "พรุ่งนี้"</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="col-12 pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="fetchLineBotInfo(this, { showSuccessToast: true })">
+                      <i class="bi bi-shield-check"></i> ตรวจสอบบอท &amp; โควตา
+                    </button>
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="previewTodayLineDigest(this)">
+                      <i class="bi bi-eye"></i> จำลองข้อความสรุปวันนี้
+                    </button>
+                  </div>
+                  <button type="submit" class="tb-btn tb-btn-primary tb-btn-sm">
+                    <i class="bi bi-save2"></i> บันทึกข้อมูล
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Discovered Targets from Webhook -->
+          <% if (typeof discoveredTargets !== 'undefined' && discoveredTargets.length > 0) { %>
+          <div class="hub-section-card">
+            <div class="hub-section-head">
+              <h3 class="hub-section-title"><i class="bi bi-upc-scan text-primary"></i> รหัสกลุ่ม / ผู้ใช้ที่ตรวจพบจาก Webhook ล่าสุด</h3>
+              <span class="small text-muted">คลิกเพื่อใช้เป็นรหัสเป้าหมายหลัก</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <% discoveredTargets.forEach(function(tgt) {
+                const tId = tgt.target_id || tgt.targetId || '';
+                const tType = tgt.source_type || tgt.targetType || 'user';
+                const tName = tgt.display_name || tgt.displayName || tType;
+              %>
+                <div class="target-chip">
+                  <i class="bi bi-<%= tType === 'group' ? 'people-fill' : 'person-fill' %> text-success"></i>
+                  <span class="font-monospace fw-bold"><%= tId %></span>
+                  <span class="text-muted">(<%= tName %>)</span>
+                  <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-primary text-decoration-none" data-target-id="<%= tId %>" onclick="useAsDefaultTarget(this.getAttribute('data-target-id'))">ใช้รหัสนี้</button>
+                </div>
+              <% }); %>
+            </div>
+          </div>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- TAB 3: Google Drive -->
+      <div class="hub-pane <%= _initialTab === 'drive' ? 'active' : '' %>" id="pane-drive">
+        <div class="d-flex flex-column gap-3">
+          <div class="hub-section-card">
+            <div class="hub-section-head">
+              <div>
+                <h3 class="hub-section-title"><i class="bi bi-google text-danger"></i> Google Drive Cloud Storage Integration</h3>
+                <p class="hub-section-sub">สำรองไฟล์แพ็กเกจ .tar และ MySQL .sql อัปโหลดขึ้น Google Drive อัตโนมัติ</p>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="testDriveConnection(this)">
+                  <i class="bi bi-check2-circle"></i> ทดสอบการเชื่อมต่อ Drive
+                </button>
+                <a href="/backup" class="tb-btn tb-btn-primary tb-btn-sm">
+                  <i class="bi bi-archive-fill"></i> ไปยังศูนย์สำรองข้อมูล (.tar)
+                </a>
+              </div>
+            </div>
+
+            <div class="kv-grid-3">
+              <div class="kv-item">
+                <span class="kv-label">สถานะ Refresh Token ในระบบ</span>
+                <span class="kv-val <%= _drive.hasRefreshToken ? 'text-success' : 'text-danger' %>">
+                  <i class="bi bi-<%= _drive.hasRefreshToken ? 'check-circle-fill' : 'x-circle-fill' %>"></i>
+                  <%= _drive.hasRefreshToken ? 'Token พร้อมใช้งาน' : 'ยังไม่ได้ตั้งค่า Token' %>
+                </span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">Folder ID ปลายทางบน Drive</span>
+                <span class="kv-val font-monospace"><%= _drive.folderId || 'โฟลเดอร์หลัก (Root)' %></span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">นโยบายสำรองข้อมูล</span>
+                <span class="kv-val"><%= _drive.autoUploadDrive ? 'อัปโหลดขึ้น Drive อัตโนมัติ' : 'อัปโหลดด้วยตนเอง' %></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: MySQL Database -->
+      <div class="hub-pane <%= _initialTab === 'mysql' ? 'active' : '' %>" id="pane-mysql">
+        <div class="d-flex flex-column gap-3">
+          <div class="hub-section-card">
+            <div class="hub-section-head">
+              <div>
+                <h3 class="hub-section-title"><i class="bi bi-database-fill-check text-info"></i> สถานะฐานข้อมูล MySQL (อ่าน-เขียน แบบเรียลไทม์)</h3>
+                <p class="hub-section-sub">ซิงค์ข้อมูลวาระงาน บุคลากร และประวัติการทำงานแบบสองทาง</p>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="tb-btn tb-btn-primary tb-btn-sm" onclick="syncMysqlNow(this)">
+                  <i class="bi bi-arrow-repeat"></i> ดึงข้อมูลจาก MySQL (Pull Sync)
+                </button>
+                <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="upgradeMysqlSchema(this)">
+                  <i class="bi bi-tools"></i> ปรับปรุง Schema อัตโนมัติ
+                </button>
+              </div>
+            </div>
+
+            <div class="kv-grid-3">
+              <div class="kv-item">
+                <span class="kv-label">โฮสต์และฐานข้อมูล</span>
+                <span class="kv-val font-monospace"><%= _mysql.database || 'dpmpry' %> @ <%= _mysql.host || 'localhost' %></span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">จำนวนวาระงานทั้งหมด</span>
+                <span class="kv-val font-monospace"><%= (_mysql.counts && _mysql.counts.events) || 0 %> วาระ</span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">จำนวนบุคลากรในฐานข้อมูล</span>
+                <span class="kv-val font-monospace"><%= (_mysql.counts && _mysql.counts.persons) || 0 %> คน</span>
+              </div>
+            </div>
+
+            <div class="pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <span class="small text-muted">
+                <i class="bi bi-info-circle me-1"></i> สามารถดาวน์โหลดสคริปต์ SQL ไปรันบน phpMyAdmin หรือ MySQL Workbench ได้
+              </span>
+              <a href="/api/mysql/migration-sql?download=1" class="tb-btn tb-btn-ghost tb-btn-sm">
+                <i class="bi bi-filetype-sql"></i> ดาวน์โหลด mysql_migration.sql
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: GitHub Sync -->
+      <div class="hub-pane <%= _initialTab === 'github' ? 'active' : '' %>" id="pane-github">
+        <div class="d-flex flex-column gap-3">
+          <div class="hub-section-card">
+            <div class="hub-section-head">
+              <div>
+                <h3 class="hub-section-title"><i class="bi bi-github"></i> การเชื่อมต่อ GitHub Repository</h3>
+                <p class="hub-section-sub">ซิงค์และอัปเดตระบบแบบ Zero-Downtime จาก GitHub</p>
+              </div>
+              <% if (typeof canManageSmartUpdates !== 'undefined' && canManageSmartUpdates) { %>
+              <a href="/smart-updates" class="tb-btn tb-btn-primary tb-btn-sm">
+                <i class="bi bi-git"></i> เปิดหน้า Smart Updates
+              </a>
+              <% } %>
+            </div>
+
+            <div class="kv-grid-3">
+              <div class="kv-item">
+                <span class="kv-label">Repository</span>
+                <span class="kv-val font-monospace"><%= _gh.repo || 'ยังไม่ได้กำหนด' %></span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">Branch</span>
+                <span class="kv-val font-monospace"><%= _gh.branch || 'main' %></span>
+              </div>
+              <div class="kv-item">
+                <span class="kv-label">Commit ล่าสุดที่ซิงค์</span>
+                <span class="kv-val font-monospace"><%= _gh.lastSyncedCommitSha ? _gh.lastSyncedCommitSha.slice(0, 8) : '-' %></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: Real-time Live Sync Feed -->
+      <div class="hub-pane <%= _initialTab === 'sync' ? 'active' : '' %>" id="pane-sync">
+        <div class="d-flex flex-column gap-3">
+          <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm active" data-filter="all" onclick="filterSyncFeed('all', this)">ทั้งหมด</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-filter="google_calendar" onclick="filterSyncFeed('google_calendar', this)">Google Calendar</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-filter="mysql" onclick="filterSyncFeed('mysql', this)">MySQL</button>
+            </div>
+            <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="clearSyncActivityLogs(this)">
+              <i class="bi bi-trash3"></i> ล้างประวัติการซิงค์
+            </button>
+          </div>
+
+          <div class="sync-feed-list" id="syncActivityContainer">
+            <div class="text-center text-muted py-4 small">กำลังโหลดรายการซิงค์ล่าสุด...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="modal fade" id="linePreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content hub-modal-content">
+      <div class="modal-header hub-modal-header">
+        <h5 class="modal-title fw-bold" style="font-size:1rem;">
+          <i class="bi bi-robot text-success me-2"></i>จำลองข้อความสรุปวาระงาน LINE (Dry-Run)
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="linePreviewModalBody"></div>
+      <div class="modal-footer hub-modal-footer">
+        <span class="small text-muted me-auto">การส่งจริงจะทำงานอัตโนมัติตามเวลาที่ตั้งไว้ในระบบ 24 ชม.</span>
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" data-bs-dismiss="modal">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function() {
+  var activeSyncFilter = 'all';
+  var hasLineAccessToken = <%= _line.hasAccessToken ? 'true' : 'false' %>;
+  var lineBotInfoLoaded = <%= _hasLiveBot ? 'true' : 'false' %>;
+  var lineBotInfoLoading = false;
+
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  window.switchHubTab = function(tabId) {
+    document.querySelectorAll('.hub-tab-btn').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+    });
+    document.querySelectorAll('.hub-pane').forEach(function(pane) {
+      pane.classList.toggle('active', pane.id === 'pane-' + tabId);
+    });
+
+    try {
+      var url = new URL(window.location.href);
+      url.searchParams.set('tab', tabId);
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+
+    if (tabId === 'sync') {
+      loadSyncActivity();
+    } else if (tabId === 'line' && !lineBotInfoLoaded && !lineBotInfoLoading) {
+      fetchLineBotInfo(document.getElementById('btnFetchLineBotInfo'), { silent: true });
+    }
+  };
+
+  window.copyToClipboard = function(text, label) {
+    if (!navigator.clipboard) {
+      window.showToast('เบราว์เซอร์ไม่รองรับการคัดลอกอัตโนมัติ', 'warning');
+      return;
+    }
+    navigator.clipboard.writeText(text).then(function() {
+      window.showToast('คัดลอก ' + (label || '') + ' เรียบร้อยแล้ว', 'success');
+    }).catch(function() {
+      window.showToast('คัดลอกไม่สำเร็จ', 'danger');
+    });
+  };
+
+  window.refreshAllStatuses = function(btn) {
+    var orig = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = btn.classList.contains('csd-refresh-btn')
+        ? '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>'
+        : '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> รีเฟรช...';
+    }
+    fetch('/api/integrations/sync-activity')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success) {
+          var tsEl = document.getElementById('csdLastUpdated');
+          if (tsEl) {
+            tsEl.textContent = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+          }
+          window.showToast('อัปเดตสถานะการเชื่อมต่อล่าสุดเรียบร้อย', 'success');
+          loadSyncActivity();
+          if (hasLineAccessToken) {
+            fetchLineBotInfo(document.getElementById('btnFetchLineBotInfo'), { silent: true });
+          }
+        }
+      })
+      .catch(function(err) {
+        window.showToast('ไม่สามารถอัปเดตสถานะได้: ' + err.message, 'danger');
+      })
+      .finally(function() {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      });
+  };
+
+  // Google Calendar APIs
+  window.testGcalConnection = function(btn) {
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> ทดสอบ...';
+    fetch('/api/google-calendar/test', { method: 'POST' })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        window.showToast(res.message || (res.success ? 'เชื่อมต่อ Google Calendar สำเร็จ' : 'เชื่อมต่อไม่สำเร็จ'), res.success ? 'success' : 'danger');
+      })
+      .catch(function(err) {
+        window.showToast(err.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ', 'danger');
+      })
+      .finally(function() {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      });
+  };
+
+  window.syncAllEventsToGoogleCalendar = function(btn) {
+    if (!confirm('ยืนยันซิงค์วาระงานทั้งหมดขึ้น Google Calendar หรือไม่?')) return;
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังซิงค์...';
+    fetch('/api/google-calendar/sync-all', { method: 'POST' })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        window.showToast(res.message || 'ซิงค์วาระงานเรียบร้อยแล้ว', res.success ? 'success' : 'danger');
+        loadSyncActivity();
+      })
+      .catch(function(err) {
+        window.showToast(err.message || 'เกิดข้อผิดพลาดในการซิงค์', 'danger');
+      })
+      .finally(function() {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      });
+  };
+
+  window.restoreDeletedGcalEvents = function(btn) {
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังตรวจ...';
+    fetch('/api/google-calendar/restore-deleted', { method: 'POST' })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        window.showToast(res.message || 'ตรวจสอบและกู้คืนวาระงานเรียบร้อย', res.success ? 'success' : 'danger');
+        loadSyncActivity();
+      })
+      .catch(function(err) {
+        window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+      })
+      .finally(function() {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      });
+  };
+
+  // LINE APIs
+  function setLineBotBanner(type, text) {
+    var banner = document.getElementById('lineBotStatusBanner');
+    var bannerText = document.getElementById('lineBotStatusBannerText');
+    if (!banner || !bannerText) return;
+    if (!text) {
+      banner.classList.add('d-none');
+      bannerText.textContent = '';
+      return;
+    }
+    banner.classList.remove('d-none', 'is-info', 'is-warn', 'is-error');
+    banner.classList.add(type === 'error' ? 'is-error' : (type === 'warn' ? 'is-warn' : 'is-info'));
+    var icon = banner.querySelector('i');
+    if (icon) {
+      icon.className = type === 'error'
+        ? 'bi bi-exclamation-triangle-fill mt-1 flex-shrink-0'
+        : (type === 'warn' ? 'bi bi-exclamation-circle-fill mt-1 flex-shrink-0' : 'bi bi-info-circle-fill mt-1 flex-shrink-0');
+    }
+    bannerText.textContent = text;
+  }
+
+  window.copyLineBotBasicId = function() {
+    var el = document.getElementById('lineBotBasicId');
+    var val = el ? (el.textContent || '').trim() : '';
+    if (!val || val === '-') return;
+    copyToClipboard(val, 'LINE ID');
+  };
+
+  window.fetchLineBotInfo = function(btn, opts) {
+    opts = opts || {};
+    var targetBtn = btn || document.getElementById('btnFetchLineBotInfo');
+    var orig = targetBtn ? targetBtn.innerHTML : '';
+    if (lineBotInfoLoading) return;
+    lineBotInfoLoading = true;
+
+    if (targetBtn) {
+      targetBtn.disabled = true;
+      targetBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังตรวจสอบ...';
+    }
+
+    var nameEl = document.getElementById('lineBotName');
+    var modeEl = document.getElementById('lineBotModeMeta');
+    var avatarEl = document.getElementById('lineBotAvatar');
+    var basicIdEl = document.getElementById('lineBotBasicId');
+    var copyBtnEl = document.getElementById('lineBotBasicIdCopyBtn');
+    var userIdEl = document.getElementById('lineBotUserIdMeta');
+    var quotaEl = document.getElementById('lineBotQuota');
+    var quotaDetailEl = document.getElementById('lineBotQuotaDetail');
+    var quotaBarWrapEl = document.getElementById('lineBotQuotaBarWrap');
+    var quotaBarFillEl = document.getElementById('lineBotQuotaBarFill');
+    var checkedAtEl = document.getElementById('lineBotCheckedAt');
+    var kpiStatusEl = document.getElementById('kpiLineStatus');
+    var kpiSubEl = document.getElementById('kpiLineSub');
+
+    if (!lineBotInfoLoaded && nameEl) {
+      nameEl.textContent = 'กำลังดึงข้อมูล...';
+    }
+
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timeoutId = controller ? setTimeout(function() { controller.abort(); }, 12000) : null;
+
+    fetch('/api/line/bot-info?_t=' + Date.now(), {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json'
+      },
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function(r) {
+        if (timeoutId) clearTimeout(timeoutId);
+        return r.json().catch(function() {
+          return {
+            success: false,
+            ok: false,
+            message: r.status === 401
+              ? 'Session หมดอายุ กรุณาเข้าสู่ระบบผู้ดูแลระบบใหม่อีกครั้ง'
+              : 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (HTTP ' + r.status + ')'
+          };
+        });
+      })
+      .then(function(res) {
+        lineBotInfoLoaded = true;
+        var bot = res && (res.bot || res.profile);
+
+        if (checkedAtEl && res && res.checkedAt) {
+          checkedAtEl.textContent = 'ตรวจล่าสุด ' + res.checkedAt + ' น.';
+          checkedAtEl.classList.remove('d-none');
+        }
+
+        if (res && res.success && bot) {
+          var displayName = bot.displayName || 'LINE Official Account';
+          var basicId = bot.basicId || bot.userId || '-';
+          if (nameEl) nameEl.textContent = displayName;
+
+          if (avatarEl) {
+            if (bot.pictureUrl && /^https?:\/\//i.test(bot.pictureUrl)) {
+              avatarEl.src = bot.pictureUrl;
+              avatarEl.setAttribute('data-avatar-name', displayName);
+              avatarEl.classList.remove('d-none');
+            } else {
+              avatarEl.classList.add('d-none');
+            }
+          }
+
+          if (modeEl) {
+            var metaParts = [];
+            if (bot.chatMode) {
+              metaParts.push(bot.chatMode === 'bot' ? 'โหมดบอท (Bot)' : 'โหมดแชท (Chat)');
+            }
+            if (res.webhook) {
+              metaParts.push(res.webhook.active ? 'Webhook เปิดใช้งาน' : 'Webhook ปิดอยู่');
+            }
+            modeEl.textContent = metaParts.length ? metaParts.join(' · ') : 'เชื่อมต่อบัญชี LINE OA สำเร็จ';
+          }
+
+          if (basicIdEl) basicIdEl.textContent = basicId;
+          if (copyBtnEl) {
+            copyBtnEl.classList.toggle('d-none', !basicId || basicId === '-');
+          }
+          if (userIdEl) {
+            userIdEl.textContent = bot.userId && bot.userId !== basicId
+              ? ('Bot ID: ' + bot.userId)
+              : (res.webhook && res.webhook.endpoint ? res.webhook.endpoint : 'พร้อมรับส่งข้อความ');
+          }
+
+          var quota = res.quota || null;
+          var used = quota && typeof quota.used === 'number'
+            ? quota.used
+            : (quota && typeof quota.totalUsage === 'number' ? quota.totalUsage : null);
+          var limit = quota && typeof quota.limit === 'number'
+            ? quota.limit
+            : (quota && typeof quota.value === 'number' ? quota.value : null);
+          var qType = quota && quota.type ? String(quota.type) : 'unknown';
+
+          var kpiQuotaSummary = '';
+          if (qType === 'none') {
+            if (quotaEl) quotaEl.textContent = 'ไม่จำกัดโควตา';
+            if (quotaDetailEl) {
+              quotaDetailEl.textContent = used !== null
+                ? ('ส่งแล้วเดือนนี้ ' + used.toLocaleString('th-TH') + ' ข้อความ')
+                : 'บัญชีไม่จำกัดโควตาข้อความรายเดือน';
+            }
+            if (quotaBarWrapEl) quotaBarWrapEl.classList.add('d-none');
+            setLineBotBanner(null, '');
+            kpiQuotaSummary = used !== null ? ('ส่งแล้ว ' + used.toLocaleString('th-TH') + ' (ไม่จำกัด)') : 'ไม่จำกัดโควตา';
+          } else if (limit !== null && limit > 0 && used !== null) {
+            var remaining = Math.max(0, limit - used);
+            var pct = Math.min(100, Math.round((used / limit) * 100));
+            if (quotaEl) {
+              quotaEl.textContent = used.toLocaleString('th-TH') + ' / ' + limit.toLocaleString('th-TH') + ' ข้อความ';
+            }
+            if (quotaDetailEl) {
+              quotaDetailEl.textContent = 'คงเหลือ ' + remaining.toLocaleString('th-TH') + ' ข้อความ (ใช้ไป ' + pct + '%)';
+            }
+            if (quotaBarWrapEl && quotaBarFillEl) {
+              quotaBarWrapEl.classList.remove('d-none');
+              quotaBarFillEl.style.width = pct + '%';
+              quotaBarFillEl.classList.remove('is-warn', 'is-full');
+              if (pct >= 95) quotaBarFillEl.classList.add('is-full');
+              else if (pct >= 75) quotaBarFillEl.classList.add('is-warn');
+            }
+            if (used >= limit) {
+              setLineBotBanner('warn', 'โควตาการส่งข้อความ Push เดือนนี้ถูกใช้ครบ ' + used.toLocaleString('th-TH') + '/' + limit.toLocaleString('th-TH') + ' ข้อความแล้ว (ยังตอบกลับผ่าน Reply Token ได้ตามปกติ)');
+            } else {
+              setLineBotBanner(null, '');
+            }
+            kpiQuotaSummary = 'โควตา ' + used.toLocaleString('th-TH') + '/' + limit.toLocaleString('th-TH');
+          } else if (limit !== null && limit > 0) {
+            if (quotaEl) {
+              quotaEl.textContent = 'สูงสุด ' + limit.toLocaleString('th-TH') + ' ข้อความ/เดือน';
+            }
+            if (quotaDetailEl) {
+              quotaDetailEl.textContent = 'ไม่สามารถดึงยอดใช้จริงเดือนนี้จาก LINE API ได้';
+            }
+            if (quotaBarWrapEl) quotaBarWrapEl.classList.add('d-none');
+            setLineBotBanner(null, '');
+            kpiQuotaSummary = 'โควตา ' + limit.toLocaleString('th-TH') + '/เดือน';
+          } else {
+            if (quotaEl) {
+              quotaEl.textContent = used !== null ? ('ใช้แล้ว ' + used.toLocaleString('th-TH') + ' ข้อความ') : 'ไม่ทราบโควตา';
+            }
+            if (quotaDetailEl) {
+              quotaDetailEl.textContent = 'ไม่สามารถอ่านเพดานโควตาจาก LINE API ได้';
+            }
+            if (quotaBarWrapEl) quotaBarWrapEl.classList.add('d-none');
+            setLineBotBanner(null, '');
+          }
+
+          if (kpiStatusEl) kpiStatusEl.textContent = displayName;
+          if (kpiSubEl) {
+            var kpiSpan = document.createElement('span');
+            kpiSpan.textContent = (basicId && basicId !== '-' ? basicId : 'เชื่อมต่อแล้ว') + (kpiQuotaSummary ? ' · ' + kpiQuotaSummary : '');
+            kpiSubEl.replaceChildren(kpiSpan);
+          }
+          if (typeof window.setRingKpiProgress === 'function') {
+            var linePct = (typeof pct === 'number' && pct > 0) ? pct : 100;
+            window.setRingKpiProgress('hubKpiLineCard', linePct, 'emerald');
+          }
+
+          if (opts.showSuccessToast) {
+            window.showToast('ดึงข้อมูล LINE Bot สำเร็จ', 'success');
+          }
+        } else {
+          var isConfigured = res && res.configured !== false;
+          var errMsg = (res && res.message) || 'ไม่สามารถดึงข้อมูลบัญชี LINE OA ได้';
+          if (nameEl) nameEl.textContent = isConfigured ? 'เชื่อมต่อ LINE API ไม่สำเร็จ' : 'ยังไม่ได้ตั้งค่า Access Token';
+          if (modeEl) modeEl.textContent = isConfigured ? 'กรุณาตรวจสอบ Access Token หรือการเชื่อมต่ออินเทอร์เน็ต' : 'ตั้งค่า LINE_CHANNEL_ACCESS_TOKEN ได้ที่หน้าตั้งค่าระบบ';
+          if (avatarEl) avatarEl.classList.add('d-none');
+          if (basicIdEl) basicIdEl.textContent = '-';
+          if (copyBtnEl) copyBtnEl.classList.add('d-none');
+          if (userIdEl) userIdEl.textContent = '-';
+          if (quotaEl) quotaEl.textContent = '-';
+          if (quotaDetailEl) quotaDetailEl.textContent = isConfigured ? 'ไม่สามารถตรวจสอบโควตาได้ในขณะนี้' : 'รอการตั้งค่า Token';
+          if (quotaBarWrapEl) quotaBarWrapEl.classList.add('d-none');
+
+          setLineBotBanner(isConfigured ? 'error' : 'warn', errMsg);
+          if (!opts.silent || opts.showSuccessToast) {
+            window.showToast(errMsg, isConfigured ? 'danger' : 'info');
+          }
+        }
+      })
+      .catch(function(err) {
+        if (timeoutId) clearTimeout(timeoutId);
+        var isAbort = err && err.name === 'AbortError';
+        var msg = isAbort
+          ? 'หมดเวลาการเชื่อมต่อ LINE API (กรุณาลองใหม่อีกครั้ง)'
+          : ((err && err.message) ? err.message : 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+        if (nameEl) nameEl.textContent = 'ดึงข้อมูลไม่สำเร็จ';
+        if (modeEl) modeEl.textContent = 'เกิดข้อผิดพลาดระหว่างเชื่อมต่อ /api/line/bot-info';
+        if (avatarEl) avatarEl.classList.add('d-none');
+        if (basicIdEl) basicIdEl.textContent = '-';
+        if (copyBtnEl) copyBtnEl.classList.add('d-none');
+        if (quotaEl) quotaEl.textContent = '-';
+        if (quotaBarWrapEl) quotaBarWrapEl.classList.add('d-none');
+        setLineBotBanner('error', msg);
+        if (!opts.silent || opts.showSuccessToast) {
+          window.showToast(msg, 'danger');
+        }
+      })
+      .finally(function() {
+        lineBotInfoLoading = false;
+        if (targetBtn) {
+          targetBtn.disabled = false;
+          targetBtn.innerHTML = orig;
+        }
+      });
+  };
+
+  window.previewTodayLineDigest = function(btn) {
+    var orig = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังจำลอง...';
+    }
+    var targetInput = document.querySelector('input[name="line_default_target"]');
+    var targetId = targetInput ? String(targetInput.value || '').trim() : '';
+    fetch('/api/line/preview?scope=today&target_id=' + encodeURIComponent(targetId), {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    })
+      .then(function(r) {
+        return r.json().then(function(data) { return { ok: r.ok, data: data }; });
+      })
+      .then(function(res) {
+        if (!res.ok || !res.data || !res.data.success || !res.data.preview) {
+          throw new Error((res.data && res.data.message) || 'ไม่สามารถจำลองข้อความสรุปวันนี้ได้');
+        }
+        var p = res.data.preview;
+        var personalHtml = '';
+        if (Array.isArray(p.personalTargets) && p.personalTargets.length > 0) {
+          personalHtml = '<div class="mt-3 pt-2 border-top">' +
+            '<div class="small fw-bold mb-2"><i class="bi bi-people-fill text-primary me-1"></i> แจ้งเตือนรายบุคคลตามผู้รับผิดชอบ (' + p.personalTargets.length + ' เป้าหมาย)</div>' +
+            p.personalTargets.slice(0, 6).map(function(pt) {
+              return '<div class="p-2 mb-2 rounded border small" style="background:var(--bg-elevated);">' +
+                '<div class="fw-semibold">' + escHtml((pt.assigneeNames || []).join(', ') || pt.target_id) + ' (' + (pt.eventCount || 0) + ' งาน)</div>' +
+                '<div class="text-muted font-monospace" style="font-size:0.72rem;">' + escHtml(pt.target_id) + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>';
+        }
+        var bodyEl = document.getElementById('linePreviewModalBody');
+        if (bodyEl) {
+          bodyEl.innerHTML =
+            '<div class="d-flex flex-wrap gap-2 mb-3 small">' +
+              '<span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">เป้าหมายหลัก: <span class="font-monospace">' + escHtml(p.mainTargetId || 'ยังไม่ได้กำหนด') + '</span></span>' +
+              '<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">จำนวนวาระงานวันนี้: ' + Number(p.mainEventCount || 0) + ' งาน</span>' +
+            '</div>' +
+            '<pre class="p-3 rounded border mb-0" style="white-space:pre-wrap;font-size:0.82rem;background:var(--bg-elevated);color:var(--text-primary);">' + escHtml(p.mainPreviewText || 'ไม่มีข้อความ') + '</pre>' +
+            personalHtml;
+        }
+        var modalEl = document.getElementById('linePreviewModal');
+        if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+          window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+      })
+      .catch(function(err) {
+        window.showToast(err.message || 'เกิดข้อผิดพลาดในการจำลองข้อความ', 'danger');
+      })
+      .finally(function() {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      });
+  };
+
+  window.useAsDefaultTarget = function(targetId) {
+    var inp = document.querySelector('input[name="line_default_target"]');
+    if (inp) {
+      inp.value = targetId;
+      window.showToast('ตั้ง ' + targetId + ' เป็นรหัสเป้าหมายแล้ว อย่าลืมกดบันทึก', 'info');
+    }
+  };
+
+  // Google Drive & MySQL APIs
+  window.testDriveConnection = function(btn) {
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังตรวจ...';
+    fetch('/api/backup/drive/test', { method: 'POST' })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        window.showToast(res.message || (res.success ? 'เชื่อมต่อ Google Drive สำเร็จ' : 'เชื่อมต่อไม่สำเร็จ'), res.success ? 'success' : 'danger');
+      })
+      .catch(function(err) {
+        window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+      })
+      .finally(function() {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      });
+  };
+
+  window.syncMysqlNow = function(btn) {
+    var orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังซิงค์...';
+    fetch('/api/mysql/sync', { method: 'POST' })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        window.showToast(res.message || (res.success ? 'ซิงค์ข้อมูลจาก MySQL สำเร็จ' : 'ซิงค์ไม่สำเร็จ'), res.success ? 'success' : 'danger');
+        loadSyncActivity();
+      })
+      .catch(function(err) {
+        window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+      })
+      .finally(function() {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      });
+  };
+
+  window.upgradeMysqlSchema = function(btn) {
+    var runUpgrade = function() {
+      var orig = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังปรับปรุง...';
+      fetch('/api/mysql/upgrade-schema', { method: 'POST' })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: res.success ? 'success' : 'error',
+              title: res.success ? 'ปรับปรุง Schema สำเร็จ!' : 'ไม่สามารถปรับปรุง Schema ได้',
+              text: res.message || (res.success ? 'ตรวจสอบและปรับปรุงโครงสร้างฐานข้อมูล MySQL เรียบร้อยแล้ว' : ''),
+              confirmButtonColor: res.success ? '#1d4ed8' : '#e05252'
+            });
+          } else {
+            window.showToast(res.message || 'ปรับปรุง Schema สำเร็จ', res.success ? 'success' : 'danger');
+          }
+        })
+        .catch(function(err) {
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: 'error',
+              title: 'เกิดข้อผิดพลาด',
+              text: err.message || 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้',
+              confirmButtonColor: '#e05252'
+            });
+          } else {
+            window.showToast(err.message || 'เกิดข้อผิดพลาด', 'danger');
+          }
+        })
+        .finally(function() {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        });
+    };
+
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        title: 'ยืนยันปรับปรุง Schema อัตโนมัติ?',
+        text: 'ระบบจะตรวจสอบและเพิ่มตารางหรือคอลัมน์ที่ยังขาดในฐานข้อมูล MySQL โดยไม่ลบข้อมูลเดิม',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#1d4ed8',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'ใช่, ปรับปรุงเลย',
+        cancelButtonText: 'ยกเลิก'
+      }).then(function(r) {
+        if (r.isConfirmed) runUpgrade();
+      });
+      return;
+    }
+
+    if (!confirm('ยืนยันตรวจสอบและอัปเกรด Schema ของ MySQL หรือไม่?')) return;
+    runUpgrade();
+  };
+
+  // Sync Feed
+  function loadSyncActivity() {
+    var container = document.getElementById('syncActivityContainer');
+    fetch('/api/integrations/sync-activity?channel=' + encodeURIComponent(activeSyncFilter === 'all' ? '' : activeSyncFilter))
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data.success || !data.logs || !data.logs.length) {
+          container.innerHTML = '<div class="text-center text-muted py-4 small">ยังไม่มีบันทึกการซิงค์ข้อมูลล่าสุด</div>';
+          return;
+        }
+
+        container.innerHTML = data.logs.slice(0, 50).map(function(l) {
+          var isGcal = l.channel === 'google_calendar';
+          var opColor = l.operation === 'create' ? 'text-success' : (l.operation === 'delete' ? 'text-danger' : 'text-primary');
+          var opLabel = l.operation === 'create' ? 'เพิ่มใหม่' : (l.operation === 'delete' ? 'ลบออก' : (l.operation === 'update' ? 'แก้ไข' : 'ซิงค์รวม'));
+
+          return '<div class="sync-row">' +
+            '<div class="d-flex align-items-center gap-2">' +
+              '<i class="bi bi-' + (isGcal ? 'calendar2-check text-primary' : 'database text-info') + ' fs-5"></i>' +
+              '<div>' +
+                '<div class="fw-bold small">' + escHtml(l.title || l.detail || '-') + '</div>' +
+                '<div class="text-muted" style="font-size:0.72rem;">' + escHtml(l.channel || '') + ' · <span class="' + opColor + ' fw-semibold">' + opLabel + '</span> · ' + escHtml(l.created_at || '') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<span class="badge ' + (l.status === 'success' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger') + ' border">' +
+                (l.status === 'success' ? 'สำเร็จ' : 'ล้มเหลว') +
+              '</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      })
+      .catch(function() {
+        container.innerHTML = '<div class="text-center text-danger py-4 small">ไม่สามารถโหลดข้อมูลการซิงค์ได้</div>';
+      });
+  }
+
+  window.filterSyncFeed = function(filter, btn) {
+    activeSyncFilter = filter;
+    btn.parentElement.querySelectorAll('button').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    loadSyncActivity();
+  };
+
+  window.clearSyncActivityLogs = function(btn) {
+    if (!confirm('ยืนยันล้างประวัติการซิงค์ทั้งหมดหรือไม่?')) return;
+    fetch('/api/integrations/sync-activity', { method: 'DELETE' })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        window.showToast(res.message || 'ล้างประวัติเรียบร้อยแล้ว', 'success');
+        loadSyncActivity();
+      });
+  };
+
+  window.saveIntegrationsForm = function(ev, form) {
+    ev.preventDefault();
+    var formData = new FormData(form);
+    var body = new URLSearchParams(formData);
+    var submitBtn = form.querySelector('button[type="submit"]');
+    var orig = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> บันทึก...';
+    }
+    fetch(form.action, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: body.toString()
+    })
+      .then(function(r) {
+        return r.json().catch(function() {
+          return { success: false, message: 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (HTTP ' + r.status + ')' };
+        }).then(function(data) {
+          return { ok: r.ok, data: data };
+        });
+      })
+      .then(function(res) {
+        if (!res.ok || !res.data || !res.data.success) {
+          throw new Error((res.data && res.data.message) || 'บันทึกการตั้งค่าไม่สำเร็จ');
+        }
+        var s = res.data.settings || {};
+        var gcalStatusEl = document.getElementById('kpiGcalStatus');
+        if (gcalStatusEl && res.data.gcalSyncStatus) {
+          var gStat = res.data.gcalSyncStatus;
+          gcalStatusEl.textContent = gStat.configured
+            ? (s.gcal_feed_enabled ? 'Real-time พร้อม' : 'ปิดชั่วคราว')
+            : 'รอตั้งค่า';
+          if (typeof window.setRingKpiProgress === 'function') {
+            var gPct = (gStat.totalEvents > 0)
+              ? Math.round(((gStat.syncedEventsCount || 0) / gStat.totalEvents) * 100)
+              : (gStat.configured ? 100 : 0);
+            window.setRingKpiProgress('hubKpiGcalCard', gPct, gStat.configured ? (s.gcal_feed_enabled ? 'blue' : 'amber') : 'slate');
+          }
+        }
+        window.showToast(res.data.message || 'บันทึกการตั้งค่าเรียบร้อยแล้ว', 'success');
+      })
+      .catch(function(err) {
+        window.showToast('บันทึกไม่สำเร็จ: ' + (err.message || 'เกิดข้อผิดพลาด'), 'danger');
+      })
+      .finally(function() {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = orig;
+        }
+      });
+  };
+
+  if (!lineBotInfoLoaded && ('<%= _initialTab %>' === 'line' || hasLineAccessToken)) {
+    fetchLineBotInfo(document.getElementById('btnFetchLineBotInfo'), { silent: true });
+  }
+})();
+</script>
+</body>
+</html>

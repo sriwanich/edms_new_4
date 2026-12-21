@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<%
+  const _brand = (typeof siteBrand !== 'undefined' && siteBrand) ? siteBrand : {
+    title: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)',
+    subtitle: 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง',
+    shortSubtitle: 'สนง.ปภ.จังหวัดระยอง',
+    logoUrl: '/images/logo.webp',
+  };
+  const _isPrivacy = docType === 'privacy';
+  const _isCookie = docType === 'cookie';
+  const _pageTitle = doc.title || (_isPrivacy ? 'นโยบายคุ้มครองข้อมูลส่วนบุคคล' : (_isCookie ? 'ประกาศการใช้คุกกี้' : 'ข้อกำหนดและเงื่อนไขการใช้งาน'));
+  const _editDocType = _isPrivacy ? 'privacy' : (_isCookie ? 'cookie' : 'terms');
+  const _editHref = ((typeof isMobile !== 'undefined' && isMobile)
+    ? '/m_system_settings'
+    : '/system-settings') + '?doc=' + _editDocType + '#tab-legal';
+  const _homeHref = (typeof isMobile !== 'undefined' && isMobile) ? '/mobile' : '/desktop';
+%>
+<title><%= _pageTitle %> — <%= _brand.title %></title>
+<%- include('partials/seo_meta', {
+  seoTitle: _pageTitle + ' — ' + _brand.title,
+  seoDescription: doc.summary || (_pageTitle + ' — ' + _brand.title + ' ' + _brand.subtitle),
+  seoPath: _isPrivacy ? '/privacy' : (_isCookie ? '/cookie' : '/terms')
+}) %>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="/theme.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+</noscript>
+<%- include('partials/dashboard_styles') %>
+<style>
+.lg-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-top: 1.25rem;
+  padding-bottom: 1cm;
+}
+
+/* ── Formal Institutional Masthead ── */
+.lg-masthead {
+  background: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  border-radius: 12px;
+  padding: 1.45rem 1.7rem;
+  color: var(--vc-text);
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.2rem 1.6rem;
+  flex-wrap: wrap;
+}
+.lg-masthead-body {
+  flex: 1 1 460px;
+  min-width: 0;
+}
+.lg-masthead-kicker {
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--vc-text-muted);
+  letter-spacing: .02em;
+  margin-bottom: .4rem;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+.lg-masthead-title {
+  font-size: clamp(1.3rem, 2.3vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -.02em;
+  margin: 0 0 .5rem 0;
+  color: var(--vc-text);
+  text-wrap: balance;
+}
+.lg-masthead-meta {
+  font-size: .84rem;
+  color: var(--vc-text-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .6rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.lg-masthead-meta strong {
+  color: var(--vc-text);
+  font-weight: 600;
+}
+.lg-meta-sep {
+  color: var(--vc-border-strong);
+  user-select: none;
+}
+.lg-masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.lg-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 38px;
+  padding: .45rem .95rem;
+  border-radius: 8px;
+  font-family: var(--vc-font-sans);
+  font-size: .82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid var(--vc-border-strong);
+  background: var(--vc-surface);
+  color: var(--vc-text);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.lg-hero-btn:hover,
+.lg-hero-btn:focus-visible {
+  background: var(--vc-surface-hover);
+  border-color: var(--vc-border-hover);
+  color: var(--vc-text);
+  outline: none;
+}
+.lg-hero-btn.is-gold {
+  background: var(--vc-primary-bg);
+  border-color: var(--vc-primary-border);
+  color: var(--vc-primary-text);
+  font-weight: 600;
+}
+.lg-hero-btn.is-gold:hover {
+  background: var(--vc-primary-hover);
+  border-color: var(--vc-primary-hover);
+  color: var(--vc-primary-text);
+}
+
+/* ── Document Switcher Bar ── */
+.lg-doc-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  flex-wrap: wrap;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: .55rem .7rem;
+  margin-bottom: 1.4rem;
+  box-shadow: var(--shadow-sm);
+}
+.lg-switch-tabs {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+}
+.lg-switch-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 40px;
+  padding: .48rem .95rem;
+  border-radius: 10px;
+  font-size: .86rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  transition: background .16s var(--ease-out), color .16s var(--ease-out), border-color .16s var(--ease-out);
+}
+.lg-switch-tab:hover {
+  background: rgba(30, 111, 217, .08);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .lg-switch-tab:hover {
+  background: rgba(56, 194, 255, .12);
+  color: var(--accent-sky);
+}
+.lg-switch-tab.is-active {
+  background: var(--brand-600);
+  color: #ffffff;
+  border-color: var(--brand-600);
+}
+[data-theme="dark"] .lg-switch-tab.is-active {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+  color: #ffffff;
+}
+.lg-switch-meta {
+  font-size: .78rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: 0 .4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Mobile TOC Strip ── */
+.lg-mobile-toc {
+  display: none;
+  margin-bottom: 1.15rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: .75rem 1rem;
+  box-shadow: var(--shadow-sm);
+}
+.lg-mobile-toc-title {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: .5rem;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.lg-mobile-toc-list {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: .15rem;
+}
+.lg-mobile-toc-list::-webkit-scrollbar { display: none; }
+.lg-mobile-toc-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: .35rem .78rem;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: .79rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.lg-mobile-toc-link.is-active {
+  background: var(--brand-600);
+  border-color: var(--brand-600);
+  color: #ffffff;
+}
+
+/* ── Two-Column Editorial Reading Layout ── */
+.lg-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1.75rem;
+  align-items: start;
+}
+
+/* ── Main Document Sheet ── */
+.lg-sheet {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+  padding: clamp(1.35rem, 3vw, 2.4rem) clamp(1.25rem, 3.5vw, 2.75rem);
+  min-width: 0;
+}
+.lg-sheet-inner {
+  max-width: 78ch;
+  margin: 0 auto;
+}
+.lg-lead-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 1.15rem 1.35rem;
+  margin-bottom: 2rem;
+}
+.lg-lead-label {
+  font-size: .76rem;
+  font-weight: 700;
+  color: var(--brand-600);
+  letter-spacing: .02em;
+  margin-bottom: .4rem;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+[data-theme="dark"] .lg-lead-label {
+  color: var(--accent-sky);
+}
+.lg-lead-text {
+  margin: 0;
+  font-size: .98rem;
+  line-height: 1.78;
+  color: var(--text-primary);
+}
+
+.lg-article-section {
+  padding-bottom: 1.75rem;
+  margin-bottom: 1.75rem;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 94px;
+}
+.lg-article-section:last-of-type {
+  border-bottom: none;
+  margin-bottom: 1.25rem;
+  padding-bottom: .5rem;
+}
+.lg-section-heading {
+  font-size: clamp(1.06rem, 1.5vw, 1.22rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.38;
+  margin: 0 0 .8rem 0;
+}
+.lg-prose {
+  font-size: .96rem;
+  line-height: 1.84;
+  color: var(--text-secondary);
+}
+.lg-prose h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 1.25rem 0 .65rem 0;
+  line-height: 1.4;
+}
+.lg-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: .95rem 0 .35rem 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+.lg-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: .86rem;
+  line-height: 1.58;
+}
+.lg-table thead th {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-weight: 700;
+  text-align: left;
+  vertical-align: middle;
+  padding: .72rem .88rem;
+  border-bottom: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
+.lg-table tbody td {
+  padding: .72rem .88rem;
+  color: var(--text-secondary);
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+.lg-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.lg-table tbody td:first-child {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.lg-table tbody tr:hover td {
+  background: var(--vc-surface-subtle);
+}
+.lg-prose th {
+  text-align: left;
+  vertical-align: middle;
+}
+.lg-prose p {
+  margin: 0 0 .9rem 0;
+}
+.lg-prose p:last-child {
+  margin-bottom: 0;
+}
+.lg-prose ul,
+.lg-prose ol {
+  margin: .35rem 0 .95rem 0;
+  padding-left: 1.4rem;
+}
+.lg-prose li {
+  margin-bottom: .45rem;
+}
+.lg-prose li:last-child {
+  margin-bottom: 0;
+}
+.lg-prose strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.lg-prose a {
+  color: var(--brand-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+[data-theme="dark"] .lg-prose a {
+  color: var(--accent-sky);
+}
+
+/* ── Contact & Data Controller Box ── */
+.lg-contact-card {
+  margin-top: 1.5rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 1.35rem 1.45rem;
+}
+.lg-contact-title {
+  margin: 0 0 .85rem 0;
+  font-size: .98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.lg-contact-title i {
+  color: var(--brand-500);
+}
+[data-theme="dark"] .lg-contact-title i {
+  color: var(--accent-sky);
+}
+.lg-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem 1.25rem;
+}
+.lg-contact-item {
+  font-size: .86rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.lg-contact-item.full {
+  grid-column: 1 / -1;
+}
+.lg-contact-label {
+  display: block;
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: .15rem;
+}
+.lg-contact-value {
+  color: var(--text-primary);
+  font-weight: 500;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* ── Sticky Sidebar (Desktop) ── */
+.lg-sidebar {
+  position: sticky;
+  top: 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.lg-side-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.lg-side-head {
+  padding: .85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: .86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.lg-side-head.navy {
+  background: var(--vc-surface-subtle);
+  color: var(--vc-text);
+  border-bottom: 1px solid var(--vc-border);
+}
+.lg-toc-list {
+  padding: .45rem;
+  display: flex;
+  flex-direction: column;
+  gap: .15rem;
+  max-height: 430px;
+  overflow-y: auto;
+}
+.lg-toc-link {
+  display: block;
+  padding: .5rem .7rem;
+  border-radius: 7px;
+  color: var(--vc-text-secondary);
+  font-size: .82rem;
+  font-weight: 500;
+  line-height: 1.42;
+  text-decoration: none;
+  transition: background-color .14s, color .14s;
+}
+.lg-toc-link:hover {
+  background: var(--vc-surface-hover);
+  color: var(--vc-text);
+}
+.lg-toc-link.is-active {
+  background: rgba(30, 111, 217, .12);
+  color: var(--brand-700);
+  font-weight: 700;
+}
+[data-theme="dark"] .lg-toc-link.is-active {
+  background: rgba(56, 194, 255, .16);
+  color: var(--accent-sky);
+}
+
+.lg-meta-list {
+  padding: .9rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+}
+.lg-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .75rem;
+  font-size: .81rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: .5rem;
+}
+.lg-meta-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.lg-meta-k {
+  color: var(--text-muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.lg-meta-v {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.lg-quick-links {
+  padding: .6rem;
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+}
+.lg-quick-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .55rem .75rem;
+  border-radius: 9px;
+  color: var(--text-primary);
+  font-size: .82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .15s, color .15s;
+}
+.lg-quick-link:hover {
+  background: rgba(30, 111, 217, .08);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .lg-quick-link:hover {
+  background: rgba(56, 194, 255, .12);
+  color: var(--accent-sky);
+}
+
+@media (max-width: 991px) {
+  .lg-layout {
+    grid-template-columns: 1fr;
+    gap: 1.15rem;
+  }
+  .lg-sidebar {
+    position: static;
+  }
+  .lg-toc-card {
+    display: none;
+  }
+  .lg-mobile-toc {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .lg-masthead {
+    padding: 1.05rem .95rem;
+  }
+  .lg-masthead-body {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .lg-masthead-title {
+    font-size: clamp(.78rem, 3.65vw, 1.08rem);
+    line-height: 1.3;
+    letter-spacing: -.025em;
+    white-space: nowrap;
+    text-wrap: nowrap;
+    overflow: hidden;
+  }
+  .lg-masthead-meta {
+    font-size: .78rem;
+    gap: .25rem .65rem;
+  }
+  .lg-meta-sep {
+    display: none;
+  }
+  .lg-contact-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .app-header,
+  .app-toolbar,
+  .app-footer,
+  .lg-masthead-actions,
+  .lg-doc-switch,
+  .lg-mobile-toc,
+  .lg-sidebar,
+  #toast-container {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .lg-main {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  .lg-masthead {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    border-top: 3px solid #0f172a !important;
+    box-shadow: none !important;
+  }
+  .lg-masthead-title,
+  .lg-masthead-meta,
+  .lg-masthead-meta strong {
+    color: #0f172a !important;
+  }
+  .lg-masthead-kicker {
+    color: #475569 !important;
+  }
+  .lg-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .lg-layout {
+    grid-template-columns: 1fr !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: _pageTitle,
+  pageIcon: _isPrivacy ? 'bi-shield-lock-fill' : (_isCookie ? 'bi-cookie' : 'bi-file-earmark-text-fill'),
+  activeNav: docType === 'privacy' ? 'privacy' : (docType === 'cookie' ? 'cookie' : 'terms'),
+  brandHref: _homeHref,
+  hideToolbar: false
+}) %>
+
+<main class="app-main lg-main">
+  <!-- Institutional Masthead -->
+  <header class="lg-masthead">
+    <div class="lg-masthead-body">
+      <h1 class="lg-masthead-title"><%= doc.title %></h1>
+      <div class="lg-masthead-meta">
+        <span>ฉบับที่ <strong><%= doc.version || '1.0' %></strong></span>
+        <span class="lg-meta-sep" aria-hidden="true">·</span>
+        <span>มีผลบังคับใช้ <strong><%= effectiveDateThai %></strong></span>
+        <span class="lg-meta-sep" aria-hidden="true">·</span>
+        <span>ปรับปรุงล่าสุด <strong><%= updatedAtThai %></strong></span>
+      </div>
+    </div>
+
+    <div class="lg-masthead-actions">
+      <button type="button" class="lg-hero-btn" onclick="window.print()">
+        <i class="bi bi-printer" aria-hidden="true"></i>
+        <span>พิมพ์เอกสาร</span>
+      </button>
+      <% if (canEditLegal) { %>
+        <a href="<%= _editHref %>" class="lg-hero-btn is-gold">
+          <i class="bi bi-pencil-square" aria-hidden="true"></i>
+          <span>แก้ไขข้อความ</span>
+        </a>
+      <% } %>
+      <a href="<%= _homeHref %>" class="lg-hero-btn">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>หน้าวาระงาน</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Switcher between Privacy Policy, Terms of Service & Cookie Policy -->
+  <nav class="lg-doc-switch" aria-label="สลับเอกสารทางกฎหมาย">
+    <div class="lg-switch-tabs">
+      <a href="/privacy" class="lg-switch-tab <%= _isPrivacy ? 'is-active' : '' %>">
+        <i class="bi bi-shield-lock" aria-hidden="true"></i>
+        <span>นโยบายคุ้มครองข้อมูลส่วนบุคคล (Privacy Policy)</span>
+      </a>
+      <a href="/terms" class="lg-switch-tab <%= (!_isPrivacy && !_isCookie) ? 'is-active' : '' %>">
+        <i class="bi bi-file-earmark-ruled" aria-hidden="true"></i>
+        <span>ข้อกำหนดและเงื่อนไขการใช้งาน (Terms of Service)</span>
+      </a>
+      <a href="/cookie" class="lg-switch-tab <%= _isCookie ? 'is-active' : '' %>">
+        <i class="bi bi-cookie" aria-hidden="true"></i>
+        <span>ประกาศการใช้คุกกี้ (Cookie Policy)</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Mobile Quick-Jump TOC -->
+  <% if (renderedSections.length > 0) { %>
+  <nav class="lg-mobile-toc" aria-label="สารบัญหมวดหมู่">
+    <div class="lg-mobile-toc-title">
+      <i class="bi bi-list-nested" aria-hidden="true"></i>
+      <span>ข้ามไปยังหัวข้อ</span>
+    </div>
+    <div class="lg-mobile-toc-list">
+      <% renderedSections.forEach(function(sec, idx) { %>
+        <a href="#sec-<%= sec.id %>" class="lg-mobile-toc-link<%= idx === 0 ? ' is-active' : '' %>" data-toc-link="sec-<%= sec.id %>"><%= sec.heading %></a>
+      <% }); %>
+    </div>
+  </nav>
+  <% } %>
+
+  <!-- Two-Column Reading Area -->
+  <div class="lg-layout">
+    <!-- Document Sheet -->
+    <article class="lg-sheet">
+      <div class="lg-sheet-inner">
+        <% if (doc.summary) { %>
+        <section class="lg-lead-box" aria-label="บทสรุปสาระสำคัญ">
+          <div class="lg-lead-label">
+            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+            <span>สาระสำคัญโดยสรุป</span>
+          </div>
+          <p class="lg-lead-text"><%= doc.summary %></p>
+        </section>
+        <% } %>
+
+        <% renderedSections.forEach(function(sec) { %>
+        <section class="lg-article-section" id="sec-<%= sec.id %>">
+          <h2 class="lg-section-heading"><%= sec.heading %></h2>
+          <div class="lg-prose"><%- sec.contentHtml %></div>
+        </section>
+        <% }); %>
+
+        <!-- Institutional Contact Box -->
+        <section class="lg-contact-card" id="sec-contact-info" aria-label="ช่องทางติดต่อหน่วยงาน">
+          <h2 class="lg-contact-title">
+            <i class="bi bi-building-check" aria-hidden="true"></i>
+            <span>ผู้ควบคุมข้อมูลและช่องทางติดต่อสอบถาม</span>
+          </h2>
+          <div class="lg-contact-grid">
+            <div class="lg-contact-item">
+              <span class="lg-contact-label">หน่วยงานผู้รับผิดชอบ</span>
+              <span class="lg-contact-value"><%= doc.contact_org || _brand.subtitle %></span>
+            </div>
+            <div class="lg-contact-item">
+              <span class="lg-contact-label">อีเมลติดต่อ</span>
+              <span class="lg-contact-value">
+                <% if (doc.contact_email) { %>
+                  <a href="mailto:<%= doc.contact_email %>"><%= doc.contact_email %></a>
+                <% } else { %>
+                  —
+                <% } %>
+              </span>
+            </div>
+            <div class="lg-contact-item">
+              <span class="lg-contact-label">โทรศัพท์</span>
+              <span class="lg-contact-value"><%= doc.contact_phone || '—' %></span>
+            </div>
+            <div class="lg-contact-item">
+              <span class="lg-contact-label">ระบบที่เกี่ยวข้อง</span>
+              <span class="lg-contact-value"><%= doc.subtitle || _brand.title %></span>
+            </div>
+            <% if (doc.contact_address) { %>
+            <div class="lg-contact-item full">
+              <span class="lg-contact-label">สถานที่ติดต่อ</span>
+              <span class="lg-contact-value"><%= doc.contact_address %></span>
+            </div>
+            <% } %>
+          </div>
+        </section>
+      </div>
+    </article>
+
+    <!-- Sticky Sidebar -->
+    <aside class="lg-sidebar" aria-label="สารบัญและข้อมูลเอกสาร">
+      <% if (renderedSections.length > 0) { %>
+      <div class="lg-side-card lg-toc-card">
+        <div class="lg-side-head navy">
+          <span><i class="bi bi-list-ul me-1" aria-hidden="true"></i> สารบัญเนื้อหา</span>
+          <span style="font-size:.75rem;opacity:.85;"><%= renderedSections.length %> หมวด</span>
+        </div>
+        <nav class="lg-toc-list" aria-label="ลิงก์หัวข้อภายในเอกสาร">
+          <% renderedSections.forEach(function(sec, idx) { %>
+            <a href="#sec-<%= sec.id %>" class="lg-toc-link<%= idx === 0 ? ' is-active' : '' %>" data-toc-link="sec-<%= sec.id %>"><%= sec.heading %></a>
+          <% }); %>
+          <a href="#sec-contact-info" class="lg-toc-link" data-toc-link="sec-contact-info">ช่องทางติดต่อหน่วยงาน</a>
+        </nav>
+      </div>
+      <% } %>
+
+      <div class="lg-side-card">
+        <div class="lg-side-head">
+          <span><i class="bi bi-file-earmark-check me-1 text-primary" aria-hidden="true"></i> ข้อมูลเอกสาร</span>
+        </div>
+        <div class="lg-meta-list">
+          <div class="lg-meta-row">
+            <span class="lg-meta-k">ประเภท</span>
+            <span class="lg-meta-v"><%= _isPrivacy ? 'Privacy Policy' : (_isCookie ? 'Cookie Policy' : 'Terms of Service') %></span>
+          </div>
+          <div class="lg-meta-row">
+            <span class="lg-meta-k">เวอร์ชันเอกสาร</span>
+            <span class="lg-meta-v" style="font-family:'JetBrains Mono',monospace;">v<%= doc.version || '1.0' %></span>
+          </div>
+          <div class="lg-meta-row">
+            <span class="lg-meta-k">มีผลบังคับใช้</span>
+            <span class="lg-meta-v"><%= effectiveDateThai %></span>
+          </div>
+          <div class="lg-meta-row">
+            <span class="lg-meta-k">ปรับปรุงล่าสุด</span>
+            <span class="lg-meta-v"><%= updatedAtThai %></span>
+          </div>
+          <div class="lg-meta-row">
+            <span class="lg-meta-k">ผู้ปรับปรุง</span>
+            <span class="lg-meta-v"><%= doc.updated_by || 'ระบบอัตโนมัติ' %></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg-side-card">
+        <div class="lg-side-head">
+          <span><i class="bi bi-compass me-1 text-primary" aria-hidden="true"></i> ลิงก์ที่เกี่ยวข้อง</span>
+        </div>
+        <div class="lg-quick-links">
+          <% if (!_isPrivacy) { %>
+          <a href="/privacy" class="lg-quick-link">
+            <span><i class="bi bi-shield-lock me-2 text-primary" aria-hidden="true"></i>อ่านนโยบายความเป็นส่วนตัว</span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+          </a>
+          <% } %>
+          <% if (_isPrivacy || _isCookie) { %>
+          <a href="/terms" class="lg-quick-link">
+            <span><i class="bi bi-file-earmark-ruled me-2 text-primary" aria-hidden="true"></i>อ่านข้อกำหนดการใช้งาน</span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+          </a>
+          <% } %>
+          <% if (!_isCookie) { %>
+          <a href="/cookie" class="lg-quick-link">
+            <span><i class="bi bi-cookie me-2 text-primary" aria-hidden="true"></i>อ่านประกาศการใช้คุกกี้</span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+          </a>
+          <% } %>
+          <a href="<%= _homeHref %>" class="lg-quick-link">
+            <span><i class="bi bi-calendar-week me-2 text-success" aria-hidden="true"></i>กลับหน้าปฏิทินวาระงาน</span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+          </a>
+          <a href="/login" class="lg-quick-link">
+            <span><i class="bi bi-box-arrow-in-right me-2 text-warning" aria-hidden="true"></i>เข้าสู่ระบบเจ้าหน้าที่</span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+          </a>
+          <% if (canEditLegal) { %>
+          <a href="<%= _editHref %>" class="lg-quick-link">
+            <span><i class="bi bi-pencil-square me-2 text-info" aria-hidden="true"></i>แก้ไขเอกสาร (ผู้ดูแลระบบ)</span>
+            <i class="bi bi-chevron-right small text-muted" aria-hidden="true"></i>
+          </a>
+          <% } %>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer crossorigin="anonymous"></script>
+<script>
+(function() {
+  var titleEl = document.querySelector('.lg-masthead-title');
+  function fitMobileTitle() {
+    if (!titleEl) return;
+    if (window.innerWidth > 640) {
+      titleEl.style.fontSize = '';
+      return;
+    }
+    var maxPx = 17.5;
+    var minPx = 10.5;
+    titleEl.style.fontSize = maxPx + 'px';
+    var available = titleEl.clientWidth;
+    if (!available) return;
+    var cur = maxPx;
+    while (titleEl.scrollWidth > available + 0.5 && cur > minPx) {
+      cur -= 0.25;
+      titleEl.style.fontSize = cur + 'px';
+    }
+  }
+  fitMobileTitle();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(fitMobileTitle);
+  }
+  window.addEventListener('resize', fitMobileTitle);
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('[data-toc-link]'));
+  if (!links.length) return;
+  var sectionIds = Array.from(new Set(links.map(function(l) { return l.getAttribute('data-toc-link'); }).filter(Boolean)));
+  var sections = sectionIds.map(function(id) { return document.getElementById(id); }).filter(Boolean);
+
+  function setActive(id) {
+    links.forEach(function(link) {
+      link.classList.toggle('is-active', link.getAttribute('data-toc-link') === id);
+    });
+  }
+
+  links.forEach(function(link) {
+    link.addEventListener('click', function() {
+      var id = link.getAttribute('data-toc-link');
+      if (id) setActive(id);
+    });
+  });
+
+  if ('IntersectionObserver' in window && sections.length) {
+    var observer = new IntersectionObserver(function(entries) {
+      var visible = entries
+        .filter(function(en) { return en.isIntersecting; })
+        .sort(function(a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
+      if (visible.length && visible[0].target && visible[0].target.id) {
+        setActive(visible[0].target.id);
+      }
+    }, { rootMargin: '-14% 0px -68% 0px', threshold: 0 });
+    sections.forEach(function(sec) { observer.observe(sec); });
+  }
+})();
+</script>
+</body>
+</html>

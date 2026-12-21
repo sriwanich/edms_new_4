@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ปฏิทินงาน — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %> <%= typeof siteBrand !== 'undefined' ? siteBrand.shortSubtitle : 'สนง.ปภ.จังหวัดระยอง' %></title>
+<%- include('partials/seo_meta', {
+  seoTitle: 'ปฏิทินงาน — ' + (typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)') + ' ' + (typeof siteBrand !== 'undefined' ? siteBrand.shortSubtitle : 'สนง.ปภ.จังหวัดระยอง'),
+  seoDescription: (typeof siteBrand !== 'undefined' ? siteBrand.title : 'ปฏิทินวาระงานและนัดหมาย') + ' ' + (typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง'),
+  seoPath: '/calendar'
+}) %>
+<link rel="icon" href="/favicon.ico">
+<%- include('partials/pwa_head') %>
+<meta name="theme-color" content="#fafafa">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="shared" crossorigin="anonymous"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+</noscript>
+<%- include('partials/dashboard_styles') %>
+
+<style>
+.tb-btn-today { background: var(--vc-surface-subtle); color: var(--vc-text); border: 1px solid var(--vc-border-strong); font-weight: 600; }
+.tb-btn-today:hover { background: var(--vc-surface-hover); color: var(--vc-text); border-color: var(--vc-border-hover); }
+
+.cal-month-bar {
+  background: var(--vc-surface);
+  border: 1px solid var(--vc-border); border-radius: 12px;
+  padding: .9rem 1.35rem; margin-bottom: 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+}
+.cal-month-title { font-size: 1.25rem; font-weight: 700; color: var(--vc-text); letter-spacing: -.015em; }
+.cal-month-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+
+.app-main { flex: 1; display: grid; grid-template-columns: clamp(270px, 21vw, 330px) minmax(0, 1fr); gap: 1.25rem; padding: 1.25rem clamp(.95rem, 1.65vw, 1.75rem) 1cm; max-width: none; margin: 0; width: 100%; }
+.sidebar { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.sidebar-card {
+  background: var(--vc-surface);
+  border-radius: 12px; border: 1px solid var(--vc-border);
+  overflow: hidden;
+}
+.sidebar-card-header {
+  padding: .75rem 1.1rem; background: var(--vc-surface-subtle);
+  border-bottom: 1px solid var(--vc-border);
+  color: var(--vc-text); display: flex; align-items: center; gap: .5rem; font-weight: 600; font-size: .85rem;
+}
+.sidebar-card-header i { font-size: .95rem; color: var(--vc-text-muted); }
+.sidebar-card-body { padding: .9rem 1rem; }
+
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.stat-block { text-align: center; background: var(--vc-surface-subtle); border-radius: 8px; padding: .7rem .5rem; border: 1px solid var(--vc-border); }
+.stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1; color: var(--vc-text); font-variant-numeric: tabular-nums; }
+.stat-label { font-size: .72rem; color: var(--vc-text-muted); margin-top: 4px; }
+.stat-value.gold { color: var(--vc-warning); }
+.stat-value.green { color: var(--vc-success); }
+.stat-value.red { color: var(--vc-danger); }
+
+.legend-list { display: flex; flex-direction: column; gap: .45rem; }
+.legend-item { display: flex; align-items: center; gap: .6rem; padding: .42rem .6rem; border-radius: 8px; background: var(--vc-surface-subtle); border: 1px solid var(--vc-border); }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.legend-text { font-size: .82rem; color: var(--vc-text); font-weight: 500; flex: 1; min-width: 0; }
+.legend-desc { font-size: .7rem; color: var(--vc-text-muted); display: block; }
+.legend-holiday { background: var(--vc-danger-bg); border-color: var(--vc-danger-border); }
+
+.upcoming-list { display: flex; flex-direction: column; gap: .5rem; max-height: 250px; overflow-y: auto; }
+.upcoming-item {
+  display: flex; gap: .65rem; align-items: flex-start; padding: .55rem .65rem;
+  border-radius: 10px; background: var(--bg-elevated); border: 1px solid var(--border);
+  border-left: 3px solid var(--brand-500); transition: transform .18s ease, border-color .18s ease; font-size: .8rem; cursor: pointer;
+}
+.upcoming-item:hover { transform: translateX(2px); border-color: var(--brand-500); }
+.upcoming-date { display: flex; flex-direction: column; align-items: center; min-width: 38px; color: var(--brand-500); font-weight: 700; font-variant-numeric: tabular-nums; }
+.upcoming-date .day { font-size: 1.08rem; line-height: 1; }
+.upcoming-date .mon { font-size: .65rem; opacity: .75; }
+.upcoming-info { flex: 1; min-width: 0; }
+.upcoming-title { font-weight: 600; color: var(--text-primary); line-height: 1.32; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.upcoming-time { font-size: .7rem; color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.calendar-area { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.calendar-card {
+  background: var(--vc-surface);
+  border-radius: 12px; border: 1px solid var(--vc-border);
+  overflow: hidden;
+}
+.cal-day-headers { display: grid; grid-template-columns: repeat(7, 1fr); background: var(--vc-surface-subtle); border-bottom: 1px solid var(--vc-border); }
+.cal-day-hdr { text-align: center; padding: .75rem .4rem; font-size: .76rem; font-weight: 600; color: var(--vc-text-muted); letter-spacing: .04em; text-transform: uppercase; }
+.cal-day-hdr.sun { color: var(--vc-danger); }
+.cal-day-hdr.sat { color: var(--vc-text-secondary); }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--vc-border); }
+.cal-cell {
+  background: var(--vc-surface); min-height: 110px; padding: .6rem .65rem .5rem; position: relative;
+  transition: background-color .15s ease;
+  cursor: default; overflow: hidden; display: flex; flex-direction: column; gap: 4px;
+}
+.cal-cell.clickable { cursor: pointer; }
+.cal-cell.clickable:hover { background: var(--vc-surface-hover); }
+.cal-cell.empty { background: var(--vc-bg); opacity: .6; cursor: default; }
+.cal-cell.past  { opacity: .55; cursor: default; }
+.cal-cell.past:hover { background: var(--vc-surface); }
+.cal-cell.today::before { content: ''; position: absolute; inset: 0; border: 1.5px solid var(--vc-primary-border); pointer-events: none; }
+.cal-cell.holiday { background: var(--vc-danger-bg); }
+.cell-num { font-size: .98rem; font-weight: 600; color: var(--vc-text); line-height: 1; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.cal-cell.today .cell-num { background: var(--vc-primary-bg); color: var(--vc-primary-text); }
+.cal-cell.sunday .cell-num   { color: var(--vc-danger); }
+.cal-cell.saturday .cell-num { color: var(--vc-text-secondary); }
+.cal-cell.holiday .cell-num  { color: var(--vc-danger); }
+.cal-cell.past .cell-num     { color: var(--vc-text-muted); }
+
+.holiday-badge {
+  display: inline-flex; align-items: center; gap: 3px; background: var(--vc-danger-solid);
+  color: #fff; font-size: .62rem; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+  white-space: nowrap; max-width: 100%;
+}
+.holiday-name { font-size: .68rem; color: var(--vc-danger); font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.event-indicators { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.event-dot { width: 7px; height: 7px; border-radius: 50%; transition: transform .15s; }
+.event-dot:hover { transform: scale(1.4); }
+.event-count-chip {
+  display: inline-flex; align-items: center; gap: 3px; background: var(--vc-surface-subtle);
+  color: var(--vc-text-secondary); border: 1px solid var(--vc-border); border-radius: 999px;
+  font-size: .65rem; font-weight: 600; padding: 1px 7px; margin-top: auto; white-space: nowrap; align-self: flex-start;
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.65); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 1.5rem;
+  opacity: 0; visibility: hidden; transition: opacity .35s var(--ease-out), visibility .35s;
+}
+.modal-overlay.active { opacity: 1; visibility: visible; }
+.modal-box {
+  background: var(--bg-elevated); border-radius: var(--r-xl); width: 100%; max-width: 820px; max-height: 88vh;
+  overflow-y: auto; box-shadow: var(--shadow-xl); border: 1px solid var(--border-strong);
+  transform: translateY(24px) scale(.97); opacity: 0; transition: transform .35s var(--ease-spring), opacity .35s;
+}
+.modal-overlay.active .modal-box { transform: translateY(0) scale(1); opacity: 1; }
+.modal-header {
+  padding: 1.5rem 1.75rem 1rem; border-bottom: 1px solid var(--border-strong); position: sticky; top: 0;
+  background: var(--bg-elevated); z-index: 10; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+}
+.modal-title { font-size: 1.2rem; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+.modal-subtitle { font-size: .82rem; color: var(--text-muted); margin-top: 2px; }
+.modal-close {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--bg-glass);
+  border: 1px solid var(--border-strong); color: var(--text-secondary); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1.1rem; transition: all .25s; flex-shrink: 0;
+}
+.modal-close:hover { background: var(--accent-red); color: #fff; border-color: transparent; transform: rotate(90deg); }
+.modal-body { padding: 1.25rem 1.75rem 1.75rem; display: flex; flex-direction: column; gap: 1rem; }
+.holiday-alert {
+  display: flex; gap: .75rem; align-items: flex-start; padding: .9rem 1.15rem;
+  background: var(--vc-danger-bg);
+  border: 1px solid var(--vc-danger-border); border-left: 3px solid var(--vc-danger-solid); border-radius: 8px;
+}
+.holiday-alert-icon { font-size: 1.4rem; color: var(--accent-red); margin-top: 1px; }
+.holiday-alert-text h4 { color: var(--accent-red); font-size: .95rem; margin-bottom: 2px; }
+.holiday-alert-text p  { font-size: .88rem; color: var(--text-muted); margin: 0; }
+.modal-event-card {
+  background: var(--bg-surface); border-radius: var(--r-md); padding: 1rem 1.25rem;
+  border: 1px solid var(--border); border-left: 4px solid; display: flex; flex-direction: column; gap: .4rem;
+}
+.mec-time { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 700; color: var(--text-secondary); }
+.mec-title { font-size: 1rem; font-weight: 600; color: var(--text-primary); }
+.mec-meta { display: flex; flex-wrap: wrap; gap: .4rem .85rem; margin-top: 4px; }
+.mec-meta-item { display: flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--text-muted); }
+.mec-cat-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: var(--r-pill); font-size: .72rem; font-weight: 600; border: 1px solid; }
+.no-events-msg { text-align: center; padding: 2rem; color: var(--text-muted); font-size: .95rem; }
+.no-events-msg i { font-size: 2.5rem; opacity: .35; display: block; margin-bottom: .5rem; }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 1100px) {
+  .app-main { grid-template-columns: 1fr; }
+  .calendar-area { order: -1; }
+}
+@media (max-width: 768px) {
+  .tb-btn { min-height: 40px; padding: 7px 10px; }
+  .cal-month-bar { padding: .75rem 1rem; gap: .6rem; }
+  .cal-month-title { font-size: 1.12rem; width: 100%; }
+  .cal-month-actions { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; gap: .4rem; }
+  .cal-month-actions .tb-btn { justify-content: center; font-size: .78rem; padding: 6px 8px; }
+  .cal-cell { min-height: 64px; padding: .35rem .25rem; gap: 3px; }
+  .cell-num { font-size: .84rem; width: 22px; height: 22px; }
+  .holiday-badge { font-size: .54rem; padding: 1px 4px; overflow: hidden; text-overflow: ellipsis; }
+  .holiday-name { display: none; }
+  .event-count-chip { font-size: .58rem; padding: 1px 5px; }
+  .cal-day-hdr { font-size: .7rem; padding: .55rem .2rem; }
+  .app-main { padding: 1rem 0.75rem 1cm; gap: 1rem; }
+  .modal-overlay { padding: 0.75rem; }
+  .modal-header { padding: 1rem 1.15rem .85rem; }
+  .modal-body { padding: 1rem 1.15rem 1.25rem; }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'มุมมองปฏิทินรายเดือน',
+  pageIcon: 'bi-calendar3',
+  activeNav: 'calendar'
+}) %>
+
+<main class="app-main">
+  <aside class="sidebar">
+    <div class="sidebar-card" style="animation-delay:.1s">
+      <div class="sidebar-card-header">
+        <i class="bi bi-palette"></i>
+        หมวดหมู่งาน
+      </div>
+      <div class="sidebar-card-body">
+        <div class="legend-list">
+          <div class="legend-item legend-holiday">
+            <div class="legend-dot" style="background:var(--vc-danger-solid)"></div>
+            <div class="legend-text">
+              วันหยุดราชการ
+              <span class="legend-desc">ประกาศราชกิจจานุเบกษา</span>
+            </div>
+          </div>
+          <% categories.forEach(cat => { %>
+          <div class="legend-item">
+            <div class="legend-dot" style="background-color:<%= cat.color %>"></div>
+            <div class="legend-text"><%= cat.name %></div>
+          </div>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+
+    <% if (upcomingSlice.length > 0) { %>
+    <div class="sidebar-card" style="animation-delay:.15s">
+      <div class="sidebar-card-header">
+        <i class="bi bi-lightning-charge"></i>
+        วาระที่กำลังจะมาถึง
+      </div>
+      <div class="sidebar-card-body" style="padding:.75rem 1rem;">
+        <div class="upcoming-list">
+          <% upcomingSlice.forEach(ev => { %>
+          <div class="upcoming-item" style="border-left-color:<%= ev.category_color || '#1e6fd9' %>" onclick="showDateEvents('<%= ev.date %>')">
+            <div class="upcoming-date">
+              <span class="day"><%= ev.dayNum %></span>
+              <span class="mon"><%= ev.shortMon %></span>
+            </div>
+            <div class="upcoming-info">
+              <div class="upcoming-title"><%= ev.title %></div>
+              <% if (ev.timeStr) { %>
+                <div class="upcoming-time"><i class="bi bi-clock"></i> <%= ev.timeStr %></div>
+              <% } %>
+            </div>
+          </div>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+    <% } %>
+  </aside>
+
+  <section class="calendar-area">
+    <div class="cal-month-bar">
+      <div class="cal-month-title">
+        <i class="bi bi-calendar3" style="color:var(--brand-500)"></i>
+        <%= thaiMonthName %> พ.ศ. <%= currentYear + 543 %>
+      </div>
+      <div class="cal-month-actions">
+        <a href="/calendar?month=<%= prevMonth %>&year=<%= prevYear %>" class="tb-btn tb-btn-ghost">
+          <i class="bi bi-chevron-left"></i> เดือนก่อน
+        </a>
+        <a href="/calendar?month=<%= todayMonth %>&year=<%= todayYear %>" class="tb-btn tb-btn-today">
+          <i class="bi bi-crosshair"></i> เดือนปัจจุบัน
+        </a>
+        <a href="/calendar?month=<%= nextMonth %>&year=<%= nextYear %>" class="tb-btn tb-btn-ghost">
+          เดือนถัดไป <i class="bi bi-chevron-right"></i>
+        </a>
+      </div>
+    </div>
+    <div class="calendar-card">
+      <div class="cal-day-headers">
+        <% ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'].forEach((dh, i) => { %>
+          <div class="cal-day-hdr <%= i === 0 ? 'sun' : (i === 6 ? 'sat' : '') %>"><%= dh %></div>
+        <% }); %>
+      </div>
+
+      <div class="cal-grid">
+        <% for (let i = 0; i < firstDayOfWeek; i++) { %>
+          <div class="cal-cell empty"></div>
+        <% } %>
+
+        <% cells.forEach(c => { %>
+          <div class="<%= c.classes.join(' ') %>" <% if (c.clickable) { %>onclick="showDateEvents('<%= c.date %>')"<% } %>>
+            <div class="cell-num"><%= c.day %></div>
+            <% if (c.holiday) { %>
+              <div class="holiday-badge"><i class="bi bi-star-fill"></i> วันหยุด</div>
+              <div class="holiday-name"><%= c.holiday.name %></div>
+            <% } %>
+            <% if (c.events.length > 0) { %>
+              <div class="event-indicators">
+                <% c.events.forEach(ev => { %>
+                  <span class="event-dot" style="background:<%= ev.category_color || '#1e6fd9' %>" title="<%= ev.category_name || '' %>"></span>
+                <% }); %>
+              </div>
+              <div class="event-count-chip"><i class="bi bi-briefcase"></i> <%= c.events.length %> งาน</div>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-overlay" id="eventModal" onclick="handleModalClick(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle">วาระงาน</div>
+        <div class="modal-subtitle" id="modalSubtitle"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer crossorigin="anonymous"></script>
+<script>
+const eventsData   = <%- JSON.stringify(eventsByDate) %>;
+const holidaysData = <%- JSON.stringify(monthHolidays) %>;
+const CAN_EXPORT_CALENDAR = <%= (typeof currentUser === 'undefined' || !currentUser || (typeof can === 'function' && can('export_calendar'))) ? 'true' : 'false' %>;
+const thaiMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const thaiDays   = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const ss = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('liveClock').textContent = `${hh}:${mm}:${ss}`;
+  document.getElementById('liveDate').textContent = `วัน${thaiDays[now.getDay()]}ที่ ${now.getDate()} ${thaiMonths[now.getMonth()]} ${now.getFullYear() + 543}`;
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+function showDateEvents(dateStr) {
+  const events  = eventsData[dateStr] || [];
+  const holiday = holidaysData[dateStr];
+  if (events.length === 0 && !holiday) return;
+
+  const parts = dateStr.split('-');
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  document.getElementById('modalTitle').innerHTML = `<i class="bi bi-calendar-check" style="color:var(--accent-gold)"></i>&nbsp; วาระงาน`;
+  document.getElementById('modalSubtitle').textContent = `วัน${thaiDays[d.getDay()]}ที่ ${d.getDate()} ${thaiMonths[d.getMonth()]} พ.ศ. ${d.getFullYear() + 543}`;
+
+  let html = '';
+  if (holiday) {
+    html += `
+      <div class="holiday-alert">
+        <div class="holiday-alert-icon"><i class="bi bi-star-fill"></i></div>
+        <div class="holiday-alert-text">
+          <h4>วันหยุดราชการ</h4>
+          <p>${escHtml(holiday.name)}</p>
+        </div>
+      </div>`;
+  }
+  if (events.length > 0) {
+    events.forEach(ev => {
+      const color   = ev.category_color || '#1e6fd9';
+      const catName = ev.category_name  || 'ไม่ระบุหมวดหมู่';
+      const tf      = ev.time_from ? ev.time_from.substr(0,5) + ' น.' : '';
+      const tt      = ev.time_to   ? ev.time_to.substr(0,5)   + ' น.' : '';
+      const timeStr = tf && tt ? `${tf} – ${tt}` : (tf || '-');
+      const dc = String(ev.date || dateStr || '').replace(/-/g, '');
+      const tFrom = String(ev.time_from || '08:30:00').replace(/:/g, '').padEnd(6, '0').slice(0, 6);
+      const tTo = String(ev.time_to || '16:30:00').replace(/:/g, '').padEnd(6, '0').slice(0, 6);
+      const gParams = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: ev.title || '',
+        dates: `${dc}T${tFrom}/${dc}T${tTo}`,
+        ctz: 'Asia/Bangkok',
+        location: ev.location || '',
+        details: [ev.chairman ? 'ประธาน: ' + ev.chairman : '', ev.department ? 'หน่วยงาน: ' + ev.department : ''].filter(Boolean).join('\n'),
+      });
+      const gcalHref = 'https://calendar.google.com/calendar/render?' + gParams.toString();
+      html += `
+        <div class="modal-event-card" style="border-left-color:${color}">
+          <div class="mec-time"><i class="bi bi-clock"></i> ${timeStr}</div>
+          <div class="mec-title">${escHtml(ev.title)}</div>
+          <div class="mec-meta">
+            ${ev.location   ? `<span class="mec-meta-item"><i class="bi bi-geo-alt"></i> ${escHtml(ev.location)}</span>` : ''}
+            ${ev.department ? `<span class="mec-meta-item"><i class="bi bi-building"></i> ${escHtml(ev.department)}</span>` : ''}
+            <span class="mec-cat-pill" style="background:${color}22;color:${color};border-color:${color}44">
+              <i class="bi bi-tag"></i> ${escHtml(catName)}
+            </span>
+          </div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.55rem">
+            <a href="${gcalHref}" target="_blank" rel="noopener noreferrer" class="tb-btn tb-btn-ghost" style="padding:4px 10px;font-size:.75rem">
+              <i class="bi bi-google"></i> เพิ่มลง Google Calendar
+            </a>
+            ${(CAN_EXPORT_CALENDAR && ev.id) ? `<a href="/export_ics.php?id=${ev.id}" class="tb-btn tb-btn-ghost" style="padding:4px 10px;font-size:.75rem"><i class="bi bi-calendar2-plus"></i> .ics</a>` : ''}
+          </div>
+        </div>`;
+    });
+  } else if (holiday) {
+    html += `<div class="no-events-msg"><i class="bi bi-calendar-x"></i> ไม่มีวาระงานในวันนี้</div>`;
+  }
+
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('eventModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('eventModal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+function handleModalClick(e) { if (e.target === document.getElementById('eventModal')) closeModal(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

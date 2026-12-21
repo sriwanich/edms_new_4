@@ -1,0 +1,17 @@
+{
+  "id": "smart-webhook-relay",
+  "name": "Smart Webhook Relay Plugin",
+  "version": "1.0.0",
+  "description": "ตัวจัดรูปแบบข้อความ Webhook และพรีวิวแจ้งเตือนภายนอก (รองรับ Hot Reload + Auto Rollback)",
+  "entry": "index.mjs",
+  "sha256": "f8f3362183e2c9c00901e6ff65408fecdd9996392dfc1cd43555a395d85dab0c",
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "compatibility": {
+    "minNodeVersion": "20.0.0",
+    "apiVersion": "1.0"
+  },
+  "routesPrefix": "/api/plugins/smart-webhook-relay",
+  "author": "DPMPRY Architecture"
+}

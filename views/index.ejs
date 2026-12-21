@@ -1,0 +1,677 @@
+<%
+  const _brand = (typeof siteBrand !== 'undefined' && siteBrand) ? siteBrand : {
+    title: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)',
+    subtitle: 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง',
+    shortSubtitle: 'สนง.ปภ.จังหวัดระยอง',
+    logoUrl: '/images/logo.webp',
+    splashLogoUrl: '/images/logo.webp',
+  };
+  const _rawVersion = (typeof versionText !== 'undefined' && versionText) ? String(versionText).trim() : '';
+  const _versionNumber = _rawVersion.replace(/^(เวอร์ชัน|version|v)\s*/i, '').trim() || _rawVersion;
+  const _versionLabel = _versionNumber ? ('เวอร์ชัน ' + _versionNumber) : 'เวอร์ชันปัจจุบัน';
+%>
+<!DOCTYPE html>
+<html lang="th" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title><%= _brand.title %> — <%= _brand.subtitle %></title>
+    <meta name="description" content="<%= _brand.title %> <%= _brand.subtitle %>">
+    <meta name="theme-color" content="#f5f8fa" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <script src="/theme.js"></script>
+    <link rel="icon" href="/favicon.ico">
+    <%- include('partials/pwa_head') %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" href="<%= _brand.splashLogoUrl %>" as="image">
+    <link rel="prefetch" href="/device-switch.js?v=20261218" as="script" crossorigin="anonymous">
+    <link rel="prefetch" href="/smart-update-client.js?v=20261221" as="script">
+    <link rel="prefetch" href="/webp-upload.js?v=20261218" as="script" crossorigin="anonymous">
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/design-system.css?v=20261218">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+          crossorigin="anonymous"
+          referrerpolicy="no-referrer">
+    <style>
+        :root {
+            --sp-bg: #f4f7f9;
+            --sp-surface: #ffffff;
+            --sp-surface-soft: #f5f7f9;
+            --sp-border: rgba(226, 232, 240, 0.92);
+            --sp-divider: #e8edf2;
+            --sp-text: #0a0a0a;
+            --sp-text-secondary: #334155;
+            --sp-text-muted: #64748b;
+            --sp-teal-deep: #064e63;
+            --sp-teal: #0b748c;
+            --sp-teal-bright: #0d94a8;
+            --sp-track: #e6ebf0;
+            --sp-dot: #10b981;
+            --sp-card-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.12), 0 4px 16px -4px rgba(15, 23, 42, 0.05);
+            --sp-ribbon-soft-1: rgba(255, 255, 255, 0.72);
+            --sp-ribbon-soft-2: rgba(226, 232, 240, 0.42);
+            --sp-dot-color: rgba(148, 163, 184, 0.34);
+        }
+
+        [data-theme="dark"],
+        .dark {
+            --sp-bg: #050608;
+            --sp-surface: #0c0d10;
+            --sp-surface-soft: #14161b;
+            --sp-border: #23262d;
+            --sp-divider: #1f2229;
+            --sp-text: #f4f4f5;
+            --sp-text-secondary: #cbd5e1;
+            --sp-text-muted: #94a3b8;
+            --sp-teal-deep: #0d748c;
+            --sp-teal: #149bb0;
+            --sp-teal-bright: #22d3ee;
+            --sp-track: #1e232a;
+            --sp-dot: #34d399;
+            --sp-card-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.03);
+            --sp-ribbon-soft-1: rgba(255, 255, 255, 0.025);
+            --sp-ribbon-soft-2: rgba(148, 163, 184, 0.04);
+            --sp-dot-color: rgba(148, 163, 184, 0.16);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: var(--vc-font-sans, 'Anuphan', system-ui, -apple-system, sans-serif);
+            background-color: var(--sp-bg);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            color: var(--sp-text);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ── Minimal Geist + Teal Diagonal Architectural Backdrop ── */
+        .splash-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+            background:
+                linear-gradient(135deg, var(--sp-ribbon-soft-1) 0%, transparent 40%, var(--sp-ribbon-soft-2) 64%, transparent 100%),
+                var(--sp-bg);
+        }
+
+        .bg-facet {
+            position: absolute;
+            transform: rotate(-45deg);
+            transform-origin: center;
+            pointer-events: none;
+        }
+
+        .bg-facet--tl-light {
+            width: 720px;
+            height: 180px;
+            top: -120px;
+            left: -260px;
+            background: var(--sp-ribbon-soft-1);
+        }
+
+        .bg-facet--center-band {
+            width: 140vmax;
+            height: 220px;
+            top: 26%;
+            left: -20vmax;
+            background: linear-gradient(90deg, transparent 0%, var(--sp-ribbon-soft-1) 50%, transparent 100%);
+        }
+
+        .bg-facet--br-light {
+            width: 760px;
+            height: 190px;
+            bottom: -125px;
+            right: -250px;
+            background: var(--sp-ribbon-soft-1);
+        }
+
+        /* Subtle Teal Accent Ribbons (Top-Left & Bottom-Right) */
+        .bg-ribbon {
+            position: absolute;
+            pointer-events: none;
+            transform: rotate(-45deg);
+            transform-origin: center;
+        }
+
+        .bg-ribbon--tl {
+            width: 340px;
+            height: 54px;
+            top: 12px;
+            left: -136px;
+            background: linear-gradient(90deg, var(--sp-teal-deep) 0%, var(--sp-teal) 58%, var(--sp-teal-bright) 100%);
+        }
+
+        .bg-ribbon--tl-sub {
+            width: 260px;
+            height: 12px;
+            top: 66px;
+            left: -112px;
+            background: linear-gradient(90deg, rgba(11, 116, 140, 0.22), rgba(13, 148, 168, 0.04));
+        }
+
+        .bg-ribbon--br {
+            width: 360px;
+            height: 58px;
+            bottom: 10px;
+            right: -138px;
+            background: linear-gradient(90deg, var(--sp-teal-bright) 0%, var(--sp-teal) 48%, var(--sp-teal-deep) 100%);
+        }
+
+        .bg-ribbon--br-sub {
+            width: 260px;
+            height: 12px;
+            bottom: 72px;
+            right: -108px;
+            background: linear-gradient(90deg, rgba(13, 148, 168, 0.04), rgba(11, 116, 140, 0.22));
+        }
+
+        /* Restrained Dot Grid Clusters (Top-Right & Bottom-Left) */
+        .bg-dots {
+            position: absolute;
+            width: 112px;
+            height: 112px;
+            background-image: radial-gradient(circle, var(--sp-dot-color) 1.7px, transparent 1.7px);
+            background-size: 16px 16px;
+            pointer-events: none;
+        }
+
+        .bg-dots--tr {
+            top: 18px;
+            right: 18px;
+            -webkit-mask-image: radial-gradient(circle at top right, #000 18%, transparent 78%);
+            mask-image: radial-gradient(circle at top right, #000 18%, transparent 78%);
+        }
+
+        .bg-dots--bl {
+            bottom: 18px;
+            left: 18px;
+            -webkit-mask-image: radial-gradient(circle at bottom left, #000 18%, transparent 78%);
+            mask-image: radial-gradient(circle at bottom left, #000 18%, transparent 78%);
+        }
+
+        /* ── Premium Centered Card ── */
+        .splash {
+            position: relative;
+            z-index: 10;
+            width: min(420px, calc(100vw - 32px));
+            background: var(--sp-surface);
+            border: 1px solid var(--sp-border);
+            border-radius: 20px;
+            box-shadow: var(--sp-card-shadow);
+            padding: 40px 32px 28px;
+            text-align: center;
+            animation: splashIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        @keyframes splashIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.99); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* ── DDPM Emblem Container (Preserves Yellow & Blue Identity) ── */
+        .logo-frame {
+            width: 96px;
+            height: 96px;
+            margin: 0 auto 24px;
+            padding: 8px;
+            border-radius: 20px;
+            background: var(--sp-surface-soft);
+            border: 1px solid var(--sp-border);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        [data-theme="dark"] .logo-frame,
+        .dark .logo-frame {
+            box-shadow: none;
+        }
+
+        .logo-frame__img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 13px;
+            display: block;
+        }
+
+        /* ── Typography Hierarchy ── */
+        .dept-name {
+            font-size: clamp(12.5px, 3.3vw, 14px);
+            font-weight: 500;
+            line-height: 1.5;
+            color: var(--sp-text-secondary);
+            margin-bottom: 6px;
+            word-break: normal;
+            overflow-wrap: break-word;
+        }
+
+        .sys-title {
+            font-size: clamp(21px, 5.2vw, 25px);
+            font-weight: 700;
+            color: var(--sp-text);
+            letter-spacing: -0.025em;
+            line-height: 1.28;
+            margin-bottom: 22px;
+        }
+
+        .loader-letters {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            height: 24px;
+            margin-bottom: 18px;
+        }
+
+        .loader-letters__char {
+            display: inline-block;
+            font-family: var(--vc-font-sans, 'Anuphan', sans-serif);
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--sp-text-muted);
+            animation: charPulse 1.6s ease-in-out infinite;
+            animation-delay: calc(var(--i) * 0.09s);
+        }
+
+        @keyframes charPulse {
+            0%, 60%, 100% { opacity: 0.42; color: var(--sp-text-muted); }
+            30% { opacity: 1; color: var(--sp-teal); }
+        }
+
+        /* ── Teal Progress Bar ── */
+        .progress-wrap {
+            margin-bottom: 22px;
+        }
+
+        .progress-track {
+            height: 6px;
+            background: var(--sp-track);
+            border-radius: 9999px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, var(--sp-teal-deep) 0%, var(--sp-teal) 60%, var(--sp-teal-bright) 100%);
+            transition: width 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .progress-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .progress-meta__label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--sp-text-secondary);
+        }
+
+        .progress-meta__label i {
+            font-size: 12.5px;
+            color: var(--sp-text);
+            opacity: 0.85;
+        }
+
+        .progress-meta__pct {
+            font-family: var(--vc-font-mono, 'JetBrains Mono', monospace);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--sp-text);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── Version Badge ("เวอร์ชัน ...") ── */
+        .version-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--sp-text-secondary);
+            background: var(--sp-surface-soft);
+            border: 1px solid var(--sp-border);
+            border-radius: 9999px;
+            padding: 6px 16px;
+            cursor: pointer;
+            text-decoration: none;
+            font-variant-numeric: tabular-nums;
+            transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .version-badge i {
+            font-size: 11px;
+            color: var(--sp-text-secondary);
+            opacity: 0.85;
+        }
+
+        .version-badge:hover {
+            border-color: var(--sp-teal);
+            color: var(--sp-text);
+            background: var(--sp-surface);
+        }
+
+        /* ── Bottom Status Strip ── */
+        .status-strip {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid var(--sp-divider);
+        }
+
+        .status-sep {
+            width: 1px;
+            height: 14px;
+            background: var(--sp-divider);
+            flex-shrink: 0;
+        }
+
+        .status-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--sp-text-secondary);
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--sp-dot);
+            animation: dotPulse 2.2s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+
+        .status-item .fa-lock {
+            font-size: 12px;
+            color: var(--sp-text);
+            opacity: 0.88;
+        }
+
+        @keyframes dotPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+
+        /* ── Toast Notification ── */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(14px);
+            background: var(--sp-surface);
+            border: 1px solid var(--sp-border);
+            border-radius: 9999px;
+            padding: 8px 18px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--sp-text);
+            z-index: 9999;
+            transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease;
+            opacity: 0;
+            white-space: nowrap;
+            box-shadow: var(--sp-card-shadow);
+            pointer-events: none;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 420px) {
+            .splash {
+                width: calc(100vw - 28px);
+                padding: 34px 22px 24px;
+                border-radius: 18px;
+            }
+            .logo-frame {
+                width: 88px;
+                height: 88px;
+                margin-bottom: 20px;
+                border-radius: 18px;
+            }
+            .logo-frame__img {
+                border-radius: 12px;
+            }
+            .bg-ribbon--tl {
+                width: 250px;
+                height: 40px;
+                top: 8px;
+                left: -102px;
+            }
+            .bg-ribbon--tl-sub {
+                width: 190px;
+                height: 8px;
+                top: 48px;
+                left: -82px;
+            }
+            .bg-ribbon--br {
+                width: 260px;
+                height: 42px;
+                bottom: 8px;
+                right: -104px;
+            }
+            .bg-ribbon--br-sub {
+                width: 190px;
+                height: 8px;
+                bottom: 52px;
+                right: -82px;
+            }
+            .bg-dots {
+                width: 84px;
+                height: 84px;
+                background-size: 14px 14px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .splash,
+            .loader-letters__char,
+            .status-dot {
+                animation: none !important;
+            }
+            .progress-fill,
+            .toast {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="splash-bg" aria-hidden="true">
+        <div class="bg-facet bg-facet--tl-light"></div>
+        <div class="bg-facet bg-facet--center-band"></div>
+        <div class="bg-facet bg-facet--br-light"></div>
+        <div class="bg-ribbon bg-ribbon--tl"></div>
+        <div class="bg-ribbon bg-ribbon--tl-sub"></div>
+        <div class="bg-ribbon bg-ribbon--br"></div>
+        <div class="bg-ribbon bg-ribbon--br-sub"></div>
+        <div class="bg-dots bg-dots--tr"></div>
+        <div class="bg-dots bg-dots--bl"></div>
+    </div>
+
+    <main class="splash" role="main" aria-label="หน้าโหลดระบบ">
+        <div class="logo-frame" aria-hidden="true">
+            <img class="logo-frame__img"
+                 src="<%= _brand.splashLogoUrl %>"
+                 alt="โลโก้ <%= _brand.subtitle %>"
+                 width="80"
+                 height="80"
+                 loading="eager"
+                 decoding="async">
+        </div>
+
+        <p class="dept-name"><%= _brand.subtitle %></p>
+        <h1 class="sys-title"><%= _brand.title %></h1>
+
+        <div class="loader-letters" role="status" aria-live="polite" aria-label="กำลังโหลด">
+            <% 'LOADING'.split('').forEach((char, idx) => { %>
+                <span class="loader-letters__char" style="--i:<%= idx + 1 %>" aria-hidden="true"><%= char %></span>
+            <% }); %>
+            <span class="sr-only">กำลังโหลดระบบ กรุณารอสักครู่</span>
+        </div>
+
+        <div class="progress-wrap" aria-hidden="true">
+            <div class="progress-track">
+                <div class="progress-fill" id="js-progress" role="progressbar"
+                     aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"
+                     style="width:0%"></div>
+            </div>
+            <div class="progress-meta">
+                <span class="progress-meta__label">
+                    <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                    <span>กำลังตรวจสอบสิทธิ์</span>
+                </span>
+                <span class="progress-meta__pct" id="js-pct">0%</span>
+            </div>
+        </div>
+
+        <a href="/changelogs"
+           class="version-badge"
+           aria-label="<%= _versionLabel %> — ดูรายละเอียด">
+            <i class="fa-solid fa-tag" aria-hidden="true"></i>
+            <span><%= _versionLabel %></span>
+        </a>
+
+        <div class="status-strip" aria-hidden="true">
+            <div class="status-item">
+                <span class="status-dot"></span>
+                <span>ระบบออนไลน์</span>
+            </div>
+            <span class="status-sep"></span>
+            <div class="status-item">
+                <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                <span>SSL ปลอดภัย</span>
+            </div>
+        </div>
+    </main>
+
+    <div id="js-toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        const progressEl = document.getElementById('js-progress');
+        const pctEl      = document.getElementById('js-pct');
+        let pct = 0;
+        let ticker;
+
+        function updateProgress(val) {
+            pct = Math.min(100, val);
+            if (progressEl) {
+                progressEl.style.width = pct + '%';
+                progressEl.setAttribute('aria-valuenow', pct);
+            }
+            if (pctEl) pctEl.textContent = pct + '%';
+        }
+
+        function startProgress() {
+            ticker = setInterval(() => {
+                const step = Math.floor(Math.random() * 14) + 12;
+                updateProgress(pct + step);
+                if (pct >= 100) {
+                    clearInterval(ticker);
+                    onLoadComplete();
+                }
+            }, 90);
+        }
+
+        const SERVER_IS_MOBILE = <%= typeof isMobile !== 'undefined' && isMobile ? 'true' : 'false' %>;
+
+        function resolveTarget() {
+            const uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(navigator.userAgent || '');
+            const isNarrow = window.innerWidth <= 900;
+            const useMobile = SERVER_IS_MOBILE || uaMobile || isNarrow;
+            const params = new URLSearchParams(window.location.search);
+            if (!SERVER_IS_MOBILE && !uaMobile && isNarrow) {
+                params.set('vp', 'mobile');
+            } else {
+                params.delete('vp');
+            }
+            const qs = params.toString();
+            const base = useMobile ? '/mobile' : '/desktop';
+            return qs ? (base + '?' + qs) : base;
+        }
+
+        function navigate() {
+            window.location.href = resolveTarget();
+        }
+
+        function onLoadComplete() {
+            showToast('✓ โหลดเสร็จสมบูรณ์ — กำลังเปลี่ยนหน้า…');
+            setTimeout(navigate, 350);
+        }
+
+        function showToast(msg, duration) {
+            const t = document.getElementById('js-toast');
+            if (!t) return;
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => { t.classList.remove('show'); }, duration || 3000);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.defaultPrevented) {
+                clearInterval(ticker);
+                navigate();
+            }
+        });
+
+        startProgress();
+    })();
+    </script>
+</body>
+</html>

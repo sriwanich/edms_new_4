@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เพิ่มนัดหมายงาน — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+/* ── Page Shell & 2-Column Workspace ── */
+.form-wrapper { width: 100%; max-width: none; margin: 0; }
+.req-star { color: var(--accent-red); font-weight: 700; }
+
+.form-page-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 1rem 1.5rem; flex-wrap: wrap;
+  margin-bottom: 1.25rem; padding-bottom: .9rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+.form-page-title {
+  display: flex; align-items: center; gap: .65rem;
+  font-size: 1.18rem; font-weight: 700; color: var(--text-primary); margin: 0; line-height: 1.3;
+}
+.form-page-title i { color: var(--brand-500); font-size: 1.22rem; }
+[data-theme="dark"] .form-page-title i { color: var(--accent-sky); }
+.form-page-sub { margin: .2rem 0 0; font-size: .84rem; color: var(--text-muted); }
+.form-page-actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.form-page-actions .tb-btn { min-height: 38px; white-space: nowrap; }
+
+.form-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 23vw, 360px);
+  gap: 1.35rem;
+  align-items: start;
+}
+.form-main-col { min-width: 0; }
+.form-rail-col { position: sticky; top: 88px; min-width: 0; }
+
+/* ── Top Compact Step Strip (Tablet/Mobile + Quick Jump) ── */
+.form-steps {
+  display: none; align-items: center; gap: .35rem; margin-bottom: 1.15rem;
+  padding: .65rem .85rem; background: var(--bg-surface); backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong); border-radius: var(--r-md);
+  overflow-x: auto; scrollbar-width: none; box-shadow: var(--shadow-sm);
+}
+.form-steps::-webkit-scrollbar { display: none; }
+.step-item {
+  display: inline-flex; align-items: center; gap: .45rem; flex-shrink: 0;
+  padding: .38rem .65rem; border-radius: 8px; cursor: pointer;
+  border: 1px solid transparent; background: transparent;
+  font-family: 'Anuphan', sans-serif; transition: background .18s, border-color .18s;
+}
+.step-item:hover { background: rgba(30,111,217,.06); }
+.step-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--border-strong); color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .74rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  transition: background .2s, color .2s;
+}
+.step-item.active .step-num { background: var(--brand-500); color: #fff; }
+.step-item.done .step-num { background: var(--accent-green); color: #fff; }
+.step-label { font-size: .79rem; color: var(--text-muted); white-space: nowrap; font-weight: 500; }
+.step-item.active .step-label { color: var(--brand-600); font-weight: 600; }
+[data-theme="dark"] .step-item.active .step-label { color: var(--accent-sky); }
+.step-item.done .step-label { color: #059669; font-weight: 600; }
+[data-theme="dark"] .step-item.done .step-label { color: #6ee7b7; }
+.step-connector { flex: 1; height: 1px; background: var(--border-strong); min-width: 12px; }
+
+/* ── Desktop Sticky Sidebar Rail ── */
+.rail-card {
+  background: var(--bg-surface); backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md); overflow: hidden;
+}
+.rail-head {
+  padding: .95rem 1.15rem; background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+}
+.rail-head-title { font-size: .9rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: .45rem; }
+.rail-head-title i { color: var(--brand-500); }
+[data-theme="dark"] .rail-head-title i { color: var(--accent-sky); }
+.rail-progress-text { font-size: .78rem; font-weight: 700; color: var(--brand-600); font-variant-numeric: tabular-nums; }
+[data-theme="dark"] .rail-progress-text { color: var(--accent-sky); }
+
+.rail-progress-bar { height: 4px; background: var(--border); overflow: hidden; }
+.rail-progress-fill { height: 100%; width: 0%; background: var(--vc-primary-bg); transition: width .25s ease; }
+
+.rail-nav { padding: .65rem; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--border); }
+.rail-step-link {
+  display: flex; align-items: center; gap: .6rem; padding: .5rem .65rem;
+  border-radius: 8px; border: none; background: transparent; width: 100%; text-align: left;
+  color: var(--text-secondary); font-family: 'Anuphan', sans-serif; font-size: .82rem; font-weight: 500;
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.rail-step-link:hover { background: rgba(30,111,217,.07); color: var(--brand-600); }
+[data-theme="dark"] .rail-step-link:hover { background: rgba(56,194,255,.10); color: var(--accent-sky); }
+.rail-step-dot {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .72rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--border-strong); color: var(--text-muted); transition: all .2s;
+}
+.rail-step-link.done .rail-step-dot { background: var(--accent-green); color: #fff; }
+.rail-step-link.active .rail-step-dot { background: var(--brand-500); color: #fff; }
+.rail-step-link.done { color: var(--text-primary); font-weight: 600; }
+.rail-step-status { margin-left: auto; font-size: .72rem; color: var(--text-muted); }
+.rail-step-link.done .rail-step-status { color: #059669; font-weight: 600; }
+[data-theme="dark"] .rail-step-link.done .rail-step-status { color: #6ee7b7; }
+
+.rail-summary { padding: .9rem 1.15rem; display: flex; flex-direction: column; gap: .55rem; border-bottom: 1px solid var(--border); }
+.rail-sum-row { display: flex; flex-direction: column; gap: 1px; }
+.rail-sum-label { font-size: .71rem; font-weight: 600; color: var(--text-muted); }
+.rail-sum-val { font-size: .82rem; font-weight: 600; color: var(--text-primary); line-height: 1.35; word-break: normal; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
+.rail-sum-val.muted { color: var(--text-muted); font-weight: 400; }
+
+.rail-actions { padding: .9rem 1.15rem; display: flex; flex-direction: column; gap: .5rem; background: var(--bg-elevated); }
+.rail-actions .tb-btn { width: 100%; justify-content: center; min-height: 40px; }
+.rail-actions-sub { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+
+/* ── Form Section Cards & Icons ── */
+.form-card { margin-bottom: 1.25rem; }
+.form-card .card-header-bar { padding: .9rem 1.35rem; }
+.form-card .card-body { padding: 1.35rem; }
+.section-badge-icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: rgba(30,111,217,.12); color: var(--brand-600);
+  display: flex; align-items: center; justify-content: center; font-size: .95rem; flex-shrink: 0;
+}
+[data-theme="dark"] .section-badge-icon { background: rgba(56,194,255,.15); color: var(--accent-sky); }
+.section-badge-icon.gold   { background: rgba(232,160,32,.15); color: #b45309; }
+.section-badge-icon.green  { background: rgba(16,185,129,.14); color: #059669; }
+.section-badge-icon.red    { background: rgba(224,82,82,.13); color: #b91c1c; }
+.section-badge-icon.purple { background: rgba(124,58,237,.14); color: #6d28d9; }
+[data-theme="dark"] .section-badge-icon.gold   { color: #fcd34d; }
+[data-theme="dark"] .section-badge-icon.green  { color: #6ee7b7; }
+[data-theme="dark"] .section-badge-icon.red    { color: #fca5a5; }
+[data-theme="dark"] .section-badge-icon.purple { color: #c4b5fd; }
+.card-header-bar.navy .section-badge-icon { background: var(--vc-surface); color: var(--vc-text); border: 1px solid var(--vc-border); }
+.card-sub-desc { font-size: .75rem; font-weight: 400; color: var(--vc-text-muted); margin-top: 1px; }
+.card-header-bar.navy .card-sub-desc { color: var(--vc-text-muted); }
+
+/* ── Alerts ── */
+.enterprise-alert {
+  display: flex; align-items: flex-start; gap: .75rem;
+  padding: .9rem 1.15rem; border-radius: var(--r-md); margin-bottom: 1.15rem;
+  border: 1px solid transparent; font-size: .88rem;
+}
+.enterprise-alert.success { background: rgba(62,201,126,.12); border-color: rgba(62,201,126,.35); color: #065f46; }
+.enterprise-alert.danger  { background: rgba(224,82,82,.12); border-color: rgba(224,82,82,.35); color: #991b1b; }
+.enterprise-alert.warning { background: rgba(232,160,32,.14); border-color: rgba(232,160,32,.38); color: #92400e; }
+[data-theme="dark"] .enterprise-alert.success { color: #6ee7b7; }
+[data-theme="dark"] .enterprise-alert.danger  { color: #fca5a5; }
+[data-theme="dark"] .enterprise-alert.warning { color: #fcd34d; }
+.alert-dismiss { margin-left: auto; background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 2px; }
+
+/* ── Category Tactile Selector ── */
+.pill-grid { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pill-option {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: 7px 14px; min-height: 40px; border-radius: var(--r-sm);
+  border: 1.5px solid var(--border-strong); background: var(--bg-elevated);
+  color: var(--text-secondary); font-size: .84rem; font-weight: 500;
+  cursor: pointer; transition: all .18s var(--ease-out); user-select: none;
+}
+.pill-option:hover { border-color: var(--vc-border-strong); color: var(--vc-text); }
+.pill-option.selected {
+  background: var(--vc-primary-bg); border-color: var(--vc-primary-border); color: var(--vc-primary-text) !important;
+  box-shadow: none; font-weight: 600;
+}
+.pill-option .pill-check-ic { display: none; font-size: .85rem; }
+.pill-option.selected .pill-check-ic { display: inline-flex; }
+
+/* ── Dress Grid ── */
+.dress-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: .65rem; }
+.dress-card {
+  position: relative;
+  background: var(--vc-surface-subtle); border: 1px solid var(--vc-border);
+  border-radius: var(--vc-radius-md, 10px); padding: .85rem .65rem; text-align: center;
+  cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  font-size: .83rem; font-weight: 500; color: var(--vc-text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .35rem; min-height: 86px; user-select: none;
+}
+.dress-card .dress-icon { font-size: 1.45rem; line-height: 1; }
+.dress-card:hover { border-color: var(--vc-border-strong); background: var(--vc-surface-hover); }
+.dress-card.selected {
+  background: var(--vc-primary-bg);
+  border-color: var(--vc-primary-border); color: var(--vc-primary-text); box-shadow: none; font-weight: 600;
+}
+.dress-card .dress-check-dot {
+  position: absolute; top: 6px; right: 6px; font-size: .8rem; display: none;
+}
+.dress-card.selected .dress-check-dot { display: block; }
+
+/* ── Personnel Grid & Quick Search ── */
+.person-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .65rem; flex-wrap: wrap; margin-bottom: .85rem;
+}
+.person-search-wrap { position: relative; flex: 1 1 220px; max-width: 340px; min-width: 0; }
+.person-search-wrap i { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: .85rem; pointer-events: none; }
+.person-search-input { padding-left: 2.15rem; font-size: .84rem; height: 38px; }
+.person-count-meta { font-size: .8rem; color: var(--text-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.person-count-meta strong { color: var(--brand-600); font-weight: 700; }
+[data-theme="dark"] .person-count-meta strong { color: var(--accent-sky); }
+
+.person-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: .55rem; }
+.person-card {
+  display: flex; align-items: center; gap: .6rem;
+  background: var(--bg-elevated); border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-sm); padding: .62rem .85rem; min-height: 44px;
+  cursor: pointer; transition: border-color .16s, background .16s; user-select: none;
+}
+.person-card:hover { border-color: var(--brand-400); }
+.person-card.is-hidden { display: none; }
+.person-card input[type="checkbox"] { display: none; }
+.person-check {
+  width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
+  border: 2px solid var(--border-strong); background: var(--bg-surface);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .75rem; color: transparent; transition: all .16s;
+}
+.person-card input:checked ~ .person-check { background: var(--brand-500); border-color: var(--brand-500); color: #fff; }
+.person-card input:checked ~ .person-label { color: var(--brand-600); font-weight: 600; }
+[data-theme="dark"] .person-card input:checked ~ .person-label { color: var(--accent-sky); }
+.person-card input:disabled ~ .person-check, .person-card input:disabled ~ .person-label { opacity: .45; }
+.person-label { font-size: .85rem; color: var(--text-primary); line-height: 1.3; word-break: normal; overflow-wrap: break-word; }
+.person-card.is-acting-card {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.05);
+}
+.person-sub-note {
+  font-size: .72rem; color: var(--text-muted); display: block; font-weight: 400; margin-top: 1px;
+}
+.person-acting-note {
+  font-size: .72rem; color: #b45309; display: block; font-weight: 500; margin-top: 1px;
+}
+[data-theme="dark"] .person-acting-note { color: #fcd34d; }
+
+/* ── File Drop ── */
+.file-drop {
+  border: 2px dashed var(--border-strong); border-radius: var(--r-md);
+  padding: 1.65rem 1.25rem; text-align: center; cursor: pointer;
+  position: relative; overflow: hidden; background: var(--bg-elevated);
+  transition: border-color .2s, background .2s;
+}
+.file-drop:hover, .file-drop.dragover { border-color: var(--brand-500); background: rgba(30,111,217,.06); }
+.file-drop input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.file-drop-icon { font-size: 2rem; color: var(--brand-400); margin-bottom: .4rem; display: block; }
+.file-drop-text { font-size: .88rem; color: var(--text-secondary); font-weight: 600; display: block; }
+.file-drop-hint { font-size: .76rem; color: var(--text-muted); margin-top: .25rem; display: block; }
+.file-selected-badge {
+  display: none; align-items: center; gap: .6rem;
+  background: rgba(62,201,126,.12); border: 1px solid rgba(62,201,126,.35);
+  border-radius: var(--r-sm); padding: .65rem 1rem; margin-top: .75rem;
+  font-size: .84rem; color: var(--text-primary);
+}
+.file-selected-badge.show { display: flex; }
+
+/* ── Standardized Multi-File Queue Card Layout (PC & Mobile) ── */
+.multi-file-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .6rem; flex-wrap: wrap; margin-top: 1rem; margin-bottom: .6rem;
+  padding: .5rem .85rem; background: var(--bg-elevated);
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  font-size: .82rem; font-weight: 600; color: var(--text-primary);
+}
+.multi-file-count-badge {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .2rem .6rem; border-radius: 999px;
+  background: rgba(30,111,217,.12); color: var(--brand-600);
+  font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .multi-file-count-badge { background: rgba(56,194,255,.16); color: var(--accent-sky); }
+.multi-file-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: .65rem; margin-top: .5rem; width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0;
+}
+@media (max-width: 640px) {
+  .multi-file-list { grid-template-columns: 1fr; width: 100%; }
+}
+.multi-file-item {
+  display: flex; align-items: center; gap: .75rem;
+  background: var(--bg-surface); border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-md); padding: .65rem .85rem;
+  box-shadow: var(--shadow-sm); position: relative; overflow: hidden;
+  width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+  transition: border-color .18s, box-shadow .18s;
+}
+.multi-file-item:hover {
+  border-color: var(--brand-500);
+  box-shadow: 0 4px 12px rgba(30,111,217,.08);
+}
+.multi-file-thumb-wrap {
+  display: block !important; flex: 0 0 48px !important; flex-shrink: 0 !important;
+  width: 48px !important; height: 48px !important;
+  min-width: 48px !important; max-width: 48px !important;
+  min-height: 48px !important; max-height: 48px !important;
+  border-radius: 8px !important; overflow: hidden !important;
+  border: 1px solid var(--border) !important;
+  background: var(--bg-elevated); position: relative; cursor: pointer;
+}
+.multi-file-thumb-wrap:hover::after {
+  content: "\F341"; font-family: 'bootstrap-icons';
+  position: absolute; inset: 0; background: rgba(0,0,0,.45);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+.multi-file-thumb,
+.multi-file-item img {
+  width: 48px !important; height: 48px !important;
+  min-width: 48px !important; max-width: 48px !important;
+  min-height: 48px !important; max-height: 48px !important;
+  border-radius: 7px !important; object-fit: cover !important;
+  display: block !important; flex-shrink: 0 !important;
+  border: 1px solid var(--border) !important;
+}
+.multi-file-ic {
+  flex: 0 0 48px !important; flex-shrink: 0 !important;
+  width: 48px !important; height: 48px !important;
+  min-width: 48px !important; max-width: 48px !important;
+  min-height: 48px !important; max-height: 48px !important;
+  border-radius: 8px !important;
+  display: inline-flex !important; align-items: center !important;
+  justify-content: center !important; font-size: 1.35rem !important;
+  border: 1px solid var(--border) !important;
+}
+.multi-file-ic.theme-pdf { background: rgba(220,38,38,.12); color: #dc2626; border-color: rgba(220,38,38,.25) !important; }
+.multi-file-ic.theme-word { background: rgba(37,99,235,.12); color: #2563eb; border-color: rgba(37,99,235,.25) !important; }
+.multi-file-ic.theme-excel { background: rgba(16,185,129,.12); color: #059669; border-color: rgba(16,185,129,.25) !important; }
+.multi-file-ic.theme-ppt { background: rgba(234,88,12,.12); color: #ea580c; border-color: rgba(234,88,12,.25) !important; }
+.multi-file-ic.theme-img { background: rgba(147,51,234,.12); color: #9333ea; border-color: rgba(147,51,234,.25) !important; }
+.multi-file-ic.theme-doc { background: rgba(100,116,139,.12); color: #475569; border-color: rgba(100,116,139,.25) !important; }
+
+[data-theme="dark"] .multi-file-ic.theme-pdf { color: #f87171; }
+[data-theme="dark"] .multi-file-ic.theme-word { color: #60a5fa; }
+[data-theme="dark"] .multi-file-ic.theme-excel { color: #34d399; }
+[data-theme="dark"] .multi-file-ic.theme-ppt { color: #fb923c; }
+[data-theme="dark"] .multi-file-ic.theme-img { color: #c084fc; }
+[data-theme="dark"] .multi-file-ic.theme-doc { color: #94a3b8; }
+
+.multi-file-info {
+  flex: 1 1 0% !important; min-width: 0 !important; overflow: hidden !important;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.multi-file-name {
+  font-size: .84rem; font-weight: 600; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35;
+  max-width: 100%;
+}
+.multi-file-meta {
+  font-size: .72rem; color: var(--text-muted);
+  display: flex; align-items: center; gap: .4rem; flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.multi-file-status-tag {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 4px; font-size: .68rem; font-weight: 600;
+}
+.multi-file-status-tag.converting { background: rgba(234,179,8,.15); color: #a16207; }
+.multi-file-status-tag.converted { background: rgba(16,185,129,.12); color: #059669; }
+[data-theme="dark"] .multi-file-status-tag.converting { color: #fde047; }
+[data-theme="dark"] .multi-file-status-tag.converted { color: #6ee7b7; }
+
+.multi-file-remove {
+  width: 32px; height: 32px; min-width: 32px; border-radius: 8px;
+  border: 1px solid rgba(220,38,38,.3); background: rgba(220,38,38,.07);
+  color: #dc2626; flex-shrink: 0; display: inline-flex;
+  align-items: center; justify-content: center; cursor: pointer;
+  transition: all .16s ease; padding: 0;
+}
+.multi-file-remove:hover {
+  background: #dc2626; color: #fff; border-color: #dc2626;
+}
+[data-theme="dark"] .multi-file-remove {
+  color: #fca5a5; border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.1);
+}
+[data-theme="dark"] .multi-file-remove:hover { background: #dc2626; color: #fff; }
+
+.rotate-spin { animation: rotateSpin .9s linear infinite; display: inline-block; }
+@keyframes rotateSpin { to { transform: rotate(360deg); } }
+
+.time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .65rem; }
+.time-sep { font-size: .84rem; color: var(--text-muted); white-space: nowrap; text-align: center; }
+
+/* ── Duration Mode Tick Selector & Multi-Day Range ── */
+.duration-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin-bottom: .9rem;
+}
+.duration-tick-card {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .65rem .9rem;
+  min-height: 46px;
+  border-radius: var(--r-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .18s var(--ease-out), background .18s var(--ease-out), box-shadow .18s var(--ease-out);
+  margin: 0;
+}
+.duration-tick-card:hover {
+  border-color: var(--brand-400);
+}
+.duration-tick-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.duration-tick-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .78rem;
+  color: transparent;
+  transition: all .16s var(--ease-out);
+}
+.duration-tick-card.selected {
+  border-color: var(--brand-500);
+  background: rgba(30, 111, 217, .07);
+  box-shadow: 0 3px 10px rgba(30, 111, 217, .12);
+}
+[data-theme="dark"] .duration-tick-card.selected {
+  border-color: var(--accent-sky);
+  background: rgba(56, 194, 255, .10);
+}
+.duration-tick-card.selected .duration-tick-box {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+  color: #fff;
+}
+.duration-tick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.duration-tick-title {
+  font-size: .86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+.duration-tick-card.selected .duration-tick-title {
+  color: var(--brand-600);
+}
+[data-theme="dark"] .duration-tick-card.selected .duration-tick-title {
+  color: var(--accent-sky);
+}
+.duration-tick-sub {
+  font-size: .73rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.multi-day-panel {
+  display: none;
+  margin-bottom: 1rem;
+}
+.multi-day-panel.active {
+  display: block;
+}
+.multi-day-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: .75rem;
+  align-items: stretch;
+}
+.multi-day-box {
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-md);
+  padding: .85rem .95rem;
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+}
+.multi-day-box-title {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--brand-600);
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+}
+[data-theme="dark"] .multi-day-box-title {
+  color: var(--accent-sky);
+}
+.multi-day-box-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr);
+  gap: .6rem;
+}
+.multi-day-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0 .1rem;
+}
+.multi-day-hint {
+  margin-top: .7rem;
+  padding: .62rem .9rem;
+  border-radius: var(--r-sm);
+  background: rgba(30, 111, 217, .08);
+  border: 1px solid rgba(30, 111, 217, .22);
+  color: var(--brand-700);
+  font-size: .81rem;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+}
+[data-theme="dark"] .multi-day-hint {
+  background: rgba(56, 194, 255, .10);
+  border-color: rgba(56, 194, 255, .26);
+  color: #bae6fd;
+}
+.multi-day-hint.is-error {
+  background: rgba(224, 82, 82, .11);
+  border-color: rgba(224, 82, 82, .32);
+  color: #991b1b;
+}
+[data-theme="dark"] .multi-day-hint.is-error {
+  color: #fca5a5;
+}
+.multi-day-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  background: var(--brand-500);
+  color: #fff;
+  font-size: .74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 860px) {
+  .multi-day-row { grid-template-columns: 1fr; }
+  .multi-day-connector { justify-content: flex-start; padding: .1rem 0; }
+}
+@media (max-width: 576px) {
+  .duration-mode-grid { grid-template-columns: 1fr; }
+  .multi-day-box-inputs { grid-template-columns: 1fr; }
+}
+
+/* ── Searchable Comboboxes & Copy Event Workspace ── */
+.copy-card-count {
+  font-size: .8rem; font-weight: 500; color: rgba(255,255,255,.82);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.copy-select-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; align-items: end; }
+.copy-search-wrap { position: relative; min-width: 0; }
+.copy-combobox-field {
+  display: flex; align-items: center; gap: .6rem;
+  background: var(--bg-elevated); border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-sm); padding: .5rem .85rem;
+  cursor: pointer; min-height: 44px; user-select: none;
+  transition: border-color .18s, box-shadow .18s;
+}
+.copy-combobox-field:hover, .copy-combobox-field:focus-visible {
+  border-color: var(--brand-500); outline: none;
+  box-shadow: 0 0 0 3px rgba(30,111,217,.12);
+}
+.copy-field-icon { color: var(--brand-500); flex-shrink: 0; font-size: .95rem; }
+[data-theme="dark"] .copy-field-icon { color: var(--accent-sky); }
+.copy-field-text { flex: 1; min-width: 0; font-size: .88rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.copy-field-text.has-value { color: var(--text-primary); font-weight: 600; }
+.copy-field-clear {
+  color: var(--text-muted); cursor: pointer; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%; transition: color .15s, background .15s;
+}
+.copy-field-clear:hover { color: var(--accent-red); background: rgba(224,82,82,.1); }
+.copy-field-arrow { color: var(--text-muted); font-size: .8rem; flex-shrink: 0; }
+
+.copy-dropdown {
+  position: fixed; background: var(--bg-elevated); border: 1.5px solid var(--brand-500);
+  border-radius: var(--r-md); box-shadow: var(--shadow-xl); z-index: 9000;
+  display: none; flex-direction: column; max-height: min(380px, 60vh); overflow: hidden;
+}
+.copy-dropdown.open { display: flex; }
+.copy-dropdown-search {
+  display: flex; align-items: center; gap: .5rem; padding: .65rem .85rem;
+  border-bottom: 1px solid var(--border); background: var(--bg-surface);
+}
+.copy-search-input { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font-family: 'Anuphan', sans-serif; font-size: .88rem; color: var(--text-primary); }
+.copy-search-count { font-size: .74rem; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.copy-dropdown-list { overflow-y: auto; flex: 1; }
+.copy-group-header {
+  padding: .48rem .9rem; font-size: .74rem; font-weight: 700;
+  color: var(--text-secondary); background: var(--bg-surface);
+  position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: .4rem;
+}
+.copy-option { display: flex; align-items: flex-start; gap: .7rem; padding: .65rem .9rem; cursor: pointer; border-bottom: 1px solid var(--border); transition: background .14s; }
+.copy-option:hover, .copy-option.focused { background: rgba(30,111,217,.07); }
+.copy-option.active { background: rgba(30,111,217,.13); }
+.copy-opt-icon { width: 32px; height: 32px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; font-size: .85rem; flex-shrink: 0; margin-top: 1px; }
+.copy-opt-icon.upcoming { background: rgba(30,111,217,.12); color: var(--brand-500); }
+.copy-opt-icon.past { background: rgba(148,163,184,.16); color: var(--text-muted); }
+.copy-opt-body { flex: 1; min-width: 0; }
+.copy-opt-title { font-size: .87rem; font-weight: 600; color: var(--text-primary); line-height: 1.35; word-break: normal; overflow-wrap: break-word; }
+.copy-opt-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .45rem;
+  font-size: .75rem; color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums;
+}
+.copy-dropdown-empty { padding: 2rem 1rem; text-align: center; color: var(--text-muted); font-size: .85rem; }
+
+.copy-selected-card {
+  margin-top: .85rem; padding: .9rem 1rem;
+  background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+  display: flex; flex-direction: column; gap: .6rem;
+}
+.copy-selected-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.copy-selected-title { font-size: .92rem; font-weight: 700; color: var(--text-primary); line-height: 1.4; word-break: normal; overflow-wrap: break-word; }
+.copy-selected-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem;
+  font-size: .79rem; color: var(--text-muted); font-variant-numeric: tabular-nums;
+}
+.copy-selected-meta span { display: inline-flex; align-items: center; gap: .3rem; }
+.copy-selected-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem .9rem;
+  padding-top: .6rem; border-top: 1px solid var(--border); font-size: .8rem;
+}
+.copy-sel-kv { min-width: 0; }
+.copy-sel-k { font-size: .71rem; color: var(--text-muted); display: block; }
+.copy-sel-v { font-weight: 600; color: var(--text-primary); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.copy-actions-col { display: flex; gap: .5rem; align-items: center; }
+.copy-actions-col .tb-btn { min-height: 44px; white-space: nowrap; padding: 0 1rem; }
+
+.custom-input-reveal { display: none; margin-top: .65rem; }
+.custom-input-reveal.visible { display: block; }
+
+/* ── Bottom Form Actions Bar ── */
+.form-actions-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: 1.1rem 1.35rem; flex-wrap: wrap;
+  background: var(--bg-surface); backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md); margin-bottom: 1.5rem;
+}
+.actions-left, .actions-right { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.form-actions-bar .tb-btn { min-height: 42px; }
+
+/* ── Upgraded Event Preview Modal ── */
+.preview-hero {
+  padding-bottom: .95rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border);
+}
+.preview-kicker {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .55rem;
+  font-size: .78rem; font-weight: 600; color: var(--text-muted); margin-bottom: .45rem;
+  font-variant-numeric: tabular-nums;
+}
+.preview-status-text { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; }
+.preview-status-text.normal { color: #059669; }
+.preview-status-text.postponed { color: #d97706; }
+.preview-status-text.cancelled { color: #dc2626; }
+[data-theme="dark"] .preview-status-text.normal { color: #6ee7b7; }
+[data-theme="dark"] .preview-status-text.postponed { color: #fcd34d; }
+[data-theme="dark"] .preview-status-text.cancelled { color: #fca5a5; }
+.preview-title {
+  margin: 0; font-size: 1.06rem; font-weight: 700; color: var(--text-primary);
+  line-height: 1.45; text-wrap: balance; word-break: normal; overflow-wrap: break-word;
+}
+.preview-datetime-line {
+  margin-top: .5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem;
+  font-size: .84rem; font-weight: 500; color: var(--brand-600); font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .preview-datetime-line { color: var(--accent-sky); }
+.preview-datetime-line span { display: inline-flex; align-items: center; gap: .35rem; }
+
+.preview-detail-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem 1.15rem;
+}
+.preview-field { min-width: 0; padding-bottom: .75rem; border-bottom: 1px solid var(--border); }
+.preview-field.full { grid-column: 1 / -1; }
+.preview-field:last-child { border-bottom: none; padding-bottom: 0; }
+.preview-field-label {
+  font-size: .74rem; font-weight: 600; color: var(--text-muted);
+  margin-bottom: .25rem; display: flex; align-items: center; gap: .35rem;
+}
+.preview-field-value {
+  font-size: .87rem; font-weight: 500; color: var(--text-primary);
+  line-height: 1.48; word-break: normal; overflow-wrap: break-word;
+}
+.preview-field-value.muted { color: var(--text-muted); font-weight: 400; }
+.preview-person-list { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .15rem; }
+.preview-person-item {
+  font-size: .8rem; font-weight: 500; color: var(--text-primary);
+  background: var(--bg-elevated); border: 1px solid var(--border-strong);
+  border-radius: 6px; padding: .22rem .55rem;
+}
+.preview-skeleton { display: flex; flex-direction: column; gap: .75rem; padding: .5rem 0; }
+.preview-skel-line {
+  height: 16px; border-radius: 6px; background: var(--border);
+  animation: skelPulse 1.3s ease-in-out infinite;
+}
+@keyframes skelPulse { 0%, 100% { opacity: .45; } 50% { opacity: .9; } }
+.preview-error-box {
+  padding: 1.25rem; text-align: center; color: var(--text-muted); font-size: .88rem;
+}
+
+/* Flatpickr Dark Mode */
+[data-theme="dark"] .flatpickr-calendar {
+  background: var(--vc-surface); border-color: var(--vc-border); color: var(--vc-text); box-shadow: var(--vc-shadow-md);
+}
+[data-theme="dark"] .flatpickr-months .flatpickr-month,
+[data-theme="dark"] .flatpickr-current-month .flatpickr-monthDropdown-months,
+[data-theme="dark"] .flatpickr-weekdays,
+[data-theme="dark"] span.flatpickr-weekday {
+  background: var(--vc-surface-subtle); color: var(--vc-text); fill: var(--vc-text);
+}
+[data-theme="dark"] .flatpickr-months .flatpickr-prev-month,
+[data-theme="dark"] .flatpickr-months .flatpickr-next-month { color: var(--vc-text); fill: var(--vc-text); }
+[data-theme="dark"] .flatpickr-day { color: var(--vc-text); }
+[data-theme="dark"] .flatpickr-day:hover { background: var(--vc-surface-hover); border-color: var(--vc-border-strong); }
+[data-theme="dark"] .flatpickr-day.selected { background: var(--vc-primary-bg); border-color: var(--vc-primary-border); color: var(--vc-primary-text); }
+[data-theme="dark"] .flatpickr-day.flatpickr-disabled { color: var(--vc-text-subtle); opacity: .5; }
+[data-theme="dark"] .flatpickr-time input,
+[data-theme="dark"] .flatpickr-time .flatpickr-time-separator { color: var(--vc-text); }
+[data-theme="dark"] .flatpickr-time input:hover,
+[data-theme="dark"] .flatpickr-time input:focus { background: var(--vc-surface-hover); }
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 1060px) {
+  .form-layout-grid { grid-template-columns: 1fr; gap: 1rem; }
+  .form-rail-col { display: none; }
+  .form-steps { display: flex; }
+}
+@media (max-width: 768px) {
+  .form-card .card-header-bar { padding: .85rem 1rem; }
+  .form-card .card-body { padding: 1rem; }
+  .person-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .person-search-wrap { max-width: none; flex: 1 1 100%; }
+  .dress-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .file-drop { padding: 1.25rem 1rem; }
+  .copy-select-row { grid-template-columns: 1fr; }
+  .copy-actions-col { width: 100%; }
+  .copy-actions-col .tb-btn { flex: 1; justify-content: center; min-height: 44px; }
+  .copy-selected-grid { grid-template-columns: 1fr; gap: .45rem; }
+  .preview-detail-grid { grid-template-columns: 1fr; gap: .65rem; }
+  .form-actions-bar { flex-direction: column-reverse; padding: 1rem; gap: .6rem; }
+  .actions-left, .actions-right { width: 100%; }
+  .actions-left .tb-btn, .actions-right .tb-btn { flex: 1; justify-content: center; min-height: 44px; }
+}
+@media (max-width: 576px) {
+  .form-page-head { margin-bottom: .9rem; gap: .75rem; }
+  .form-page-actions { width: 100%; }
+  .form-page-actions .tb-btn { flex: 1; justify-content: center; min-height: 42px; }
+  .person-grid { grid-template-columns: 1fr; }
+  .dress-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .pill-option { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-width: 390px) {
+  .time-row { grid-template-columns: 1fr; }
+  .time-sep { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'เพิ่มนัดหมายงานใหม่',
+  pageIcon: 'bi-calendar-plus-fill',
+  activeNav: 'manage'
+}) %>
+
+<main class="app-main">
+  <div class="form-wrapper">
+    <div class="form-page-head">
+      <div>
+        <h2 class="form-page-title"><i class="bi bi-calendar-plus-fill"></i> เพิ่มนัดหมายงานราชการ</h2>
+        <p class="form-page-sub">กรอกข้อมูลการนัดหมาย มอบหมายผู้รับผิดชอบ และแนบเอกสารประกอบ</p>
+      </div>
+      <div class="form-page-actions">
+        <a href="<%= typeof isMobile !== 'undefined' && isMobile ? '/m_manage' : '/manage' %>" class="tb-btn tb-btn-ghost">
+          <i class="bi bi-arrow-left"></i> กลับรายการจัดการงาน
+        </a>
+      </div>
+    </div>
+
+    <div class="form-steps" id="formSteps" role="navigation" aria-label="ทางลัดหัวข้อแบบฟอร์ม">
+      <button type="button" class="step-item active" onclick="scrollToSection('section-basic')"><span class="step-num">1</span><span class="step-label">ข้อมูลพื้นฐาน</span></button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-item" onclick="scrollToSection('section-persons')"><span class="step-num">2</span><span class="step-label">ผู้รับผิดชอบ</span></button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-item" onclick="scrollToSection('section-dress')"><span class="step-num">3</span><span class="step-label">การแต่งกาย</span></button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-item" onclick="scrollToSection('section-dept')"><span class="step-num">4</span><span class="step-label">หน่วยงาน</span></button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-item" onclick="scrollToSection('section-file')"><span class="step-num">5</span><span class="step-label">เอกสารแนบ</span></button>
+    </div>
+
+    <% if (statusMsg) { %>
+    <div class="enterprise-alert <%= status %>" id="statusAlert">
+      <i class="bi <%= status === 'success' ? 'bi-check-circle-fill' : (status === 'danger' ? 'bi-x-circle-fill' : 'bi-exclamation-triangle-fill') %>"></i>
+      <div><%= statusMsg %></div>
+      <button type="button" class="alert-dismiss" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <% } %>
+
+    <form method="post" action="/addEvent" enctype="multipart/form-data" id="mainForm" novalidate onsubmit="return validateForm(event)">
+      <div class="form-layout-grid">
+        <div class="form-main-col">
+          <!-- Copy from existing event -->
+          <div class="surface-card form-card">
+            <div class="card-header-bar navy">
+              <div class="card-header-title">
+                <span class="section-badge-icon gold"><i class="bi bi-copy"></i></span>
+                <div>
+                  <div>คัดลอกข้อมูลจากงานที่มีอยู่</div>
+                  <div class="card-sub-desc">เลือกงานเดิมเพื่อตรวจสอบตัวอย่างและเติมข้อมูลลงฟอร์มอัตโนมัติ</div>
+                </div>
+              </div>
+              <span class="copy-card-count" id="copyEventCountBadge"></span>
+            </div>
+            <div class="card-body">
+              <div class="copy-select-row">
+                <div class="copy-search-wrap">
+                  <label class="form-label" for="copyComboboxField"><i class="bi bi-search"></i> ค้นหาและเลือกงานเดิม</label>
+                  <input type="hidden" id="copy_event" name="copy_event" value="">
+                  <div class="copy-combobox" id="copyCombobox">
+                    <div class="copy-combobox-field" id="copyComboboxField" tabindex="0" role="combobox" aria-expanded="false">
+                      <span class="copy-field-icon"><i class="bi bi-calendar-event"></i></span>
+                      <span class="copy-field-text" id="copyFieldText">— เลือกหรือพิมพ์ค้นหางานจากชื่อ สถานที่ หรือหน่วยงาน —</span>
+                      <span class="copy-field-clear" id="copyFieldClear" style="display:none" title="ล้างรายการที่เลือก"><i class="bi bi-x-lg"></i></span>
+                      <span class="copy-field-arrow"><i class="bi bi-chevron-down"></i></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="copy-actions-col">
+                  <button type="button" class="tb-btn tb-btn-ghost" id="previewEventBtn"><i class="bi bi-eye"></i> ตัวอย่างข้อมูล</button>
+                  <button type="button" class="tb-btn tb-btn-primary" id="copyDataBtn"><i class="bi bi-clipboard-check"></i> คัดลอกลงฟอร์ม</button>
+                </div>
+              </div>
+
+              <div class="copy-selected-card" id="copySelectedCard" style="display:none">
+                <div class="copy-selected-top">
+                  <div style="min-width:0;flex:1">
+                    <div class="copy-selected-title" id="copySelTitle"></div>
+                    <div class="copy-selected-meta" id="copySelMeta"></div>
+                  </div>
+                </div>
+                <div class="copy-selected-grid">
+                  <div class="copy-sel-kv">
+                    <span class="copy-sel-k">สถานที่</span>
+                    <span class="copy-sel-v" id="copySelLocation">—</span>
+                  </div>
+                  <div class="copy-sel-kv">
+                    <span class="copy-sel-k">หน่วยงาน</span>
+                    <span class="copy-sel-v" id="copySelDept">—</span>
+                  </div>
+                  <div class="copy-sel-kv">
+                    <span class="copy-sel-k">การแต่งกาย · ผู้รับผิดชอบ</span>
+                    <span class="copy-sel-v" id="copySelExtra">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 1: Basic Info -->
+          <div class="surface-card form-card" id="section-basic">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon"><i class="bi bi-info-circle-fill"></i></span>
+                <div>
+                  <div>1. ข้อมูลพื้นฐาน</div>
+                  <div class="card-sub-desc">ชื่องาน ประเภท วันที่ เวลา และสถานที่</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="mb-3">
+                <label class="form-label" for="title"><i class="bi bi-card-heading"></i> ภารกิจ <span class="req-star">*</span></label>
+                <input type="text" class="form-control" id="title" name="title" value="<%= postData.title || '' %>" placeholder="ระบุชื่อภารกิจหรือชื่องาน" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label"><i class="bi bi-tag-fill"></i> ประเภทงาน <span class="req-star">*</span></label>
+                <div class="pill-grid">
+                  <% categories.forEach(cat => { %>
+                  <div class="pill-option category-option <%= String(postData.category_id || '') === String(cat.id) ? 'selected' : '' %>" data-value="<%= cat.id %>">
+                    <i class="bi bi-check2 pill-check-ic"></i>
+                    <span><%= cat.name %></span>
+                  </div>
+                  <% }); %>
+                </div>
+                <input type="hidden" name="category_id" id="category_id" value="<%= postData.category_id || '' %>" required>
+              </div>
+              <% const initDurationMode = (postData && postData.duration_mode === 'multi') ? 'multi' : 'single'; %>
+              <div class="mb-3">
+                <label class="form-label"><i class="bi bi-calendar2-week"></i> จำนวนวันภารกิจ <span class="req-star">*</span></label>
+                <div class="duration-mode-grid" role="radiogroup" aria-label="เลือกจำนวนวันภารกิจ">
+                  <label class="duration-tick-card <%= initDurationMode === 'single' ? 'selected' : '' %>" data-duration-option="single">
+                    <input type="radio" name="duration_mode" value="single" <%= initDurationMode === 'single' ? 'checked' : '' %>>
+                    <span class="duration-tick-box"><i class="bi bi-check2"></i></span>
+                    <span class="duration-tick-text">
+                      <span class="duration-tick-title">จำนวน 1 วัน</span>
+                      <span class="duration-tick-sub">แสดงวันที่และช่วงเวลาแบบปกติ</span>
+                    </span>
+                  </label>
+                  <label class="duration-tick-card <%= initDurationMode === 'multi' ? 'selected' : '' %>" data-duration-option="multi">
+                    <input type="radio" name="duration_mode" value="multi" <%= initDurationMode === 'multi' ? 'checked' : '' %>>
+                    <span class="duration-tick-box"><i class="bi bi-check2"></i></span>
+                    <span class="duration-tick-text">
+                      <span class="duration-tick-title">มากกว่า 1 วัน</span>
+                      <span class="duration-tick-sub">สร้างวาระงานแต่ละวันอัตโนมัติพร้อมข้อมูลและไฟล์แนบเดิม</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="row g-3 mb-3" id="singleDayFields" style="<%= initDurationMode === 'multi' ? 'display:none' : '' %>">
+                <div class="col-md-5">
+                  <label class="form-label" for="date"><i class="bi bi-calendar3"></i> วันที่ <span class="req-star">*</span></label>
+                  <input type="text" class="form-control date-picker" id="date" name="date" placeholder="เลือกวันที่" <%= initDurationMode === 'multi' ? 'disabled' : 'required' %>>
+                </div>
+                <div class="col-md-7">
+                  <label class="form-label"><i class="bi bi-clock"></i> ช่วงเวลา <span class="req-star">*</span></label>
+                  <div class="time-row">
+                    <input type="text" class="form-control time-picker" id="time_from" name="time_from" placeholder="เวลาเริ่ม" <%= initDurationMode === 'multi' ? 'disabled' : 'required' %>>
+                    <span class="time-sep">ถึง</span>
+                    <input type="text" class="form-control time-picker" id="time_to" name="time_to" placeholder="เวลาสิ้นสุด" <%= initDurationMode === 'multi' ? 'disabled' : 'required' %>>
+                  </div>
+                </div>
+              </div>
+
+              <div class="multi-day-panel <%= initDurationMode === 'multi' ? 'active' : '' %>" id="multiDayFields">
+                <div class="multi-day-row">
+                  <div class="multi-day-box">
+                    <div class="multi-day-box-title"><i class="bi bi-calendar-event"></i> เริ่มต้นภารกิจ</div>
+                    <div class="multi-day-box-inputs">
+                      <div>
+                        <label class="form-label" for="multi_start_date">วันที่ <span class="req-star">*</span></label>
+                        <input type="text" class="form-control date-picker" id="multi_start_date" name="date" placeholder="เลือกวันที่เริ่ม" <%= initDurationMode === 'multi' ? 'required' : 'disabled' %>>
+                      </div>
+                      <div>
+                        <label class="form-label" for="multi_time_from">เวลา <span class="req-star">*</span></label>
+                        <input type="text" class="form-control time-picker" id="multi_time_from" name="time_from" placeholder="เวลาเริ่ม" <%= initDurationMode === 'multi' ? 'required' : 'disabled' %>>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="multi-day-connector">ถึง</div>
+                  <div class="multi-day-box">
+                    <div class="multi-day-box-title"><i class="bi bi-calendar-check"></i> สิ้นสุดภารกิจ</div>
+                    <div class="multi-day-box-inputs">
+                      <div>
+                        <label class="form-label" for="end_date">ถึงวันที่ <span class="req-star">*</span></label>
+                        <input type="text" class="form-control date-picker" id="end_date" name="end_date" placeholder="เลือกวันสิ้นสุด" <%= initDurationMode === 'multi' ? 'required' : 'disabled' %>>
+                      </div>
+                      <div>
+                        <label class="form-label" for="multi_time_to">เวลา <span class="req-star">*</span></label>
+                        <input type="text" class="form-control time-picker" id="multi_time_to" name="time_to" placeholder="เวลาสิ้นสุด" <%= initDurationMode === 'multi' ? 'required' : 'disabled' %>>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="multi-day-hint" id="multiDaySummaryHint">
+                  <i class="bi bi-magic"></i>
+                  <span>เมื่อเป็นภารกิจมากกว่า 1 วัน ระบบจะสร้างวาระงานในแต่ละวันให้อัตโนมัติ โดยใช้ข้อมูลและไฟล์แนบเดิมทุกวัน</span>
+                </div>
+              </div>
+              <div class="mb-0">
+                <label class="form-label" for="location"><i class="bi bi-geo-alt-fill"></i> สถานที่ <span class="req-star">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-geo-alt-fill"></i></span>
+                  <input type="text" class="form-control" id="location" name="location" value="<%= postData.location || '' %>" list="locationList" placeholder="พิมพ์ค้นหาหรือกรอกสถานที่..." required autocomplete="off">
+                </div>
+                <datalist id="locationList">
+                  <% (typeof locationOptions !== 'undefined' ? locationOptions : []).forEach(function(loc) { %>
+                    <option value="<%= loc %>">
+                  <% }); %>
+                </datalist>
+                <div id="outOfProvinceHintBox" class="enterprise-alert info" style="display:none;margin-top:.6rem;margin-bottom:0;padding:.55rem .8rem;font-size:.82rem;">
+                  <i class="bi bi-geo-alt-fill"></i>
+                  <span id="outOfProvinceHintText"></span>
+                </div>
+              </div>
+              <div id="conflictWarningBox" class="enterprise-alert warning" style="display:none;margin-top:1rem;margin-bottom:0"></div>
+            </div>
+          </div>
+
+          <!-- Section 2: Responsible Persons -->
+          <div class="surface-card form-card" id="section-persons">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon green"><i class="bi bi-people-fill"></i></span>
+                <div>
+                  <div>2. ผู้รับผิดชอบ</div>
+                  <div class="card-sub-desc">เลือกบุคลากรหรือกลุ่มงานที่ได้รับมอบหมาย</div>
+                </div>
+              </div>
+              <span class="person-count-meta">เลือกแล้ว <strong id="personSelectedCount">0</strong> รายการ</span>
+            </div>
+            <div class="card-body">
+              <div class="person-toolbar">
+                <div class="person-search-wrap">
+                  <i class="bi bi-search" aria-hidden="true"></i>
+                  <input type="search" class="form-control person-search-input" id="personSearchInput" placeholder="ค้นหาชื่อบุคลากร / กลุ่มงาน...">
+                </div>
+                <span class="small" style="color:var(--text-muted)">คลิกเพื่อเลือกหรือยกเลิกได้หลายรายการ</span>
+              </div>
+              <div class="person-grid" id="personGrid">
+                  <%
+                    const _rawPostPersons = postData && (postData['responsible_persons[]'] || postData.responsible_persons);
+                    const _postPersonList = Array.isArray(_rawPostPersons)
+                      ? _rawPostPersons.map(v => String(v || '').trim()).filter(Boolean)
+                      : (_rawPostPersons ? [String(_rawPostPersons).trim()] : []);
+                    const _postDescTokens = String((postData && postData.description) || '').trim().split(/\s+/).filter(Boolean);
+                    const _postPersonSet = new Set([..._postPersonList, ..._postDescTokens]);
+                    responsiblePersons.forEach(person => {
+                       const _pName = String(person.name || '').trim();
+                       const _pCompact = _pName.replace(/\s+/g, '');
+                       const _pPos = String(person.position || '').trim();
+                       if (_pCompact === 'อิสระ' || _pName.startsWith('อิสระ ') || _pName.startsWith('อิสระ(') || _pPos === 'อิสระ') return;
+                       const _isPostChecked = _postPersonSet.has(_pName);
+                       const _holderTags = Array.isArray(person.actingHolderTags) ? person.actingHolderTags : [];
+                       const _holderNames = Array.isArray(person.actingHolderNames) ? person.actingHolderNames : [];
+                       const _searchBlob = [
+                         _pName,
+                         person.full_name || '',
+                         person.nickname || '',
+                         _pPos,
+                         ..._holderTags,
+                         ..._holderNames
+                       ].join(' ').toLowerCase();
+                  %>
+                  <label class="person-card <%= person.isCollective ? 'is-collective-card' : '' %> <%= person.isActingOption ? 'is-acting-card' : '' %>" data-person-name="<%= _searchBlob %>" title="<%= person.full_name ? (person.full_name + ' (' + _pName + ')') : _pName %>">
+                    <input type="checkbox" name="responsible_persons[]" value="<%= _pName %>" <%= _isPostChecked ? 'checked' : '' %>>
+                    <div class="person-check"><i class="bi bi-check2"></i></div>
+                    <span class="person-label">
+                      <%= _pName %>
+                      <% if (person.isActingOption && _holderTags.length) { %>
+                        <span class="person-acting-note"><%= _holderTags.join(', ') %></span>
+                      <% } else if (person.full_name && person.full_name !== _pName) { %>
+                        <span class="person-sub-note"><%= person.full_name %></span>
+                      <% } else if (person.isCollective && person.memberList && person.memberList.length) { %>
+                        <span class="person-sub-note">(รวม <%= person.memberList.length %> ท่าน)</span>
+                      <% } %>
+                    </span>
+                  </label>
+                <% }); %>
+              </div>
+              <input type="hidden" name="description" id="description" value="<%= postData.description || '' %>" required>
+              <input type="hidden" name="attendees" id="attendees" value="<%= postData.attendees || '' %>">
+            </div>
+          </div>
+
+          <!-- Section 3: Dress -->
+          <div class="surface-card form-card" id="section-dress">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon red"><i class="bi bi-person-badge-fill"></i></span>
+                <div>
+                  <div>3. การแต่งกาย</div>
+                  <div class="card-sub-desc">เลือกระเบียบการแต่งกายที่กำหนด</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="dress-grid">
+                <% const dressIcons = {'ชุดปกติขาว':'👔','ชุดสุภาพ':'👗','ชุดกีฬา':'👟','ผ้าไทย':'🪡','ชุดดำ':'🖤','ชุดเครื่องแบบ':'🎖️','ชุดสากล':'🤵','ชุดพิธีการ':'🎖️'};
+                   dressOptions.forEach(d => { %>
+                  <div class="dress-card <%= (postData.dress || '').includes(d) ? 'selected' : '' %>" data-value="<%= d %>">
+                    <i class="bi bi-check-circle-fill dress-check-dot"></i>
+                    <span class="dress-icon"><%= dressIcons[d] || '👔' %></span>
+                    <span><%= d %></span>
+                  </div>
+                <% }); %>
+              </div>
+              <input type="hidden" name="dress" id="dress" value="<%= postData.dress || '' %>" required>
+              <div id="additionalDressInfo" class="custom-input-reveal <%= (postData.dress || '').includes('ผ้าไทย') ? 'visible' : '' %>">
+                <label class="form-label mt-2"><i class="bi bi-palette"></i> ระบุโทนสี เช่น โทนสีม่วง</label>
+                <input type="text" class="form-control" id="additionalDressInput" name="additionalDressInfo" value="<%= postData.additionalDressInfo || '' %>" placeholder="โทนสี...">
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4: Department, Chairman & Coordinator -->
+          <div class="surface-card form-card" id="section-dept">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon purple"><i class="bi bi-building-fill"></i></span>
+                <div>
+                  <div>4. หน่วยงาน ประธาน และผู้ประสานงาน</div>
+                  <div class="card-sub-desc">เจ้าของเรื่อง ประธานในพิธี และข้อมูลติดต่อ</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="department"><i class="bi bi-buildings"></i> หน่วยงาน <span class="req-star">*</span></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-buildings"></i></span>
+                    <input type="text" class="form-control" id="department" name="department" value="<%= postData.department || '' %>" list="deptList" placeholder="พิมพ์ค้นหาหรือกรอกชื่อหน่วยงาน..." required autocomplete="off">
+                  </div>
+                  <datalist id="deptList">
+                    <% departmentOptions.forEach(function(d) { %>
+                      <option value="<%= d %>">
+                    <% }); %>
+                  </datalist>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="chairman"><i class="bi bi-person-workspace"></i> ประธาน</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person-workspace"></i></span>
+                    <input type="text" class="form-control" id="chairman" name="chairman" value="<%= postData.chairman || '' %>" list="chairList" placeholder="พิมพ์ค้นหาหรือกรอกชื่อประธาน (ถ้ามี)..." autocomplete="off">
+                  </div>
+                  <datalist id="chairList">
+                    <% chairmanOptions.forEach(function(c) { %>
+                      <option value="<%= c %>">
+                    <% }); %>
+                  </datalist>
+                </div>
+              </div>
+              <div class="row g-3 pt-2" style="border-top:1px dashed var(--border)">
+                <div class="col-md-6">
+                  <label class="form-label" for="coordinator_name"><i class="bi bi-person-fill"></i> ชื่อผู้ประสานงาน</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+                    <input type="text" class="form-control" id="coordinator_name" name="coordinator_name" value="<%= postData.coordinator_name || '' %>" list="coordNameList" placeholder="พิมพ์ค้นหาหรือกรอกชื่อผู้ประสานงาน..." autocomplete="off">
+                  </div>
+                  <datalist id="coordNameList">
+                    <% (typeof coordinatorNameOptions !== 'undefined' ? coordinatorNameOptions : []).forEach(function(cn) { %>
+                      <option value="<%= cn %>">
+                    <% }); %>
+                  </datalist>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="coordinator_phone"><i class="bi bi-telephone-fill"></i> เบอร์โทรศัพท์</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-telephone-fill"></i></span>
+                    <input type="tel" class="form-control" id="coordinator_phone" name="coordinator_phone" value="<%= postData.coordinator_phone || '' %>" list="coordPhoneList" placeholder="พิมพ์ค้นหาหรือกรอกเบอร์โทรศัพท์ (เช่น 0xx-xxx-xxxx)..." autocomplete="off">
+                  </div>
+                  <datalist id="coordPhoneList">
+                    <% (typeof coordinatorPhoneOptions !== 'undefined' ? coordinatorPhoneOptions : []).forEach(function(cp) { %>
+                      <option value="<%= cp %>">
+                    <% }); %>
+                  </datalist>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-card form-card" id="section-file">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon gold"><i class="bi bi-paperclip"></i></span>
+                <div>
+                  <div>5. เอกสารแนบ</div>
+                  <div class="card-sub-desc">แนบได้หลายไฟล์ (สูงสุด 15 ไฟล์) — รองรับ PDF, รูปภาพ, Word, Excel, PowerPoint ไม่เกิน 15 MB/ไฟล์</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="file-drop" id="fileDrop">
+                <input type="file" name="files" id="fileInput" multiple data-webp-manual="1" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.avif,.heic,.heif,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+                <i class="bi bi-cloud-arrow-up file-drop-icon"></i>
+                <span style="font-size:.88rem;font-weight:600;color:var(--text-secondary)">ลากวางหรือคลิกเพื่ออัปโหลดไฟล์ (เลือกได้มากกว่า 1 ไฟล์พร้อมกัน)</span>
+                <span class="d-block mt-1" style="font-size:.76rem;color:var(--text-muted)">รองรับ PDF, รูปภาพ (แปลง WebP อัตโนมัติ), DOC/DOCX, XLS/XLSX, PPT/PPTX · เพิ่มได้ทีละหลายไฟล์หรือหลายครั้ง</span>
+              </div>
+              <div id="multiFileHeader" class="multi-file-header" style="display:none">
+                <span><i class="bi bi-files"></i> ไฟล์ที่เตรียมแนบ (<span id="multiFileCount">0</span> ไฟล์)</span>
+                <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="clearAllFilesBtn"><i class="bi bi-trash3"></i> ล้างไฟล์ทั้งหมด</button>
+              </div>
+              <div id="multiFileList" class="multi-file-list"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Actions Bar (Mobile / Tablet & End-of-Form) -->
+          <div class="form-actions-bar">
+            <div class="actions-left">
+              <button type="button" class="tb-btn tb-btn-ghost" onclick="goBack()"><i class="bi bi-arrow-left"></i> ย้อนกลับ</button>
+            </div>
+            <div class="actions-right">
+              <button type="button" class="tb-btn tb-btn-danger" onclick="clearForm()"><i class="bi bi-eraser-fill"></i> ล้างฟอร์ม</button>
+              <button type="submit" name="submit" class="tb-btn tb-btn-primary" id="submitBtn" style="min-width:160px;justify-content:center">
+                <i class="bi bi-floppy-fill"></i> บันทึกข้อมูล
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Summary & Navigation Rail (Desktop >= 1060px) -->
+        <aside class="form-rail-col" aria-label="สรุปและความคืบหน้าการกรอกข้อมูล">
+          <div class="rail-card">
+            <div class="rail-head">
+              <span class="rail-head-title"><i class="bi bi-list-check"></i> ความคืบหน้า</span>
+              <span class="rail-progress-text" id="railProgressText">0/5</span>
+            </div>
+            <div class="rail-progress-bar"><div class="rail-progress-fill" id="railProgressFill"></div></div>
+
+            <nav class="rail-nav" aria-label="หัวข้อการกรอกข้อมูล">
+              <button type="button" class="rail-step-link active" onclick="scrollToSection('section-basic')">
+                <span class="rail-step-dot">1</span><span>ข้อมูลพื้นฐาน</span><span class="rail-step-status">รอข้อมูล</span>
+              </button>
+              <button type="button" class="rail-step-link" onclick="scrollToSection('section-persons')">
+                <span class="rail-step-dot">2</span><span>ผู้รับผิดชอบ</span><span class="rail-step-status">รอเลือก</span>
+              </button>
+              <button type="button" class="rail-step-link" onclick="scrollToSection('section-dress')">
+                <span class="rail-step-dot">3</span><span>การแต่งกาย</span><span class="rail-step-status">รอเลือก</span>
+              </button>
+              <button type="button" class="rail-step-link" onclick="scrollToSection('section-dept')">
+                <span class="rail-step-dot">4</span><span>หน่วยงานและประธาน</span><span class="rail-step-status">รอเลือก</span>
+              </button>
+              <button type="button" class="rail-step-link" onclick="scrollToSection('section-file')">
+                <span class="rail-step-dot">5</span><span>เอกสารแนบ</span><span class="rail-step-status">ไม่บังคับ</span>
+              </button>
+            </nav>
+
+            <div class="rail-summary">
+              <div class="rail-sum-row">
+                <span class="rail-sum-label">ภารกิจ</span>
+                <span class="rail-sum-val muted" id="sumTitle">ยังไม่ได้ระบุ</span>
+              </div>
+              <div class="rail-sum-row">
+                <span class="rail-sum-label">วันและเวลา</span>
+                <span class="rail-sum-val muted" id="sumDateTime">ยังไม่ได้เลือก</span>
+              </div>
+              <div class="rail-sum-row">
+                <span class="rail-sum-label">สถานที่</span>
+                <span class="rail-sum-val muted" id="sumLocation">ยังไม่ได้ระบุ</span>
+              </div>
+              <div class="rail-sum-row">
+                <span class="rail-sum-label">ผู้รับผิดชอบ · การแต่งกาย</span>
+                <span class="rail-sum-val muted" id="sumMeta">0 ท่าน · ยังไม่ได้เลือกชุด</span>
+              </div>
+            </div>
+
+            <div class="rail-actions">
+              <button type="button" class="tb-btn tb-btn-primary" id="railSubmitBtn" onclick="triggerMainFormSubmit()">
+                <i class="bi bi-floppy-fill"></i> บันทึกข้อมูล
+              </button>
+              <div class="rail-actions-sub">
+                <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="goBack()"><i class="bi bi-arrow-left"></i> ย้อนกลับ</button>
+                <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="clearForm()"><i class="bi bi-eraser"></i> ล้างฟอร์ม</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </form>
+  </div>
+</main>
+
+<div class="modal-overlay" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+  <div class="modal-sheet" style="max-width:680px">
+    <div class="modal-head">
+      <h5 id="previewModalTitle"><i class="bi bi-eye-fill"></i> ตัวอย่างข้อมูลงานราชการ</h5>
+      <button type="button" class="modal-close" onclick="closePreviewModal()" aria-label="ปิดหน้าต่าง"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body-custom" id="previewContent"></div>
+    <div class="modal-foot">
+      <button type="button" class="tb-btn tb-btn-ghost" onclick="closePreviewModal()">ปิดหน้าต่าง</button>
+      <button type="button" class="tb-btn tb-btn-primary" id="confirmCopyBtn"><i class="bi bi-clipboard-check-fill"></i> คัดลอกข้อมูลนี้ลงฟอร์ม</button>
+    </div>
+  </div>
+</div>
+
+<div class="copy-dropdown" id="copyDropdown"><div class="copy-dropdown-search"><i class="bi bi-search" style="color:var(--brand-400)"></i><input type="text" id="copySearchInput" class="copy-search-input" placeholder="พิมพ์ค้นหางาน..." autocomplete="off"><span class="copy-search-count" id="copySearchCount"></span></div><div class="copy-dropdown-list" id="copyDropdownList"></div><div class="copy-dropdown-empty" id="copyDropdownEmpty" style="display:none">ไม่พบรายการที่ตรงกัน</div></div>
+<div class="copy-dropdown" id="deptDropdown"><div class="copy-dropdown-search"><i class="bi bi-search" style="color:var(--brand-400)"></i><input type="text" id="deptSearchInput" class="copy-search-input" placeholder="พิมพ์ค้นหาหน่วยงาน..." autocomplete="off"><span class="copy-search-count" id="deptSearchCount"></span></div><div class="copy-dropdown-list" id="deptDropdownList"></div><div class="copy-dropdown-empty" id="deptDropdownEmpty" style="display:none">ไม่พบหน่วยงานที่ตรงกัน</div></div>
+<div class="copy-dropdown" id="chairDropdown"><div class="copy-dropdown-search"><i class="bi bi-search" style="color:var(--brand-400)"></i><input type="text" id="chairSearchInput" class="copy-search-input" placeholder="พิมพ์ค้นหาประธาน..." autocomplete="off"><span class="copy-search-count" id="chairSearchCount"></span></div><div class="copy-dropdown-list" id="chairDropdownList"></div><div class="copy-dropdown-empty" id="chairDropdownEmpty" style="display:none">ไม่พบประธานที่ตรงกัน</div></div>
+
+<%- include('partials/dashboard_footer', { currentYearBE: currentYear }) %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr" crossorigin="anonymous"></script>
+<script src="https://npmcdn.com/flatpickr/dist/l10n/th.js" crossorigin="anonymous"></script>
+<script>
+const COPY_EVENTS   = <%- JSON.stringify(eventsJs).replace(/</g, '\\u003c') %>;
+const DEPT_OPTIONS  = <%- JSON.stringify(departmentOptions).replace(/</g, '\\u003c') %>;
+const CHAIR_OPTIONS = <%- JSON.stringify(chairmanOptions).replace(/</g, '\\u003c') %>;
+const RESP_PERSONS  = <%- JSON.stringify(responsiblePersons).replace(/</g, '\\u003c') %>;
+const COORD_PHONE_MAP = <%- JSON.stringify(typeof coordinatorPhoneMap !== 'undefined' ? coordinatorPhoneMap : {}).replace(/</g, '\\u003c') %>;
+
+const INIT_POST_DATA  = <%- JSON.stringify(postData || {}).replace(/</g, '\\u003c') %>;
+
+function escHtml(val) {
+  return String(val == null ? '' : val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+flatpickr('.date-picker', { locale: 'th', dateFormat: 'd/m/Y', minDate: 'today', allowInput: true, disableMobile: true });
+flatpickr('.time-picker', { enableTime: true, noCalendar: true, time_24hr: true, dateFormat: 'H:i', allowInput: true, disableMobile: true });
+
+function parseDMYDate(val) {
+  const s = String(val || '').trim();
+  const ymd = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (ymd) {
+    let y = Number(ymd[1]);
+    if (y > 2400) y -= 543;
+    return new Date(Date.UTC(y, Number(ymd[2]) - 1, Number(ymd[3])));
+  }
+  const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!dmy) return null;
+  let y = Number(dmy[3]);
+  if (y > 2400) y -= 543;
+  const m = Number(dmy[2]);
+  const d = Number(dmy[1]);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) return null;
+  return dt;
+}
+
+function getDurationMode() {
+  const checked = document.querySelector('input[name="duration_mode"]:checked');
+  return checked && checked.value === 'multi' ? 'multi' : 'single';
+}
+
+function getActiveDateEl() {
+  return getDurationMode() === 'multi'
+    ? document.getElementById('multi_start_date')
+    : document.getElementById('date');
+}
+
+function getActiveEndDateEl() {
+  return getDurationMode() === 'multi'
+    ? document.getElementById('end_date')
+    : null;
+}
+
+function getActiveTimeFromEl() {
+  return getDurationMode() === 'multi'
+    ? document.getElementById('multi_time_from')
+    : document.getElementById('time_from');
+}
+
+function getActiveTimeToEl() {
+  return getDurationMode() === 'multi'
+    ? document.getElementById('multi_time_to')
+    : document.getElementById('time_to');
+}
+
+function setPickerValue(el, val, format) {
+  if (!el) return;
+  const clean = String(val || '').trim();
+  if (el._flatpickr) {
+    if (clean) el._flatpickr.setDate(clean, false, format);
+    else el._flatpickr.clear();
+  } else {
+    el.value = clean;
+  }
+}
+
+function syncEndDateMinDate() {
+  const startEl = document.getElementById('multi_start_date');
+  const endEl = document.getElementById('end_date');
+  if (!endEl || !endEl._flatpickr) return;
+  const startDt = parseDMYDate(startEl ? startEl.value : '');
+  if (!startDt) {
+    endEl._flatpickr.set('minDate', 'today');
+    return;
+  }
+  const minEnd = new Date(startDt.getTime() + 86400000);
+  const localMinEnd = new Date(minEnd.getUTCFullYear(), minEnd.getUTCMonth(), minEnd.getUTCDate());
+  endEl._flatpickr.set('minDate', localMinEnd);
+  const currentEndDt = parseDMYDate(endEl.value);
+  if (currentEndDt && currentEndDt.getTime() <= startDt.getTime()) {
+    endEl._flatpickr.clear();
+  }
+}
+
+function getMultiDaySpanInfo() {
+  if (getDurationMode() !== 'multi') return { valid: false, days: 1, error: '' };
+  const sVal = document.getElementById('multi_start_date')?.value.trim() || '';
+  const eVal = document.getElementById('end_date')?.value.trim() || '';
+  if (!sVal || !eVal) return { valid: false, days: 0, error: '' };
+  const sDt = parseDMYDate(sVal);
+  const eDt = parseDMYDate(eVal);
+  if (!sDt || !eDt) return { valid: false, days: 0, error: 'รูปแบบวันที่ไม่ถูกต้อง' };
+  if (eDt.getTime() <= sDt.getTime()) {
+    return { valid: false, days: 0, error: 'วันสิ้นสุดต้องมากกว่าวันเริ่มต้น (อย่างน้อย 2 วัน)' };
+  }
+  const days = Math.floor((eDt.getTime() - sDt.getTime()) / 86400000) + 1;
+  if (days > 60) {
+    return { valid: false, days, error: `ช่วงวันที่เลือก ${days} วัน เกินกำหนดสูงสุด 60 วันต่อครั้ง` };
+  }
+  return { valid: true, days, startLabel: sVal, endLabel: eVal, error: '' };
+}
+
+function updateMultiDaySummary() {
+  const hint = document.getElementById('multiDaySummaryHint');
+  if (!hint) return;
+  const info = getMultiDaySpanInfo();
+  hint.classList.remove('is-error');
+  if (info.error) {
+    hint.classList.add('is-error');
+    hint.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i><span>${escHtml(info.error)}</span>`;
+    return;
+  }
+  if (info.valid) {
+    hint.innerHTML = `<span class="multi-day-count-pill"><i class="bi bi-calendar2-check"></i> ${info.days} วัน</span><span>ระบบจะสร้างวาระงานให้อัตโนมัติวันละ 1 รายการ (${escHtml(info.startLabel)} ถึง ${escHtml(info.endLabel)}) โดยใช้ข้อมูลและไฟล์แนบเดิมทุกวัน</span>`;
+    return;
+  }
+  hint.innerHTML = `<i class="bi bi-magic"></i><span>เมื่อเป็นภารกิจมากกว่า 1 วัน ระบบจะสร้างวาระงานในแต่ละวันให้อัตโนมัติ โดยใช้ข้อมูลและไฟล์แนบเดิมทุกวัน</span>`;
+}
+
+function setDurationMode(mode, opts = {}) {
+  const targetMode = mode === 'multi' ? 'multi' : 'single';
+  const preserveValues = opts.preserveValues !== false;
+
+  const prevDateEl = document.querySelector('input[name="date"]:not(:disabled)');
+  const prevTfEl = document.querySelector('input[name="time_from"]:not(:disabled)');
+  const prevTtEl = document.querySelector('input[name="time_to"]:not(:disabled)');
+  const prevDateVal = prevDateEl ? prevDateEl.value.trim() : '';
+  const prevTfVal = prevTfEl ? prevTfEl.value.trim() : '';
+  const prevTtVal = prevTtEl ? prevTtEl.value.trim() : '';
+
+  document.querySelectorAll('.duration-tick-card').forEach(card => {
+    const isMatch = card.dataset.durationOption === targetMode;
+    card.classList.toggle('selected', isMatch);
+    const radio = card.querySelector('input[type="radio"]');
+    if (radio) radio.checked = isMatch;
+  });
+
+  const singleWrap = document.getElementById('singleDayFields');
+  const multiWrap = document.getElementById('multiDayFields');
+  const sDate = document.getElementById('date');
+  const sTf = document.getElementById('time_from');
+  const sTt = document.getElementById('time_to');
+  const mDate = document.getElementById('multi_start_date');
+  const mEnd = document.getElementById('end_date');
+  const mTf = document.getElementById('multi_time_from');
+  const mTt = document.getElementById('multi_time_to');
+
+  const isMulti = targetMode === 'multi';
+  if (singleWrap) singleWrap.style.display = isMulti ? 'none' : '';
+  if (multiWrap) multiWrap.classList.toggle('active', isMulti);
+
+  [sDate, sTf, sTt].forEach(el => {
+    if (!el) return;
+    el.disabled = isMulti;
+    el.required = !isMulti;
+  });
+  [mDate, mEnd, mTf, mTt].forEach(el => {
+    if (!el) return;
+    el.disabled = !isMulti;
+    el.required = isMulti;
+  });
+
+  if (preserveValues) {
+    if (isMulti) {
+      if (prevDateVal && !mDate.value.trim()) setPickerValue(mDate, prevDateVal, 'd/m/Y');
+      if (prevTfVal && !mTf.value.trim()) setPickerValue(mTf, prevTfVal, 'H:i');
+      if (prevTtVal && !mTt.value.trim()) setPickerValue(mTt, prevTtVal, 'H:i');
+      syncEndDateMinDate();
+    } else {
+      if (prevDateVal && !sDate.value.trim()) setPickerValue(sDate, prevDateVal, 'd/m/Y');
+      if (prevTfVal && !sTf.value.trim()) setPickerValue(sTf, prevTfVal, 'H:i');
+      if (prevTtVal && !sTt.value.trim()) setPickerValue(sTt, prevTtVal, 'H:i');
+    }
+  }
+
+  updateMultiDaySummary();
+  updateStepState();
+  checkScheduleConflict();
+}
+
+document.querySelectorAll('.duration-tick-card').forEach(card => {
+  card.addEventListener('click', (e) => {
+    e.preventDefault();
+    const targetMode = card.dataset.durationOption === 'multi' ? 'multi' : 'single';
+    if (getDurationMode() !== targetMode) {
+      setDurationMode(targetMode, { preserveValues: true });
+    }
+  });
+});
+
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const y = el.getBoundingClientRect().top + window.scrollY - 88;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
+
+const sa = document.getElementById('statusAlert');
+if (sa) setTimeout(() => sa.remove(), 5000);
+
+document.querySelectorAll('.category-option').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.category-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('category_id').value = el.dataset.value;
+    updateStepState();
+  });
+});
+
+document.querySelectorAll('.dress-card').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.dress-card').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('dress').value = el.dataset.value;
+    document.getElementById('additionalDressInfo').classList.toggle('visible', el.dataset.value === 'ผ้าไทย');
+    updateStepState();
+  });
+});
+
+function syncPersonHiddens() {
+  const names = [], emails = [];
+  document.querySelectorAll('.person-card input:checked').forEach(cb => {
+    names.push(cb.value);
+    const p = RESP_PERSONS.find(x => x.name === cb.value);
+    if (p && p.email) {
+      p.email.split(/\s+/).filter(Boolean).forEach(em => {
+        if (em.includes('@') && !emails.includes(em)) emails.push(em);
+      });
+    }
+  });
+  document.getElementById('description').value = names.join(' ');
+  document.getElementById('attendees').value   = emails.join(' ');
+  const countEl = document.getElementById('personSelectedCount');
+  if (countEl) countEl.textContent = names.length;
+}
+document.querySelectorAll('.person-card').forEach(card => {
+  card.addEventListener('click', (e) => {
+    e.preventDefault();
+    const cb = card.querySelector('input[type="checkbox"]');
+    if (cb.disabled) return;
+    cb.checked = !cb.checked;
+    const everyoneVal = 'จนท.สนง.ปภ.รย(ทุกท่าน)';
+    const headVal     = 'หน.ปภ';
+    if (cb.value === everyoneVal || cb.value === 'จนท.ปภ.รย(ทุกท่าน)') {
+      document.querySelectorAll('.person-card input[type="checkbox"]').forEach(o => {
+        if (o.value !== everyoneVal && o.value !== 'จนท.ปภ.รย(ทุกท่าน)' && o.value !== headVal && o.value !== 'รก.หน.ปภ') { o.checked = false; o.disabled = cb.checked; }
+      });
+      const headCb = document.querySelector(`.person-card input[value="${headVal}"]`) || document.querySelector(`.person-card input[value="รก.หน.ปภ"]`);
+      if (headCb) { headCb.checked = cb.checked; headCb.disabled = cb.checked; }
+    }
+    syncPersonHiddens();
+    updateStepState();
+  });
+});
+
+document.getElementById('personSearchInput')?.addEventListener('input', function() {
+  const q = this.value.trim().toLowerCase();
+  document.querySelectorAll('#personGrid .person-card').forEach(card => {
+    const nm = card.dataset.personName || '';
+    card.classList.toggle('is-hidden', q.length > 0 && !nm.includes(q));
+  });
+});
+
+
+document.getElementById('department')?.addEventListener('input', updateStepState);
+document.getElementById('department')?.addEventListener('change', updateStepState);
+document.getElementById('chairman')?.addEventListener('input', updateStepState);
+document.getElementById('chairman')?.addEventListener('change', updateStepState);
+
+let lastAutoCoordPhone = '';
+function syncCoordinatorPhoneFromName() {
+  const nmEl = document.getElementById('coordinator_name');
+  const phEl = document.getElementById('coordinator_phone');
+  if (!nmEl || !phEl) return;
+  const key = nmEl.value.trim();
+  const mapped = key ? (COORD_PHONE_MAP[key] || COORD_PHONE_MAP[key.toLowerCase()] || '') : '';
+  if (mapped) {
+    if (!phEl.value.trim() || phEl.value.trim() === lastAutoCoordPhone) {
+      phEl.value = mapped;
+      lastAutoCoordPhone = mapped;
+    }
+  } else if (lastAutoCoordPhone && phEl.value.trim() === lastAutoCoordPhone) {
+    phEl.value = '';
+    lastAutoCoordPhone = '';
+  }
+}
+document.getElementById('coordinator_name')?.addEventListener('input', syncCoordinatorPhoneFromName);
+document.getElementById('coordinator_name')?.addEventListener('change', syncCoordinatorPhoneFromName);
+document.getElementById('coordinator_phone')?.addEventListener('input', () => { lastAutoCoordPhone = ''; });
+
+const fileDrop = document.getElementById('fileDrop');
+const fileInput = document.getElementById('fileInput');
+const multiFileHeader = document.getElementById('multiFileHeader');
+const multiFileCount = document.getElementById('multiFileCount');
+const multiFileList = document.getElementById('multiFileList');
+const ALLOWED_EXT_RE = /\.(pdf|jpe?g|png|webp|gif|bmp|tiff?|avif|heic|heif|docx?|xlsx?|pptx?)$/i;
+const IMAGE_THUMB_RE = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
+const CONVERTIBLE_IMG_RE = /\.(jpe?g|png|webp|bmp|tiff?|avif|heic|heif)$/i;
+const MAX_MULTI_FILES = 15;
+let queuedFiles = [];
+let pendingWebpCount = 0;
+let pendingSubmitAfterConvert = false;
+
+function formatFileSizeShort(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+  if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+function getQueueFileIcon(name) {
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  if (ext === 'pdf') return 'bi-filetype-pdf';
+  if (/^(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/.test(ext)) return 'bi-file-earmark-image';
+  if (/^docx?$/.test(ext)) return 'bi-file-earmark-word';
+  if (/^xlsx?$/.test(ext)) return 'bi-file-earmark-excel';
+  if (/^pptx?$/.test(ext)) return 'bi-file-earmark-slides';
+  return 'bi-file-earmark-text';
+}
+function getQueueIconTheme(name) {
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  if (ext === 'pdf') return 'theme-pdf';
+  if (/^docx?$/.test(ext)) return 'theme-word';
+  if (/^xlsx?$/.test(ext)) return 'theme-excel';
+  if (/^pptx?$/.test(ext)) return 'theme-ppt';
+  if (/^(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/.test(ext)) return 'theme-img';
+  return 'theme-doc';
+}
+function syncQueuedFilesToInput() {
+  if (!fileInput || typeof DataTransfer === 'undefined') return;
+  const dt = new DataTransfer();
+  queuedFiles.forEach(item => dt.items.add(item.file));
+  fileInput.files = dt.files;
+}
+function renderQueuedFiles() {
+  if (!multiFileList) return;
+  if (queuedFiles.length === 0) {
+    if (multiFileHeader) multiFileHeader.style.display = 'none';
+    multiFileList.innerHTML = '';
+    updateStepState();
+    return;
+  }
+  if (multiFileHeader) multiFileHeader.style.display = 'flex';
+  if (multiFileCount) multiFileCount.textContent = String(queuedFiles.length);
+  multiFileList.innerHTML = queuedFiles.map((item, idx) => {
+    const f = item.file;
+    const statusBadge = item.converting
+      ? '<span class="multi-file-status-tag converting"><i class="bi bi-arrow-repeat rotate-spin"></i> แปลง WebP...</span>'
+      : (item.convertedWebp ? '<span class="multi-file-status-tag converted"><i class="bi bi-check2"></i> WebP แล้ว</span>' : '');
+    const thumbHtml = item.previewUrl
+      ? `<a href="${escHtml(item.previewUrl)}" target="_blank" rel="noopener noreferrer" class="multi-file-thumb-wrap" title="คลิกเพื่อดูภาพขนาดเต็ม (${escHtml(f.name)})" style="display:block;width:48px;height:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;flex:0 0 48px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--bg-elevated);position:relative;cursor:pointer;"><img src="${escHtml(item.previewUrl)}" alt="${escHtml(f.name)}" class="multi-file-thumb" width="48" height="48" style="width:48px;height:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;object-fit:cover;border-radius:7px;display:block;flex-shrink:0;" loading="lazy"></a>`
+      : `<span class="multi-file-ic ${getQueueIconTheme(f.name)}" style="width:48px;height:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;flex:0 0 48px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:1.35rem;border:1px solid var(--border);"><i class="bi ${getQueueFileIcon(f.name)}"></i></span>`;
+    return `
+      <div class="multi-file-item" style="display:flex;align-items:center;gap:0.75rem;background:var(--bg-surface);border:1.5px solid var(--border-strong);border-radius:12px;padding:0.65rem 0.85rem;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;width:100%;max-width:100%;box-sizing:border-box;min-width:0;">
+        ${thumbHtml}
+        <div class="multi-file-info" style="flex:1 1 0%;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;">
+          <div class="multi-file-name" title="${escHtml(f.name)}" style="font-size:0.84rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;max-width:100%;">${escHtml(f.name)}</div>
+          <div class="multi-file-meta" style="font-size:0.72rem;color:var(--text-muted);display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;font-variant-numeric:tabular-nums;">
+            <span>${formatFileSizeShort(f.size)}</span>
+            ${statusBadge}
+          </div>
+        </div>
+        <button type="button" class="multi-file-remove" data-remove-idx="${idx}" title="ลบไฟล์นี้" aria-label="ลบ ${escHtml(f.name)}" style="width:32px;height:32px;min-width:32px;border-radius:8px;border:1px solid rgba(220,38,38,0.25);background:rgba(220,38,38,0.08);color:#dc2626;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
+          <i class="bi bi-x-lg" style="pointer-events:none;font-size:0.82rem;"></i>
+        </button>
+      </div>`;
+  }).join('');
+  updateStepState();
+}
+function addFilesToQueue(fileList) {
+  if (!fileInput || fileInput.disabled) return;
+  const incoming = Array.from(fileList || []);
+  if (!incoming.length) return;
+  for (const f of incoming) {
+    const fType = String(f.type || '').toLowerCase();
+    const isImageMime = fType.startsWith('image/') && fType !== 'image/svg+xml';
+    if (!ALLOWED_EXT_RE.test(f.name) && !isImageMime) {
+      showToast(`ไฟล์ "${f.name}" ไม่รองรับรูปแบบนี้`, 'danger');
+      continue;
+    }
+    if (f.size > 15 * 1024 * 1024) {
+      showToast(`ไฟล์ "${f.name}" มีขนาดเกิน 15 MB`, 'danger');
+      continue;
+    }
+    if (queuedFiles.length >= MAX_MULTI_FILES) {
+      showToast(`แนบไฟล์ได้สูงสุด ${MAX_MULTI_FILES} ไฟล์`, 'warning');
+      break;
+    }
+    const dup = queuedFiles.some(q => q.origName === f.name && q.origSize === f.size && q.origModified === f.lastModified);
+    if (dup) continue;
+    const previewUrl = (IMAGE_THUMB_RE.test(f.name) || (isImageMime && fType !== 'image/tiff')) ? URL.createObjectURL(f) : '';
+    const isAlreadyWebp = /\.webp$/i.test(f.name || '') || fType === 'image/webp';
+    const isConvertibleImg = CONVERTIBLE_IMG_RE.test(f.name || '') || (isImageMime && fType !== 'image/gif');
+    const entry = {
+      file: f,
+      origName: f.name,
+      origSize: f.size,
+      origModified: f.lastModified,
+      previewUrl,
+      converting: false,
+      convertedWebp: isAlreadyWebp,
+    };
+    queuedFiles.push(entry);
+    if (typeof window.convertImageToWebpClient === 'function' && isConvertibleImg) {
+      entry.converting = true;
+      pendingWebpCount++;
+      window.convertImageToWebpClient(f, { maxWidth: 1920, maxHeight: 1920, quality: 0.84 })
+        .then(res => {
+          if (res && res.file && queuedFiles.includes(entry)) {
+            entry.file = res.file;
+            const isWebpNow = /\.webp$/i.test(res.file.name || '') || res.file.type === 'image/webp';
+            entry.convertedWebp = Boolean(res.converted || isWebpNow);
+            if (!entry.previewUrl && isWebpNow) {
+              entry.previewUrl = URL.createObjectURL(res.file);
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          entry.converting = false;
+          pendingWebpCount = Math.max(0, pendingWebpCount - 1);
+          syncQueuedFilesToInput();
+          renderQueuedFiles();
+          if (pendingWebpCount === 0 && pendingSubmitAfterConvert) {
+            pendingSubmitAfterConvert = false;
+            const form = document.getElementById('mainForm');
+            const submitBtn = document.getElementById('submitBtn');
+            if (form) {
+              if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit(submitBtn || undefined);
+              } else {
+                form.submit();
+              }
+            }
+          }
+        });
+    }
+  }
+  syncQueuedFilesToInput();
+  renderQueuedFiles();
+}
+multiFileList?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-remove-idx]');
+  if (!btn) return;
+  const idx = Number(btn.getAttribute('data-remove-idx'));
+  if (!Number.isInteger(idx) || idx < 0 || idx >= queuedFiles.length) return;
+  const [removed] = queuedFiles.splice(idx, 1);
+  if (removed && removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+  syncQueuedFilesToInput();
+  renderQueuedFiles();
+});
+document.getElementById('clearAllFilesBtn')?.addEventListener('click', () => {
+  queuedFiles.forEach(item => { if (item.previewUrl) URL.revokeObjectURL(item.previewUrl); });
+  queuedFiles = [];
+  if (fileInput) fileInput.value = '';
+  syncQueuedFilesToInput();
+  renderQueuedFiles();
+});
+fileInput?.addEventListener('change', () => {
+  if (fileInput.files && fileInput.files.length > 0) {
+    addFilesToQueue(fileInput.files);
+  }
+});
+fileDrop?.addEventListener('dragover', e => {
+  if (fileInput && fileInput.disabled) return;
+  e.preventDefault();
+  fileDrop.style.borderColor = 'var(--brand-500)';
+});
+fileDrop?.addEventListener('dragleave', () => { fileDrop.style.borderColor = ''; });
+fileDrop?.addEventListener('drop', e => {
+  if (fileInput && fileInput.disabled) return;
+  e.preventDefault();
+  fileDrop.style.borderColor = '';
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+    addFilesToQueue(e.dataTransfer.files);
+  }
+});
+
+function updateStepState() {
+  const steps = document.querySelectorAll('#formSteps .step-item');
+  const railLinks = document.querySelectorAll('.rail-step-link');
+  const checks = [
+    () => Boolean(document.getElementById('title').value.trim() && document.getElementById('category_id').value),
+    () => Boolean(document.getElementById('description').value.trim()),
+    () => Boolean(document.getElementById('dress').value.trim()),
+    () => Boolean(document.getElementById('department').value),
+    () => fileInput.files.length > 0,
+  ];
+  let doneCount = 0;
+  checks.forEach((fn, i) => {
+    const ok = !!fn();
+    if (ok) doneCount++;
+    if (steps[i]) {
+      steps[i].classList.toggle('done', ok);
+      steps[i].classList.toggle('active', !ok);
+    }
+    if (railLinks[i]) {
+      railLinks[i].classList.toggle('done', ok);
+      railLinks[i].classList.toggle('active', !ok);
+      const st = railLinks[i].querySelector('.rail-step-status');
+      if (st) st.textContent = ok ? 'ครบแล้ว' : (i === 4 ? 'ไม่บังคับ' : 'รอข้อมูล');
+    }
+  });
+  const progText = document.getElementById('railProgressText');
+  const progFill = document.getElementById('railProgressFill');
+  if (progText) progText.textContent = `${doneCount}/5`;
+  if (progFill) progFill.style.width = `${(doneCount / 5) * 100}%`;
+
+  const tVal = document.getElementById('title').value.trim();
+  const isMulti = getDurationMode() === 'multi';
+  const dVal = getActiveDateEl()?.value.trim() || '';
+  const edVal = isMulti ? (document.getElementById('end_date')?.value.trim() || '') : '';
+  const tfVal = getActiveTimeFromEl()?.value.trim() || '';
+  const ttVal = getActiveTimeToEl()?.value.trim() || '';
+  const locVal = document.getElementById('location').value.trim();
+  const dressVal = document.getElementById('dress').value.trim();
+  const personCount = document.querySelectorAll('.person-card input:checked').length;
+
+  const setSum = (id, text, emptyText) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (text) { el.textContent = text; el.classList.remove('muted'); }
+    else { el.textContent = emptyText; el.classList.add('muted'); }
+  };
+  setSum('sumTitle', tVal, 'ยังไม่ได้ระบุ');
+  let dateLabel = dVal;
+  if (isMulti && dVal && edVal) {
+    const spanInfo = getMultiDaySpanInfo();
+    dateLabel = spanInfo.valid ? `${dVal} – ${edVal} (${spanInfo.days} วัน)` : `${dVal} – ${edVal}`;
+  } else if (isMulti && dVal) {
+    dateLabel = `${dVal} – ...`;
+  }
+  const dtStr = [dateLabel, (tfVal && ttVal) ? `${tfVal}–${ttVal} น.` : tfVal].filter(Boolean).join(' · ');
+  setSum('sumDateTime', dtStr, 'ยังไม่ได้เลือก');
+  setSum('sumLocation', locVal, 'ยังไม่ได้ระบุ');
+  const metaEl = document.getElementById('sumMeta');
+  if (metaEl) {
+    metaEl.textContent = `${personCount} ท่าน · ${dressVal || 'ยังไม่ได้เลือกชุด'}`;
+    metaEl.classList.toggle('muted', personCount === 0 && !dressVal);
+  }
+}
+
+let isFormSubmitting = false;
+
+function setSubmitButtonsState(htmlText, disabled) {
+  ['submitBtn', 'railSubmitBtn'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    if (htmlText) btn.innerHTML = htmlText;
+    if (typeof disabled === 'boolean') btn.disabled = disabled;
+  });
+}
+
+window.addEventListener('pageshow', () => {
+  isFormSubmitting = false;
+  setSubmitButtonsState('<i class="bi bi-floppy-fill"></i> บันทึกข้อมูล', false);
+});
+
+function triggerMainFormSubmit() {
+  const form = document.getElementById('mainForm');
+  const submitBtn = document.getElementById('submitBtn');
+  if (!form) return;
+  if (typeof form.requestSubmit === 'function') {
+    form.requestSubmit(submitBtn || undefined);
+  } else if (submitBtn) {
+    submitBtn.click();
+  } else {
+    form.submit();
+  }
+}
+
+function focusInvalidField(el, sectionId) {
+  if (sectionId) {
+    scrollToSection(sectionId);
+  } else if (el && typeof el.scrollIntoView === 'function') {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  if (el && el.type !== 'hidden' && !el.disabled && typeof el.focus === 'function') {
+    setTimeout(() => {
+      try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
+    }, 260);
+  }
+}
+
+function validateForm(e) {
+  if (isFormSubmitting) {
+    if (e) e.preventDefault();
+    return false;
+  }
+
+  syncPersonHiddens();
+
+  const isMulti = getDurationMode() === 'multi';
+  const activeDateEl = getActiveDateEl();
+  const activeEndDateEl = getActiveEndDateEl();
+  const activeTfEl = getActiveTimeFromEl();
+  const activeTtEl = getActiveTimeToEl();
+
+  const checks = [
+    { el: document.getElementById('title'),       msg: 'กรุณากรอกชื่อภารกิจ',         sectionId: 'section-basic' },
+    { el: document.getElementById('category_id'), msg: 'กรุณาเลือกประเภทงาน',         sectionId: 'section-basic' },
+    { el: activeDateEl,                           msg: isMulti ? 'กรุณาเลือกวันที่เริ่มต้น' : 'กรุณาเลือกวันที่', sectionId: 'section-basic' },
+    ...(isMulti ? [{ el: activeEndDateEl,         msg: 'กรุณาเลือกวันสิ้นสุด',        sectionId: 'section-basic' }] : []),
+    { el: activeTfEl,                             msg: 'กรุณาระบุเวลาเริ่ม',          sectionId: 'section-basic' },
+    { el: activeTtEl,                             msg: 'กรุณาระบุเวลาสิ้นสุด',        sectionId: 'section-basic' },
+    { el: document.getElementById('location'),    msg: 'กรุณากรอกสถานที่',            sectionId: 'section-basic' },
+    { el: document.getElementById('description'), msg: 'กรุณาเลือกผู้รับผิดชอบอย่างน้อย 1 คน', sectionId: 'section-persons' },
+    { el: document.getElementById('dress'),       msg: 'กรุณาเลือกการแต่งกาย',        sectionId: 'section-dress' },
+    { el: document.getElementById('department'),  msg: 'กรุณาเลือกหน่วยงาน',          sectionId: 'section-dept' },
+  ];
+  for (const c of checks) {
+    if (!c.el || !c.el.value.trim()) {
+      if (e) e.preventDefault();
+      showToast(c.msg, 'danger');
+      focusInvalidField(c.el, c.sectionId);
+      return false;
+    }
+  }
+  if (isMulti) {
+    const spanInfo = getMultiDaySpanInfo();
+    if (!spanInfo.valid) {
+      if (e) e.preventDefault();
+      showToast(spanInfo.error || 'กรุณาเลือกช่วงวันที่ให้ถูกต้อง (มากกว่า 1 วัน)', 'danger');
+      focusInvalidField(activeEndDateEl, 'section-basic');
+      return false;
+    }
+  }
+  if (pendingWebpCount > 0) {
+    if (e) e.preventDefault();
+    pendingSubmitAfterConvert = true;
+    setSubmitButtonsState('<i class="bi bi-hourglass-split"></i> กำลังเตรียมรูปภาพ...', false);
+    return false;
+  }
+  syncQueuedFilesToInput();
+  isFormSubmitting = true;
+  setSubmitButtonsState('<i class="bi bi-hourglass-split"></i> กำลังบันทึก...', false);
+  return true;
+}
+
+function clearForm() {
+  document.getElementById('mainForm').reset();
+  document.querySelectorAll('.dress-card,.category-option').forEach(o => o.classList.remove('selected'));
+  document.querySelectorAll('.person-card input').forEach(cb => { cb.checked = false; cb.disabled = false; });
+  document.querySelectorAll('#personGrid .person-card').forEach(card => card.classList.remove('is-hidden'));
+  document.querySelectorAll('.date-picker, .time-picker').forEach(el => {
+    if (el._flatpickr) el._flatpickr.clear();
+  });
+  const endEl = document.getElementById('end_date');
+  if (endEl && endEl._flatpickr) endEl._flatpickr.set('minDate', 'today');
+  setDurationMode('single', { preserveValues: false });
+  queuedFiles.forEach(item => { if (item.previewUrl) URL.revokeObjectURL(item.previewUrl); });
+  queuedFiles = [];
+  pendingWebpCount = 0;
+  pendingSubmitAfterConvert = false;
+  if (fileInput) fileInput.value = '';
+  syncQueuedFilesToInput();
+  renderQueuedFiles();
+  document.getElementById('category_id').value = '';
+  document.getElementById('dress').value = '';
+  document.getElementById('additionalDressInfo').classList.remove('visible');
+  document.getElementById('additionalDressInput').value = '';
+  document.getElementById('description').value = '';
+  document.getElementById('attendees').value = '';
+  const dInp = document.getElementById('department');
+  if (dInp) dInp.value = '';
+  const cInp = document.getElementById('chairman');
+  if (cInp) cInp.value = '';
+  lastAutoCoordPhone = '';
+  const pCount = document.getElementById('personSelectedCount');
+  if (pCount) pCount.textContent = '0';
+  const conflictBox = document.getElementById('conflictWarningBox');
+  if (conflictBox) conflictBox.style.display = 'none';
+  const oopBox = document.getElementById('outOfProvinceHintBox');
+  if (oopBox) oopBox.style.display = 'none';
+  updateStepState();
+  showToast('ล้างฟอร์มเรียบร้อยแล้ว', 'info');
+}
+
+function goBack() {
+  if (document.referrer && document.referrer.indexOf(window.location.hostname) !== -1 && window.history.length > 1) {
+    window.history.back();
+  } else {
+    const fallback = '<%= typeof isMobile !== "undefined" && isMobile ? "/m_manage" : "/manage" %>';
+    window.location.href = window.__dpmpryAppendSid ? window.__dpmpryAppendSid(fallback) : fallback;
+  }
+}
+
+(function() {
+  const field = document.getElementById('copyComboboxField');
+  const dropdown = document.getElementById('copyDropdown');
+  const listEl = document.getElementById('copyDropdownList');
+  const searchEl = document.getElementById('copySearchInput');
+  const emptyEl = document.getElementById('copyDropdownEmpty');
+  const countEl = document.getElementById('copySearchCount');
+  const clearBtn = document.getElementById('copyFieldClear');
+  const fieldText = document.getElementById('copyFieldText');
+  const hiddenVal = document.getElementById('copy_event');
+  const selCard = document.getElementById('copySelectedCard');
+  const selTitle = document.getElementById('copySelTitle');
+  const selMeta = document.getElementById('copySelMeta');
+  const selLocation = document.getElementById('copySelLocation');
+  const selDept = document.getElementById('copySelDept');
+  const selExtra = document.getElementById('copySelExtra');
+  const badge = document.getElementById('copyEventCountBadge');
+  const defaultPlaceholder = '— เลือกหรือพิมพ์ค้นหางานจากชื่อ สถานที่ หรือหน่วยงาน —';
+  if (badge) badge.textContent = `ทั้งหมด ${COPY_EVENTS.length} รายการ`;
+
+  function updateSelectedSummary(ev) {
+    if (!ev) {
+      selCard.style.display = 'none';
+      return;
+    }
+    selTitle.textContent = ev.title || 'ไม่ระบุชื่อภารกิจ';
+    const metaParts = [
+      ev.thai_date || ev.date || 'ไม่ระบุวันที่',
+      ev.time_label || '',
+      ev.category_name || '',
+    ].filter(Boolean);
+    selMeta.innerHTML = metaParts.map((m, idx) =>
+      `${idx > 0 ? '<span aria-hidden="true">·</span>' : ''}<span>${escHtml(m)}</span>`
+    ).join('');
+    if (selLocation) selLocation.textContent = ev.location || '—';
+    if (selDept) selDept.textContent = ev.department || '—';
+    const personTokens = String(ev.description || '').trim().split(/\s+/).filter(Boolean);
+    const extraParts = [ev.Dress || 'ไม่ระบุชุด', personTokens.length ? `${personTokens.length} ผู้รับผิดชอบ` : 'ยังไม่ระบุผู้รับผิดชอบ'];
+    if (selExtra) selExtra.textContent = extraParts.join(' · ');
+    selCard.style.display = 'flex';
+  }
+
+  function renderList(query) {
+    const q = (query || '').trim().toLowerCase();
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'none';
+    const groups = [
+      { label: 'งานที่กำลังจะมาถึง', key: 'upcoming', icon: 'calendar-event-fill' },
+      { label: 'งานที่ผ่านมาแล้ว', key: 'past', icon: 'clock-history' },
+    ];
+    let total = 0;
+    groups.forEach(g => {
+      const items = COPY_EVENTS.filter(ev => {
+        if (ev.group !== g.key) return false;
+        if (!q) return true;
+        const hay = `${ev.title || ''} ${ev.date || ''} ${ev.raw_date || ''} ${ev.location || ''} ${ev.department || ''} ${ev.chairman || ''} ${ev.description || ''}`.toLowerCase();
+        return hay.includes(q);
+      });
+      if (!items.length) return;
+      const gh = document.createElement('div');
+      gh.className = 'copy-group-header';
+      gh.innerHTML = `<i class="bi bi-${g.icon}"></i> <span>${escHtml(g.label)} (${items.length})</span>`;
+      listEl.appendChild(gh);
+      items.forEach(ev => {
+        total++;
+        const div = document.createElement('div');
+        div.className = 'copy-option' + (String(ev.id) === String(hiddenVal.value) ? ' active' : '');
+        const subParts = [ev.date, ev.time_label, ev.location || ev.department].filter(Boolean);
+        div.innerHTML = `
+          <div class="copy-opt-icon ${g.key}"><i class="bi bi-${g.icon}"></i></div>
+          <div class="copy-opt-body">
+            <div class="copy-opt-title">${escHtml(ev.title)}</div>
+            <div class="copy-opt-meta">${subParts.map((s, idx) => `${idx > 0 ? '<span aria-hidden="true">·</span>' : ''}<span>${escHtml(s)}</span>`).join('')}</div>
+          </div>`;
+        div.addEventListener('mousedown', e => {
+          e.preventDefault();
+          hiddenVal.value = ev.id;
+          fieldText.textContent = ev.title;
+          fieldText.classList.add('has-value');
+          field.setAttribute('aria-expanded', 'false');
+          clearBtn.style.display = '';
+          updateSelectedSummary(ev);
+          dropdown.classList.remove('open');
+        });
+        listEl.appendChild(div);
+      });
+    });
+    countEl.textContent = q ? `${total} รายการ` : `${COPY_EVENTS.length} รายการ`;
+    if (!total) emptyEl.style.display = 'block';
+  }
+
+  function positionCopyDropdown() {
+    const r = field.getBoundingClientRect();
+    const maxW = Math.max(240, window.innerWidth - 16);
+    const w = Math.min(r.width, maxW);
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    const spaceBelow = window.innerHeight - r.bottom - 12;
+    const top = spaceBelow >= 200 ? r.bottom + 6 : Math.max(12, r.top - Math.min(360, r.top - 16));
+    dropdown.style.top = top + 'px';
+    dropdown.style.left = left + 'px';
+    dropdown.style.width = w + 'px';
+  }
+
+  field.addEventListener('click', () => {
+    const isOpen = dropdown.classList.contains('open');
+    document.querySelectorAll('.copy-dropdown.open').forEach(d => d.classList.remove('open'));
+    if (!isOpen) {
+      positionCopyDropdown();
+      dropdown.classList.add('open');
+      field.setAttribute('aria-expanded', 'true');
+      renderList('');
+      searchEl.value = '';
+      setTimeout(() => searchEl.focus(), 40);
+    } else {
+      field.setAttribute('aria-expanded', 'false');
+    }
+  });
+  field.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      field.click();
+    }
+  });
+  clearBtn.addEventListener('mousedown', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    hiddenVal.value = '';
+    fieldText.textContent = defaultPlaceholder;
+    fieldText.classList.remove('has-value');
+    field.setAttribute('aria-expanded', 'false');
+    clearBtn.style.display = 'none';
+    updateSelectedSummary(null);
+  });
+  searchEl.addEventListener('input', () => renderList(searchEl.value));
+  document.addEventListener('mousedown', e => {
+    if (!document.getElementById('copyCombobox').contains(e.target) && !dropdown.contains(e.target)) {
+      dropdown.classList.remove('open');
+      field.setAttribute('aria-expanded', 'false');
+    }
+  });
+  window.getCopyEventId = () => hiddenVal.value;
+})();
+
+function findCachedEventById(id) {
+  return COPY_EVENTS.find(ev => String(ev.id) === String(id)) || null;
+}
+
+async function fetchEventDetailsForCopy(id) {
+  const cached = findCachedEventById(id);
+  const apiUrl = '/api/events/' + encodeURIComponent(id);
+  try {
+    const res = await fetch(apiUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const json = await res.json();
+        if (json && json.id) return { ...(cached || {}), ...json };
+      }
+    }
+  } catch (_) {}
+  if (cached) return cached;
+  throw new Error('ไม่สามารถโหลดข้อมูลงานได้');
+}
+
+function renderPreviewSkeleton() {
+  return `
+    <div class="preview-skeleton" aria-hidden="true">
+      <div class="preview-skel-line" style="width:45%"></div>
+      <div class="preview-skel-line" style="width:88%;height:22px"></div>
+      <div class="preview-skel-line" style="width:65%"></div>
+      <div class="preview-skel-line" style="width:100%;height:72px;margin-top:6px"></div>
+    </div>`;
+}
+
+function renderPreviewHtml(data) {
+  const statusText = data.status || 'ปกติ';
+  const statusClass = statusText === 'ยกเลิก' ? 'cancelled' : statusText === 'เลื่อน' ? 'postponed' : 'normal';
+  const statusIcon = statusText === 'ยกเลิก' ? 'bi-x-circle-fill' : statusText === 'เลื่อน' ? 'bi-calendar2-range-fill' : 'bi-check-circle-fill';
+  const thaiDate = data.thai_date || data.date || '—';
+  const tf = (data.time_from || '').slice(0, 5);
+  const tt = (data.time_to || '').slice(0, 5);
+  const timeLabel = data.time_label || (tf ? `${tf}${tt ? ' – ' + tt : ''} น.` : 'ไม่ระบุเวลา');
+  const persons = String(data.description || '').trim().split(/\s+/).filter(Boolean);
+  const coordParts = [data.coordinator_name, data.coordinator_phone].filter(Boolean);
+
+  return `
+    <div class="preview-hero">
+      <div class="preview-kicker">
+        <span>${escHtml(data.category_name || 'ภารกิจราชการ')}</span>
+        <span aria-hidden="true">·</span>
+        <span class="preview-status-text ${statusClass}"><i class="bi ${statusIcon}"></i> ${escHtml(statusText)}</span>
+      </div>
+      <h6 class="preview-title">${escHtml(data.title || 'ไม่ระบุชื่อภารกิจ')}</h6>
+      <div class="preview-datetime-line">
+        <span><i class="bi bi-calendar3"></i> ${escHtml(thaiDate)}</span>
+        <span><i class="bi bi-clock"></i> ${escHtml(timeLabel)}</span>
+      </div>
+    </div>
+    <div class="preview-detail-grid">
+      <div class="preview-field full">
+        <div class="preview-field-label"><i class="bi bi-geo-alt-fill"></i> สถานที่ปฏิบัติงาน</div>
+        <div class="preview-field-value ${data.location ? '' : 'muted'}">${escHtml(data.location || 'ไม่ได้ระบุสถานที่')}</div>
+      </div>
+      <div class="preview-field">
+        <div class="preview-field-label"><i class="bi bi-buildings"></i> หน่วยงานเจ้าของเรื่อง</div>
+        <div class="preview-field-value ${data.department ? '' : 'muted'}">${escHtml(data.department || 'ไม่ได้ระบุ')}</div>
+      </div>
+      <div class="preview-field">
+        <div class="preview-field-label"><i class="bi bi-person-workspace"></i> ประธาน</div>
+        <div class="preview-field-value ${data.chairman ? '' : 'muted'}">${escHtml(data.chairman || 'ไม่ได้ระบุ')}</div>
+      </div>
+      <div class="preview-field">
+        <div class="preview-field-label"><i class="bi bi-person-badge-fill"></i> การแต่งกาย</div>
+        <div class="preview-field-value ${data.Dress ? '' : 'muted'}">${escHtml(data.Dress || 'ไม่ได้ระบุ')}</div>
+      </div>
+      <div class="preview-field">
+        <div class="preview-field-label"><i class="bi bi-telephone-fill"></i> ผู้ประสานงาน</div>
+        <div class="preview-field-value ${coordParts.length ? '' : 'muted'}">${coordParts.length ? escHtml(coordParts.join(' · ')) : 'ไม่ได้ระบุ'}</div>
+      </div>
+      <div class="preview-field full">
+        <div class="preview-field-label"><i class="bi bi-people-fill"></i> ผู้รับผิดชอบ / ผู้ปฏิบัติงาน (${persons.length} รายการ)</div>
+        <div class="preview-field-value">
+          ${persons.length
+            ? `<div class="preview-person-list">${persons.map(p => `<span class="preview-person-item">${escHtml(p)}</span>`).join('')}</div>`
+            : '<span class="muted">ไม่ได้ระบุผู้รับผิดชอบ</span>'}
+        </div>
+      </div>
+      ${data.file_name ? `
+      <div class="preview-field full">
+        <div class="preview-field-label"><i class="bi bi-paperclip"></i> เอกสารแนบเดิม</div>
+        <div class="preview-field-value" style="font-size:.82rem;color:var(--text-muted)">
+          <i class="bi bi-file-earmark-text"></i> ${escHtml(String(data.file_name).split('/').pop() || data.file_name)} (ไฟล์แนบเดิมจะไม่ถูกคัดลอกอัตโนมัติ กรุณาแนบใหม่หากจำเป็น)
+        </div>
+      </div>` : ''}
+    </div>`;
+}
+
+let selectedEventData = null;
+
+async function openPreviewForSelected() {
+  const id = getCopyEventId();
+  if (!id) {
+    showToast('กรุณาเลือกงานที่จะดูตัวอย่างก่อน', 'danger');
+    return;
+  }
+  const modal = document.getElementById('previewModal');
+  const contentEl = document.getElementById('previewContent');
+  const confirmBtn = document.getElementById('confirmCopyBtn');
+  selectedEventData = findCachedEventById(id);
+  modal.classList.add('open');
+
+  if (selectedEventData) {
+    contentEl.innerHTML = renderPreviewHtml(selectedEventData);
+    confirmBtn.disabled = false;
+  } else {
+    contentEl.innerHTML = renderPreviewSkeleton();
+    confirmBtn.disabled = true;
+  }
+
+  try {
+    const freshData = await fetchEventDetailsForCopy(id);
+    selectedEventData = freshData;
+    contentEl.innerHTML = renderPreviewHtml(freshData);
+    confirmBtn.disabled = false;
+  } catch (err) {
+    if (!selectedEventData) {
+      contentEl.innerHTML = `<div class="preview-error-box"><i class="bi bi-exclamation-triangle-fill" style="font-size:1.5rem;color:var(--accent-red);display:block;margin-bottom:.5rem"></i>ไม่สามารถโหลดตัวอย่างข้อมูลงานได้ กรุณาลองใหม่อีกครั้ง</div>`;
+      confirmBtn.disabled = true;
+    }
+  }
+}
+
+document.getElementById('previewEventBtn').addEventListener('click', openPreviewForSelected);
+
+document.getElementById('copyDataBtn').addEventListener('click', async () => {
+  const id = getCopyEventId();
+  if (!id) {
+    showToast('กรุณาเลือกงานที่จะคัดลอกก่อน', 'danger');
+    return;
+  }
+  const btn = document.getElementById('copyDataBtn');
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> กำลังคัดลอก...';
+  try {
+    const data = await fetchEventDetailsForCopy(id);
+    fillFormWithData(data);
+    showToast('คัดลอกข้อมูลเรียบร้อยแล้ว กรุณาเลือกวันที่ที่ต้องการนัดหมาย', 'success');
+  } catch (err) {
+    showToast('ไม่สามารถคัดลอกข้อมูลงานได้ กรุณาลองใหม่', 'danger');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+});
+
+document.getElementById('confirmCopyBtn').addEventListener('click', () => {
+  if (!selectedEventData) {
+    showToast('ไม่พบข้อมูลงานสำหรับคัดลอก', 'danger');
+    return;
+  }
+  fillFormWithData(selectedEventData);
+  closePreviewModal();
+  showToast('คัดลอกข้อมูลเรียบร้อยแล้ว กรุณาเลือกวันที่ที่ต้องการนัดหมาย', 'success');
+});
+
+document.getElementById('previewModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closePreviewModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closePreviewModal();
+    document.querySelectorAll('.copy-dropdown.open').forEach(d => d.classList.remove('open'));
+  }
+});
+
+function closePreviewModal() {
+  document.getElementById('previewModal').classList.remove('open');
+  selectedEventData = null;
+}
+
+function fillFormWithData(data) {
+  document.getElementById('title').value = data.title || '';
+  document.getElementById('location').value = data.location || '';
+  lastAutoCoordPhone = '';
+  document.getElementById('coordinator_name').value = data.coordinator_name || '';
+  document.getElementById('coordinator_phone').value = data.coordinator_phone || '';
+  if (data.coordinator_name && !data.coordinator_phone) {
+    syncCoordinatorPhoneFromName();
+  }
+
+  // Category
+  const catId = data.category_id ? String(data.category_id) : '';
+  document.querySelectorAll('.category-option').forEach(o => {
+    o.classList.toggle('selected', catId !== '' && String(o.dataset.value) === catId);
+  });
+  document.getElementById('category_id').value = catId;
+
+  // Time pickers (both single-day and multi-day pickers stay aligned)
+  const tfHm = data.time_from ? String(data.time_from).substring(0, 5) : '';
+  const ttHm = data.time_to ? String(data.time_to).substring(0, 5) : '';
+  [document.getElementById('time_from'), document.getElementById('multi_time_from')].forEach(el => setPickerValue(el, tfHm, 'H:i'));
+  [document.getElementById('time_to'), document.getElementById('multi_time_to')].forEach(el => setPickerValue(el, ttHm, 'H:i'));
+
+  // Dress + Thai silk color note
+  const rawDress = String(data.Dress || '').trim();
+  const isThaiDress = rawDress.includes('ผ้าไทย');
+  let selectedDressBase = '';
+  let thaiNote = '';
+  if (rawDress) {
+    if (isThaiDress) {
+      selectedDressBase = 'ผ้าไทย';
+      const parenMatch = rawDress.match(/ผ้าไทย\s*\(([^)]+)\)/);
+      if (parenMatch) thaiNote = parenMatch[1].trim();
+      else thaiNote = rawDress.replace(/^ผ้าไทย/, '').trim();
+    } else {
+      const matchedOpt = Array.from(document.querySelectorAll('.dress-card')).find(o => o.dataset.value === rawDress);
+      selectedDressBase = matchedOpt ? matchedOpt.dataset.value : rawDress;
+    }
+  }
+  document.querySelectorAll('.dress-card').forEach(o => {
+    o.classList.toggle('selected', selectedDressBase !== '' && o.dataset.value === selectedDressBase);
+  });
+  document.getElementById('dress').value = selectedDressBase;
+  const addDressWrap = document.getElementById('additionalDressInfo');
+  const addDressInp = document.getElementById('additionalDressInput');
+  addDressWrap.classList.toggle('visible', isThaiDress);
+  addDressInp.value = isThaiDress ? thaiNote : '';
+
+  // Department & Chairman
+  const dInp = document.getElementById('department');
+  if (dInp) dInp.value = data.department || '';
+  const cInp = document.getElementById('chairman');
+  if (cInp) cInp.value = data.chairman || '';
+
+  // Responsible persons
+  const tokens = String(data.description || '').trim().split(/\s+/).filter(Boolean);
+  const everyoneSelected = tokens.includes('จนท.สนง.ปภ.รย(ทุกท่าน)') || tokens.includes('จนท.ปภ.รย(ทุกท่าน)');
+  document.querySelectorAll('.person-card input[type="checkbox"]').forEach(cb => {
+    cb.disabled = false;
+    cb.checked = tokens.includes(cb.value);
+  });
+  if (everyoneSelected) {
+    document.querySelectorAll('.person-card input[type="checkbox"]').forEach(cb => {
+      const isEveryone = cb.value === 'จนท.สนง.ปภ.รย(ทุกท่าน)' || cb.value === 'จนท.ปภ.รย(ทุกท่าน)';
+      const isHead = cb.value === 'หน.ปภ';
+      if (isEveryone || isHead) {
+        cb.checked = true;
+        cb.disabled = isHead;
+      } else {
+        cb.checked = false;
+        cb.disabled = true;
+      }
+    });
+  }
+  syncPersonHiddens();
+  updateStepState();
+  checkScheduleConflict();
+  checkLocationOutOfProvince();
+
+  const dateEl = getActiveDateEl();
+  if (dateEl && !dateEl.value.trim()) {
+    scrollToSection('section-basic');
+    setTimeout(() => dateEl.focus(), 350);
+  }
+}
+
+async function checkScheduleConflict() {
+  const isMulti = getDurationMode() === 'multi';
+  const dateEl = getActiveDateEl();
+  const endDateEl = getActiveEndDateEl();
+  const tfEl = getActiveTimeFromEl();
+  const ttEl = getActiveTimeToEl();
+  const box = document.getElementById('conflictWarningBox');
+  if (!dateEl || !box || !dateEl.value.trim()) {
+    if (box) box.style.display = 'none';
+    return;
+  }
+  try {
+    const params = new URLSearchParams({
+      date: dateEl.value.trim(),
+      time_from: tfEl ? tfEl.value.trim() : '',
+      time_to: ttEl ? ttEl.value.trim() : '',
+    });
+    if (isMulti && endDateEl && endDateEl.value.trim()) {
+      const spanInfo = getMultiDaySpanInfo();
+      if (spanInfo.valid) {
+        params.set('end_date', endDateEl.value.trim());
+      }
+    }
+    const res = await fetch('/api/check-conflict?' + params.toString());
+    if (!res.ok) return;
+    const data = await res.json();
+    const msgs = [];
+    if (data.multi_day && Array.isArray(data.days)) {
+      data.days.forEach((dayInfo) => {
+        const dayParts = [];
+        if (dayInfo.holiday) {
+          const hName = typeof dayInfo.holiday === 'string'
+            ? dayInfo.holiday
+            : (dayInfo.holiday.holiday_name || dayInfo.holiday.name || 'วันหยุดราชการ');
+          dayParts.push(`วันหยุดราชการ/สำคัญ: ${escHtml(hName)}`);
+        }
+        if (dayInfo.overlaps && dayInfo.overlaps.length > 0) {
+          const list = dayInfo.overlaps
+            .map(o => `• ${escHtml(o.title)} (${escHtml(o.time_from)}–${escHtml(o.time_to)} น.${o.location ? ' ณ ' + escHtml(o.location) : ''})`)
+            .join('<br>');
+          dayParts.push(`มีภารกิจช่วงเวลาเดียวกัน ${dayInfo.overlaps.length} รายการ:<br>${list}`);
+        }
+        if (dayParts.length > 0) {
+          msgs.push(`<strong>${escHtml(dayInfo.thai_date || dayInfo.date)}:</strong><br>${dayParts.join('<br>')}`);
+        }
+      });
+    } else {
+      if (data.holiday) {
+        const hName = typeof data.holiday === 'string' ? data.holiday : (data.holiday.holiday_name || data.holiday.name || 'วันหยุดราชการ');
+        msgs.push(`<strong>วันหยุดราชการ/สำคัญ:</strong> ${escHtml(hName)}`);
+      }
+      if (data.overlaps && data.overlaps.length > 0) {
+        const list = data.overlaps.map(o => `• ${escHtml(o.title)} (${escHtml(o.time_from)}–${escHtml(o.time_to)} น.${o.location ? ' ณ ' + escHtml(o.location) : ''})`).join('<br>');
+        msgs.push(`<strong>มีภารกิจในช่วงเวลาเดียวกัน ${data.overlaps.length} รายการ:</strong><br>${list}`);
+      }
+    }
+    if (msgs.length > 0) {
+      box.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i><div>${msgs.join('<hr style="margin:.45rem 0;opacity:.25">')}</div>`;
+      box.style.display = 'flex';
+    } else {
+      box.style.display = 'none';
+    }
+  } catch (e) {}
+}
+
+let locProvinceTimer = null;
+async function checkLocationOutOfProvince() {
+  const locEl = document.getElementById('location');
+  const box = document.getElementById('outOfProvinceHintBox');
+  const txt = document.getElementById('outOfProvinceHintText');
+  if (!locEl || !box || !txt) return;
+  const val = locEl.value.trim();
+  if (!val) {
+    box.style.display = 'none';
+    return;
+  }
+  try {
+    const res = await fetch('/api/check-location-province?location=' + encodeURIComponent(val));
+    if (!res.ok) return;
+    const info = await res.json();
+    if (info && info.isOutOfProvince) {
+      const kw = info.matchedKeyword ? ` (${info.matchedKeyword})` : '';
+      txt.textContent = `ตรวจพบสถานที่นอกจังหวัดระยอง${kw} — ระบบจะเพิ่มข้อมูล "ไปราชการต่างจังหวัด" ให้ผู้ปฏิบัติที่เลือกอัตโนมัติเมื่อบันทึก`;
+      box.style.display = 'flex';
+    } else {
+      box.style.display = 'none';
+    }
+  } catch (e) {}
+}
+
+document.getElementById('date')?.addEventListener('change', () => { checkScheduleConflict(); updateStepState(); });
+document.getElementById('time_from')?.addEventListener('change', () => { checkScheduleConflict(); updateStepState(); });
+document.getElementById('time_to')?.addEventListener('change', () => { checkScheduleConflict(); updateStepState(); });
+document.getElementById('multi_start_date')?.addEventListener('change', () => {
+  syncEndDateMinDate();
+  updateMultiDaySummary();
+  checkScheduleConflict();
+  updateStepState();
+});
+document.getElementById('end_date')?.addEventListener('change', () => {
+  updateMultiDaySummary();
+  checkScheduleConflict();
+  updateStepState();
+});
+document.getElementById('multi_time_from')?.addEventListener('change', () => { checkScheduleConflict(); updateStepState(); });
+document.getElementById('multi_time_to')?.addEventListener('change', () => { checkScheduleConflict(); updateStepState(); });
+document.getElementById('title')?.addEventListener('input', updateStepState);
+document.getElementById('location')?.addEventListener('input', () => {
+  updateStepState();
+  if (locProvinceTimer) clearTimeout(locProvinceTimer);
+  locProvinceTimer = setTimeout(checkLocationOutOfProvince, 250);
+});
+document.getElementById('location')?.addEventListener('change', () => {
+  updateStepState();
+  if (locProvinceTimer) clearTimeout(locProvinceTimer);
+  locProvinceTimer = setTimeout(checkLocationOutOfProvince, 100);
+});
+
+(function restorePostDataSchedule() {
+  const postObj = (INIT_POST_DATA && typeof INIT_POST_DATA === 'object') ? INIT_POST_DATA : {};
+  const pickFirstNonEmpty = (v) => {
+    if (Array.isArray(v)) {
+      const found = v.find(item => String(item || '').trim() !== '');
+      return found != null ? String(found).trim() : '';
+    }
+    return String(v || '').trim();
+  };
+  const initMode = postObj.duration_mode === 'multi' ? 'multi' : 'single';
+  const rawDate = pickFirstNonEmpty(postObj.date);
+  const rawEndDate = pickFirstNonEmpty(postObj.end_date);
+  const rawTf = pickFirstNonEmpty(postObj.time_from);
+  const rawTt = pickFirstNonEmpty(postObj.time_to);
+  if (initMode === 'multi') {
+    setPickerValue(document.getElementById('multi_start_date'), rawDate, 'd/m/Y');
+    setPickerValue(document.getElementById('end_date'), rawEndDate, 'd/m/Y');
+    setPickerValue(document.getElementById('multi_time_from'), rawTf, 'H:i');
+    setPickerValue(document.getElementById('multi_time_to'), rawTt, 'H:i');
+    setDurationMode('multi', { preserveValues: false });
+  } else {
+    if (rawDate) setPickerValue(document.getElementById('date'), rawDate, 'd/m/Y');
+    if (rawTf) setPickerValue(document.getElementById('time_from'), rawTf, 'H:i');
+    if (rawTt) setPickerValue(document.getElementById('time_to'), rawTt, 'H:i');
+    setDurationMode('single', { preserveValues: false });
+  }
+})();
+
+syncPersonHiddens();
+syncCoordinatorPhoneFromName();
+updateMultiDaySummary();
+updateStepState();
+checkLocationOutOfProvince();
+</script>
+</body>
+</html>

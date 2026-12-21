@@ -1,0 +1,12 @@
+{
+  "autoCheckEnabled": true,
+  "autoApplyFrontend": false,
+  "autoApplyPlugins": false,
+  "checkIntervalMinutes": 1,
+  "maintenanceMode": false,
+  "maintenanceMessage": "ระบบกำลังอัปเดตเวอร์ชันแบบ Zero-Downtime กรุณารอสักครู่",
+  "lastCheckedAt": "2026-12-20 19:18:30",
+  "latestAvailableVersion": "3.13.1",
+  "latestAvailableReleaseId": "rel-3.13.1-mxvtb7p1",
+  "manifestFeedUrl": ""
+}

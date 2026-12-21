@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จัดการข้อมูลการแต่งกาย — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/admin_page_styles') %>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'จัดการข้อมูลการแต่งกาย',
+  pageIcon: 'bi-person-lines-fill',
+  activeNav: 'dress'
+}) %>
+
+<%
+  const _dressList = Array.isArray(dressOptions) ? dressOptions : [];
+  const _canMasterEdit = typeof can === 'function' ? can('manage_master_options') : true;
+%>
+
+<main class="app-main adm-main adm-main-narrow">
+  <header class="adm-head">
+    <div class="adm-head-body">
+      <div class="adm-kicker"><i class="bi bi-database-fill-gear" aria-hidden="true"></i> ข้อมูลหลักวาระงาน · <%= typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สนง.ปภ.จ.ระยอง' %></div>
+      <h1 class="adm-title"><i class="bi bi-person-lines-fill" aria-hidden="true"></i> ระเบียบและรูปแบบการแต่งกาย</h1>
+      <p class="adm-desc">กำหนดมาตรฐานการแต่งกายราชการและพิธีการ สำหรับเลือกใช้งานในแบบฟอร์มบันทึกนัดหมาย</p>
+    </div>
+    <% if (_canMasterEdit) { %>
+    <div class="adm-head-actions single-action">
+      <button type="button" class="tb-btn tb-btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+        <i class="bi bi-plus-circle-fill"></i> เพิ่มรูปแบบการแต่งกาย
+      </button>
+    </div>
+    <% } %>
+  </header>
+
+  <% if (!_canMasterEdit) { %>
+  <div class="adm-alert is-info" role="status">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-eye-fill"></i></div>
+      <div>
+        <div class="adm-alert-title">โหมดดูข้อมูลอย่างเดียว</div>
+        <div class="adm-alert-sub">บทบาทของคุณสามารถดูรูปแบบการแต่งกายได้ แต่ไม่มีสิทธิ์เพิ่ม แก้ไข หรือลบข้อมูลตัวเลือกหลัก</div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <section class="adm-panel" aria-label="รายการการแต่งกาย">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title"><i class="bi bi-list-ul" aria-hidden="true"></i> รายการการแต่งกาย</h2>
+      <span class="adm-panel-meta">ทั้งหมด <%= _dressList.length %> รายการ</span>
+    </div>
+
+    <% if (!_dressList.length) { %>
+      <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <h5>ยังไม่มีข้อมูลการแต่งกาย</h5>
+        <p>กดปุ่มเพิ่มรูปแบบการแต่งกายเพื่อเริ่มบันทึกระเบียบชุดราชการ</p>
+      </div>
+    <% } else { %>
+      <!-- Desktop Table View -->
+      <div class="adm-desktop-table">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th class="center" style="width:78px">ลำดับ</th>
+              <th>ชื่อรูปแบบการแต่งกาย</th>
+              <th class="center" style="width:120px">รหัส</th>
+              <% if (_canMasterEdit) { %><th class="right" style="width:185px">จัดการ</th><% } %>
+            </tr>
+          </thead>
+          <tbody>
+            <% _dressList.forEach(function(dress, index) { %>
+            <tr>
+              <td class="center"><span class="adm-row-num"><%= String(index + 1).padStart(2, '0') %></span></td>
+              <td><div class="adm-item-name"><%= dress.name %></div></td>
+              <td class="center"><span class="adm-id-code">#<%= dress.id %></span></td>
+              <% if (_canMasterEdit) { %>
+              <td class="right">
+                <div class="adm-row-actions">
+                  <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editDress(<%= dress.id %>)">
+                    <i class="bi bi-pencil"></i> แก้ไข
+                  </button>
+                  <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="deleteDress(<%= dress.id %>, <%= JSON.stringify(dress.name) %>)">
+                    <i class="bi bi-trash"></i> ลบ
+                  </button>
+                </div>
+              </td>
+              <% } %>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile List View -->
+      <div class="adm-mobile-list">
+        <% _dressList.forEach(function(dress, index) { %>
+        <div class="adm-mobile-item">
+          <div class="adm-mobile-top">
+            <div style="min-width:0;flex:1">
+              <div class="adm-mobile-title"><%= dress.name %></div>
+              <div class="adm-mobile-meta">ลำดับที่ <%= index + 1 %> · รหัส #<%= dress.id %></div>
+            </div>
+          </div>
+          <% if (_canMasterEdit) { %>
+          <div class="adm-mobile-actions">
+            <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editDress(<%= dress.id %>)">
+              <i class="bi bi-pencil"></i> แก้ไข
+            </button>
+            <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="deleteDress(<%= dress.id %>, <%= JSON.stringify(dress.name) %>)">
+              <i class="bi bi-trash"></i> ลบ
+            </button>
+          </div>
+          <% } %>
+        </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
+</main>
+
+<% if (_canMasterEdit) { %>
+<div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>เพิ่มรูปแบบการแต่งกาย</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="addForm" onsubmit="event.preventDefault(); submitAdd();">
+          <div class="mb-2">
+            <label class="form-label" for="addName">ชื่อการแต่งกาย <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="addName" required placeholder="เช่น ชุดปกติขาว, เครื่องแบบสีกากีคอพับแขนยาว">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="tb-btn tb-btn-primary" onclick="submitAdd()"><i class="bi bi-check-lg"></i> บันทึกข้อมูล</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>แก้ไขรูปแบบการแต่งกาย</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="editForm" onsubmit="event.preventDefault(); submitEdit();">
+          <input type="hidden" id="editId">
+          <div class="mb-2">
+            <label class="form-label" for="editName">ชื่อการแต่งกาย <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" id="editName" required placeholder="กรอกชื่อการแต่งกาย">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="tb-btn tb-btn-primary" onclick="submitEdit()"><i class="bi bi-check-circle"></i> บันทึกข้อมูล</button>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+function submitAdd() {
+  const name = document.getElementById('addName').value.trim();
+  if (!name) return Swal.fire({ icon:'warning', title:'กรุณากรอกข้อมูล', text:'กรุณาระบุชื่อรูปแบบการแต่งกาย', confirmButtonColor: '#18181b' });
+  const params = new URLSearchParams();
+  params.append('action', 'add'); params.append('name', name);
+  fetch('/dress', { method: 'POST', body: params }).then(r => r.json()).then(data => {
+    if (data.success) Swal.fire({ icon:'success', title:'สำเร็จ!', text:data.message, confirmButtonColor: '#18181b' }).then(()=>location.reload());
+    else Swal.fire({ icon:'error', title:'เกิดข้อผิดพลาด', text:data.message, confirmButtonColor: '#18181b' });
+  });
+}
+function editDress(id) {
+  const params = new URLSearchParams();
+  params.append('action', 'get'); params.append('id', id);
+  fetch('/dress', { method: 'POST', body: params }).then(r => r.json()).then(data => {
+    if (data.success) {
+      document.getElementById('editId').value = data.data.id;
+      document.getElementById('editName').value = data.data.name;
+      new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+  });
+}
+function submitEdit() {
+  const id = document.getElementById('editId').value;
+  const name = document.getElementById('editName').value.trim();
+  if (!name) return Swal.fire({ icon:'warning', title:'กรุณากรอกข้อมูล', text:'กรุณาระบุชื่อรูปแบบการแต่งกาย', confirmButtonColor: '#18181b' });
+  const params = new URLSearchParams();
+  params.append('action', 'edit'); params.append('id', id); params.append('name', name);
+  fetch('/dress', { method: 'POST', body: params }).then(r => r.json()).then(data => {
+    if (data.success) Swal.fire({ icon:'success', title:'สำเร็จ!', text:data.message, confirmButtonColor: '#18181b' }).then(()=>location.reload());
+    else Swal.fire({ icon:'error', title:'เกิดข้อผิดพลาด', text:data.message, confirmButtonColor: '#18181b' });
+  });
+}
+function deleteDress(id, name) {
+  Swal.fire({
+    title:'ยืนยันการลบ',
+    html:'คุณต้องการลบ "<strong id="delDressTargetName"></strong>" ใช่หรือไม่?',
+    didOpen: function() {
+      const el = document.getElementById('delDressTargetName');
+      if (el) el.textContent = name || '';
+    },
+    icon:'warning', showCancelButton:true, confirmButtonColor:'#e05252', cancelButtonColor:'#64748b',
+    confirmButtonText:'ลบ', cancelButtonText:'ยกเลิก'
+  }).then(res => {
+    if (res.isConfirmed) {
+      const params = new URLSearchParams();
+      params.append('action', 'delete'); params.append('id', id);
+      fetch('/dress', { method: 'POST', body: params }).then(r => r.json()).then(data => {
+        if (data.success) Swal.fire({ icon:'success', title:'สำเร็จ!', text:data.message, confirmButtonColor: '#18181b' }).then(()=>location.reload());
+        else Swal.fire({ icon:'error', title:'เกิดข้อผิดพลาด', text:data.message, confirmButtonColor: '#18181b' });
+      });
+    }
+  });
+}
+</script>
+</body>
+</html>

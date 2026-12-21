@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<% const _isMobPerm = typeof isMobile !== 'undefined' && Boolean(isMobile); %>
+<title>กำหนดสิทธิ์การเข้าถึง (RBAC) — <%= typeof siteBrand !== 'undefined' && siteBrand ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<% if (_isMobPerm) { %><%- include('partials/pwa_head') %><% } %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="<%= _isMobPerm ? 'mobile' : 'desktop' %>" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/admin_page_styles') %>
+<style>
+/* ═══════════════════════════════════════════════════════════════════
+   Enterprise Dual-Layer RBAC Console (Page + Feature Permissions)
+   Supports Desktop (/permissions) & Mobile (/m_permissions) + Dark Mode
+   ═══════════════════════════════════════════════════════════════════ */
+.perm-main {
+  padding-bottom: 1cm;
+  overflow-x: hidden;
+}
+.perm-main.has-mobile-menu {
+  padding-bottom: calc(1cm + env(safe-area-inset-bottom, 0px));
+}
+.perm-main:has(.has-unsaved) {
+  padding-bottom: calc(var(--perm-dock-h, 76px) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Role Coverage Strip */
+.perm-role-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .85rem;
+  margin-bottom: 1rem;
+}
+@media (max-width: 1199px) {
+  .perm-role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .perm-role-grid {
+    grid-template-columns: 1fr;
+    gap: .65rem;
+  }
+}
+
+.perm-role-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: .95rem 1.05rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.perm-role-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--brand-500);
+}
+.perm-role-card.is-admin::before  { background: #dc2626; }
+.perm-role-card.is-editor::before { background: #0284c7; }
+.perm-role-card.is-user::before   { background: #d97706; }
+
+.perm-rc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.perm-rc-title {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-size: .92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.perm-role-card.is-admin .perm-rc-title i  { color: #dc2626; }
+.perm-role-card.is-editor .perm-rc-title i { color: #0284c7; }
+.perm-role-card.is-user .perm-rc-title i   { color: #d97706; }
+[data-theme="dark"] .perm-role-card.is-admin .perm-rc-title i  { color: #f87171; }
+[data-theme="dark"] .perm-role-card.is-editor .perm-rc-title i { color: #38bdf8; }
+[data-theme="dark"] .perm-role-card.is-user .perm-rc-title i   { color: #fbbf24; }
+
+.perm-rc-pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+.perm-rc-sub {
+  font-size: .76rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .55rem;
+}
+.perm-rc-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, .08);
+  overflow: hidden;
+}
+[data-theme="dark"] .perm-rc-bar {
+  background: rgba(255, 255, 255, .10);
+}
+.perm-rc-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .24s ease;
+  background: var(--brand-600);
+}
+.perm-role-card.is-admin .perm-rc-bar-fill  { background: #dc2626; }
+.perm-role-card.is-editor .perm-rc-bar-fill { background: #0284c7; }
+.perm-role-card.is-user .perm-rc-bar-fill   { background: #d97706; }
+
+.perm-rc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-top: auto;
+  padding-top: .25rem;
+  font-size: .74rem;
+  color: var(--text-muted);
+}
+.perm-rc-split {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+.perm-rc-reset-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: .71rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.perm-rc-reset-btn:hover:not(:disabled) {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .perm-rc-reset-btn:hover:not(:disabled) {
+  color: var(--accent-sky);
+  border-color: var(--accent-sky);
+}
+.perm-rc-reset-btn:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+/* Control & Filter Bar */
+.perm-filter-panel {
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: .8rem;
+}
+.perm-toolbar-top {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  flex-wrap: wrap;
+}
+.perm-search-box {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.perm-search-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 3.4rem 0 2.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .87rem;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.perm-search-input:focus {
+  outline: none;
+  border-color: var(--brand-500);
+  box-shadow: 0 0 0 3px rgba(30, 111, 217, .16);
+}
+[data-theme="dark"] .perm-search-input {
+  background: rgba(10, 22, 40, .82);
+}
+.perm-search-icon {
+  position: absolute;
+  left: .85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: .95rem;
+  pointer-events: none;
+}
+.perm-search-kbd {
+  position: absolute;
+  right: .7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  padding: 1px 6px;
+  pointer-events: none;
+  opacity: .75;
+}
+.perm-search-clear {
+  position: absolute;
+  right: .55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: none;
+  font-size: 1rem;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+.perm-search-clear:hover {
+  color: var(--text-primary);
+  background: rgba(15, 23, 42, .08);
+}
+
+.perm-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+.perm-visible-counter {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 0 .35rem;
+}
+.perm-visible-counter strong {
+  color: var(--text-primary);
+}
+
+.perm-filter-rows {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+}
+.perm-filter-group {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.perm-seg-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, .03);
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+[data-theme="dark"] .perm-seg-bar {
+  background: rgba(255, 255, 255, .03);
+}
+.perm-seg-bar::-webkit-scrollbar {
+  display: none;
+}
+.perm-seg-btn {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+}
+.perm-seg-btn:hover {
+  color: var(--text-primary);
+  background: rgba(30, 111, 217, .08);
+}
+[data-theme="dark"] .perm-seg-btn:hover {
+  color: #fff;
+  background: rgba(56, 194, 255, .12);
+}
+.perm-seg-btn.is-active {
+  background: var(--bg-elevated);
+  color: var(--brand-600);
+  box-shadow: var(--shadow-sm);
+}
+[data-theme="dark"] .perm-seg-btn.is-active {
+  background: rgba(56, 194, 255, .18);
+  color: var(--accent-sky);
+}
+.perm-seg-btn.is-primary-active.is-active {
+  background: var(--brand-600);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(30, 111, 217, .24);
+}
+.perm-chip-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .71rem;
+  font-variant-numeric: tabular-nums;
+  opacity: .82;
+}
+
+/* Mobile Focus Role Switcher */
+.perm-mob-role-bar {
+  display: none;
+  flex-direction: column;
+  gap: .55rem;
+  padding: .8rem .95rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, .025);
+}
+[data-theme="dark"] .perm-mob-role-bar {
+  background: rgba(255, 255, 255, .025);
+}
+.perm-mob-role-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.perm-mob-role-tab {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  border-radius: 10px;
+  padding: .5rem .4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 48px;
+  justify-content: center;
+  transition: all .15s ease;
+}
+.perm-mob-role-tab .cnt {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .7rem;
+  font-weight: 600;
+  opacity: .85;
+}
+.perm-mob-role-tab.is-active[data-focus-role="admin"] {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, .10);
+  color: #dc2626;
+}
+.perm-mob-role-tab.is-active[data-focus-role="editor"] {
+  border-color: #0284c7;
+  background: rgba(2, 132, 199, .10);
+  color: #0284c7;
+}
+.perm-mob-role-tab.is-active[data-focus-role="user"] {
+  border-color: #d97706;
+  background: rgba(217, 119, 6, .12);
+  color: #b45309;
+}
+[data-theme="dark"] .perm-mob-role-tab.is-active[data-focus-role="admin"]  { color: #fca5a5; }
+[data-theme="dark"] .perm-mob-role-tab.is-active[data-focus-role="editor"] { color: #38bdf8; }
+[data-theme="dark"] .perm-mob-role-tab.is-active[data-focus-role="user"]   { color: #fbbf24; }
+
+.perm-mob-role-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+
+/* Matrix Table */
+.perm-matrix-wrapper {
+  position: relative;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.perm-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.perm-matrix-table thead th {
+  padding: .85rem 1rem;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: rgba(15, 23, 42, .03);
+  border-bottom: 1px solid var(--border-strong);
+  vertical-align: middle;
+}
+[data-theme="dark"] .perm-matrix-table thead th {
+  background: rgba(255, 255, 255, .035);
+}
+.perm-matrix-table th.fn-col {
+  text-align: center;
+  min-width: 380px;
+}
+.perm-matrix-table th.role-col {
+  width: 162px;
+  text-align: center;
+  border-left: 1px solid var(--border);
+}
+
+.role-head-badge {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.role-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .88rem;
+  font-weight: 700;
+}
+.role-col-admin .role-head-title  { color: #dc2626; }
+.role-col-editor .role-head-title { color: #0284c7; }
+.role-col-user .role-head-title   { color: #b45309; }
+[data-theme="dark"] .role-col-admin .role-head-title  { color: #fca5a5; }
+[data-theme="dark"] .role-col-editor .role-head-title { color: #38bdf8; }
+[data-theme="dark"] .role-col-user .role-head-title   { color: #fbbf24; }
+
+.role-head-sub {
+  font-size: .72rem;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.role-head-bar {
+  width: 82%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, .08);
+  overflow: hidden;
+}
+[data-theme="dark"] .role-head-bar {
+  background: rgba(255, 255, 255, .12);
+}
+.role-head-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .2s ease;
+}
+.role-col-admin .role-head-bar-fill  { background: #dc2626; }
+.role-col-editor .role-head-bar-fill { background: #0284c7; }
+.role-col-user .role-head-bar-fill   { background: #d97706; }
+
+.role-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.role-bulk-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: .69rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
+  line-height: 1.3;
+}
+.role-bulk-btn:hover:not(:disabled) {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+  background: rgba(30, 111, 217, .08);
+}
+[data-theme="dark"] .role-bulk-btn:hover:not(:disabled) {
+  color: var(--accent-sky);
+  border-color: var(--accent-sky);
+}
+.role-bulk-btn:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+.perm-matrix-table td {
+  padding: .82rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  font-size: .87rem;
+  transition: background .14s ease;
+}
+.perm-matrix-table td.perm-role-cell {
+  border-left: 1px solid var(--border);
+}
+
+/* Visual Hierarchy: Page Row vs Feature Row */
+.perm-matrix-table tbody tr.perm-row.is-layer-page td.perm-fn-cell {
+  border-left: 3px solid var(--vc-primary-border);
+  background: var(--vc-surface-subtle);
+}
+.perm-matrix-table tbody tr.perm-row.is-layer-feature td.perm-fn-cell {
+  padding-left: 2.1rem;
+  position: relative;
+}
+.perm-matrix-table tbody tr.perm-row.is-layer-feature td.perm-fn-cell::before {
+  content: '';
+  position: absolute;
+  left: .95rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-strong);
+  opacity: .55;
+}
+.perm-matrix-table tbody tr.perm-row:hover td {
+  background: rgba(30, 111, 217, .035);
+}
+[data-theme="dark"] .perm-matrix-table tbody tr.perm-row:hover td {
+  background: rgba(56, 194, 255, .05);
+}
+.perm-matrix-table tbody tr.perm-row.is-row-modified td {
+  background: rgba(232, 160, 32, .055);
+}
+.perm-role-cell.is-modified {
+  background: rgba(232, 160, 32, .12) !important;
+}
+[data-theme="dark"] .perm-role-cell.is-modified {
+  background: rgba(232, 160, 32, .16) !important;
+}
+.perm-role-cell.is-parent-blocked {
+  background: rgba(245, 158, 11, .08) !important;
+}
+[data-theme="dark"] .perm-role-cell.is-parent-blocked {
+  background: rgba(245, 158, 11, .12) !important;
+}
+
+/* Module Header Rows */
+.perm-cat-row td {
+  background: rgba(30, 111, 217, .06);
+  font-weight: 700;
+  font-size: .84rem;
+  color: var(--text-primary);
+  padding: .65rem 1rem;
+  border-bottom: 1px solid var(--border-strong);
+  border-top: 1px solid var(--border);
+}
+[data-theme="dark"] .perm-cat-row td {
+  background: rgba(56, 194, 255, .085);
+}
+.perm-cat-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: .86rem;
+  cursor: pointer;
+  text-align: left;
+  flex-wrap: wrap;
+}
+.perm-cat-toggle-btn i.perm-cat-chevron {
+  font-size: .78rem;
+  color: var(--text-muted);
+  transition: transform .18s ease;
+}
+.perm-cat-row.is-collapsed .perm-cat-chevron {
+  transform: rotate(-90deg);
+}
+.perm-cat-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .73rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.perm-cat-role-cell {
+  text-align: center;
+  padding: .5rem .6rem !important;
+  border-left: 1px solid var(--border);
+}
+.perm-cat-bulk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: .72rem;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: border-color .14s ease, color .14s ease, background .14s ease;
+}
+.perm-cat-bulk-btn:hover:not(:disabled) {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+  background: rgba(30, 111, 217, .08);
+}
+.perm-cat-bulk-btn.is-all-on {
+  border-color: rgba(16, 185, 129, .45);
+  color: #047857;
+  background: rgba(16, 185, 129, .12);
+}
+[data-theme="dark"] .perm-cat-bulk-btn.is-all-on {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, .18);
+}
+.perm-cat-bulk-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* Function Cell Metadata */
+.perm-fn-title {
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+  line-height: 1.4;
+}
+.perm-layer-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .67rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+.perm-layer-tag.is-page {
+  background: rgba(30, 111, 217, .12);
+  color: #1d4ed8;
+  border: 1px solid rgba(30, 111, 217, .26);
+}
+[data-theme="dark"] .perm-layer-tag.is-page {
+  background: rgba(56, 189, 248, .18);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, .34);
+}
+.perm-layer-tag.is-feature {
+  background: rgba(13, 148, 136, .12);
+  color: #0f766e;
+  border: 1px solid rgba(13, 148, 136, .24);
+}
+[data-theme="dark"] .perm-layer-tag.is-feature {
+  background: rgba(45, 212, 191, .16);
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, .30);
+}
+
+.perm-fn-desc {
+  font-size: .79rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+  line-height: 1.48;
+}
+.perm-fn-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .5rem;
+  margin-top: 5px;
+  font-size: .73rem;
+  color: var(--text-muted);
+}
+.perm-key-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .71rem;
+  color: var(--text-muted);
+  background: transparent;
+  padding: 0;
+}
+.perm-route-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .7rem;
+  color: var(--brand-600);
+  background: rgba(30, 111, 217, .07);
+  border: 1px solid rgba(30, 111, 217, .18);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+[data-theme="dark"] .perm-route-text {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, .12);
+  border-color: rgba(56, 189, 248, .25);
+}
+.perm-dep-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: .71rem;
+  color: var(--text-muted);
+}
+.perm-meta-sep {
+  opacity: .45;
+  user-select: none;
+}
+.perm-mod-inline {
+  font-size: .72rem;
+  font-weight: 700;
+  color: #b45309;
+  display: none;
+}
+.perm-row.is-row-modified .perm-mod-inline {
+  display: inline;
+}
+[data-theme="dark"] .perm-mod-inline {
+  color: #fbbf24;
+}
+
+/* Accessible Switch Component */
+.perm-switch-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 60px;
+  min-height: 44px;
+}
+.perm-switch {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+  cursor: pointer;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.perm-switch.is-locked {
+  cursor: not-allowed;
+  opacity: .74;
+}
+.perm-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+.perm-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background .18s ease, box-shadow .18s ease;
+}
+[data-theme="dark"] .perm-slider {
+  background: #334155;
+}
+.perm-slider::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .24);
+  transition: transform .18s cubic-bezier(.16, 1, .3, 1);
+}
+.perm-switch input:checked + .perm-slider {
+  background: #059669;
+}
+.perm-role-cell.is-parent-blocked .perm-switch input:checked + .perm-slider {
+  background: #d97706;
+  opacity: .72;
+}
+.perm-switch input:checked + .perm-slider::before {
+  transform: translateX(22px);
+}
+.perm-switch input:focus-visible + .perm-slider {
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, .35);
+}
+
+.perm-state-txt {
+  font-size: .68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.perm-state-txt.is-on {
+  color: #059669;
+}
+[data-theme="dark"] .perm-state-txt.is-on {
+  color: #34d399;
+}
+.perm-state-txt.is-blocked {
+  color: #b45309;
+}
+[data-theme="dark"] .perm-state-txt.is-blocked {
+  color: #fbbf24;
+}
+.perm-nondefault-mark {
+  display: none;
+  font-size: .68rem;
+  font-weight: 700;
+  color: var(--brand-600);
+}
+[data-theme="dark"] .perm-nondefault-mark {
+  color: var(--accent-sky);
+}
+.perm-role-cell.is-non-default .perm-nondefault-mark {
+  display: inline;
+}
+
+.perm-mobile-role-label {
+  display: none;
+}
+
+/* Sticky Floating Unsaved Changes Action Dock */
+.perm-save-dock {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 125%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1050;
+  width: min(780px, calc(100vw - 24px));
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-xl);
+  padding: .75rem 1.05rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  transition: transform .22s ease, opacity .2s ease;
+}
+.has-unsaved .perm-save-dock {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+.perm-save-dock-info {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-width: 0;
+  font-size: .84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.perm-save-dock-info i {
+  color: #d97706;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+.perm-save-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-shrink: 0;
+}
+.perm-save-dock-actions .tb-btn {
+  min-height: 38px;
+}
+
+/* Toast Notification */
+.perm-toast-wrap {
+  position: fixed;
+  top: 74px;
+  right: 16px;
+  z-index: 1080;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(400px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.perm-toast {
+  pointer-events: auto;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid #059669;
+  border-radius: 12px;
+  padding: .75rem .95rem;
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  font-size: .83rem;
+  color: var(--text-primary);
+  animation: permToastIn .2s ease;
+}
+.perm-toast.is-warn  { border-left-color: #d97706; }
+.perm-toast.is-error { border-left-color: #dc2626; }
+.perm-toast i { font-size: 1rem; margin-top: 1px; flex-shrink: 0; }
+.perm-toast.is-success i { color: #059669; }
+.perm-toast.is-warn i    { color: #d97706; }
+.perm-toast.is-error i   { color: #dc2626; }
+@keyframes permToastIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Mobile & Responsive Card Mode */
+@media (max-width: 768px) {
+  .perm-mob-role-bar {
+    display: flex;
+  }
+  .perm-matrix-table {
+    display: block;
+    min-width: 0;
+  }
+  .perm-matrix-table thead {
+    display: none;
+  }
+  .perm-matrix-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: .65rem;
+    padding: .8rem;
+  }
+  .perm-matrix-table tr.perm-cat-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    background: rgba(30, 111, 217, .06);
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
+    padding: .6rem .8rem;
+  }
+  [data-theme="dark"] .perm-matrix-table tr.perm-cat-row {
+    background: rgba(56, 194, 255, .10);
+  }
+  .perm-cat-row td {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  .perm-cat-row td:first-child {
+    flex: 1 1 100%;
+    margin-bottom: .15rem;
+  }
+  .perm-cat-role-cell {
+    flex: 1 1 auto;
+  }
+  .perm-matrix-table tr.perm-row {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 13px;
+    padding: .85rem .9rem;
+    gap: .5rem;
+  }
+  .perm-matrix-table tbody tr.perm-row.is-layer-page {
+    border-left: 3px solid var(--vc-primary-border);
+  }
+  .perm-matrix-table tbody tr.perm-row.is-layer-feature {
+    margin-left: .5rem;
+  }
+  .perm-matrix-table tbody tr.perm-row.is-layer-page td.perm-fn-cell,
+  .perm-matrix-table tbody tr.perm-row.is-layer-feature td.perm-fn-cell {
+    border-left: none;
+    background: transparent !important;
+    padding: 0 0 .5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .perm-matrix-table tbody tr.perm-row.is-layer-feature td.perm-fn-cell::before {
+    display: none;
+  }
+  .perm-matrix-table td.perm-role-cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .45rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg-surface);
+    min-height: 48px;
+  }
+  /* Focus Role Filtering on Mobile unless Compare All is toggled */
+  .perm-matrix-wrapper[data-mob-compare="0"] td.perm-role-cell:not(.is-mob-focused),
+  .perm-matrix-wrapper[data-mob-compare="0"] td.perm-cat-role-cell:not(.is-mob-focused) {
+    display: none !important;
+  }
+  .perm-mobile-role-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    font-size: .84rem;
+  }
+  .role-admin .perm-mobile-role-label  { color: #dc2626; }
+  .role-editor .perm-mobile-role-label { color: #0284c7; }
+  .role-user .perm-mobile-role-label   { color: #b45309; }
+  [data-theme="dark"] .role-admin .perm-mobile-role-label  { color: #fca5a5; }
+  [data-theme="dark"] .role-editor .perm-mobile-role-label { color: #38bdf8; }
+  [data-theme="dark"] .role-user .perm-mobile-role-label   { color: #fbbf24; }
+  .perm-switch-wrap {
+    flex-direction: row-reverse;
+    gap: 8px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .perm-search-kbd {
+    display: none;
+  }
+  .perm-search-input {
+    padding-right: 2.5rem;
+  }
+  .perm-save-dock {
+    padding: .6rem .75rem;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  .perm-save-dock-info {
+    font-size: .79rem;
+    flex: 1 1 100%;
+  }
+  .perm-save-dock-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .perm-save-dock-actions .tb-btn {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+    font-size: .8rem;
+  }
+}
+
+@media (max-width: 991px) {
+  #appToolbar,
+  .app-toolbar {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .perm-save-dock,
+  .perm-slider::before,
+  .perm-cat-chevron {
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'กำหนดสิทธิ์การเข้าถึง (RBAC)',
+  pageIcon: 'bi-shield-check',
+  activeNav: 'permissions',
+  hideToolbar: _isMobPerm
+}) %>
+
+<%
+  const _defs = typeof permissionDefs !== 'undefined' && Array.isArray(permissionDefs) ? permissionDefs : [];
+  const _modules = typeof permissionModules !== 'undefined' && Array.isArray(permissionModules) ? permissionModules : [];
+  const _perms = typeof rolePermissions !== 'undefined' && rolePermissions ? rolePermissions : { admin: {}, editor: {}, user: {} };
+  const _effective = typeof effectiveRolePermissions !== 'undefined' && effectiveRolePermissions ? effectiveRolePermissions : _perms;
+  const _defaults = typeof defaultPermissions !== 'undefined' && defaultPermissions ? defaultPermissions : { admin: {}, editor: {}, user: {} };
+  const _sysUrl = _isMobPerm ? '/m_system_settings' : '/system-settings';
+  const _usersUrl = _isMobPerm ? '/m_setting' : '/setting';
+  const _permsUrl = _isMobPerm ? '/m_permissions' : '/permissions';
+  const _auditUrl = _isMobPerm ? '/m_audit' : '/audit';
+  const _actorIsAdmin = Boolean(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
+  const _canFn = typeof can === 'function' ? can : (() => _actorIsAdmin);
+  const _canPageFn = typeof canPage === 'function' ? canPage : _canFn;
+  const _canManagePerms = typeof canManagePermissions !== 'undefined'
+    ? Boolean(canManagePermissions)
+    : _canFn('manage_permissions');
+  const _canSysSettingsPage = _canPageFn('page_system_settings') && (_canFn('manage_system_settings') || _canFn('manage_legal_documents') || _canFn('manage_fail2ban') || _canFn('manage_system_totp'));
+  const _canUsersPage = _canPageFn('page_users');
+  const _canAuditPage = _canPageFn('view_audit_log');
+
+  const _defByKey = {};
+  _defs.forEach(function(d) { _defByKey[d.key] = d; });
+
+  const totalCount = _defs.length;
+  const pageDefs = _defs.filter(d => d.type === 'page');
+  const featureDefs = _defs.filter(d => d.type === 'feature');
+  const totalPages = pageDefs.length;
+  const totalFeatures = featureDefs.length;
+  const criticalCount = _defs.filter(d => d.riskLevel === 'critical').length;
+  const elevatedCount = _defs.filter(d => d.riskLevel === 'elevated').length;
+
+  function calcRoleStats(rKey) {
+    let effAll = 0;
+    let effPages = 0;
+    let effFeatures = 0;
+    let blockedCount = 0;
+    _defs.forEach(function(d) {
+      const raw = Boolean(_perms[rKey] && _perms[rKey][d.key]);
+      const eff = Boolean(_effective[rKey] && _effective[rKey][d.key]);
+      if (eff) {
+        effAll++;
+        if (d.type === 'page') effPages++;
+        else effFeatures++;
+      } else if (raw && d.type === 'feature') {
+        blockedCount++;
+      }
+    });
+    return {
+      effAll,
+      effPages,
+      effFeatures,
+      blockedCount,
+      pct: totalCount > 0 ? Math.round((effAll / totalCount) * 100) : 0,
+    };
+  }
+  const roleStats = {
+    admin: calcRoleStats('admin'),
+    editor: calcRoleStats('editor'),
+    user: calcRoleStats('user'),
+  };
+%>
+
+<div class="perm-toast-wrap" id="permToastWrap" aria-live="polite" aria-atomic="true"></div>
+
+<main class="app-main adm-main adm-main-wide perm-main<%= _isMobPerm ? ' has-mobile-menu' : '' %>">
+  <header class="adm-head">
+    <div class="adm-head-body">
+      <div class="adm-kicker">
+        <i class="bi bi-shield-lock" aria-hidden="true"></i> Enterprise Dual-Layer RBAC · <%= typeof siteBrand !== 'undefined' && siteBrand ? siteBrand.subtitle : 'สนง.ปภ.จ.ระยอง' %>
+      </div>
+      <h1 class="adm-title"><i class="bi bi-shield-check" aria-hidden="true"></i> กำหนดสิทธิ์การเข้าถึงระดับหน้าและฟังก์ชัน</h1>
+      <p class="adm-desc">ควบคุมสิทธิ์ทั้งการเข้าถึงแต่ละหน้า (Page) และปุ่ม/คำสั่งการทำงานย่อย (Feature) ของ Admin, Editor และ User อย่างสมบูรณ์ — สิทธิ์ที่ถูกปิดจะไม่แสดงผลและถูกปฏิเสธทั้ง UI และ API</p>
+    </div>
+    <div class="adm-head-actions cols-3-head">
+      <% if (_canSysSettingsPage) { %>
+      <a href="<%= _sysUrl %>" class="tb-btn tb-btn-ghost"><i class="bi bi-gear-fill"></i> ตั้งค่าระบบ</a>
+      <% } %>
+      <% if (_canUsersPage) { %>
+      <a href="<%= _usersUrl %>" class="tb-btn tb-btn-ghost"><i class="bi bi-people"></i> จัดการผู้ใช้งาน</a>
+      <% } %>
+      <% if (_canAuditPage) { %>
+      <a href="<%= _auditUrl %>" class="tb-btn tb-btn-ghost"><i class="bi bi-journal-check"></i> ประวัติระบบ</a>
+      <% } %>
+    </div>
+  </header>
+
+  <nav class="adm-subnav" aria-label="สลับหมวดหมู่การตั้งค่าระบบและสิทธิ์">
+    <% if (_canSysSettingsPage) { %>
+    <a href="<%= _sysUrl %>" class="adm-subnav-link">
+      <i class="bi bi-sliders2-vertical"></i> ตั้งค่าระบบ
+    </a>
+    <% } %>
+    <% if (_canUsersPage) { %>
+    <a href="<%= _usersUrl %>" class="adm-subnav-link">
+      <i class="bi bi-people-fill"></i> จัดการผู้ใช้งานระบบ
+    </a>
+    <% } %>
+    <a href="<%= _permsUrl %>" class="adm-subnav-link active">
+      <i class="bi bi-shield-check"></i> กำหนดสิทธิ์การเข้าถึง
+    </a>
+  </nav>
+
+  <% if (typeof flashSuccess !== 'undefined' && flashSuccess) { %>
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      <i class="bi bi-check-circle-fill me-1"></i> <%= flashSuccess %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="ปิด"></button>
+    </div>
+  <% } %>
+  <% if (typeof flashError !== 'undefined' && flashError) { %>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i> <%= flashError %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="ปิด"></button>
+    </div>
+  <% } %>
+
+  <!-- 3 Role Coverage Cards + Summary Overview -->
+  <section class="perm-role-grid" aria-label="สรุปสิทธิ์ระดับหน้าและฟังก์ชันตามบทบาท">
+    <article class="perm-role-card">
+      <div class="perm-rc-head">
+        <span class="perm-rc-title"><i class="bi bi-layers-fill"></i> โครงสร้างสิทธิ์ทั้งหมด</span>
+        <span class="perm-rc-pct" id="kpiTotalCount"><%= totalCount %></span>
+      </div>
+      <div class="perm-rc-sub">
+        <span><i class="bi bi-window"></i> ระดับหน้า <strong><%= totalPages %></strong></span>
+        <span>·</span>
+        <span><i class="bi bi-toggles"></i> ระดับฟังก์ชัน <strong><%= totalFeatures %></strong></span>
+      </div>
+      <div class="perm-rc-bar"><div class="perm-rc-bar-fill" style="width:100%"></div></div>
+      <div class="perm-rc-foot">
+        <span><%= _modules.length %> โมดูลหลัก</span>
+        <span>Critical <%= criticalCount %> · Elevated <%= elevatedCount %></span>
+      </div>
+    </article>
+
+    <% ['admin', 'editor', 'user'].forEach(function(rKey) {
+         const st = roleStats[rKey];
+         const rTitle = rKey === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : (rKey === 'editor' ? 'ผู้แก้ไข (Editor)' : 'ผู้ใช้งานทั่วไป (User)');
+         const rIcon = rKey === 'admin' ? 'bi-shield-lock-fill' : (rKey === 'editor' ? 'bi-pencil-square' : 'bi-person-fill');
+         const rDisabled = !_canManagePerms || (rKey === 'admin' && !_actorIsAdmin);
+    %>
+    <article class="perm-role-card is-<%= rKey %>" id="roleCard_<%= rKey %>">
+      <div class="perm-rc-head">
+        <span class="perm-rc-title"><i class="bi <%= rIcon %>"></i> <%= rTitle %></span>
+        <span class="perm-rc-pct" id="cardPct_<%= rKey %>"><%= st.pct %>%</span>
+      </div>
+      <div class="perm-rc-sub">
+        <span>ใช้งานจริง <strong id="cardEff_<%= rKey %>"><%= st.effAll %></strong>/<%= totalCount %> รายการ</span>
+        <span id="cardBlockedWrap_<%= rKey %>" style="<%= st.blockedCount > 0 ? '' : 'display:none;' %>color:#d97706;font-weight:600;">
+          (<span id="cardBlocked_<%= rKey %>"><%= st.blockedCount %></span> ปิดตามหน้า)
+        </span>
+      </div>
+      <div class="perm-rc-bar"><div class="perm-rc-bar-fill" id="cardBar_<%= rKey %>" style="width:<%= st.pct %>%"></div></div>
+      <div class="perm-rc-foot">
+        <span class="perm-rc-split">
+          <span>หน้า <strong id="cardPages_<%= rKey %>"><%= st.effPages %></strong>/<%= totalPages %></span>
+          <span>·</span>
+          <span>ฟังก์ชัน <strong id="cardFeatures_<%= rKey %>"><%= st.effFeatures %></strong>/<%= totalFeatures %></span>
+        </span>
+        <% if (_canManagePerms) { %>
+        <button type="button"
+                class="perm-rc-reset-btn js-reset-single-role"
+                data-role="<%= rKey %>"
+                data-role-label="<%= rTitle %>"
+                <%= rDisabled ? 'disabled title="เฉพาะ Admin เท่านั้นที่รีเซ็ตสิทธิ์ Admin ได้"' : 'title="คืนค่าสิทธิ์เฉพาะบทบาทนี้"' %>>
+          <i class="bi bi-arrow-counterclockwise"></i> รีเซ็ต
+        </button>
+        <% } %>
+      </div>
+    </article>
+    <% }); %>
+  </section>
+
+  <!-- Policy & Action Banner -->
+  <% if (!_canManagePerms) { %>
+  <div class="adm-alert is-warning">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-eye-fill" aria-hidden="true"></i></div>
+      <div>
+        <div class="adm-alert-title">โหมดดูข้อมูลอย่างเดียว (Read-Only)</div>
+        <div class="adm-alert-sub">บัญชีของคุณมีสิทธิ์เปิดดูตารางกำหนดสิทธิ์ (<code>page_permissions</code>) แต่ไม่ได้รับสิทธิ์แก้ไข (<code>manage_permissions</code>) จึงไม่สามารถบันทึกหรือปรับเปลี่ยนสิทธิ์ได้</div>
+      </div>
+    </div>
+  </div>
+  <% } else { %>
+  <div class="adm-alert is-info">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-shield-exclamation" aria-hidden="true"></i></div>
+      <div>
+        <div class="adm-alert-title">นโยบายความปลอดภัยแบบ Dual-Layer (หน้าหลักควบคุมฟังก์ชัน)</div>
+        <div class="adm-alert-sub">
+          ฟังก์ชันย่อยภายในหน้าจะทำงานได้ต่อเมื่อหน้าหลักอย่างน้อยหนึ่งหน้าถูกเปิดใช้งานด้วย · ระบบล็อกสิทธิ์เข้าหน้ากำหนดสิทธิ์และการอัปเดตสำคัญให้ Admin ป้องกันการล็อกตัวเอง
+          <% if (!_actorIsAdmin) { %> · บัญชีปัจจุบันไม่ใช่ Admin จึงแก้ไขได้เฉพาะ Editor และ User<% } %>
+        </div>
+      </div>
+    </div>
+    <div class="adm-alert-actions">
+      <button type="button" id="applyRecommendedBtn" class="tb-btn tb-btn-ghost tb-btn-sm" title="โหลดค่าแนะนำลงตารางเพื่อตรวจสอบก่อนกดบันทึก">
+        <i class="bi bi-magic"></i> โหลดค่าแนะนำ
+      </button>
+      <button type="button" id="openResetAllBtn" class="tb-btn tb-btn-ghost tb-btn-sm">
+        <i class="bi bi-arrow-counterclockwise"></i> คืนค่าเริ่มต้นทั้งหมด
+      </button>
+      <button type="button" id="topSaveBtn" class="tb-btn tb-btn-primary tb-btn-sm">
+        <i class="bi bi-check-circle-fill"></i> บันทึกข้อมูล
+      </button>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Search & Enterprise Filters Panel -->
+  <section class="adm-panel perm-filter-panel" aria-label="ค้นหาและกรองสิทธิ์การใช้งาน">
+    <div class="perm-toolbar-top">
+      <div class="perm-search-box">
+        <i class="bi bi-search perm-search-icon" aria-hidden="true"></i>
+        <input type="text" id="permSearchInput" class="perm-search-input" placeholder="ค้นหาชื่อสิทธิ์ คำอธิบาย คีย์ (key) หรือ URL เส้นทาง (/manage, /m_setting)..." aria-label="ค้นหาสิทธิ์">
+        <span class="perm-search-kbd" id="permSearchKbd">/</span>
+        <button type="button" id="permSearchClear" class="perm-search-clear" title="ล้างการค้นหา" aria-label="ล้างการค้นหา"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="perm-toolbar-actions">
+        <span class="perm-visible-counter">แสดง <strong id="permVisibleCount"><%= totalCount %></strong> / <%= totalCount %> รายการ</span>
+        <button type="button" id="permExpandAllBtn" class="tb-btn tb-btn-ghost tb-btn-sm" title="ขยายทุกโมดูล">
+          <i class="bi bi-arrows-expand"></i> ขยายทั้งหมด
+        </button>
+        <button type="button" id="permCollapseAllBtn" class="tb-btn tb-btn-ghost tb-btn-sm" title="ย่อทุกโมดูล">
+          <i class="bi bi-arrows-collapse"></i> ย่อทั้งหมด
+        </button>
+      </div>
+    </div>
+
+    <div class="perm-filter-rows">
+      <!-- Layer Filter & Risk Filter -->
+      <div class="perm-filter-group">
+        <div class="perm-seg-bar" role="tablist" aria-label="กรองตามระดับสิทธิ์">
+          <button type="button" class="perm-seg-btn is-primary-active is-active" data-layer-filter="all">
+            <span>ทุกระดับ</span> <span class="perm-chip-num"><%= totalCount %></span>
+          </button>
+          <button type="button" class="perm-seg-btn is-primary-active" data-layer-filter="page">
+            <i class="bi bi-window" aria-hidden="true"></i>
+            <span>ระดับหน้า (Page)</span> <span class="perm-chip-num"><%= totalPages %></span>
+          </button>
+          <button type="button" class="perm-seg-btn is-primary-active" data-layer-filter="feature">
+            <i class="bi bi-toggles" aria-hidden="true"></i>
+            <span>ระดับฟังก์ชัน (Feature)</span> <span class="perm-chip-num"><%= totalFeatures %></span>
+          </button>
+        </div>
+
+        <div class="perm-seg-bar" role="tablist" aria-label="กรองตามระดับความเสี่ยง">
+          <button type="button" class="perm-seg-btn is-active" data-risk-filter="all">ความเสี่ยงทั้งหมด</button>
+          <button type="button" class="perm-seg-btn" data-risk-filter="critical">
+            <i class="bi bi-shield-lock-fill text-danger" aria-hidden="true"></i> Critical <span class="perm-chip-num"><%= criticalCount %></span>
+          </button>
+          <button type="button" class="perm-seg-btn" data-risk-filter="elevated">
+            <i class="bi bi-exclamation-diamond text-warning" aria-hidden="true"></i> Elevated <span class="perm-chip-num"><%= elevatedCount %></span>
+          </button>
+          <button type="button" class="perm-seg-btn" data-risk-filter="standard">Standard</button>
+        </div>
+      </div>
+
+      <!-- Module Tabs & Quick State Filters -->
+      <div class="perm-filter-group">
+        <div class="perm-seg-bar" role="tablist" aria-label="กรองตามโมดูล">
+          <button type="button" class="perm-seg-btn is-active" data-mod-filter="all">
+            <span>ทุกโมดูล</span> <span class="perm-chip-num"><%= totalCount %></span>
+          </button>
+          <% _modules.forEach(function(mod) { %>
+          <button type="button" class="perm-seg-btn" data-mod-filter="<%= mod.moduleId %>">
+            <i class="bi <%= mod.categoryIcon %>" aria-hidden="true"></i>
+            <span><%= mod.category %></span>
+            <span class="perm-chip-num"><%= mod.allItems.length %></span>
+          </button>
+          <% }); %>
+        </div>
+
+        <div class="perm-seg-bar" role="tablist" aria-label="ตัวกรองสถานะพิเศษ">
+          <button type="button" class="perm-seg-btn is-active" data-mode-filter="all">ทุกสถานะ</button>
+          <button type="button" class="perm-seg-btn" data-mode-filter="unsaved">
+            <span>ที่กำลังแก้ไข</span> <span class="perm-chip-num" id="modeUnsavedCount">0</span>
+          </button>
+          <button type="button" class="perm-seg-btn" data-mode-filter="non-default">
+            <span>ต่างจากค่าแนะนำ</span> <span class="perm-chip-num" id="modeNonDefaultCount">0</span>
+          </button>
+          <button type="button" class="perm-seg-btn" data-mode-filter="role-diff">Editor ≠ User</button>
+          <button type="button" class="perm-seg-btn" data-mode-filter="blocked">
+            <span>ปิดตามหน้าหลัก</span> <span class="perm-chip-num" id="modeBlockedCount">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Permission Matrix Panel -->
+  <section class="adm-panel" id="permission-matrix" aria-label="ตารางควบคุมสิทธิ์ Dual-Layer">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title">
+        <i class="bi bi-shield-check" aria-hidden="true"></i>
+        <span>ตารางควบคุมสิทธิ์ Admin / Editor / User</span>
+      </h2>
+      <div class="adm-panel-meta">
+        <span><%= _modules.length %> โมดูล · <%= totalPages %> หน้า + <%= totalFeatures %> ฟังก์ชัน</span>
+        <span aria-hidden="true"> · </span>
+        <span id="headerUnsavedMeta">ไม่มีรายการที่รอการบันทึก</span>
+      </div>
+    </div>
+
+    <form method="POST" action="<%= _permsUrl %>" id="permForm">
+      <!-- Dedicated Mobile Focus Role Switcher -->
+      <div class="perm-mob-role-bar" id="permMobRoleBar">
+        <div class="perm-mob-role-tabs" role="tablist" aria-label="เลือกบทบาทที่ต้องการจัดการบนมือถือ">
+          <% ['admin', 'editor', 'user'].forEach(function(rKey, idx) {
+               const rTitle = rKey === 'admin' ? 'Admin' : (rKey === 'editor' ? 'Editor' : 'User');
+               const st = roleStats[rKey];
+          %>
+            <button type="button"
+                    class="perm-mob-role-tab<%= idx === 1 ? ' is-active' : '' %>"
+                    data-focus-role="<%= rKey %>">
+              <span><%= rTitle %></span>
+              <span class="cnt"><span id="mobRoleCount_<%= rKey %>"><%= st.effAll %></span>/<%= totalCount %></span>
+            </button>
+          <% }); %>
+        </div>
+        <div class="perm-mob-role-tools">
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="role-bulk-btn js-mob-focused-bulk" data-val="1" <%= !_canManagePerms ? 'disabled' : '' %>>เปิดทั้งหมดในบทบาทนี้</button>
+            <button type="button" class="role-bulk-btn js-mob-focused-bulk" data-val="0" <%= !_canManagePerms ? 'disabled' : '' %>>ปิดทั้งหมดในบทบาทนี้</button>
+          </div>
+          <button type="button" id="mobCompareToggleBtn" class="role-bulk-btn">
+            <i class="bi bi-layout-three-columns"></i> เปรียบเทียบ 3 บทบาท
+          </button>
+        </div>
+      </div>
+
+      <!-- Matrix Container -->
+      <div class="perm-matrix-wrapper" id="permMatrixWrapper" data-mob-compare="0" data-mob-focus-role="editor">
+        <table class="perm-matrix-table" id="permTable">
+          <thead>
+            <tr>
+              <th class="fn-col">โมดูล หน้าเว็บ และฟังก์ชันการทำงาน</th>
+              <% ['admin', 'editor', 'user'].forEach(function(rKey) {
+                   const rTitle = rKey === 'admin' ? 'Admin' : (rKey === 'editor' ? 'Editor' : 'User');
+                   const rIcon = rKey === 'admin' ? 'bi-shield-lock-fill' : (rKey === 'editor' ? 'bi-pencil-square' : 'bi-person-fill');
+                   const st = roleStats[rKey];
+                   const rColDisabled = !_canManagePerms || (rKey === 'admin' && !_actorIsAdmin);
+              %>
+              <th class="role-col role-col-<%= rKey %>">
+                <div class="role-head-badge">
+                  <div class="role-head-title"><i class="bi <%= rIcon %>" aria-hidden="true"></i> <%= rTitle %></div>
+                  <div class="role-head-sub" id="colHeadCount_<%= rKey %>"><%= st.effAll %>/<%= totalCount %></div>
+                  <div class="role-head-bar"><div class="role-head-bar-fill" id="colHeadBar_<%= rKey %>" style="width:<%= st.pct %>%"></div></div>
+                  <% if (_canManagePerms) { %>
+                  <div class="role-head-actions">
+                    <button type="button" class="role-bulk-btn js-role-bulk" data-role="<%= rKey %>" data-val="1" <%= rColDisabled ? 'disabled title="เฉพาะ Admin เท่านั้นที่ปรับสิทธิ์ Admin ได้"' : '' %>>เปิดหมด</button>
+                    <button type="button" class="role-bulk-btn js-role-bulk" data-role="<%= rKey %>" data-val="0" <%= rColDisabled ? 'disabled title="เฉพาะ Admin เท่านั้นที่ปรับสิทธิ์ Admin ได้"' : '' %>>ปิดหมด</button>
+                  </div>
+                  <% } %>
+                </div>
+              </th>
+              <% }); %>
+            </tr>
+          </thead>
+          <tbody id="permTableBody">
+            <%
+              _modules.forEach(function(mod) {
+                const orderedItems = mod.allItems;
+            %>
+              <tr class="perm-cat-row" data-module="<%= mod.moduleId %>">
+                <td>
+                  <button type="button" class="perm-cat-toggle-btn js-cat-collapse" data-module="<%= mod.moduleId %>" aria-expanded="true">
+                    <i class="bi bi-chevron-down perm-cat-chevron" aria-hidden="true"></i>
+                    <i class="bi <%= mod.categoryIcon %> text-primary" aria-hidden="true"></i>
+                    <span><%= mod.category %></span>
+                    <span class="perm-cat-count">(<%= mod.pages.length %> หน้า · <%= mod.features.length %> ฟังก์ชัน)</span>
+                  </button>
+                </td>
+                <% ['admin', 'editor', 'user'].forEach(function(rKey) {
+                     const rColDisabled = !_canManagePerms || (rKey === 'admin' && !_actorIsAdmin);
+                %>
+                  <td class="perm-cat-role-cell<%= rKey === 'editor' ? ' is-mob-focused' : '' %>" data-role="<%= rKey %>">
+                    <button type="button"
+                            class="perm-cat-bulk-btn js-cat-role-toggle"
+                            data-module="<%= mod.moduleId %>"
+                            data-role="<%= rKey %>"
+                            <%= rColDisabled ? 'disabled' : '' %>
+                            title="สลับเปิด/ปิดทั้งโมดูล '<%= mod.category %>' สำหรับ <%= rKey.toUpperCase() %>">
+                      <span class="js-cat-role-count">0/<%= orderedItems.length %></span>
+                    </button>
+                  </td>
+                <% }); %>
+              </tr>
+              <% orderedItems.forEach(function(def) {
+                   const isPage = def.type === 'page';
+                   const routes = Array.isArray(def.routes) ? def.routes : [];
+                   const parentKeys = Array.isArray(def.parentPageKeys) ? def.parentPageKeys : [];
+                   const parentLabels = parentKeys.map(function(pk) {
+                     return _defByKey[pk] ? _defByKey[pk].label : pk;
+                   });
+                   const searchBlob = [
+                     def.label,
+                     def.description,
+                     def.key,
+                     def.category,
+                     routes.join(' '),
+                     def.scope || '',
+                     parentLabels.join(' ')
+                   ].join(' ').toLowerCase();
+              %>
+                <tr class="perm-row is-layer-<%= def.type %>"
+                    data-module="<%= mod.moduleId %>"
+                    data-key="<%= def.key %>"
+                    data-type="<%= def.type %>"
+                    data-risk="<%= def.riskLevel || 'standard' %>"
+                    data-parents="<%= parentKeys.join(',') %>"
+                    data-search="<%= searchBlob %>">
+                  <td class="perm-fn-cell">
+                    <div class="perm-fn-title">
+                      <span class="perm-layer-tag is-<%= def.type %>">
+                        <i class="bi <%= isPage ? 'bi-window' : 'bi-toggles' %>" aria-hidden="true"></i>
+                        <%= isPage ? 'PAGE · ระดับหน้า' : 'FEATURE · ฟังก์ชัน' %>
+                      </span>
+                      <span><%= def.label %></span>
+                      <% if (def.adminOnly) { %>
+                        <span class="adm-tag adm-tag-danger"><i class="bi bi-shield-lock-fill" aria-hidden="true"></i> เฉพาะ Admin</span>
+                      <% } else if (def.lockAdminTrue) { %>
+                        <span class="adm-tag adm-tag-danger"><i class="bi bi-lock-fill" aria-hidden="true"></i> ล็อกเปิด Admin</span>
+                      <% } else if (def.riskLevel === 'critical') { %>
+                        <span class="adm-tag adm-tag-danger"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> Critical</span>
+                      <% } else if (def.riskLevel === 'elevated') { %>
+                        <span class="adm-tag adm-tag-warning"><i class="bi bi-exclamation-diamond" aria-hidden="true"></i> Elevated</span>
+                      <% } %>
+                    </div>
+                    <div class="perm-fn-desc"><%= def.description %></div>
+                    <div class="perm-fn-meta">
+                      <code class="perm-key-text"><%= def.key %></code>
+                      <% if (routes.length > 0) { %>
+                        <span class="perm-meta-sep" aria-hidden="true">·</span>
+                        <% routes.forEach(function(rt) { %>
+                          <span class="perm-route-text"><%= rt %></span>
+                        <% }); %>
+                      <% } else if (def.scope) { %>
+                        <span class="perm-meta-sep" aria-hidden="true">·</span>
+                        <span><%= def.scope %></span>
+                      <% } %>
+                      <% if (parentLabels.length > 0) { %>
+                        <span class="perm-meta-sep" aria-hidden="true">·</span>
+                        <span class="perm-dep-note"><i class="bi bi-diagram-2" aria-hidden="true"></i> ขึ้นกับหน้า: <%= parentLabels.join(' หรือ ') %></span>
+                      <% } %>
+                      <span class="perm-mod-inline">· กำลังแก้ไข</span>
+                    </div>
+                  </td>
+                  <% ['admin', 'editor', 'user'].forEach(function(rKey) {
+                       const isAdminCoreLock = (rKey === 'admin' && Boolean(def.lockAdminTrue));
+                       const isAdminOnlyNonAdminLock = (rKey !== 'admin' && Boolean(def.adminOnly));
+                       const isAdminColLocked = (rKey === 'admin' && !_actorIsAdmin);
+                       const isReadOnlyLock = !_canManagePerms;
+                       const isLocked = isReadOnlyLock || isAdminCoreLock || isAdminOnlyNonAdminLock || isAdminColLocked;
+                       const isChecked = isAdminCoreLock
+                         ? true
+                         : (isAdminOnlyNonAdminLock ? false : Boolean(_perms[rKey] && _perms[rKey][def.key]));
+                       const defaultVal = Boolean(_defaults[rKey] && _defaults[rKey][def.key]);
+                       const rLabel = rKey === 'admin' ? 'Admin' : (rKey === 'editor' ? 'Editor' : 'User');
+                       const rIcon = rKey === 'admin' ? 'bi-shield-lock-fill' : (rKey === 'editor' ? 'bi-pencil-square' : 'bi-person-fill');
+                       const lockTitle = isReadOnlyLock
+                         ? 'คุณมีสิทธิ์ดูข้อมูลอย่างเดียว ไม่สามารถแก้ไขได้'
+                         : (isAdminCoreLock
+                           ? 'ล็อกเปิดสำหรับ Admin เพื่อป้องกันการล็อกตัวเองออกจากระบบสิทธิ์'
+                           : (isAdminOnlyNonAdminLock
+                             ? 'ฟังก์ชันความมั่นคงสูง สงวนสิทธิ์เฉพาะ Admin เท่านั้น'
+                             : 'เฉพาะ Admin เท่านั้นที่แก้ไขสิทธิ์ของบทบาท Admin ได้'));
+                  %>
+                    <td class="perm-role-cell role-<%= rKey %> text-center<%= isChecked !== defaultVal ? ' is-non-default' : '' %><%= rKey === 'editor' ? ' is-mob-focused' : '' %>"
+                        data-role="<%= rKey %>"
+                        data-key="<%= def.key %>"
+                        data-initial="<%= isChecked ? '1' : '0' %>"
+                        data-default="<%= defaultVal ? '1' : '0' %>">
+                      <span class="perm-mobile-role-label">
+                        <i class="bi <%= rIcon %>" aria-hidden="true"></i> <%= rLabel %>
+                      </span>
+                      <div class="perm-switch-wrap">
+                        <% if (isLocked) { %>
+                          <input type="hidden" name="perm_<%= rKey %>_<%= def.key %>" value="<%= isChecked ? '1' : '0' %>">
+                          <label class="perm-switch is-locked" title="<%= lockTitle %>">
+                            <input type="checkbox"
+                                   <%= isChecked ? 'checked' : '' %>
+                                   disabled
+                                   class="perm-locked-input"
+                                   data-role="<%= rKey %>"
+                                   data-key="<%= def.key %>">
+                            <span class="perm-slider"></span>
+                          </label>
+                          <span class="perm-state-txt <%= isChecked ? 'is-on' : '' %>" data-state-label>
+                            <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                            <span class="js-state-word"><%= isChecked ? 'ล็อกเปิด' : 'ล็อกปิด' %></span>
+                          </span>
+                        <% } else { %>
+                          <label class="perm-switch" title="<%= rLabel %>: <%= def.label %>">
+                            <input type="checkbox"
+                                   name="perm_<%= rKey %>_<%= def.key %>"
+                                   value="1"
+                                   <%= isChecked ? 'checked' : '' %>
+                                   class="perm-input"
+                                   data-role="<%= rKey %>"
+                                   data-key="<%= def.key %>"
+                                   data-module="<%= mod.moduleId %>"
+                                   data-initial="<%= isChecked ? '1' : '0' %>"
+                                   data-default="<%= defaultVal ? '1' : '0' %>">
+                            <span class="perm-slider"></span>
+                          </label>
+                          <span class="perm-state-txt <%= isChecked ? 'is-on' : '' %>" data-state-label>
+                            <span class="js-state-word"><%= isChecked ? 'เปิด' : 'ปิด' %></span>
+                            <span class="perm-nondefault-mark" title="ต่างจากค่าแนะนำ">*</span>
+                          </span>
+                        <% } %>
+                      </div>
+                    </td>
+                  <% }); %>
+                </tr>
+              <% }); %>
+            <% }); %>
+          </tbody>
+        </table>
+
+        <div id="permEmptyState" class="empty-state" style="display:none; padding:2.5rem 1rem; text-align:center;">
+          <i class="bi bi-search" style="font-size:2rem; color:var(--text-muted); opacity:.6;"></i>
+          <h5 style="margin-top:.75rem;">ไม่พบสิทธิ์ที่ตรงกับเงื่อนไขการค้นหา</h5>
+          <p class="text-muted small mb-3">ลองเปลี่ยนคำค้นหา หรือล้างตัวกรองเพื่อดูสิทธิ์ทั้งหมด</p>
+          <button type="button" id="permResetFiltersBtn" class="tb-btn tb-btn-ghost tb-btn-sm">
+            <i class="bi bi-arrow-clockwise"></i> ล้างตัวกรองทั้งหมด
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Action Bar inside Panel -->
+      <div class="adm-panel-head" style="border-top: 1px solid var(--border); border-bottom: none;">
+        <div class="adm-panel-meta">
+          <span>* ดอกจันสีน้ำเงิน = ค่าสิทธิ์ต่างจากค่าแนะนำ · สิทธิ์ระดับ Feature จะมีผลเมื่อเปิดหน้าหลักคู่กัน</span>
+          <span aria-hidden="true"> · </span>
+          <span><%= typeof generationTime !== 'undefined' ? generationTime : '0.000' %>s</span>
+        </div>
+        <% if (_canManagePerms) { %>
+        <div class="adm-panel-actions">
+          <button type="button" id="bottomResetAllBtn" class="tb-btn tb-btn-ghost">
+            <i class="bi bi-arrow-counterclockwise"></i> คืนค่าเริ่มต้น
+          </button>
+          <button type="button" id="bottomSaveBtn" class="tb-btn tb-btn-primary">
+            <i class="bi bi-check-circle-fill"></i> บันทึกข้อมูล
+          </button>
+        </div>
+        <% } %>
+      </div>
+
+      <!-- Sticky Floating Unsaved Changes Dock (Desktop & Mobile) -->
+      <% if (_canManagePerms) { %>
+      <div class="perm-save-dock" role="region" aria-label="บันทึกการเปลี่ยนแปลงสิทธิ์">
+        <div class="perm-save-dock-info">
+          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+          <span>มีการปรับสิทธิ์ที่ยังไม่ได้บันทึก (<strong id="dockUnsavedCount">0</strong> ช่อง)</span>
+        </div>
+        <div class="perm-save-dock-actions">
+          <button type="button" id="discardChangesBtn" class="tb-btn tb-btn-ghost tb-btn-sm">
+            <i class="bi bi-x-circle"></i> ยกเลิก
+          </button>
+          <button type="button" id="dockSaveBtn" class="tb-btn tb-btn-primary tb-btn-sm">
+            <i class="bi bi-check-circle-fill"></i> บันทึกข้อมูล
+          </button>
+        </div>
+      </div>
+      <% } %>
+    </form>
+  </section>
+</main>
+
+<% if (_canManagePerms) { %>
+<!-- Bootstrap Confirmation Modal for Reset (Zero window.confirm) -->
+<div class="modal fade" id="confirmResetModal" tabindex="-1" aria-labelledby="confirmResetModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="background:var(--bg-elevated);color:var(--text-primary);border-color:var(--border-strong);">
+      <div class="modal-header" style="border-color:var(--border);">
+        <h5 class="modal-title" id="confirmResetModalLabel">
+          <i class="bi bi-arrow-counterclockwise text-warning me-2"></i>ยืนยันการคืนค่าสิทธิ์เริ่มต้น
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+      </div>
+      <div class="modal-body" id="confirmResetModalBody">
+        ต้องการคืนค่าสิทธิ์การใช้งานกลับเป็นค่าเริ่มต้นที่แนะนำและบันทึกทันทีหรือไม่?
+      </div>
+      <div class="modal-footer" style="border-color:var(--border);">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="tb-btn tb-btn-primary" id="confirmResetProceedBtn">
+          <i class="bi bi-check-circle-fill"></i> ยืนยันคืนค่าเริ่มต้น
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+
+<script>
+(function() {
+  var POST_URL = <%- JSON.stringify(_permsUrl) %>;
+  var CAN_MANAGE = <%- JSON.stringify(_canManagePerms) %>;
+  var ACTOR_IS_ADMIN = <%- JSON.stringify(_actorIsAdmin) %>;
+  var DEF_META = <%- JSON.stringify(_defs.map(function(d) {
+    return {
+      key: d.key,
+      type: d.type,
+      label: d.label,
+      moduleId: d.moduleId,
+      parentPageKeys: d.parentPageKeys || [],
+      adminOnly: Boolean(d.adminOnly),
+      lockAdminTrue: Boolean(d.lockAdminTrue),
+    };
+  })) %>;
+  var DEF_BY_KEY = {};
+  DEF_META.forEach(function(d) { DEF_BY_KEY[d.key] = d; });
+
+  var permForm = document.getElementById('permForm');
+  var matrixWrapper = document.getElementById('permMatrixWrapper');
+  var searchInput = document.getElementById('permSearchInput');
+  var searchClear = document.getElementById('permSearchClear');
+  var searchKbd = document.getElementById('permSearchKbd');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#permTableBody tr.perm-row'));
+  var catRows = Array.prototype.slice.call(document.querySelectorAll('#permTableBody tr.perm-cat-row'));
+  var emptyState = document.getElementById('permEmptyState');
+  var toastWrap = document.getElementById('permToastWrap');
+
+  var currentLayer = 'all';
+  var currentRisk = 'all';
+  var currentModule = 'all';
+  var currentMode = 'all';
+  var searchQuery = '';
+  var mobFocusRole = 'editor';
+  var mobCompareAll = false;
+  var isBusy = false;
+  var pendingResetRole = null; // null => all allowed roles
+  var collapsedModules = Object.create(null);
+
+  var totalCount = DEF_META.length || 1;
+  var totalPagesCount = DEF_META.filter(function(d) { return d.type === 'page'; }).length;
+  var totalFeaturesCount = DEF_META.filter(function(d) { return d.type === 'feature'; }).length;
+
+  function showToast(message, kind) {
+    if (!toastWrap) return;
+    var type = kind || 'success';
+    var icon = type === 'error' ? 'bi-exclamation-triangle-fill' : (type === 'warn' ? 'bi-info-circle-fill' : 'bi-check-circle-fill');
+    var el = document.createElement('div');
+    el.className = 'perm-toast is-' + type;
+    el.innerHTML = '<i class="bi ' + icon + '" aria-hidden="true"></i><div></div>';
+    el.querySelector('div').textContent = message;
+    toastWrap.appendChild(el);
+    setTimeout(function() {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity .2s ease';
+      setTimeout(function() { el.remove(); }, 220);
+    }, 3600);
+  }
+
+  function getRoleCheckbox(rKey, permKey) {
+    return document.querySelector('td.perm-role-cell[data-role="' + rKey + '"][data-key="' + permKey + '"] input[type="checkbox"]');
+  }
+
+  function getRawVal(rKey, permKey) {
+    var cb = getRoleCheckbox(rKey, permKey);
+    return cb ? Boolean(cb.checked) : false;
+  }
+
+  function isParentSatisfied(rKey, defMeta) {
+    if (!defMeta || defMeta.type !== 'feature' || !defMeta.parentPageKeys || defMeta.parentPageKeys.length === 0) {
+      return true;
+    }
+    return defMeta.parentPageKeys.some(function(pk) {
+      return getRawVal(rKey, pk);
+    });
+  }
+
+  function refreshAll() {
+    var roleCounts = {
+      admin: { effAll: 0, effPages: 0, effFeatures: 0, blocked: 0 },
+      editor: { effAll: 0, effPages: 0, effFeatures: 0, blocked: 0 },
+      user: { effAll: 0, effPages: 0, effFeatures: 0, blocked: 0 },
+    };
+    var modStats = {};
+    var unsavedCells = 0;
+    var nonDefaultRows = 0;
+    var blockedRows = 0;
+
+    rows.forEach(function(row) {
+      var modId = row.getAttribute('data-module') || '';
+      var permKey = row.getAttribute('data-key') || '';
+      var defMeta = DEF_BY_KEY[permKey];
+      if (!modStats[modId]) {
+        modStats[modId] = {
+          total: 0,
+          admin: { eff: 0, unlocked: 0 },
+          editor: { eff: 0, unlocked: 0 },
+          user: { eff: 0, unlocked: 0 },
+        };
+      }
+      modStats[modId].total++;
+
+      var rowModified = false;
+      var rowNonDefault = false;
+      var rowAnyBlocked = false;
+      var edEff = false;
+      var usrEff = false;
+
+      row.querySelectorAll('td.perm-role-cell').forEach(function(cell) {
+        var rKey = cell.getAttribute('data-role') || '';
+        var cb = cell.querySelector('input[type="checkbox"]');
+        var rawChecked = cb ? Boolean(cb.checked) : false;
+        var parentOk = isParentSatisfied(rKey, defMeta);
+        var effVal = rawChecked && parentOk;
+        var blockedByParent = rawChecked && !parentOk;
+        var initial = cell.getAttribute('data-initial') === '1';
+        var defVal = cell.getAttribute('data-default') === '1';
+        var isEditable = Boolean(cb && !cb.disabled && cb.classList.contains('perm-input'));
+
+        if (rKey === 'editor') edEff = effVal;
+        if (rKey === 'user') usrEff = effVal;
+
+        if (roleCounts[rKey]) {
+          if (effVal) {
+            roleCounts[rKey].effAll++;
+            if (defMeta && defMeta.type === 'page') roleCounts[rKey].effPages++;
+            else roleCounts[rKey].effFeatures++;
+          } else if (blockedByParent) {
+            roleCounts[rKey].blocked++;
+          }
+        }
+        if (modStats[modId][rKey]) {
+          if (effVal) modStats[modId][rKey].eff++;
+          if (isEditable) modStats[modId][rKey].unlocked++;
+        }
+
+        var isMod = isEditable && (rawChecked !== initial);
+        var isNonDef = rawChecked !== defVal;
+        cell.classList.toggle('is-modified', isMod);
+        cell.classList.toggle('is-non-default', isNonDef);
+        cell.classList.toggle('is-parent-blocked', blockedByParent);
+
+        if (isMod) {
+          unsavedCells++;
+          rowModified = true;
+        }
+        if (isNonDef) rowNonDefault = true;
+        if (blockedByParent) rowAnyBlocked = true;
+
+        var stateLabel = cell.querySelector('[data-state-label]');
+        if (stateLabel) {
+          var word = stateLabel.querySelector('.js-state-word');
+          stateLabel.classList.toggle('is-on', effVal);
+          stateLabel.classList.toggle('is-blocked', blockedByParent);
+          if (word) {
+            if (!isEditable) {
+              word.textContent = rawChecked ? 'ล็อกเปิด' : 'ล็อกปิด';
+            } else if (blockedByParent) {
+              word.textContent = 'ปิดตามหน้าหลัก';
+            } else {
+              word.textContent = rawChecked ? 'เปิด' : 'ปิด';
+            }
+          }
+        }
+      });
+
+      if (rowNonDefault) nonDefaultRows++;
+      if (rowAnyBlocked) blockedRows++;
+      row.classList.toggle('is-row-modified', rowModified);
+      row.setAttribute('data-unsaved', rowModified ? '1' : '0');
+      row.setAttribute('data-non-default', rowNonDefault ? '1' : '0');
+      row.setAttribute('data-role-diff', edEff !== usrEff ? '1' : '0');
+      row.setAttribute('data-blocked', rowAnyBlocked ? '1' : '0');
+    });
+
+    ['admin', 'editor', 'user'].forEach(function(rKey) {
+      var st = roleCounts[rKey];
+      var pct = Math.round((st.effAll / totalCount) * 100);
+      var el;
+      if ((el = document.getElementById('cardPct_' + rKey))) el.textContent = pct + '%';
+      if ((el = document.getElementById('cardEff_' + rKey))) el.textContent = String(st.effAll);
+      if ((el = document.getElementById('cardBar_' + rKey))) el.style.width = pct + '%';
+      if ((el = document.getElementById('cardPages_' + rKey))) el.textContent = String(st.effPages);
+      if ((el = document.getElementById('cardFeatures_' + rKey))) el.textContent = String(st.effFeatures);
+      if ((el = document.getElementById('cardBlocked_' + rKey))) el.textContent = String(st.blocked);
+      if ((el = document.getElementById('cardBlockedWrap_' + rKey))) el.style.display = st.blocked > 0 ? '' : 'none';
+      if ((el = document.getElementById('colHeadCount_' + rKey))) el.textContent = st.effAll + '/' + totalCount;
+      if ((el = document.getElementById('colHeadBar_' + rKey))) el.style.width = pct + '%';
+      if ((el = document.getElementById('mobRoleCount_' + rKey))) el.textContent = String(st.effAll);
+    });
+
+    document.querySelectorAll('.js-cat-role-toggle').forEach(function(btn) {
+      var modId = btn.getAttribute('data-module') || '';
+      var rKey = btn.getAttribute('data-role') || '';
+      var st = modStats[modId];
+      if (!st || !st[rKey]) return;
+      var cntEl = btn.querySelector('.js-cat-role-count');
+      if (cntEl) cntEl.textContent = st[rKey].eff + '/' + st.total;
+      btn.classList.toggle('is-all-on', st[rKey].eff === st.total && st.total > 0);
+      if (st[rKey].unlocked === 0) btn.disabled = true;
+    });
+
+    var el;
+    if ((el = document.getElementById('modeUnsavedCount'))) el.textContent = String(unsavedCells);
+    if ((el = document.getElementById('modeNonDefaultCount'))) el.textContent = String(nonDefaultRows);
+    if ((el = document.getElementById('modeBlockedCount'))) el.textContent = String(blockedRows);
+    if ((el = document.getElementById('dockUnsavedCount'))) el.textContent = String(unsavedCells);
+    if ((el = document.getElementById('headerUnsavedMeta'))) {
+      el.textContent = unsavedCells > 0
+        ? ('แก้ไขแล้ว ' + unsavedCells + ' ช่อง (ยังไม่บันทึก)')
+        : 'ไม่มีรายการที่รอการบันทึก';
+    }
+    if (permForm) permForm.classList.toggle('has-unsaved', unsavedCells > 0);
+  }
+
+  function applyFilters() {
+    var visibleCount = 0;
+    var modMatchCounts = {};
+    var forceExpand = Boolean(searchQuery || currentLayer !== 'all' || currentRisk !== 'all' || currentModule !== 'all' || currentMode !== 'all');
+
+    rows.forEach(function(row) {
+      var modId = row.getAttribute('data-module') || '';
+      var rType = row.getAttribute('data-type') || '';
+      var rRisk = row.getAttribute('data-risk') || '';
+      var blob = row.getAttribute('data-search') || '';
+
+      var okLayer = currentLayer === 'all' || rType === currentLayer;
+      var okRisk = currentRisk === 'all' || rRisk === currentRisk;
+      var okMod = currentModule === 'all' || modId === currentModule;
+      var okSearch = !searchQuery || blob.indexOf(searchQuery) !== -1;
+
+      var okMode = true;
+      if (currentMode === 'unsaved') okMode = row.getAttribute('data-unsaved') === '1';
+      else if (currentMode === 'non-default') okMode = row.getAttribute('data-non-default') === '1';
+      else if (currentMode === 'role-diff') okMode = row.getAttribute('data-role-diff') === '1';
+      else if (currentMode === 'blocked') okMode = row.getAttribute('data-blocked') === '1';
+
+      if (okLayer && okRisk && okMod && okSearch && okMode) {
+        visibleCount++;
+        modMatchCounts[modId] = (modMatchCounts[modId] || 0) + 1;
+        var isCollapsed = !forceExpand && Boolean(collapsedModules[modId]);
+        row.style.display = isCollapsed ? 'none' : '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+
+    catRows.forEach(function(cRow) {
+      var mId = cRow.getAttribute('data-module') || '';
+      var hasMatch = Boolean(modMatchCounts[mId]);
+      cRow.style.display = hasMatch ? '' : 'none';
+      var isCollapsed = !forceExpand && Boolean(collapsedModules[mId]);
+      cRow.classList.toggle('is-collapsed', isCollapsed);
+      var btn = cRow.querySelector('.js-cat-collapse');
+      if (btn) btn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+    });
+
+    var vc = document.getElementById('permVisibleCount');
+    if (vc) vc.textContent = String(visibleCount);
+    if (emptyState) emptyState.style.display = visibleCount === 0 ? 'block' : 'none';
+  }
+
+  function syncSearchUi() {
+    var hasQ = Boolean(searchQuery);
+    if (searchClear) searchClear.style.display = hasQ ? 'inline-flex' : 'none';
+    if (searchKbd) searchKbd.style.display = hasQ ? 'none' : 'inline-block';
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', function() {
+      searchQuery = (this.value || '').trim().toLowerCase();
+      syncSearchUi();
+      applyFilters();
+    });
+  }
+  if (searchClear) {
+    searchClear.addEventListener('click', function() {
+      searchInput.value = '';
+      searchQuery = '';
+      syncSearchUi();
+      applyFilters();
+      searchInput.focus();
+    });
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === '/' && document.activeElement !== searchInput && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement && document.activeElement.tagName) || '')) {
+      e.preventDefault();
+      if (searchInput) searchInput.focus();
+    } else if (e.key === 'Escape' && document.activeElement === searchInput && searchInput.value) {
+      searchInput.value = '';
+      searchQuery = '';
+      syncSearchUi();
+      applyFilters();
+    }
+  });
+
+  function bindChipGroup(selector, onPick) {
+    var btns = document.querySelectorAll(selector);
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        btns.forEach(function(b) { b.classList.remove('is-active'); });
+        this.classList.add('is-active');
+        onPick(this);
+        applyFilters();
+      });
+    });
+  }
+  bindChipGroup('[data-layer-filter]', function(el) { currentLayer = el.getAttribute('data-layer-filter') || 'all'; });
+  bindChipGroup('[data-risk-filter]', function(el) { currentRisk = el.getAttribute('data-risk-filter') || 'all'; });
+  bindChipGroup('[data-mod-filter]', function(el) { currentModule = el.getAttribute('data-mod-filter') || 'all'; });
+  bindChipGroup('[data-mode-filter]', function(el) { currentMode = el.getAttribute('data-mode-filter') || 'all'; });
+
+  document.querySelectorAll('.js-cat-collapse').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var mId = btn.getAttribute('data-module') || '';
+      if (!mId) return;
+      collapsedModules[mId] = !collapsedModules[mId];
+      applyFilters();
+    });
+  });
+
+  var expandAllBtn = document.getElementById('permExpandAllBtn');
+  var collapseAllBtn = document.getElementById('permCollapseAllBtn');
+  if (expandAllBtn) {
+    expandAllBtn.addEventListener('click', function() {
+      collapsedModules = Object.create(null);
+      applyFilters();
+    });
+  }
+  if (collapseAllBtn) {
+    collapseAllBtn.addEventListener('click', function() {
+      catRows.forEach(function(r) {
+        var mId = r.getAttribute('data-module') || '';
+        if (mId) collapsedModules[mId] = true;
+      });
+      applyFilters();
+    });
+  }
+
+  var resetFiltersBtn = document.getElementById('permResetFiltersBtn');
+  if (resetFiltersBtn) {
+    resetFiltersBtn.addEventListener('click', function() {
+      if (searchInput) searchInput.value = '';
+      searchQuery = '';
+      currentLayer = 'all';
+      currentRisk = 'all';
+      currentModule = 'all';
+      currentMode = 'all';
+      collapsedModules = Object.create(null);
+      document.querySelectorAll('[data-layer-filter]').forEach(function(b) { b.classList.toggle('is-active', b.getAttribute('data-layer-filter') === 'all'); });
+      document.querySelectorAll('[data-risk-filter]').forEach(function(b) { b.classList.toggle('is-active', b.getAttribute('data-risk-filter') === 'all'); });
+      document.querySelectorAll('[data-mod-filter]').forEach(function(b) { b.classList.toggle('is-active', b.getAttribute('data-mod-filter') === 'all'); });
+      document.querySelectorAll('[data-mode-filter]').forEach(function(b) { b.classList.toggle('is-active', b.getAttribute('data-mode-filter') === 'all'); });
+      syncSearchUi();
+      applyFilters();
+    });
+  }
+
+  // Mobile Role Focus Switcher & Compare Mode
+  function syncMobFocus() {
+    if (!matrixWrapper) return;
+    matrixWrapper.setAttribute('data-mob-focus-role', mobFocusRole);
+    matrixWrapper.setAttribute('data-mob-compare', mobCompareAll ? '1' : '0');
+    document.querySelectorAll('td.perm-role-cell, td.perm-cat-role-cell').forEach(function(cell) {
+      cell.classList.toggle('is-mob-focused', cell.getAttribute('data-role') === mobFocusRole);
+    });
+    document.querySelectorAll('.js-mob-focused-bulk').forEach(function(btn) {
+      btn.disabled = !CAN_MANAGE || (mobFocusRole === 'admin' && !ACTOR_IS_ADMIN);
+    });
+  }
+  document.querySelectorAll('.perm-mob-role-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.perm-mob-role-tab').forEach(function(t) { t.classList.remove('is-active'); });
+      this.classList.add('is-active');
+      mobFocusRole = this.getAttribute('data-focus-role') || 'editor';
+      syncMobFocus();
+    });
+  });
+  var mobCompareBtn = document.getElementById('mobCompareToggleBtn');
+  if (mobCompareBtn) {
+    mobCompareBtn.addEventListener('click', function() {
+      mobCompareAll = !mobCompareAll;
+      this.innerHTML = mobCompareAll
+        ? '<i class="bi bi-person-badge"></i> โฟกัสทีละบทบาท'
+        : '<i class="bi bi-layout-three-columns"></i> เปรียบเทียบ 3 บทบาท';
+      syncMobFocus();
+    });
+  }
+
+  if (CAN_MANAGE) {
+    // Individual switch change with smart parent-page auto-enable UX
+    document.querySelectorAll('input.perm-input').forEach(function(inp) {
+      inp.addEventListener('change', function() {
+        var rKey = inp.getAttribute('data-role') || '';
+        var pKey = inp.getAttribute('data-key') || '';
+        var defMeta = DEF_BY_KEY[pKey];
+        if (inp.checked && defMeta && defMeta.type === 'feature' && defMeta.parentPageKeys && defMeta.parentPageKeys.length > 0) {
+          if (!isParentSatisfied(rKey, defMeta)) {
+            var primaryParentKey = defMeta.parentPageKeys[0];
+            var parentInp = document.querySelector('input.perm-input[data-role="' + rKey + '"][data-key="' + primaryParentKey + '"]');
+            if (parentInp && !parentInp.disabled && !parentInp.checked) {
+              parentInp.checked = true;
+              var parentMeta = DEF_BY_KEY[primaryParentKey];
+              showToast('เปิดสิทธิ์หน้า "' + (parentMeta ? parentMeta.label : primaryParentKey) + '" ให้อัตโนมัติเพื่อให้ฟังก์ชันนี้ใช้งานได้', 'warn');
+            }
+          }
+        }
+        refreshAll();
+        applyFilters();
+      });
+    });
+
+    // Role bulk controls
+    function bulkSetRole(rKey, targetState) {
+      if (rKey === 'admin' && !ACTOR_IS_ADMIN) return;
+      document.querySelectorAll('input.perm-input[data-role="' + rKey + '"]').forEach(function(inp) {
+        if (!inp.disabled) inp.checked = targetState;
+      });
+      refreshAll();
+      applyFilters();
+    }
+    document.querySelectorAll('.js-role-bulk').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        bulkSetRole(btn.getAttribute('data-role') || '', btn.getAttribute('data-val') === '1');
+      });
+    });
+    document.querySelectorAll('.js-mob-focused-bulk').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        bulkSetRole(mobFocusRole, btn.getAttribute('data-val') === '1');
+      });
+    });
+
+    // Module per-role toggle
+    document.querySelectorAll('.js-cat-role-toggle').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var modId = btn.getAttribute('data-module') || '';
+        var rKey = btn.getAttribute('data-role') || '';
+        if (rKey === 'admin' && !ACTOR_IS_ADMIN) return;
+        var inputs = Array.prototype.slice.call(
+          document.querySelectorAll('input.perm-input[data-role="' + rKey + '"][data-module="' + modId + '"]')
+        ).filter(function(inp) { return !inp.disabled; });
+        if (!inputs.length) return;
+        var allOn = inputs.every(function(inp) { return inp.checked; });
+        inputs.forEach(function(inp) { inp.checked = !allOn; });
+        refreshAll();
+        applyFilters();
+      });
+    });
+
+    // Load recommended defaults into draft
+    var applyRecBtn = document.getElementById('applyRecommendedBtn');
+    if (applyRecBtn) {
+      applyRecBtn.addEventListener('click', function() {
+        document.querySelectorAll('input.perm-input').forEach(function(inp) {
+          if (!inp.disabled) {
+            inp.checked = inp.getAttribute('data-default') === '1';
+          }
+        });
+        refreshAll();
+        applyFilters();
+        showToast('โหลดค่าแนะนำลงตารางแล้ว กรุณาตรวจสอบและกด "บันทึกข้อมูล" เพื่อยืนยัน', 'warn');
+      });
+    }
+
+    // Discard unsaved edits
+    var discardBtn = document.getElementById('discardChangesBtn');
+    if (discardBtn) {
+      discardBtn.addEventListener('click', function() {
+        document.querySelectorAll('input.perm-input').forEach(function(inp) {
+          if (!inp.disabled) {
+            inp.checked = inp.getAttribute('data-initial') === '1';
+          }
+        });
+        refreshAll();
+        applyFilters();
+        showToast('ยกเลิกการแก้ไขที่ยังไม่บันทึกแล้ว', 'success');
+      });
+    }
+
+    function collectPayloadPermissions() {
+      var map = { admin: {}, editor: {}, user: {} };
+      ['admin', 'editor', 'user'].forEach(function(rKey) {
+        if (rKey === 'admin' && !ACTOR_IS_ADMIN) return;
+        DEF_META.forEach(function(d) {
+          var cb = getRoleCheckbox(rKey, d.key);
+          map[rKey][d.key] = cb ? Boolean(cb.checked) : false;
+        });
+      });
+      return map;
+    }
+
+    function applyServerResponse(data) {
+      var rp = data && data.rolePermissions;
+      if (!rp) return;
+      ['admin', 'editor', 'user'].forEach(function(rKey) {
+        var rData = rp[rKey] || {};
+        DEF_META.forEach(function(d) {
+          var nextVal = Boolean(rData[d.key]);
+          var cell = document.querySelector('td.perm-role-cell[data-role="' + rKey + '"][data-key="' + d.key + '"]');
+          if (!cell) return;
+          cell.setAttribute('data-initial', nextVal ? '1' : '0');
+          var cb = cell.querySelector('input[type="checkbox"]');
+          if (cb) {
+            cb.checked = nextVal;
+            cb.setAttribute('data-initial', nextVal ? '1' : '0');
+          }
+          var hidden = cell.querySelector('input[type="hidden"]');
+          if (hidden) hidden.value = nextVal ? '1' : '0';
+        });
+      });
+      refreshAll();
+      applyFilters();
+    }
+
+    async function savePermissionsAjax() {
+      if (isBusy) return;
+      isBusy = true;
+      var saveBtns = [document.getElementById('topSaveBtn'), document.getElementById('bottomSaveBtn'), document.getElementById('dockSaveBtn')].filter(Boolean);
+      saveBtns.forEach(function(b) { b.disabled = true; });
+      try {
+        var resp = await fetch(POST_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({ action: 'save', permissions: collectPayloadPermissions() }),
+        });
+        var data = await resp.json().catch(function() { return {}; });
+        if (!resp.ok || !data.success) {
+          throw new Error(data.message || 'ไม่สามารถบันทึกข้อมูลสิทธิ์ได้');
+        }
+        applyServerResponse(data);
+        showToast(data.message || 'บันทึกการกำหนดสิทธิ์เรียบร้อยแล้ว', 'success');
+      } catch (err) {
+        showToast((err && err.message) ? err.message : 'เกิดข้อผิดพลาดในการบันทึกสิทธิ์', 'error');
+      } finally {
+        isBusy = false;
+        saveBtns.forEach(function(b) { b.disabled = false; });
+      }
+    }
+
+    ['topSaveBtn', 'bottomSaveBtn', 'dockSaveBtn'].forEach(function(id) {
+      var btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', savePermissionsAjax);
+    });
+
+    if (permForm) {
+      permForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        savePermissionsAjax();
+      });
+    }
+
+    // Reset Modal (Bootstrap 5, zero window.confirm)
+    var resetModalEl = document.getElementById('confirmResetModal');
+    var resetModalBody = document.getElementById('confirmResetModalBody');
+    var resetProceedBtn = document.getElementById('confirmResetProceedBtn');
+    var resetModal = (resetModalEl && typeof bootstrap !== 'undefined') ? new bootstrap.Modal(resetModalEl) : null;
+
+    function openResetModal(roleKey, roleLabel) {
+      pendingResetRole = roleKey || null;
+      if (resetModalBody) {
+        resetModalBody.textContent = roleKey
+          ? ('ยืนยันคืนค่าสิทธิ์ทั้งหมดของบทบาท "' + roleLabel + '" กลับเป็นค่าเริ่มต้นและบันทึกทันทีหรือไม่?')
+          : 'ยืนยันคืนค่าสิทธิ์การใช้งานทุกบทบาทกลับเป็นค่าเริ่มต้นที่แนะนำและบันทึกทันทีหรือไม่?';
+      }
+      if (resetModal) resetModal.show();
+    }
+
+    ['openResetAllBtn', 'bottomResetAllBtn'].forEach(function(id) {
+      var btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', function() { openResetModal(null, ''); });
+    });
+
+    document.querySelectorAll('.js-reset-single-role').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var rKey = btn.getAttribute('data-role') || '';
+        var rLabel = btn.getAttribute('data-role-label') || rKey;
+        if (!rKey || btn.disabled) return;
+        openResetModal(rKey, rLabel);
+      });
+    });
+
+    if (resetProceedBtn) {
+      resetProceedBtn.addEventListener('click', async function() {
+        if (isBusy) return;
+        isBusy = true;
+        resetProceedBtn.disabled = true;
+        try {
+          var resp = await fetch(POST_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ action: 'reset', singleRole: pendingResetRole || undefined }),
+          });
+          var data = await resp.json().catch(function() { return {}; });
+          if (!resp.ok || !data.success) {
+            throw new Error(data.message || 'ไม่สามารถคืนค่าสิทธิ์ได้');
+          }
+          applyServerResponse(data);
+          if (resetModal) resetModal.hide();
+          showToast(data.message || 'คืนค่าสิทธิ์เริ่มต้นเรียบร้อยแล้ว', 'success');
+        } catch (err) {
+          showToast((err && err.message) ? err.message : 'เกิดข้อผิดพลาดในการคืนค่าสิทธิ์', 'error');
+        } finally {
+          isBusy = false;
+          resetProceedBtn.disabled = false;
+        }
+      });
+    }
+  }
+
+  // Warn before leaving with unsaved changes
+  window.addEventListener('beforeunload', function(e) {
+    if (permForm && permForm.classList.contains('has-unsaved') && !isBusy) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
+  syncMobFocus();
+  syncSearchUi();
+  refreshAll();
+  applyFilters();
+})();
+</script>
+</body>
+</html>

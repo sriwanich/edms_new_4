@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>บุคลากรที่ปฏิบัติงานในระบบ</title>
+<meta name="claude:search" content="หน้าจัดการรายชื่อบุคลากรของหน่วยงาน ค้นหา กรองตามตำแหน่ง ดูสถานะปฏิบัติราชการ แก้ไขหรือลบรายชื่อ ดีไซน์โมโนโครมเส้นขอบบางแบบ Vercel รองรับโหมดสว่างและโหมดมืด ใช้ได้ทั้งคอมพิวเตอร์และมือถือ ลักษณะคล้ายแดชบอร์ดรายชื่อพนักงาน (employee directory)">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fafafa;--surface:#fff;--sub:#f5f5f5;--line:#eaeaea;--line2:#d4d4d4;--fg:#0a0a0a;--mid:#525252;--low:#8f8f8f;--btn:#0a0a0a;--btnfg:#fff;--ok:#16a34a;--warn:#b45309;--warnbg:#fffbeb;--warnline:#fde68a;--danger:#e5484d;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--surface:#0a0a0a;--sub:#111;--line:#242424;--line2:#3a3a3a;--fg:#ededed;--mid:#a1a1a1;--low:#707070;--btn:#ededed;--btnfg:#0a0a0a;--ok:#3ecf8e;--warn:#f5b755;--warnbg:#1a1407;--warnline:#3a2d10;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--surface:#0a0a0a;--sub:#111;--line:#242424;--line2:#3a3a3a;--fg:#ededed;--mid:#a1a1a1;--low:#707070;--btn:#ededed;--btnfg:#0a0a0a;--ok:#3ecf8e;--warn:#f5b755;--warnbg:#1a1407;--warnline:#3a2d10;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Geist","Noto Sans Thai",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 20px 48px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0}
+.count{font-size:12px;color:var(--mid);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--surface)}
+.sp{flex:1}
+.sub{width:100%;margin:2px 0 0;color:var(--mid)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--line2);background:var(--sub)}
+.btn.pri{background:var(--btn);color:var(--btnfg);border-color:var(--btn);font-weight:500}.btn.pri:hover{opacity:.86;background:var(--btn)}
+.icon{width:32px;height:32px;padding:0;justify-content:center}
+.icon.del:hover{color:var(--danger)}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.tools{display:flex;gap:8px;margin:24px 0 16px}
+.search{flex:1;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--low)}
+.search:focus-within{border-color:var(--fg)}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0;color:var(--fg)}
+select.btn{appearance:none;padding-right:12px;color:var(--fg)}
+.panel{border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:500;font-size:12px;color:var(--mid);padding:10px 16px;border-bottom:1px solid var(--line);background:var(--sub)}
+td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--sub)}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.av{position:relative;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--sub);display:grid;place-items:center;font-weight:500;font-size:13px;color:var(--mid);flex:none}
+.av i{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--ok);border:2px solid var(--surface)}
+.nm{font-weight:500}.mut{color:var(--mid)}.low{color:var(--low);font-size:13px}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--mid);margin-bottom:2px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.st:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.acting{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12px;color:var(--warn);background:var(--warnbg);border:1px solid var(--warnline);border-radius:6px;padding:4px 8px}
+.act{display:flex;gap:6px;justify-content:flex-end}
+.leave{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--mid);text-decoration:none;margin-top:4px}.leave:hover{color:var(--fg)}
+.cards{display:none}
+.card{padding:16px;border-bottom:1px solid var(--line)}.card:last-child{border-bottom:0}
+.card .top{display:flex;gap:12px;align-items:flex-start}
+.card .meta{display:grid;gap:4px;margin:12px 0}
+.card .meta span{display:flex;gap:8px;align-items:center;color:var(--mid);overflow-wrap:anywhere}
+.card .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.card .foot .leave{margin:0}
+.empty{padding:48px 16px;text-align:center;color:var(--mid)}
+.pager{display:flex;align-items:center;justify-content:space-between;margin-top:16px;color:var(--mid)}
+.pager div{display:flex;gap:4px}
+.pg{min-width:32px;padding:0 8px;justify-content:center;height:32px}
+.pg[aria-current=page]{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+.pg:disabled{opacity:.4;cursor:default}
+dialog{border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);padding:20px;width:min(360px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{font-size:16px;margin:0 0 4px}dialog p{margin:0 0 16px;color:var(--mid)}
+dialog .row{display:flex;gap:8px;justify-content:flex-end}
+.btn.dng{background:var(--danger);border-color:var(--danger);color:#fff}
+@media(max-width:720px){
+.wrap{padding:20px 16px 32px}
+table{display:none}.cards{display:block}
+.tools{flex-wrap:wrap}.search{flex-basis:100%}select.btn{flex:1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+<symbol id="i-e" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></symbol>
+<symbol id="i-d" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+<symbol id="i-p" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-ph" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+<symbol id="i-m" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+<symbol id="i-c" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></symbol>
+<symbol id="i-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="i-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-t" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+<symbol id="i-a" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="m9 13-1 8 4-2 4 2-1-8"/></symbol>
+</defs></svg>
+
+<main class="wrap">
+  <header>
+    <h1>บุคลากรที่ปฏิบัติงานในระบบ</h1>
+    <span class="count" id="count">0</span>
+    <span class="sp"></span>
+    <button class="btn icon" id="theme" aria-label="สลับโหมดสว่าง/มืด"><svg><use href="#i-t"/></svg></button>
+    <button class="btn pri"><svg><use href="#i-p"/></svg>เพิ่มบุคลากร</button>
+    <p class="sub">จัดการข้อมูลบุคลากรของหน่วยงานอย่างเป็นระบบ</p>
+  </header>
+
+  <div class="tools">
+    <label class="search"><svg><use href="#i-s"/></svg><input id="q" type="search" placeholder="ค้นหาชื่อ ตำแหน่ง หรือหน่วยงาน…" aria-label="ค้นหา"></label>
+    <select class="btn" id="role" aria-label="กรองตามตำแหน่ง"><option value="">ทั้งหมด</option><option>ผู้บริหาร</option><option>เจ้าหน้าที่</option><option>ผู้ปฏิบัติงาน</option></select>
+  </div>
+
+  <section class="panel">
+    <table>
+      <thead><tr><th>บุคลากร</th><th>ตำแหน่ง / หน่วยงาน</th><th>ติดต่อ</th><th>สถานะ</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <nav class="pager" aria-label="เปลี่ยนหน้า"><span id="total"></span><div id="pg"></div></nav>
+</main>
+
+<dialog id="dlg"><h2>ลบบุคลากร</h2><p id="dmsg"></p><div class="row"><button class="btn" id="no">ยกเลิก</button><button class="btn dng" id="yes">ลบ</button></div></dialog>
+
+<script>
+let data=[
+ {n:"วิชิต สุทรโส",r:"ผู้บริหาร",u:"หัวหน้าสำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง",p:"0899696765",e:"suthiso@dpmpry.go.th"},
+ {n:"เจษฎา สุนทรารชุน",r:"เจ้าหน้าที่",u:"ฝ่ายป้องกันและปฏิบัติการ",p:"038694129",e:"jessada@dpmpry.go.th",a:"รักษาการ รก.หน.กลุ่มฯ (หัวหน้ากลุ่มงานยุทธศาสตร์และการจัดการ)",e2:"sunced255@gmail.com"},
+ {n:"พิชญา เชื้อกับทิม",r:"ผู้ปฏิบัติงาน",u:"ฝ่ายสงเคราะห์ฯ"}
+];
+const SIZE=2;let page=1,del=null;
+const $=s=>document.querySelector(s),ic=n=>`<svg><use href="#i-${n}"/></svg>`;
+const init=n=>n.trim().slice(0,1);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function filtered(){const q=$("#q").value.trim().toLowerCase(),r=$("#role").value;
+ return data.map((d,i)=>({...d,i})).filter(d=>(!r||d.r===r)&&(!q||[d.n,d.r,d.u,d.e].join(" ").toLowerCase().includes(q)))}
+const av=d=>`<span class="av">${esc(init(d.n))}<i></i></span>`;
+const acts=d=>`<div class="act"><button class="btn icon" aria-label="แก้ไข ${esc(d.n)}">${ic("e")}</button><button class="btn icon del" data-del="${d.i}" aria-label="ลบ ${esc(d.n)}">${ic("d")}</button></div>`;
+const leave=`<a class="leave" href="#">${ic("c")}บันทึกการลา / ไปราชการ${ic("r")}</a>`;
+const none="ไม่พบบุคลากรที่ตรงกับการค้นหา ลองเปลี่ยนคำค้นหรือตัวกรอง";
+function render(){
+ const all=filtered(),pages=Math.max(1,Math.ceil(all.length/SIZE));page=Math.min(page,pages);
+ const list=all.slice((page-1)*SIZE,page*SIZE);
+ $("#count").textContent=data.length+" ท่าน";
+ $("#total").textContent="ทั้งหมด "+all.length+" ท่าน";
+ $("#rows").innerHTML=list.map(d=>`<tr>
+  <td><div class="who">${av(d)}<div><div class="nm">${esc(d.n)}</div><div class="low">${esc(d.e||"—")}</div></div></div></td>
+  <td><span class="tag">${esc(d.r)}</span><div class="mut">${esc(d.u)}</div>${d.a?`<div class="acting">${ic("a")}<span>${esc(d.a)}</span></div>`:""}</td>
+  <td>${d.p?`<div>${esc(d.p)}</div>`:'<span class="low">—</span>'}${d.e2?`<div class="low">${esc(d.e2)}</div>`:""}</td>
+  <td><span class="st">ปฏิบัติราชการปกติ</span><br>${leave}</td>
+  <td>${acts(d)}</td></tr>`).join("");
+ $("#cards").innerHTML=list.map(d=>`<article class="card">
+  <div class="top">${av(d)}<div style="flex:1;min-width:0"><div class="nm">${esc(d.n)}</div><span class="tag">${esc(d.r)}</span><div class="mut">${esc(d.u)}</div></div>${acts(d)}</div>
+  ${d.p||d.e?`<div class="meta">${d.p?`<span>${ic("ph")}${esc(d.p)}</span>`:""}${d.e?`<span>${ic("m")}${esc(d.e)}</span>`:""}${d.e2?`<span>${ic("m")}${esc(d.e2)}</span>`:""}</div>`:""}
+  ${d.a?`<div class="acting">${ic("a")}<span>${esc(d.a)}</span></div>`:""}
+  <div class="foot"><span class="st">ปฏิบัติราชการปกติ</span>${leave}</div></article>`).join("");
+ if(!list.length){$("#rows").innerHTML=`<tr><td colspan="5" class="empty">${none}</td></tr>`;$("#cards").innerHTML=`<div class="empty">${none}</div>`}
+ let b=`<button class="btn pg" ${page<2?"disabled":""} data-p="${page-1}" aria-label="ก่อนหน้า">${ic("l")}</button>`;
+ for(let i=1;i<=pages;i++)b+=`<button class="btn pg" data-p="${i}" ${i===page?'aria-current="page"':""}>${i}</button>`;
+ b+=`<button class="btn pg" ${page>=pages?"disabled":""} data-p="${page+1}" aria-label="ถัดไป">${ic("r")}</button>`;
+ $("#pg").innerHTML=b;
+}
+document.addEventListener("click",e=>{
+ const p=e.target.closest("[data-p]");if(p&&!p.disabled){page=+p.dataset.p;render()}
+ const d=e.target.closest("[data-del]");if(d){del=+d.dataset.del;$("#dmsg").textContent="ต้องการลบ "+data[del].n+" ออกจากระบบหรือไม่";$("#dlg").showModal()}
+});
+$("#no").onclick=()=>$("#dlg").close();
+$("#yes").onclick=()=>{data.splice(del,1);$("#dlg").close();render()};
+$("#q").oninput=$("#role").onchange=()=>{page=1;render()};
+$("#theme").onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"};
+render();
+</script>
+</body>
+</html>

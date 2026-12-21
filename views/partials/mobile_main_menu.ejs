@@ -1,0 +1,1167 @@
+<%
+  if (typeof locals._mobileDrawerRendered === 'undefined') {
+    locals._mobileDrawerRendered = true;
+
+    const _u = typeof currentUser !== 'undefined' ? currentUser : null;
+    const _isAdmin = Boolean(_u && _u.role === 'admin');
+    const _can = typeof can === 'function' ? can : (() => _isAdmin);
+    const _canPage = typeof canPage === 'function' ? canPage : _can;
+    const _hasMasterMenu = _canPage('page_persons') || _canPage('page_positions') || _canPage('page_duty_status') || _canPage('page_ceremonial_teams') || _canPage('page_departments') || _canPage('page_chairman') || _canPage('page_dress') || _canPage('page_categories') || _can('manage_changelog');
+    const _liveBoardHref = '/shows';
+    const _reportCompactOnly = Boolean(_u && _u.report_compact_only);
+    const _canViewStdReport = _can('view_report') && !_reportCompactOnly;
+    const _canViewCompactReport = _can('view_report_compact');
+    const _canViewAnyReport = _canViewStdReport || _canViewCompactReport;
+    const _reportHref = _canViewStdReport ? '/report' : '/report?format=compact';
+    const _active = typeof activeNav !== 'undefined' ? activeNav : '';
+    const _mTotpSysOn = typeof totpSystemConfig !== 'undefined' && totpSystemConfig ? Boolean(totpSystemConfig.enabled) : true;
+    const _mTotpUserOn = Boolean(typeof currentUserTotpEnabled !== 'undefined' ? currentUserTotpEnabled : (_u && _u.totp_enabled));
+    const _mCanUseTotp = Boolean(_u) && _mTotpSysOn && _can('use_totp_2fa');
+    
+    // User info for drawer header card
+    const _uName = _u ? ((_u.first_name || '').trim() + ' ' + (_u.last_name || '').trim()).trim() || _u.username || 'ผู้ใช้งาน' : 'ผู้ใช้งาน';
+    const _uRoleKey = _u ? (_u.role === 'admin' ? 'admin' : (_u.role === 'editor' ? 'editor' : 'user')) : 'user';
+    const _uRoleLabel = _uRoleKey === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : (_uRoleKey === 'editor' ? 'ผู้แก้ไขข้อมูล (Editor)' : 'ผู้ใช้งานทั่วไป (User)');
+    const _uAvatar = _u ? ((typeof getAvatarForUsername === 'function' ? getAvatarForUsername(_u.username) : '') || _u.profile_image || _u.avatar || '') : '';
+    const _uInitial = _uName.charAt(0).toUpperCase() || 'U';
+%>
+<style>
+/* ── Floating Edge Pull Tab (เลื่อนขึ้น-ลง และลากย้ายฝั่งซ้าย-ขวาพร้อม Snap อัตโนมัติ) ── */
+.mobile-edge-tab {
+  position: fixed;
+  right: 0;
+  top: clamp(150px, 26vh, 230px);
+  z-index: 1045;
+  width: 34px;
+  height: 58px;
+  border-radius: 12px 0 0 12px;
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  border: 1px solid var(--vc-border-strong);
+  border-right: none;
+  box-shadow: var(--vc-shadow-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform var(--vc-dur-base) var(--vc-ease), opacity var(--vc-dur-fast) ease, background-color var(--vc-dur-fast) ease, border-radius var(--vc-dur-fast) ease;
+  touch-action: none;
+}
+.mobile-edge-tab.is-left {
+  left: 0;
+  right: auto;
+  border-radius: 0 12px 12px 0;
+  border-left: none;
+  border-right: 1px solid var(--vc-border-strong);
+}
+.mobile-edge-tab:not(.is-dragging):hover,
+.mobile-edge-tab:not(.is-dragging):active {
+  transform: translateX(-3px);
+  background: var(--vc-primary-hover);
+}
+.mobile-edge-tab.is-left:not(.is-dragging):hover,
+.mobile-edge-tab.is-left:not(.is-dragging):active {
+  transform: translateX(3px);
+}
+.mobile-edge-tab.is-dragging {
+  transition: none !important;
+  cursor: grabbing;
+  opacity: 0.92;
+  transform: scale(1.04);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+.mobile-edge-tab.is-dragging.is-floating {
+  border-radius: 12px;
+  border: 1px solid var(--vc-border-strong);
+}
+.mobile-edge-tab.is-snapping {
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              top 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              border-radius 0.2s ease,
+              transform 0.2s ease,
+              opacity var(--vc-dur-fast) ease,
+              background-color var(--vc-dur-fast) ease;
+}
+.mobile-edge-tab .edge-tab-chevron {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--vc-primary-text);
+  line-height: 1;
+  transition: transform var(--vc-dur-fast) ease;
+}
+.mobile-edge-tab.is-left .edge-tab-chevron {
+  transform: rotate(180deg);
+}
+.mobile-edge-tab .edge-tab-grid {
+  font-size: 0.7rem;
+  color: var(--vc-primary-text);
+  opacity: .8;
+  line-height: 1;
+}
+body.mobile-drawer-open .mobile-edge-tab {
+  transform: translateX(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+body.mobile-drawer-open .mobile-edge-tab.is-left {
+  transform: translateX(-100%);
+}
+@media (min-width: 992px) {
+  .mobile-edge-tab {
+    display: none !important;
+  }
+}
+
+/* ── Mobile Slide-in Drawer (จากฝั่งขวา) ── */
+.mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--vc-overlay-bg);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1055;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--vc-dur-base) var(--vc-ease), visibility var(--vc-dur-base);
+}
+body.mobile-drawer-open .mobile-drawer-backdrop {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.mobile-drawer-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1060;
+  width: min(372px, 90vw);
+  max-width: 380px;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-strong);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.32s;
+  will-change: transform;
+}
+body.mobile-drawer-open .mobile-drawer-panel {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+/* Drawer Header */
+.m-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .9rem 1.1rem;
+  border-bottom: 1px solid var(--vc-border);
+  background: var(--vc-surface-subtle);
+  flex-shrink: 0;
+}
+.m-drawer-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--vc-text);
+}
+.m-drawer-title-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--vc-radius-sm);
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+}
+.m-drawer-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--vc-radius-sm);
+  border: 1px solid var(--vc-border-strong);
+  background: var(--vc-surface);
+  color: var(--vc-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background-color var(--vc-dur-fast) ease, color var(--vc-dur-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-drawer-close-btn:hover {
+  background: var(--vc-surface-hover);
+  color: var(--vc-text);
+}
+
+/* User Card in Drawer */
+.m-drawer-user-card {
+  padding: .8rem 1.1rem;
+  border-bottom: 1px solid var(--vc-border);
+  background: var(--vc-surface);
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  flex-shrink: 0;
+}
+.m-drawer-user-avatar {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid var(--vc-border-strong);
+  background: var(--vc-primary-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vc-primary-text);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.m-drawer-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.m-drawer-user-info {
+  flex: 1;
+  min-width: 0;
+}
+.m-drawer-user-name {
+  font-size: .87rem;
+  font-weight: 600;
+  color: var(--vc-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-drawer-user-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: .7rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--vc-radius-xs);
+  border: 1px solid transparent;
+}
+.m-drawer-user-role.admin {
+  background: var(--vc-danger-bg);
+  color: var(--vc-danger);
+  border-color: var(--vc-danger-border);
+}
+.m-drawer-user-role.editor {
+  background: var(--vc-warning-bg);
+  color: var(--vc-warning);
+  border-color: var(--vc-warning-border);
+}
+.m-drawer-user-role.user {
+  background: var(--vc-surface-subtle);
+  color: var(--vc-text-secondary);
+  border-color: var(--vc-border-strong);
+}
+
+/* Drawer Body (Scrollable) */
+.m-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: .85rem 1rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Group & Section Headers */
+.m-menu-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border);
+  border-radius: var(--vc-radius-lg);
+  padding: .45rem;
+}
+.m-menu-group-title {
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--vc-text-muted);
+  padding: .15rem .45rem .35rem;
+  margin-bottom: .1rem;
+  border-bottom: 1px solid var(--vc-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.m-menu-group-title i {
+  color: var(--vc-text-muted);
+  font-size: .82rem;
+}
+
+/* Menu Items */
+.m-menu-item {
+  display: flex;
+  align-items: center;
+  gap: .68rem;
+  padding: .48rem .6rem;
+  min-height: 44px;
+  border-radius: var(--vc-radius-sm);
+  color: var(--vc-text-secondary);
+  text-decoration: none;
+  font-size: .86rem;
+  font-weight: 500;
+  transition: background-color var(--vc-dur-fast) ease, color var(--vc-dur-fast) ease;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.m-menu-item:hover,
+.m-menu-item:focus-visible {
+  background: var(--vc-surface-hover);
+  color: var(--vc-text);
+}
+.m-menu-item.active-menu {
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  font-weight: 600;
+}
+
+.m-menu-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--vc-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .95rem;
+  flex-shrink: 0;
+  background: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  color: var(--vc-text-secondary);
+}
+.m-menu-icon.rose { color: var(--vc-danger); }
+.m-menu-item.active-menu .m-menu-icon {
+  background: transparent;
+  border-color: transparent;
+  color: var(--vc-primary-text);
+}
+
+.m-menu-text {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-menu-arrow {
+  font-size: .72rem;
+  color: var(--vc-text-muted);
+  opacity: .55;
+  transition: transform var(--vc-dur-fast) ease, opacity var(--vc-dur-fast) ease;
+}
+.m-menu-item.active-menu .m-menu-arrow {
+  color: var(--vc-primary-text);
+  opacity: .85;
+}
+.m-menu-item:hover .m-menu-arrow {
+  transform: translateX(2px);
+  opacity: 1;
+}
+
+/* Logout Item */
+.m-menu-item.logout {
+  color: var(--vc-danger);
+}
+.m-menu-item.logout:hover {
+  background: var(--vc-danger-bg);
+  color: var(--vc-danger);
+}
+
+/* Quick trigger banner inside dashboard body */
+.m-menu-banner-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  padding: .85rem 1rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform .15s ease, box-shadow .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-menu-banner-card:hover,
+.m-menu-banner-card:active {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+.m-menu-banner-left {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+}
+.m-menu-banner-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--vc-radius-md);
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.m-menu-banner-title {
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--vc-text);
+  line-height: 1.25;
+}
+.m-menu-banner-desc {
+  font-size: .75rem;
+  color: var(--vc-text-muted);
+  margin-top: 2px;
+}
+.m-menu-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--vc-radius-sm);
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border-strong);
+  color: var(--vc-text);
+  font-size: .76rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+</style>
+
+<!-- 1. Floating Edge Pull Tab (แตะเพื่อเปิดเมนู หรือลากขึ้น-ลง/ซ้าย-ขวาแล้ว Snap อัตโนมัติ) -->
+<div class="mobile-edge-tab" id="mobileMenuEdgeTab" title="เปิดเมนูหลัก (ลากเพื่อย้ายตำแหน่งได้)" role="button" tabindex="0" aria-label="เปิดเมนูหลัก">
+  <i class="bi bi-chevron-left edge-tab-chevron"></i>
+  <i class="bi bi-grid-fill edge-tab-grid"></i>
+</div>
+
+<!-- 2. Drawer Backdrop Overlay -->
+<div class="mobile-drawer-backdrop" id="mobileMainMenuBackdrop" onclick="window.closeMobileDrawer()"></div>
+
+<!-- 3. Drawer Slide-in Panel from Right -->
+<aside class="mobile-drawer-panel" id="mobileMainMenuDrawer" role="dialog" aria-modal="true" aria-label="เมนูหลัก">
+  <!-- Header -->
+  <div class="m-drawer-header">
+    <div class="m-drawer-title">
+      <div class="m-drawer-title-icon"><i class="bi bi-grid-fill"></i></div>
+      <span>เมนูหลัก</span>
+    </div>
+    <button type="button" class="m-drawer-close-btn" onclick="window.closeMobileDrawer()" aria-label="ปิดเมนูหลัก">
+      <i class="bi bi-x-lg"></i>
+    </button>
+  </div>
+
+  <!-- User Preview Card -->
+  <% if (_u) { %>
+  <div class="m-drawer-user-card">
+    <div class="m-drawer-user-avatar" data-avatar-name="<%= _uName %>" data-avatar-role="<%= _uRoleLabel %>">
+      <% if (_uAvatar) { %>
+        <img src="<%= _uAvatar %>" alt="<%= _uName %>" data-avatar-name="<%= _uName %>" data-avatar-role="<%= _uRoleLabel %>" class="header-user-avatar" title="คลิกเพื่อดูรูปโปรไฟล์ขนาดใหญ่">
+      <% } else { %>
+        <%= _uInitial %>
+      <% } %>
+    </div>
+    <div class="m-drawer-user-info">
+      <div class="m-drawer-user-name"><%= _uName %></div>
+      <span class="m-drawer-user-role <%= _uRoleKey %>"><i class="bi bi-shield-check"></i> <%= _uRoleLabel %></span>
+    </div>
+    <% if (_can('edit_own_profile')) { %>
+    <a href="/m_dashboard?open_profile=1" class="tb-btn tb-btn-ghost tb-btn-sm" style="padding:4px 8px;font-size:.78rem;" title="แก้ไขโปรไฟล์">
+      <i class="bi bi-person-gear"></i>
+    </a>
+    <% } %>
+  </div>
+  <% } %>
+
+  <!-- Drawer Body -->
+  <div class="m-drawer-body">
+    <% if (_u) { %>
+    <!-- Group 1: งานหลัก & วาระงาน -->
+    <% const _mHasMainGroup = _canPage('page_home') || _can('view_dashboard') || _can('view_manage_events') || _can('view_old_events') || _can('manage_trash'); %>
+    <% if (_mHasMainGroup) { %>
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>งานหลัก &amp; วาระงาน</span>
+        <i class="bi bi-calendar-event"></i>
+      </div>
+      <% if (_canPage('page_home')) { %>
+      <a href="/mobile" class="m-menu-item <%= _active === 'home' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon blue"><i class="bi bi-house-door-fill"></i></span>
+        <span class="m-menu-text">หน้าแรก</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('view_dashboard')) { %>
+      <a href="/m_dashboard" class="m-menu-item <%= _active === 'dashboard' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi bi-speedometer2"></i></span>
+        <span class="m-menu-text">แดชบอร์ดระบบ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('view_manage_events')) { %>
+      <a href="/m_manage" class="m-menu-item <%= _active === 'manage' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon green"><i class="bi bi-calendar-plus-fill"></i></span>
+        <span class="m-menu-text">จัดการวาระงาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('view_old_events')) { %>
+      <a href="/m_old_events" class="m-menu-item <%= _active === 'old_events' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon amber"><i class="bi bi-clock-history"></i></span>
+        <span class="m-menu-text">วาระงานที่ผ่านมา</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <a href="/m_edms" class="m-menu-item <%= _active === 'edms' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-journal-text"></i></span>
+        <span class="m-menu-text">ระบบสารบรรณ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% if (_can('manage_trash')) { %>
+      <a href="/trash" class="m-menu-item <%= _active === 'trash' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon rose"><i class="bi bi-trash3-fill"></i></span>
+        <span class="m-menu-text">ถังขยะ<% if (typeof trashedEventsCount !== 'undefined' && trashedEventsCount > 0) { %> <span class="badge bg-danger rounded-pill ms-1" style="font-size:.66rem"><%= trashedEventsCount %></span><% } %></span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+    </div>
+    <% } %>
+
+    <!-- Group 2: มุมมอง & หน้าจอแสดงผล -->
+    <% const _mHasViewsGroup = _canPage('page_shows') || _canPage('page_calendar') || _canPage('page_cards'); %>
+    <% if (_mHasViewsGroup) { %>
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>มุมมอง &amp; แสดงผล</span>
+        <i class="bi bi-display"></i>
+      </div>
+      <% if (_canPage('page_shows')) { %>
+      <a href="<%= _liveBoardHref %>" class="m-menu-item <%= _active === 'shows' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon green"><i class="bi bi-tv"></i></span>
+        <span class="m-menu-text">หน้าจอแสดงผล</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_calendar')) { %>
+      <a href="/calendar" class="m-menu-item <%= _active === 'calendar' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi bi-calendar3"></i></span>
+        <span class="m-menu-text">มุมมองปฏิทิน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_cards')) { %>
+      <a href="/cards" class="m-menu-item <%= _active === 'cards' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon purple"><i class="bi bi-grid-3x3-gap"></i></span>
+        <span class="m-menu-text">มุมมองการ์ดภารกิจ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+    </div>
+    <% } %>
+
+    <!-- Group 3: รายงาน -->
+    <% if (_canViewAnyReport) { %>
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>รายงาน</span>
+        <i class="bi bi-file-earmark-text"></i>
+      </div>
+      <% if (_canViewStdReport) { %>
+      <a href="/report" class="m-menu-item <%= _active === 'report' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-file-earmark-text-fill"></i></span>
+        <span class="m-menu-text">พิมพ์วาระงาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canViewCompactReport) { %>
+      <a href="/report?format=compact" class="m-menu-item <%= _active === 'report' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi bi-table"></i></span>
+        <span class="m-menu-text">พิมพ์วาระงาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+    </div>
+    <% } %>
+
+    <!-- Group 4: บุคลากร & ผู้ใช้งาน -->
+    <% const _mHasPeopleUsers = _canPage('page_persons') || _canPage('page_positions') || _canPage('page_duty_status') || _canPage('page_users') || _canPage('page_permissions') || _can('view_online_users'); %>
+    <% if (_mHasPeopleUsers) { %>
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>บุคลากร &amp; ผู้ใช้งาน</span>
+        <i class="bi bi-people-fill"></i>
+      </div>
+      <% if (_canPage('page_persons')) { %>
+      <a href="/persons" class="m-menu-item <%= _active === 'persons' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon blue"><i class="bi bi-person-badge-fill"></i></span>
+        <span class="m-menu-text">ข้อมูลบุคลากร</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_positions')) { %>
+      <a href="/positions" class="m-menu-item <%= _active === 'positions' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon purple"><i class="bi bi-briefcase-fill"></i></span>
+        <span class="m-menu-text">ข้อมูลตำแหน่ง</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_duty_status')) { %>
+      <a href="/duty-status" class="m-menu-item <%= _active === 'duty_status' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon green"><i class="bi bi-person-check-fill"></i></span>
+        <span class="m-menu-text">สถานะปฏิบัติราชการ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_users')) { %>
+      <a href="/m_setting" class="m-menu-item <%= _active === 'setting' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon blue"><i class="bi bi-person-gear"></i></span>
+        <span class="m-menu-text">จัดการผู้ใช้งาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_permissions')) { %>
+      <a href="/m_permissions" class="m-menu-item <%= _active === 'permissions' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon rose"><i class="bi bi-shield-check"></i></span>
+        <span class="m-menu-text">กำหนดสิทธิ์ผู้ใช้งาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('view_online_users')) { %>
+      <a href="/online-users" class="m-menu-item <%= _active === 'online_users' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi bi-broadcast"></i></span>
+        <span class="m-menu-text">ผู้ใช้ออนไลน์ในระบบ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+    </div>
+    <% } %>
+
+    <!-- Group 5: ข้อมูลหลัก -->
+    <% const _mHasMasterData = _canPage('page_departments') || _canPage('page_chairman') || _canPage('page_dress') || _canPage('page_ceremonial_teams') || _canPage('page_categories'); %>
+    <% if (_mHasMasterData) { %>
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>ข้อมูลหลัก</span>
+        <i class="bi bi-database-fill-gear"></i>
+      </div>
+      <% if (_canPage('page_departments')) { %>
+      <a href="/departments" class="m-menu-item <%= _active === 'departments' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-building-fill"></i></span>
+        <span class="m-menu-text">ข้อมูลหน่วยงาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_chairman')) { %>
+      <a href="/chairman" class="m-menu-item <%= _active === 'chairman' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi bi-person-square"></i></span>
+        <span class="m-menu-text">รายชื่อประธาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_dress')) { %>
+      <a href="/dress" class="m-menu-item <%= _active === 'dress' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon amber"><i class="bi bi-person-lines-fill"></i></span>
+        <span class="m-menu-text">รูปแบบการแต่งกาย</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_ceremonial_teams')) { %>
+      <a href="/ceremonial-teams" class="m-menu-item <%= _active === 'ceremonial_teams' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon purple"><i class="bi bi-award-fill"></i></span>
+        <span class="m-menu-text">ชุดเวรพิธีการ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_categories')) { %>
+      <a href="/categories" class="m-menu-item <%= _active === 'categories' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon rose"><i class="bi bi-tags-fill"></i></span>
+        <span class="m-menu-text">ประเภทภารกิจ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+    </div>
+    <% } %>
+
+    <!-- Group 6: ระบบ & การเชื่อมต่อ -->
+    <%
+      const _mCanSysSettings = _canPage('page_system_settings') && (_can('manage_system_settings') || _can('manage_legal_documents') || _can('manage_fail2ban') || _can('manage_system_totp'));
+      const _mHasSystemGroup = _mCanSysSettings || _can('manage_integrations') || _can('manage_api_keys') || _can('view_audit_log') || _can('inspect_duplicate_files') || _can('backup_system') || (_isAdmin && _can('manage_smart_updates')) || _can('manage_changelog') || _canPage('page_changelogs') || _canPage('page_manual');
+    %>
+    <% if (_mHasSystemGroup) { %>
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>ระบบ &amp; การเชื่อมต่อ</span>
+        <i class="bi bi-sliders"></i>
+      </div>
+      <% if (_mCanSysSettings) { %>
+      <a href="/m_system_settings" class="m-menu-item <%= _active === 'system_settings' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-gear-fill"></i></span>
+        <span class="m-menu-text">ตั้งค่าระบบ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('manage_integrations')) { %>
+      <a href="/integrations" class="m-menu-item <%= _active === 'integrations' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi bi-broadcast-pin"></i></span>
+        <span class="m-menu-text">การเชื่อมต่อ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('manage_api_keys')) { %>
+      <a href="/api-management" class="m-menu-item <%= _active === 'api_management' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon purple"><i class="bi bi-code-slash"></i></span>
+        <span class="m-menu-text">API Management</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('view_audit_log')) { %>
+      <a href="/m_audit" class="m-menu-item <%= _active === 'audit' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-journal-check"></i></span>
+        <span class="m-menu-text">ประวัติระบบ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('inspect_duplicate_files')) { %>
+      <a href="/duplicate-files" class="m-menu-item <%= _active === 'duplicate_files' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon amber"><i class="bi bi-files"></i></span>
+        <span class="m-menu-text">ตรวจสอบไฟล์ซ้ำในเซิร์ฟเวอร์</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('backup_system')) { %>
+      <a href="/backup" class="m-menu-item <%= _active === 'backup_center' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon green"><i class="bi bi-archive-fill"></i></span>
+        <span class="m-menu-text">สำรอง &amp; กู้คืนข้อมูล</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_isAdmin && _can('manage_smart_updates')) { %>
+      <a href="/smart-updates" class="m-menu-item <%= _active === 'hot_updates' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi bi-rocket-takeoff-fill"></i></span>
+        <span class="m-menu-text">Smart Update Engine</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('manage_changelog')) { %>
+      <a href="/add_changelog" class="m-menu-item <%= _active === 'add_changelog' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon gray"><i class="bi bi-card-list"></i></span>
+        <span class="m-menu-text">จัดการบันทึกการเปลี่ยนแปลง</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_changelogs')) { %>
+      <a href="/changelogs" class="m-menu-item <%= _active === 'changelog' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon amber"><i class="bi bi-journal-code"></i></span>
+        <span class="m-menu-text">บันทึกการเปลี่ยนแปลง</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_manual')) { %>
+      <a href="/manual" class="m-menu-item <%= _active === 'manual' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon blue"><i class="bi bi-book-half"></i></span>
+        <span class="m-menu-text">คู่มือการใช้งาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+    </div>
+    <% } %>
+
+    <!-- Group 7: บัญชีและระบบ -->
+    <div class="m-menu-group" style="margin-top:auto;">
+      <div class="m-menu-group-title">
+        <span>ระบบ &amp; บัญชีผู้ใช้</span>
+        <i class="bi bi-gear"></i>
+      </div>
+      <button type="button" class="m-menu-item pwa-install-menu-btn" style="display:none;" onclick="if(window.triggerPwaInstall) window.triggerPwaInstall();">
+        <span class="m-menu-icon blue"><i class="bi bi-phone-fill"></i></span>
+        <span class="m-menu-text">ติดตั้งแอปบนหน้าจอมือถือ</span>
+        <i class="bi bi-download m-menu-arrow"></i>
+      </button>
+      <button type="button" class="m-menu-item theme-toggle-btn" onclick="if(window.ThemeManager) window.ThemeManager.toggle();">
+        <span class="m-menu-icon gray"><i class="bi bi-moon-stars-fill theme-icon-el"></i></span>
+        <span class="m-menu-text">สลับธีม สว่าง / มืด</span>
+        <i class="bi bi-toggle2-on m-menu-arrow" style="font-size:1.1rem; opacity:1"></i>
+      </button>
+      <% if (_mCanUseTotp) { %>
+      <button type="button" class="m-menu-item" onclick="if(window.closeMobileDrawer) window.closeMobileDrawer(); if(window.openTotpManageModal) window.openTotpManageModal();">
+        <span class="m-menu-icon teal"><i class="bi bi-qr-code-scan"></i></span>
+        <span class="m-menu-text">Google Authenticator (2FA)</span>
+        <span data-totp-status-pill class="badge rounded-pill <%= _mTotpUserOn ? 'bg-success' : 'bg-secondary' %>" style="font-size:0.65rem; margin-right:6px; flex-shrink:0;"><%= _mTotpUserOn ? 'เปิด' : 'ปิด' %></span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </button>
+      <% } %>
+      <a href="/logout" class="m-menu-item logout">
+        <span class="m-menu-icon rose"><i class="bi bi-box-arrow-right"></i></span>
+        <span class="m-menu-text">ออกจากระบบ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+    </div>
+    <% } else { %>
+    <!-- Public / Guest Menu -->
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>มุมมอง &amp; ปฏิทิน</span>
+        <i class="bi bi-calendar-event"></i>
+      </div>
+      <a href="/mobile" class="m-menu-item <%= _active === 'home' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon blue"><i class="bi bi-house-door-fill"></i></span>
+        <span class="m-menu-text">หน้าแรก</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/calendar" class="m-menu-item <%= _active === 'calendar' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi bi-calendar3"></i></span>
+        <span class="m-menu-text">มุมมองปฏิทิน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/manual" class="m-menu-item <%= _active === 'manual' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon blue"><i class="bi bi-book-half"></i></span>
+        <span class="m-menu-text">คู่มือการใช้งาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+    </div>
+
+    <div class="m-menu-group" style="margin-top:auto; padding-top:.5rem; border-top:1px solid var(--border)">
+      <div class="m-menu-group-title">
+        <span>ระบบ &amp; บัญชีผู้ใช้</span>
+        <i class="bi bi-gear"></i>
+      </div>
+      <button type="button" class="m-menu-item pwa-install-menu-btn" style="display:none;" onclick="if(window.triggerPwaInstall) window.triggerPwaInstall();">
+        <span class="m-menu-icon blue"><i class="bi bi-phone-fill"></i></span>
+        <span class="m-menu-text">ติดตั้งแอปบนหน้าจอมือถือ</span>
+        <i class="bi bi-download m-menu-arrow"></i>
+      </button>
+      <button type="button" class="m-menu-item theme-toggle-btn" onclick="if(window.ThemeManager) window.ThemeManager.toggle();">
+        <span class="m-menu-icon gray"><i class="bi bi-moon-stars-fill theme-icon-el"></i></span>
+        <span class="m-menu-text">สลับธีม สว่าง / มืด</span>
+        <i class="bi bi-toggle2-on m-menu-arrow" style="font-size:1.1rem; opacity:1"></i>
+      </button>
+      <a href="/login" class="m-menu-item">
+        <span class="m-menu-icon blue"><i class="bi bi-box-arrow-in-right"></i></span>
+        <span class="m-menu-text">เข้าสู่ระบบ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+    </div>
+    <% } %>
+  </div>
+</aside>
+
+<div id="iosPwaInstallGuideModal" style="display:none;position:fixed;inset:0;z-index:1100;background:var(--vc-overlay-bg,rgba(0,0,0,.65));backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;">
+  <div style="width:100%;max-width:360px;background:var(--vc-surface-elevated,#ffffff);color:var(--vc-text,#0a0a0a);border:1px solid var(--vc-border-strong,#d4d4d8);border-radius:12px;padding:20px;box-shadow:var(--vc-shadow-lg);">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+      <img src="/apple-touch-icon.png" alt="ไอคอนแอป ปภ.ระยอง" width="48" height="48" style="border-radius:10px;flex-shrink:0;border:1px solid var(--vc-border);">
+      <div>
+        <div style="font-weight:600;font-size:.96rem;">เพิ่มไอคอนลงหน้าจอ iPhone / iPad</div>
+        <div style="font-size:.78rem;color:var(--vc-text-muted);">ปฏิทิน ปภ.รย · เปิดใช้งานแบบเต็มจอ</div>
+      </div>
+    </div>
+    <ol style="margin:0 0 16px;padding-left:20px;font-size:.86rem;line-height:1.6;">
+      <li>แตะปุ่ม <strong>แชร์ (Share)</strong> <i class="bi bi-box-arrow-up"></i> ที่แถบด้านล่างของ Safari</li>
+      <li>เลื่อนลงแล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></li>
+      <li>แตะ <strong>เพิ่ม (Add)</strong> เพื่อสร้างไอคอนแอปบนหน้าจอหลัก</li>
+    </ol>
+    <button type="button" onclick="document.getElementById('iosPwaInstallGuideModal').style.display='none';" style="width:100%;border:1px solid var(--vc-primary-border);border-radius:6px;padding:9px;font-weight:600;background:var(--vc-primary-bg);color:var(--vc-primary-text);cursor:pointer;">รับทราบ</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  var body = document.body;
+  var drawer = document.getElementById('mobileMainMenuDrawer');
+  var backdrop = document.getElementById('mobileMainMenuBackdrop');
+
+  window.openMobileDrawer = function() {
+    if (!drawer) return;
+    body.classList.add('mobile-drawer-open');
+    if (typeof window.closeHeaderUserMenu === 'function') {
+      window.closeHeaderUserMenu();
+    }
+  };
+
+  window.closeMobileDrawer = function() {
+    if (!drawer) return;
+    body.classList.remove('mobile-drawer-open');
+  };
+
+  window.toggleMobileDrawer = function() {
+    if (body.classList.contains('mobile-drawer-open')) {
+      window.closeMobileDrawer();
+    } else {
+      window.openMobileDrawer();
+    }
+  };
+
+
+
+  // Draggable & Auto-Snap Edge Tab (Vertical + Left/Right Edge)
+  var edgeTab = document.getElementById('mobileMenuEdgeTab');
+  if (edgeTab) {
+    var EDGE_POS_KEY = 'dpmpry_mobile_edge_tab_pos';
+    var dragState = null;
+    var snapTimer = null;
+    var suppressClickUntil = 0;
+
+    function clampEdgeTop(topPx) {
+      var h = edgeTab.offsetHeight || 58;
+      var vh = window.innerHeight || document.documentElement.clientHeight || 600;
+      var minT = 12;
+      var maxT = Math.max(minT, vh - h - 12);
+      return Math.min(Math.max(minT, Math.round(topPx)), maxT);
+    }
+
+    function applyEdgePosition(side, topPx) {
+      var normalizedSide = side === 'left' ? 'left' : 'right';
+      edgeTab.classList.remove('is-floating');
+      edgeTab.classList.toggle('is-left', normalizedSide === 'left');
+      if (normalizedSide === 'left') {
+        edgeTab.style.left = '0px';
+        edgeTab.style.right = 'auto';
+      } else {
+        edgeTab.style.left = 'auto';
+        edgeTab.style.right = '0px';
+      }
+      if (typeof topPx === 'number' && !isNaN(topPx)) {
+        edgeTab.style.top = clampEdgeTop(topPx) + 'px';
+      }
+    }
+
+    function saveEdgePosition(side, topPx) {
+      try {
+        var vh = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 600);
+        localStorage.setItem(EDGE_POS_KEY, JSON.stringify({
+          side: side,
+          top: topPx,
+          topRatio: Number((topPx / vh).toFixed(4))
+        }));
+      } catch (e) {}
+    }
+
+    function snapToEdge(side, topPx) {
+      if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
+      var w = edgeTab.offsetWidth || 34;
+      var vw = window.innerWidth || document.documentElement.clientWidth || 375;
+      var targetLeft = side === 'left' ? 0 : Math.max(0, vw - w);
+      var finalTop = clampEdgeTop(topPx);
+
+      edgeTab.classList.remove('is-dragging', 'is-floating');
+      edgeTab.classList.toggle('is-left', side === 'left');
+      edgeTab.classList.add('is-snapping');
+      edgeTab.style.right = 'auto';
+      edgeTab.style.left = targetLeft + 'px';
+      edgeTab.style.top = finalTop + 'px';
+
+      saveEdgePosition(side, finalTop);
+
+      snapTimer = setTimeout(function() {
+        edgeTab.classList.remove('is-snapping');
+        applyEdgePosition(side, finalTop);
+      }, 300);
+    }
+
+    try {
+      var savedEdgePos = JSON.parse(localStorage.getItem(EDGE_POS_KEY) || 'null');
+      if (savedEdgePos && typeof savedEdgePos === 'object') {
+        var vhInit = window.innerHeight || document.documentElement.clientHeight || 600;
+        var initTop = (typeof savedEdgePos.topRatio === 'number' && savedEdgePos.topRatio > 0 && savedEdgePos.topRatio < 1)
+          ? Math.round(savedEdgePos.topRatio * vhInit)
+          : savedEdgePos.top;
+        applyEdgePosition(savedEdgePos.side, initTop);
+      }
+    } catch (e) {}
+
+    edgeTab.addEventListener('pointerdown', function(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (snapTimer) {
+        clearTimeout(snapTimer);
+        snapTimer = null;
+        edgeTab.classList.remove('is-snapping');
+      }
+      var rect = edgeTab.getBoundingClientRect();
+      dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        startLeft: rect.left,
+        startTop: rect.top,
+        width: rect.width || 34,
+        height: rect.height || 58,
+        moved: false
+      };
+      try { edgeTab.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    edgeTab.addEventListener('pointermove', function(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      var dx = e.clientX - dragState.startX;
+      var dy = e.clientY - dragState.startY;
+      if (!dragState.moved) {
+        if (Math.hypot(dx, dy) < 6) return;
+        dragState.moved = true;
+        edgeTab.classList.remove('is-snapping');
+        edgeTab.classList.add('is-dragging');
+        edgeTab.style.right = 'auto';
+      }
+      var vw = window.innerWidth || document.documentElement.clientWidth || 375;
+      var vh = window.innerHeight || document.documentElement.clientHeight || 600;
+      var nextLeft = Math.min(Math.max(0, dragState.startLeft + dx), Math.max(0, vw - dragState.width));
+      var nextTop = Math.min(Math.max(12, dragState.startTop + dy), Math.max(12, vh - dragState.height - 12));
+
+      edgeTab.style.left = Math.round(nextLeft) + 'px';
+      edgeTab.style.top = Math.round(nextTop) + 'px';
+      edgeTab.classList.toggle('is-floating', nextLeft > 6 && nextLeft < (vw - dragState.width - 6));
+      edgeTab.classList.toggle('is-left', (nextLeft + dragState.width / 2) < (vw / 2));
+    });
+
+    function handlePointerEnd(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      var st = dragState;
+      dragState = null;
+      try { edgeTab.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (st.moved) {
+        suppressClickUntil = Date.now() + 350;
+        var rect = edgeTab.getBoundingClientRect();
+        var vw = window.innerWidth || document.documentElement.clientWidth || 375;
+        var targetSide = (rect.left + st.width / 2) < (vw / 2) ? 'left' : 'right';
+        snapToEdge(targetSide, rect.top);
+      }
+    }
+
+    edgeTab.addEventListener('pointerup', handlePointerEnd);
+    edgeTab.addEventListener('pointercancel', handlePointerEnd);
+
+    edgeTab.addEventListener('click', function(e) {
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      window.openMobileDrawer();
+    });
+
+    edgeTab.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        window.openMobileDrawer();
+      }
+    });
+
+    window.addEventListener('resize', function() {
+      if (dragState && dragState.moved) return;
+      var currentSide = edgeTab.classList.contains('is-left') ? 'left' : 'right';
+      if (edgeTab.style.top) {
+        var parsedTop = parseFloat(edgeTab.style.top);
+        if (!isNaN(parsedTop)) {
+          applyEdgePosition(currentSide, parsedTop);
+        }
+      }
+    }, { passive: true });
+  }
+
+  // Keyboard Escape
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && body.classList.contains('mobile-drawer-open')) {
+      window.closeMobileDrawer();
+    }
+  });
+
+  // Touch Swipe Right to Close
+  if (drawer) {
+    var touchStartX = 0;
+    var touchStartY = 0;
+
+    drawer.addEventListener('touchstart', function(e) {
+      if (e.touches && e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    drawer.addEventListener('touchend', function(e) {
+      if (e.changedTouches && e.changedTouches.length === 1) {
+        var diffX = e.changedTouches[0].clientX - touchStartX;
+        var diffY = Math.abs(e.changedTouches[0].clientY - touchStartY);
+        // Swiped right more than 45px and mostly horizontal
+        if (diffX > 45 && diffX > diffY) {
+          window.closeMobileDrawer();
+        }
+      }
+    }, { passive: true });
+  }
+  // PWA Install handler (Android beforeinstallprompt + iOS Safari guide)
+  var deferredInstallPrompt = null;
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
+  function updateInstallButtonsVisibility() {
+    var btns = document.querySelectorAll('.pwa-install-menu-btn');
+    var show = !isStandalone && (Boolean(deferredInstallPrompt) || isIOS);
+    btns.forEach(function(btn) {
+      btn.style.display = show ? 'flex' : 'none';
+    });
+  }
+  window.addEventListener('beforeinstallprompt', function(e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallButtonsVisibility();
+  });
+  window.addEventListener('appinstalled', function() {
+    deferredInstallPrompt = null;
+    isStandalone = true;
+    updateInstallButtonsVisibility();
+  });
+  window.triggerPwaInstall = async function() {
+    window.closeMobileDrawer();
+    if (deferredInstallPrompt) {
+      await deferredInstallPrompt.prompt();
+      try {
+        var res = await deferredInstallPrompt.userChoice;
+        if (res && res.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          isStandalone = true;
+          updateInstallButtonsVisibility();
+        }
+      } catch {}
+      return;
+    }
+    if (isIOS) {
+      var modal = document.getElementById('iosPwaInstallGuideModal');
+      if (modal) modal.style.display = 'flex';
+    }
+  };
+  updateInstallButtonsVisibility();
+})();
+</script>
+<% } %>

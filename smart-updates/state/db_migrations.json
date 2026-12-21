@@ -1,0 +1,22 @@
+[
+  {
+    "id": "20261219_01_enterprise_integrity_and_indexes",
+    "version": "2.6.1",
+    "name": "Enterprise Integrity & Lookup Indexes (001)",
+    "status": "applied",
+    "appliedAt": "2026-12-19 21:55:39",
+    "rolledBackAt": null,
+    "checksum": "0ca0240cd63133589b2ce7fbfb51214c98450fbcf11ec44419c9ed955c88d342",
+    "detail": "รันคำสั่ง SQL สำเร็จ 27 รายการ"
+  },
+  {
+    "id": "20261219_00_smart_update_baseline",
+    "version": "2.6.1",
+    "name": "Smart Update Metadata Table",
+    "status": "applied",
+    "appliedAt": "2026-12-19 21:55:38",
+    "rolledBackAt": null,
+    "checksum": "b5d702461b8f313b8998588d83cea8e405630df2f50a02da8f4edb8302f01b55",
+    "detail": "ตรวจสอบและสร้างตาราง schema_migrations บน MySQL สำเร็จ"
+  }
+]

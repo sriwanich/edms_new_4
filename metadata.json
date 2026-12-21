@@ -1,0 +1,8 @@
+{
+  "name": "Electronic Document Management System (EDMS) — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์",
+  "description": "ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS) สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง โดยมีระบบปฏิทินและนัดหมาย และระบบสารบรรณ เป็นระบบย่อย",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

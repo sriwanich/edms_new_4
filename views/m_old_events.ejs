@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ประวัติการนัดหมาย (มือถือ) — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)</title>
+<link rel="icon" href="/favicon.ico">
+<%- include('partials/pwa_head') %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="mobile" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+:root {
+  --m-navy:         #18181b;
+  --m-navy-deep:    #09090b;
+  --m-teal:         var(--vc-text-secondary);
+  --m-teal-light:   var(--vc-text-muted);
+  --m-teal-surface: var(--vc-surface-subtle);
+  --m-amber:        var(--vc-warning);
+  --m-amber-light:  var(--vc-warning);
+  --m-crimson:      var(--vc-danger);
+  --m-crimson-light:var(--vc-danger);
+  --m-emerald:      var(--vc-success);
+  --m-emerald-light:var(--vc-success);
+  --m-surface-0:    var(--vc-surface);
+  --m-surface-1:    var(--vc-surface-subtle);
+  --m-surface-2:    var(--vc-surface-hover);
+  --m-border-subtle:var(--vc-border);
+  --m-border-medium:var(--vc-border-strong);
+}
+[data-theme="dark"] {
+  --m-navy:         #27272a;
+  --m-navy-deep:    #18181b;
+}
+.ev-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+.ev-date-group {
+  border: 1px solid var(--vc-border);
+  border-radius: var(--vc-radius-md, 10px);
+  overflow: hidden;
+  background: var(--vc-surface);
+  box-shadow: none;
+  position: relative;
+}
+.ev-date-group.is-today {
+  border-color: var(--vc-border-strong);
+  box-shadow: none;
+}
+.ev-date-bar {
+  padding: 9px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--m-navy);
+  gap: 8px;
+  overflow: hidden;
+}
+.ev-date-bar.future-bar {
+  background: #27272a;
+}
+[data-theme="dark"] .ev-date-bar.future-bar {
+  background: #3f3f46;
+}
+.ev-date-label {
+  color: rgba(255,255,255,.95);
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.ev-date-label > i { flex-shrink: 0; font-size: .84rem; }
+.ev-date-label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.today-badge {
+  background: var(--m-amber);
+  color: #fff;
+  font-size: .64rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.ev-count-pill {
+  background: rgba(255,255,255,.16);
+  color: rgba(255,255,255,.95);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: .69rem;
+  font-weight: 500;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.ev-item {
+  padding: 12px 14px;
+  position: relative;
+}
+.ev-item.cancelled {
+  background: rgba(224,82,82,.04);
+}
+.ev-item.postponed {
+  background: rgba(232,160,32,.04);
+}
+.ev-top-row {
+  margin-bottom: 6px;
+}
+.ev-top-badges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: .7rem;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: .1px;
+}
+.event-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: .68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.event-status-pill.status-done { background: #d1fae5; color: #065f46; }
+.event-status-pill.status-cancelled { background: #fee2e2; color: #991b1b; }
+.event-status-pill.status-postponed { background: #fef3c7; color: #92400e; }
+[data-theme="dark"] .event-status-pill.status-done { background: rgba(16,185,129,.22); color: #6ee7b7; }
+[data-theme="dark"] .event-status-pill.status-cancelled { background: rgba(224,82,82,.22); color: #fca5a5; }
+[data-theme="dark"] .event-status-pill.status-postponed { background: rgba(232,160,32,.22); color: #fcd34d; }
+.ev-title {
+  font-size: .92rem;
+  font-weight: 500;
+  line-height: 1.48;
+  color: var(--text-primary);
+  margin: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.ev-item.cancelled .ev-title,
+.ev-item.postponed .ev-title {
+  text-decoration: line-through;
+  opacity: .78;
+}
+.ev-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.ev-meta-icon {
+  color: var(--m-teal);
+  font-size: .78rem;
+  margin-top: 2px;
+  flex-shrink: 0;
+  width: 15px;
+  text-align: center;
+}
+[data-theme="dark"] .ev-meta-icon {
+  color: var(--m-teal-light);
+}
+.ev-meta-val {
+  font-size: .8rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.ev-meta-val b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.ev-meta-val a {
+  color: var(--m-teal);
+  font-weight: 400;
+  text-decoration: none;
+}
+.ev-meta-val a:hover {
+  text-decoration: underline;
+}
+[data-theme="dark"] .ev-meta-val a {
+  color: var(--m-teal-light);
+}
+.ev-meta-time {
+  margin-top: 6px;
+  margin-bottom: 4px;
+}
+.ev-time-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  background: rgba(8, 145, 178, .08);
+  border: 1px solid rgba(8, 145, 178, .22);
+  color: var(--m-navy);
+  font-size: .78rem;
+  line-height: 1.3;
+}
+.ev-time-badge i {
+  color: var(--m-teal);
+  font-size: .78rem;
+}
+.ev-time-badge .ev-time-label {
+  font-size: .73rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.ev-time-badge strong {
+  font-weight: 600;
+  font-size: .82rem;
+  color: var(--m-navy);
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .ev-time-badge {
+  background: rgba(34, 211, 238, .12);
+  border-color: rgba(34, 211, 238, .30);
+  color: #e0f2fe;
+}
+[data-theme="dark"] .ev-time-badge strong {
+  color: #ffffff;
+}
+.person-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  margin: 2px 3px 0 0;
+  background: rgba(8,145,178,.07);
+  border: .5px solid rgba(8,145,178,.24);
+  border-radius: 12px;
+  font-size: .73rem;
+  color: var(--m-navy);
+  cursor: pointer;
+  transition: all .15s;
+  text-decoration: none;
+  font-weight: 500;
+}
+.person-badge:hover {
+  background: var(--m-teal);
+  color: #fff;
+  border-color: var(--m-teal);
+}
+[data-theme="dark"] .person-badge {
+  background: rgba(34,211,238,.12);
+  border-color: rgba(34,211,238,.28);
+  color: var(--m-teal-light);
+}
+.with-text {
+  font-size: .73rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin: 2px 3px 0;
+}
+.ev-actions-row {
+  display: flex;
+  gap: .5rem;
+  margin-top: .75rem;
+  padding-top: .65rem;
+  border-top: 1px dashed var(--m-border-medium);
+}
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  z-index: 2050;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s ease;
+  backdrop-filter: blur(2px);
+}
+.sheet-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+.sheet-panel {
+  background: var(--m-surface-0);
+  width: 100%;
+  max-width: 560px;
+  border-radius: 24px 24px 0 0;
+  max-height: 80dvh;
+  overflow-y: auto;
+  transform: translateY(100%);
+  transition: transform .3s ease-out;
+  overscroll-behavior: contain;
+}
+.sheet-overlay.open .sheet-panel {
+  transform: translateY(0);
+}
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--m-border-medium);
+  margin: 12px auto 0;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--m-border-subtle);
+  position: sticky;
+  top: 0;
+  background: var(--m-surface-0);
+  z-index: 1;
+}
+.sheet-head h4 {
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.sheet-close {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--m-border-medium);
+  background: var(--m-surface-1);
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: .84rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sheet-body { padding: 11px 14px 28px; }
+.person-list-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--m-border-subtle);
+  font-size: .82rem;
+  color: var(--text-primary);
+}
+.person-list-item:last-child { border-bottom: none; }
+.person-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  border: 1px solid var(--vc-primary-border);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .72rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.person-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'ประวัติการนัดหมาย',
+  pageIcon: 'bi-clock-history',
+  activeNav: 'old_events',
+  profileAction: can('edit_own_profile') ? 'openProfileModal()' : '',
+  hideToolbar: true
+}) %>
+
+<main class="app-main">
+
+
+  <div class="surface-card" style="margin-bottom:1rem">
+    <div class="card-body" style="padding:1rem">
+      <form method="get" action="/m_old_events" class="d-flex gap-2">
+        <input type="text" id="searchInput" name="search" class="form-control-ent" placeholder="ค้นหาการนัดหมาย..." value="<%= searchKeyword %>">
+        <button type="submit" class="tb-btn tb-btn-primary"><i class="bi bi-search"></i></button>
+        <% if (searchKeyword) { %>
+          <a href="/m_old_events" class="tb-btn tb-btn-ghost">ล้าง</a>
+        <% } %>
+      </form>
+    </div>
+  </div>
+
+  <div class="surface-card" style="margin-bottom:1.1rem">
+    <div class="card-header-bar" style="padding:.8rem 1rem">
+      <div class="card-header-title" style="font-size:.88rem"><i class="bi bi-funnel"></i> กรองข้อมูล</div>
+    </div>
+    <div class="card-body" style="padding:1rem">
+      <form method="get" action="/m_old_events" class="row g-2">
+        <% if (searchKeyword) { %><input type="hidden" name="search" value="<%= searchKeyword %>"><% } %>
+        <div class="col-6">
+          <label class="form-label-ent">จากวันที่</label>
+          <input type="date" name="start_date" class="form-control-ent" value="<%= filterStart %>">
+        </div>
+        <div class="col-6">
+          <label class="form-label-ent">ถึงวันที่</label>
+          <input type="date" name="end_date" class="form-control-ent" value="<%= filterEnd %>">
+        </div>
+        <div class="col-12">
+          <label class="form-label-ent">สถานะ</label>
+          <select name="status" class="form-select-ent">
+            <option value="">ทั้งหมด</option>
+            <option value="เสร็จสิ้น" <%= filterStatus === 'เสร็จสิ้น' ? 'selected' : '' %>>เสร็จสิ้น</option>
+            <option value="ยกเลิก" <%= filterStatus === 'ยกเลิก' ? 'selected' : '' %>>ยกเลิก</option>
+            <option value="เลื่อน" <%= filterStatus === 'เลื่อน' ? 'selected' : '' %>>เลื่อน</option>
+          </select>
+        </div>
+        <div class="col-12 d-flex gap-2 mt-2">
+          <button type="submit" class="tb-btn tb-btn-primary flex-fill justify-content-center"><i class="bi bi-funnel-fill"></i> กรอง</button>
+          <a href="/m_old_events" class="tb-btn tb-btn-ghost flex-fill justify-content-center">รีเซ็ต</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="events-container" class="ev-history-list">
+    <% const _groupsList = typeof eventGroups !== 'undefined' ? eventGroups : []; %>
+    <% if (_groupsList.length === 0) { %>
+      <div class="surface-card">
+        <div class="empty-state">
+          <i class="bi bi-inbox"></i>
+          <p><%= searchKeyword ? `ไม่พบการนัดหมายที่ตรงกับคำค้นหา "${searchKeyword}"` : 'ไม่มีการนัดหมายในอดีต' %></p>
+        </div>
+      </div>
+    <% } else { _groupsList.forEach(function(grp) { %>
+      <div class="ev-date-group<%= grp.isToday ? ' is-today' : '' %>">
+        <div class="ev-date-bar future-bar">
+          <span class="ev-date-label">
+            <i class="bi bi-calendar-date" aria-hidden="true"></i>
+            <span class="ev-date-label-text"><%= grp.thaiDateFull %></span>
+          </span>
+          <% if (grp.isToday) { %>
+          <span class="today-badge">วันนี้</span>
+          <% } %>
+          <span class="ev-count-pill"><%= grp.events.length %> งาน</span>
+        </div>
+
+        <% grp.events.forEach(function(ev, idx) { %>
+        <% if (idx > 0) { %>
+        <div role="separator" style="height:1px;background:var(--m-border-subtle)"></div>
+        <% } %>
+
+        <article class="ev-item <%= ev.cardClass %>" id="old-event-<%= ev.id %>">
+          <div class="ev-top-row">
+            <div class="ev-top-badges">
+              <span class="cat-badge" style="background:<%= ev.catColor %>" aria-label="ประเภท: <%= ev.catName %>">
+                <i class="bi bi-<%= ev.catIcon %>" aria-hidden="true"></i>
+                <%= ev.catName %>
+              </span>
+              <span class="event-status-pill <%= ev.statusClass %>"><%= ev.statusText %></span>
+            </div>
+            <h4 class="ev-title"><%= ev.title %></h4>
+          </div>
+
+          <div class="ev-meta ev-meta-time">
+            <span class="ev-time-badge">
+              <i class="bi bi-clock-fill" aria-hidden="true"></i>
+              <span class="ev-time-label">เวลา</span>
+              <strong><%= ev.fmtTimeFrom %></strong>
+            </span>
+          </div>
+
+          <% if (ev.location) { %>
+          <div class="ev-meta">
+            <span class="ev-meta-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></span>
+            <span class="ev-meta-val">
+              <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(ev.location) %>" target="_blank" rel="noopener noreferrer" aria-label="แผนที่: <%= ev.location %>">
+                <%= ev.location %>
+              </a>
+            </span>
+          </div>
+          <% } %>
+
+          <% if (ev.Dress) { %>
+          <div class="ev-meta">
+            <span class="ev-meta-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+            <span class="ev-meta-val"><b>การแต่งกาย:</b> <%= ev.Dress %></span>
+          </div>
+          <% } %>
+
+          <% if (ev.department) { %>
+          <div class="ev-meta">
+            <span class="ev-meta-icon"><i class="bi bi-building" aria-hidden="true"></i></span>
+            <span class="ev-meta-val"><b>เจ้าของเรื่อง:</b> <%= ev.department %></span>
+          </div>
+          <% } %>
+
+          <% if (ev.chairman) { %>
+          <div class="ev-meta">
+            <span class="ev-meta-icon"><i class="bi bi-person-check" aria-hidden="true"></i></span>
+            <span class="ev-meta-val"><b>ประธาน:</b> <%= ev.chairman %></span>
+          </div>
+          <% } %>
+
+          <% if (ev.tagItems && ev.tagItems.length > 0) { %>
+          <div class="ev-meta">
+            <span class="ev-meta-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+            <span class="ev-meta-val" style="display:flex;flex-wrap:wrap;align-items:center;gap:2px">
+              <b><%= ev.hasDirector ? 'ลงนัด:' : 'มอบหมาย:' %></b>
+              <% ev.tagItems.forEach(function(item) { %>
+                <% if (item.showWithPrefix) { %>
+                  <span class="with-text">พร้อมด้วย</span>
+                <% } %>
+                <% if (item.persons && item.persons.length > 0) { %>
+                  <a href="#"
+                     class="person-badge"
+                     role="button"
+                     data-tag="<%= item.tag %>"
+                     data-persons="<%= item.personsCsv %>"
+                     data-person-objects='<%- JSON.stringify(item.personObjects || []).replace(/'/g, "&#39;") %>'
+                     onclick="event.preventDefault();showOldPersonModalFromEl(this)"
+                     aria-label="ดูรายชื่อ <%= item.tag %>">
+                    <%= item.tag %>
+                  </a>
+                <% } else { %>
+                  <span class="person-badge" aria-label="<%= item.tag %>"><%= item.tag %></span>
+                <% } %>
+              <% }); %>
+            </span>
+          </div>
+          <% } %>
+
+          <% const mPubAtts = (ev.attachments && ev.attachments.length > 0) ? ev.attachments : (ev.file_name ? [{ file_name: ev.file_name, file_url: uploadUrl(ev.file_name), file_ext: ev.fileExt, mobile_file_icon: ev.fileIcon }] : []); %>
+          <% if (mPubAtts.length > 0) { %>
+          <div class="ev-meta ev-meta-attachments">
+            <span class="ev-meta-icon"><i class="bi bi-paperclip" aria-hidden="true"></i></span>
+            <span class="ev-meta-val" style="display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;">
+                <% mPubAtts.forEach(function(att, idx) {
+                     const _attIcon = att.mobile_file_icon || ev.fileIcon || 'file-earmark';
+                     const _label = mPubAtts.length > 1 ? ('เอกสารแนบ ' + (idx + 1)) : 'เอกสารแนบ';
+                %>
+                <a href="<%= att.file_url || att.url %>" target="_blank" rel="noopener noreferrer"
+                   style="display:inline-flex;align-items:center;gap:7px;"
+                   aria-label="เปิด<%= _label %>">
+                    <i class="bi bi-<%= _attIcon %>" style="font-size:.74rem;width:14px;text-align:center;flex-shrink:0;" aria-hidden="true"></i>
+                    <span><%= _label %></span>
+                </a>
+                <% }); %>
+            </span>
+          </div>
+          <% } %>
+
+          <% if (ev.coordinator_name || ev.coordinator_phone) { %>
+          <div class="ev-meta">
+            <span class="ev-meta-icon"><i class="bi bi-headset" aria-hidden="true"></i></span>
+            <span class="ev-meta-val">
+              <b>ผู้ประสานงาน:</b>
+              <%= ev.coordinator_name || '' %>
+              <% if (ev.coordinator_phone) { %>
+                <a href="tel:<%= ev.coordinator_phone %>"><%= ev.coordinator_phone %></a>
+              <% } %>
+            </span>
+          </div>
+          <% } %>
+
+          <% if (ev.status === 'ยกเลิก' && ev.cancel_reason) { %>
+          <div class="ev-meta">
+            <span class="ev-meta-icon"><i class="bi bi-exclamation-circle" aria-hidden="true"></i></span>
+            <span class="ev-meta-val text-danger"><b>เหตุผลที่ยกเลิก:</b> <%= ev.cancel_reason %></span>
+          </div>
+          <% } %>
+
+
+        </article>
+        <% }); %>
+      </div>
+    <% }); } %>
+  </div>
+
+  <% if (totalRecords > 0) { %>
+  <div class="surface-card">
+    <div class="pagination-bar" style="justify-content:center;flex-direction:column;gap:.5rem">
+      <div class="pagination-nav" style="justify-content:center">
+        <% if (currentPage > 1) { %>
+          <a class="page-btn" href="<%= buildPageUrl(currentPage - 1) %>" style="width:auto;padding:0 12px"><i class="bi bi-chevron-left"></i> ก่อนหน้า</a>
+        <% } %>
+        <% const startP = Math.max(1, currentPage - 2); const endP = Math.min(totalPages, currentPage + 2);
+           for (let i = startP; i <= endP; i++) { %>
+             <% if (i === currentPage) { %>
+               <span class="page-btn active"><%= i %></span>
+             <% } else { %>
+               <a class="page-btn" href="<%= buildPageUrl(i) %>"><%= i %></a>
+             <% } %>
+        <% } %>
+        <% if (currentPage < totalPages) { %>
+          <a class="page-btn" href="<%= buildPageUrl(currentPage + 1) %>" style="width:auto;padding:0 12px">ถัดไป <i class="bi bi-chevron-right"></i></a>
+        <% } %>
+      </div>
+      <div class="pagination-info">
+        แสดง <%= Math.min(offset + 1, totalRecords) %> - <%= Math.min(offset + recordsPerPage, totalRecords) %> จากทั้งหมด <%= totalRecords %> รายการ
+      </div>
+    </div>
+  </div>
+  <% } %>
+</main>
+
+<% if (can('edit_own_profile')) { %>
+<div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-person-gear me-2"></i>แก้ไขข้อมูลส่วนตัว</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="profileForm" method="POST" action="/m_old_events" enctype="multipart/form-data">
+          <%- include('partials/profile_readonly_info') %>
+          <div id="profileEditFields" style="display:none; margin-top:1rem; border-top:1px solid var(--border); padding-top:1rem;">
+            <div class="mb-3"><label for="profile_first_name" class="form-label">ชื่อ</label><input type="text" class="form-control" id="profile_first_name" name="first_name" value="<%= currentUser ? currentUser.first_name : '' %>"></div>
+            <div class="mb-3"><label for="profile_last_name" class="form-label">นามสกุล</label><input type="text" class="form-control" id="profile_last_name" name="last_name" value="<%= currentUser ? currentUser.last_name : '' %>"></div>
+            <div class="mb-3"><label for="profile_nickname" class="form-label">ชื่อเล่น</label><input type="text" class="form-control" id="profile_nickname" name="nickname" maxlength="120" value="<%= typeof currentUserNickname !== 'undefined' && currentUserNickname ? currentUserNickname : '' %>" placeholder="เช่น บอย, เอ, นิด (ใช้แสดงในรายงานย่อ)"></div>
+            <div class="mb-3"><label for="old_password" class="form-label">รหัสผ่านปัจจุบัน <span class="text-danger">*</span></label><input type="password" class="form-control" id="old_password" name="old_password" autocomplete="current-password"><div id="profileOldPwHint" class="small mt-1" style="color:var(--accent-red)"><i class="bi bi-lock-fill"></i> ต้องกรอกรหัสผ่านปัจจุบันก่อน จึงจะสามารถส่งข้อมูลแก้ไขได้</div></div>
+            <div class="mb-3"><label for="new_password" class="form-label">รหัสผ่านใหม่</label><input type="password" class="form-control" id="new_password" name="new_password"></div>
+            <div class="mb-3">
+              <label for="confirm_password" class="form-label">ยืนยันรหัสผ่านใหม่</label>
+              <input type="password" class="form-control" id="confirm_password" name="confirm_password">
+              <div id="profilePwError" class="text-danger small mt-1" style="display:none">รหัสผ่านใหม่และยืนยันรหัสผ่านไม่ตรงกัน</div>
+            </div>
+          </div>
+          <div class="modal-footer px-0 pb-0 pt-3 d-flex justify-content-between align-items-center">
+            <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="toggleProfileEditBtn" onclick="toggleMobileProfileEdit()">
+              <i class="bi bi-pencil-square"></i> แก้ไขข้อมูล
+            </button>
+            <div class="d-flex gap-2">
+              <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal"><i class="bi bi-x-circle"></i> ปิด</button>
+              <button type="submit" class="tb-btn tb-btn-primary" id="profileSubmitBtn" style="display:none" disabled><i class="bi bi-check-circle"></i> บันทึกข้อมูล</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<div class="modal fade" id="delOldEventModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="bi bi-trash3-fill me-2"></i>ย้ายนัดหมายลงถังขยะ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        ต้องการย้ายนัดหมาย <strong id="delOldTitle"></strong> ลงถังขยะหรือไม่?
+        <div class="small text-muted mt-2">สามารถกู้คืนหรือลบถาวรได้ภายหลังในเมนูถังขยะ</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+        <a href="#" id="delOldConfirmBtn" class="tb-btn tb-btn-danger"><i class="bi bi-trash3"></i> ย้ายลงถังขยะ</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="personSheet" role="dialog" aria-modal="true" aria-labelledby="personSheetTitle" onclick="closeOldPersonSheet(this)">
+  <div class="sheet-panel" onclick="event.stopPropagation()">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h4 id="personSheetTitle">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        รายชื่อผู้ปฏิบัติงาน
+      </h4>
+      <button class="sheet-close" type="button" onclick="closeOldPersonSheet(document.getElementById('personSheet'))" aria-label="ปิด">
+        <i class="bi bi-x" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="sheet-body" id="personSheetBody"></div>
+  </div>
+</div>
+
+<%- include('partials/dashboard_footer', { currentYearBE: currentYear }) %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  <% if (successMsg) { %>showToast(<%- JSON.stringify(successMsg) %>, 'success');<% } %>
+  <% if (errorMsg) { %>showToast(<%- JSON.stringify(errorMsg) %>, 'danger');<% } %>
+});
+function toggleMobileProfileEdit() {
+  var fields = document.getElementById('profileEditFields');
+  var submitBtn = document.getElementById('profileSubmitBtn');
+  var editBtn = document.getElementById('toggleProfileEditBtn');
+  var oldPw = document.getElementById('old_password');
+  if (!fields) return;
+  var isHidden = fields.style.display === 'none';
+  fields.style.display = isHidden ? 'block' : 'none';
+  if (oldPw) {
+    oldPw.required = isHidden;
+    if (!isHidden) oldPw.value = '';
+  }
+  if (submitBtn) submitBtn.style.display = isHidden ? 'inline-flex' : 'none';
+  if (editBtn) {
+    editBtn.textContent = '';
+    var ic = document.createElement('i');
+    ic.className = isHidden ? 'bi bi-eye' : 'bi bi-pencil-square';
+    editBtn.appendChild(ic);
+    editBtn.appendChild(document.createTextNode(isHidden ? ' ดูข้อมูลอย่างเดียว' : ' แก้ไขข้อมูล'));
+  }
+  if (typeof window.__syncProfileSubmitGuard === 'function') window.__syncProfileSubmitGuard();
+}
+function openProfileModal() {
+  const err = document.getElementById('profilePwError');
+  if (err) err.style.display = 'none';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('profileModal')).show();
+  if (typeof window.__syncProfileSubmitGuard === 'function') window.__syncProfileSubmitGuard();
+}
+function openDelOldModal(id, title) {
+  document.getElementById('delOldTitle').textContent = title || '';
+  var rawDelUrl = '/m_old_events?delete=' + encodeURIComponent(id);
+  document.getElementById('delOldConfirmBtn').href = window.__dpmpryAppendSid ? window.__dpmpryAppendSid(rawDelUrl) : rawDelUrl;
+  new bootstrap.Modal(document.getElementById('delOldEventModal')).show();
+}
+function openOldPersonSheet(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeOldPersonSheet(el) {
+  if (!el) return;
+  el.classList.remove('open');
+  document.body.style.overflow = '';
+}
+function showOldPersonModalFromEl(el) {
+  var title = el.getAttribute('data-tag') || '';
+  var personsCsv = el.getAttribute('data-persons') || '';
+  var personObjects = null;
+  try {
+    var raw = el.getAttribute('data-person-objects');
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) personObjects = parsed;
+    }
+  } catch (_) {}
+  var titleEl = document.getElementById('personSheetTitle');
+  var bodyEl = document.getElementById('personSheetBody');
+  if (!titleEl || !bodyEl) return;
+
+  titleEl.textContent = '';
+  var icon = document.createElement('i');
+  icon.className = 'bi bi-people';
+  icon.setAttribute('aria-hidden', 'true');
+  titleEl.appendChild(icon);
+  titleEl.appendChild(document.createTextNode(' รายชื่อ ' + title));
+
+  bodyEl.textContent = '';
+  var items = Array.isArray(personObjects) && personObjects.length > 0
+    ? personObjects
+    : personsCsv.split(',').map(function(s) { return s.trim(); }).filter(Boolean).map(function(p) {
+        return { name: p, avatar: '', position: '', initials: Array.from(p).slice(0, 2).join('') };
+      });
+
+  items.forEach(function(item) {
+    var nameStr = String(item.name || '').trim();
+    if (!nameStr) return;
+    var row = document.createElement('div');
+    row.className = 'person-list-item';
+    var av = document.createElement('div');
+    av.className = 'person-avatar';
+    av.setAttribute('aria-hidden', 'true');
+    if (item.avatar) {
+      var img = document.createElement('img');
+      img.src = item.avatar;
+      img.alt = nameStr;
+      av.appendChild(img);
+    } else {
+      av.textContent = item.initials || Array.from(nameStr).slice(0, 2).join('');
+    }
+    var infoWrap = document.createElement('div');
+    infoWrap.style.cssText = 'display:flex;flex-direction:column;min-width:0;';
+    var span = document.createElement('span');
+    span.textContent = nameStr;
+    infoWrap.appendChild(span);
+    if (item.position) {
+      var sub = document.createElement('span');
+      sub.style.cssText = 'font-size:.72rem;color:var(--text-muted);line-height:1.25;';
+      sub.textContent = item.position;
+      infoWrap.appendChild(sub);
+    }
+    row.appendChild(av);
+    row.appendChild(infoWrap);
+    bodyEl.appendChild(row);
+  });
+  openOldPersonSheet('personSheet');
+}
+document.getElementById('profileForm')?.addEventListener('submit', function(event) {
+  const np = document.getElementById('new_password').value;
+  const cp = document.getElementById('confirm_password').value;
+  const err = document.getElementById('profilePwError');
+  if ((np || cp) && np !== cp) {
+    event.preventDefault();
+    if (err) err.style.display = 'block';
+  } else if (err) {
+    err.style.display = 'none';
+  }
+});
+</script>
+</body>
+</html>

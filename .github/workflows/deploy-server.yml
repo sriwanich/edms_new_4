@@ -1,0 +1,55 @@
+name: Deploy Server API to Plesk (Production)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'server.ts'
+      - 'package.json'
+  workflow_dispatch:
+
+jobs:
+  deploy-api:
+    runs-on: ubuntu-latest
+    environment:
+      name: production # ต้องผ่านการกดยืนยันอนุมัติจาก Admin ก่อน Deploy
+      url: https://your-domain.go.th/api/health
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Compile Backend Server Bundle
+        run: npx esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs
+
+      - name: Copy Server Bundle to Plesk
+        uses: easingthemes/ssh-deploy@main
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PLESK_SSH_PRIVATE_KEY }}
+          ARGS: "-rlgoDzc"
+          SOURCE: "dist/server.cjs"
+          REMOTE_HOST: ${{ secrets.PLESK_HOST }}
+          REMOTE_USER: ${{ secrets.PLESK_USER }}
+          TARGET: "/var/www/vhosts/${{ secrets.PLESK_DOMAIN }}/api-service/dist"
+
+      - name: Zero-Downtime PM2 Reload via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.PLESK_HOST }}
+          username: ${{ secrets.PLESK_USER }}
+          key: ${{ secrets.PLESK_SSH_PRIVATE_KEY }}
+          script: |
+            cd /var/www/vhosts/${{ secrets.PLESK_DOMAIN }}/api-service
+            npm ci --production
+            pm2 reload deploy/ecosystem.config.cjs --update-env || pm2 start deploy/ecosystem.config.cjs --env production
+            pm2 save

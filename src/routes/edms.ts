@@ -1,0 +1,384 @@
+import { Router, Request, Response, NextFunction } from 'express';
+import fs from 'fs';
+import path from 'path';
+import express from 'express';
+import { createServer as createViteServer } from 'vite';
+import { store } from '../db/store.ts';
+import {
+  appendDeviceQuery,
+  isEffectiveMobile,
+  redirectIfWrongDevice,
+  requireAuth,
+} from '../middleware/auth.ts';
+import { initSarabanSubApp } from '../saraban/server.ts';
+
+interface ViteManifestEntry {
+  file?: string;
+  css?: string[];
+  imports?: string[];
+}
+
+export interface SarabanClientAssets {
+  useViteDev: boolean;
+  styles: string[];
+  scripts: string[];
+  preloads: string[];
+}
+
+interface EdmsRouterOptions {
+  appRoot: string;
+  isProd: boolean;
+  useViteDev: boolean;
+}
+
+const serializeInlineJson = (value: unknown): string =>
+  JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+
+export const buildScheduleSsoPayload = (u: any) => {
+  if (!u) return null;
+  const roleRaw = String(u.role || 'user').toLowerCase();
+  const sarabanRole = roleRaw === 'admin' ? 'admin' : roleRaw === 'editor' ? 'moderator' : 'user';
+  return {
+    id: u.id,
+    username: String(u.username || ''),
+    email: String(u.email || ''),
+    firstName: String(u.first_name || u.firstName || u.username || ''),
+    lastName: String(u.last_name || u.lastName || ''),
+    position: String(u.position || ''),
+    department: String(u.department || ''),
+    role: sarabanRole,
+    scheduleRole: roleRaw,
+    avatar: String(u.profile_image || u.avatar || ''),
+    emailNotifications: true,
+    ssoSource: 'schedule',
+  };
+};
+
+export const isSarabanPublicPath = (subPath: string, query: Request['query'] = {}): boolean => {
+  const p = (subPath || '/').toLowerCase();
+  const viewParam = String(query?.view || '').toLowerCase();
+  return Boolean(
+    p.startsWith('/survey/') ||
+      p.startsWith('/public/survey/') ||
+      p.startsWith('/view/survey/') ||
+      query?.surveyId !== undefined ||
+      query?.survey !== undefined ||
+      viewParam === 'survey' ||
+      viewParam === 'public_survey'
+  );
+};
+
+export const isSarabanPublicApi = (subPath: string, method: string): boolean => {
+  const p = (subPath || '/').toLowerCase();
+  const m = method.toUpperCase();
+  if (p === '/api/health' || p === '/api/auth/session' || p === '/api/logout' || p === '/api/login') return true;
+  if (
+    m === 'GET' &&
+    (p === '/api/settings' ||
+      p === '/api/visitors' ||
+      p === '/api/role-permissions' ||
+      p === '/api/departments' ||
+      p === '/api/positions')
+  ) {
+    return true;
+  }
+  if (m === 'GET' && p.startsWith('/api/public/')) return true;
+  if (m === 'GET' && /^\/api\/surveys\/[^/]+$/.test(p) && p !== '/api/surveys/stats') return true;
+  if (m === 'POST' && /^\/api\/surveys\/[^/]+\/(view|responses)$/.test(p)) return true;
+  return false;
+};
+
+function normalizeSarabanPublicUrl(file: string): string {
+  const cleaned = String(file || '').replace(/^\/+/, '');
+  return `/saraban/${cleaned}`;
+}
+
+export async function createEdmsRouter({
+  appRoot,
+  useViteDev,
+}: EdmsRouterOptions): Promise<Router> {
+  const router = Router();
+  const distDir = path.join(appRoot, 'dist');
+  const distIndexPath = path.join(distDir, 'index.html');
+  const manifestPath = path.join(distDir, '.vite', 'manifest.json');
+
+  let cachedManifestMtime = -1;
+  let cachedAssets: SarabanClientAssets = {
+    useViteDev: false,
+    styles: [],
+    scripts: [],
+    preloads: [],
+  };
+
+  let cachedDistHtml = '';
+  let cachedDistMtime = 0;
+
+  const getManifestAssets = (): SarabanClientAssets => {
+    if (useViteDev) {
+      return {
+        useViteDev: true,
+        styles: [],
+        scripts: ['/saraban/src/main.tsx'],
+        preloads: [],
+      };
+    }
+    try {
+      if (!fs.existsSync(manifestPath)) {
+        return { useViteDev: false, styles: [], scripts: [], preloads: [] };
+      }
+      const stat = fs.statSync(manifestPath);
+      if (stat.mtimeMs === cachedManifestMtime && cachedAssets.scripts.length > 0) {
+        return cachedAssets;
+      }
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as Record<string, ViteManifestEntry>;
+      const entry = manifest['index.html'];
+      if (!entry?.file) {
+        return { useViteDev: false, styles: [], scripts: [], preloads: [] };
+      }
+
+      const stylesSet = new Set<string>();
+      const preloadsSet = new Set<string>();
+      const visited = new Set<string>();
+
+      const collectImports = (chunkKey: string) => {
+        if (visited.has(chunkKey)) return;
+        visited.add(chunkKey);
+        const chunk = manifest[chunkKey];
+        if (!chunk) return;
+        if (Array.isArray(chunk.css)) {
+          for (const cssFile of chunk.css) {
+            stylesSet.add(normalizeSarabanPublicUrl(cssFile));
+          }
+        }
+        if (Array.isArray(chunk.imports)) {
+          for (const impKey of chunk.imports) {
+            const imp = manifest[impKey];
+            if (imp?.file) {
+              preloadsSet.add(normalizeSarabanPublicUrl(imp.file));
+            }
+            collectImports(impKey);
+          }
+        }
+      };
+
+      collectImports('index.html');
+      const mainScript = normalizeSarabanPublicUrl(entry.file);
+      preloadsSet.add(mainScript);
+
+      cachedManifestMtime = stat.mtimeMs;
+      cachedAssets = {
+        useViteDev: false,
+        styles: Array.from(stylesSet),
+        scripts: [mainScript],
+        preloads: Array.from(preloadsSet),
+      };
+      return cachedAssets;
+    } catch {
+      return { useViteDev: false, styles: [], scripts: [], preloads: [] };
+    }
+  };
+
+  const buildSsoBootstrap = (req: Request, res: Response, unifiedShell: boolean) => {
+    const ssoUser = buildScheduleSsoPayload(res.locals.currentUser || null);
+    if (!ssoUser) return null;
+    const sid = req.sessionId || '';
+    const yearStr = String(new Date().getFullYear());
+    const schedSettings = store.getSystemSettings();
+    return {
+      authenticated: true,
+      unifiedShell,
+      ssoSource: 'schedule',
+      user: ssoUser,
+      sid,
+      version: String(store.getLatestVersion() || '').trim().replace(/^v/i, ''),
+      footerText: String(schedSettings?.footer_text || '').replace(/\{YEAR\}/g, yearStr).trim(),
+    };
+  };
+
+  const injectBootstrapIntoStandaloneHtml = (html: string, req: Request, res: Response): string => {
+    const bootstrapPayload = buildSsoBootstrap(req, res, false);
+    if (!bootstrapPayload) return html;
+    const scriptTag = `<script>window.__SARABAN_SSO_BOOTSTRAP__=${serializeInlineJson(bootstrapPayload)};</script>`;
+    if (html.includes('</head>')) {
+      return html.replace('</head>', `${scriptTag}</head>`);
+    }
+    return html.replace('</body>', `${scriptTag}</body>`);
+  };
+
+  // Mount integrated Saraban subsystem backend under /saraban
+  // Shares EDMS single verified session (dpmpry_sid) and unified MySQL DB (MYSQL_*).
+  try {
+    const sarabanApp = await initSarabanSubApp();
+    router.use('/saraban', (req: Request, res: Response, next: NextFunction) => {
+      const p = req.path || '/';
+      const isSarabanBackendRoute =
+        p === '/api' ||
+        p.startsWith('/api/') ||
+        p.startsWith('/uploads/');
+      if (!isSarabanBackendRoute) {
+        return next();
+      }
+
+      const scheduleUser = res.locals.currentUser || null;
+      (req as any).__scheduleAuthUser = buildScheduleSsoPayload(scheduleUser);
+
+      // Translate X-HTTP-Method-Override for POST-tunneled PUT/DELETE/PATCH (resilient against proxy/WAF method blocks)
+      const overrideHeader = String(req.headers['x-http-method-override'] || '').trim().toUpperCase();
+      if (req.method === 'POST' && (overrideHeader === 'PUT' || overrideHeader === 'DELETE' || overrideHeader === 'PATCH')) {
+        req.method = overrideHeader;
+      }
+
+      if ((p === '/api' || p.startsWith('/api/')) && !isSarabanPublicApi(p, req.method)) {
+        if (!scheduleUser) {
+          res.status(401).json({
+            success: false,
+            authenticated: false,
+            loginUrl: '/login',
+            error: 'กรุณาเข้าสู่ระบบผ่านระบบหลัก (ปฏิทินนัดหมาย)',
+          });
+          return;
+        }
+      }
+
+      return sarabanApp(req, res, next);
+    });
+  } catch (err: any) {
+    console.error('[Saraban] Failed to initialize Saraban sub-app:', err?.message || err);
+  }
+
+  // Native Unified EDMS Shell (desktop: /edms, /saraban-system | mobile: /m_edms)
+  const renderUnifiedEdms = (expectedDevice: 'desktop' | 'mobile') => (req: Request, res: Response): void => {
+    const startMs = Date.now();
+    const pairedPath = expectedDevice === 'desktop' ? '/m_edms' : '/edms';
+    if (redirectIfWrongDevice(req, res, expectedDevice, pairedPath)) return;
+
+    const bootstrapPayload = buildSsoBootstrap(req, res, true);
+    const sarabanAssets = getManifestAssets();
+
+    res.render('edms', {
+      isMobile: expectedDevice === 'mobile',
+      sarabanAssets,
+      sarabanBootstrapJson: serializeInlineJson(bootstrapPayload),
+      generationTime: ((Date.now() - startMs) / 1000).toFixed(3),
+    });
+  };
+
+  router.get(['/edms', '/saraban-system'], requireAuth, renderUnifiedEdms('desktop'));
+  router.get('/m_edms', requireAuth, renderUnifiedEdms('mobile'));
+
+  // Standalone static & public viewer routes under /saraban/*
+  const buildWorkspaceRedirectUrl = (req: Request): string => {
+    const targetBase = isEffectiveMobile(req) ? '/m_edms' : '/edms';
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(req.query || {})) {
+      if (k === 'embed' || k === '_sid' || k === 'sid') continue;
+      if (typeof v === 'string') qs.set(k, v);
+    }
+    const queryStr = qs.toString();
+    return appendDeviceQuery(req, queryStr ? `${targetBase}?${queryStr}` : targetBase);
+  };
+
+  if (useViteDev) {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'custom',
+    });
+
+    router.use((req: Request, res: Response, next: NextFunction) => {
+      const p = req.path || '/';
+      const isViteAsset =
+        p.startsWith('/saraban/@') ||
+        p.startsWith('/saraban/src/') ||
+        p.startsWith('/saraban/node_modules/') ||
+        p.startsWith('/saraban/assets/') ||
+        p.startsWith('/@vite') ||
+        p.startsWith('/@react-refresh') ||
+        p.startsWith('/src/') ||
+        p.startsWith('/node_modules/');
+      if (isViteAsset) {
+        return vite.middlewares(req, res, next);
+      }
+      return next();
+    });
+
+    const handleSarabanDevRoute = async (req: Request, res: Response, next: NextFunction) => {
+      const subPath = (req.path || '/').replace(/^\/saraban(?=\/|$)/, '') || '/';
+      if (!isSarabanPublicPath(subPath, req.query)) {
+        if (!req.session?.logged_in || !res.locals.currentUser) {
+          req.session.redirect_after_login = '/edms';
+          res.redirect(302, '/login');
+          return;
+        }
+        res.redirect(302, buildWorkspaceRedirectUrl(req));
+        return;
+      }
+      try {
+        const htmlPath = path.join(appRoot, 'index.html');
+        let template = fs.readFileSync(htmlPath, 'utf-8');
+        template = await vite.transformIndexHtml(req.originalUrl, template);
+        template = injectBootstrapIntoStandaloneHtml(template, req, res);
+        res.status(200).set({
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+        }).end(template);
+      } catch (e) {
+        next(e);
+      }
+    };
+
+    router.get('/saraban', handleSarabanDevRoute);
+    router.get('/saraban/{*splat}', (req, res, next) => {
+      if (req.path.startsWith('/saraban/api/')) return next();
+      return handleSarabanDevRoute(req, res, next);
+    });
+  } else if (fs.existsSync(distDir)) {
+    router.use('/saraban/assets', express.static(path.join(distDir, 'assets'), {
+      maxAge: '1y',
+      immutable: true,
+    }));
+    router.use('/saraban/src/assets', express.static(path.join(distDir, 'src', 'assets'), {
+      maxAge: '7d',
+    }));
+
+    const handleSarabanDistRoute = (req: Request, res: Response, next: NextFunction) => {
+      const subPath = (req.path || '/').replace(/^\/saraban(?=\/|$)/, '') || '/';
+      if (!isSarabanPublicPath(subPath, req.query)) {
+        if (!req.session?.logged_in || !res.locals.currentUser) {
+          req.session.redirect_after_login = '/edms';
+          res.redirect(302, '/login');
+          return;
+        }
+        res.redirect(302, buildWorkspaceRedirectUrl(req));
+        return;
+      }
+      try {
+        if (!fs.existsSync(distIndexPath)) return next();
+        const stat = fs.statSync(distIndexPath);
+        if (!cachedDistHtml || cachedDistMtime !== stat.mtimeMs) {
+          cachedDistHtml = fs.readFileSync(distIndexPath, 'utf-8');
+          cachedDistMtime = stat.mtimeMs;
+        }
+        const html = injectBootstrapIntoStandaloneHtml(cachedDistHtml, req, res);
+        res.status(200).set({
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+        }).end(html);
+      } catch (err) {
+        next(err);
+      }
+    };
+
+    router.get('/saraban', handleSarabanDistRoute);
+    router.get('/saraban/{*splat}', (req, res, next) => {
+      if (req.path.startsWith('/saraban/api/')) return next();
+      return handleSarabanDistRoute(req, res, next);
+    });
+  }
+
+  return router;
+}

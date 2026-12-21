@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="จัดการบันทึกการเปลี่ยนแปลงและประวัติการปรับปรุงระบบ">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<title>จัดการบันทึกเวอร์ชันและประวัติการปรับปรุง — <%= typeof siteBrand !== 'undefined' && siteBrand.title ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="/vendor/quill/quill.snow.css" rel="stylesheet" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css';">
+<script src="/theme.js"></script>
+<script src="/vendor/quill/quill.min.js"></script>
+<script>
+  if (typeof window.Quill === 'undefined') {
+    document.write('<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"><\/script>');
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+/* ── Page Container matching changelog.ejs ── */
+.cl-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-top: 1.25rem;
+  padding-bottom: 1cm;
+}
+
+/* ── Formal Institutional Masthead ── */
+.cl-masthead {
+  background: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  border-radius: var(--vc-radius-lg, 14px);
+  padding: 1.45rem 1.75rem;
+  color: var(--vc-text);
+  margin-bottom: 1.15rem;
+  box-shadow: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem 1.75rem;
+  flex-wrap: wrap;
+}
+.cl-masthead-body {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.cl-masthead-kicker {
+  font-size: .78rem;
+  font-weight: 500;
+  color: var(--vc-text-muted);
+  letter-spacing: .02em;
+  margin-bottom: .4rem;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+.cl-masthead-title {
+  font-size: clamp(1.32rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.28;
+  margin: 0 0 .5rem 0;
+  color: var(--vc-text);
+  text-wrap: balance;
+  display: flex;
+  align-items: baseline;
+  gap: .65rem;
+  flex-wrap: wrap;
+}
+.cl-version-tag {
+  font-family: var(--vc-font-mono, 'JetBrains Mono', monospace);
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--vc-text-secondary);
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border);
+  padding: 2px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cl-masthead-meta {
+  font-size: .84rem;
+  color: var(--vc-text-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .6rem;
+  line-height: 1.5;
+}
+.cl-masthead-meta strong {
+  color: var(--vc-text);
+  font-weight: 600;
+}
+.cl-meta-sep {
+  color: var(--vc-border-strong);
+  user-select: none;
+}
+.cl-masthead-actions {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.cl-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 40px;
+  padding: .5rem 1rem;
+  border-radius: 8px;
+  font-family: var(--vc-font-sans, 'Anuphan', sans-serif);
+  font-size: .82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid var(--vc-border);
+  background: var(--vc-surface);
+  color: var(--vc-text);
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.cl-hero-btn:hover,
+.cl-hero-btn:focus-visible {
+  background: var(--vc-surface-hover);
+  border-color: var(--vc-border-strong);
+  color: var(--vc-text);
+  outline: none;
+}
+.cl-hero-btn.is-active {
+  background: var(--vc-primary-bg);
+  border-color: var(--vc-primary-border);
+  color: var(--vc-primary-text);
+}
+.cl-hero-btn.is-active:hover {
+  background: var(--vc-primary-hover);
+  border-color: var(--vc-primary-border);
+  color: var(--vc-primary-text);
+}
+
+/* ── Unified 4-Column Summary Strip ── */
+.cl-summary-strip {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 1.4rem;
+  overflow: hidden;
+}
+.cl-summary-cell {
+  padding: 1rem 1.25rem;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  min-width: 0;
+}
+.cl-summary-cell:last-child {
+  border-right: none;
+}
+.cl-summary-label {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cl-summary-value {
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+}
+.cl-summary-sub {
+  font-size: .74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Two-Column Ledger Grid ── */
+.cl-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 1.5rem;
+  align-items: start;
+}
+.cl-main-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ── Cards & Filter Panels ── */
+.cl-filter-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.cl-filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .85rem 1.25rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.cl-filter-title {
+  font-size: .92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.cl-filter-title i {
+  color: var(--brand-500);
+}
+[data-theme="dark"] .cl-filter-title i {
+  color: var(--accent-sky);
+}
+.cl-filter-count {
+  font-size: .78rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cl-filter-body {
+  padding: 1.05rem 1.25rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: .9rem;
+}
+.cl-search-row {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
+}
+.cl-search-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.cl-search-wrap i {
+  position: absolute;
+  left: .85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+  font-size: .92rem;
+}
+.cl-search-wrap input {
+  padding-left: 2.35rem;
+  min-height: 42px;
+  font-size: .88rem;
+  border-radius: 9px;
+}
+
+/* ── Type Filter Tabs ── */
+.cl-type-tabs {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+  padding-top: .75rem;
+  border-top: 1px solid var(--border);
+}
+.cl-type-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  padding: .42rem .82rem;
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .16s, background .16s, color .16s;
+  font-variant-numeric: tabular-nums;
+}
+.cl-type-tab:hover {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .cl-type-tab:hover {
+  border-color: var(--accent-sky);
+  color: var(--accent-sky);
+}
+.cl-type-tab.active {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+  color: #ffffff !important;
+  font-weight: 600;
+}
+.cl-type-count {
+  font-size: .74rem;
+  opacity: .75;
+}
+
+/* ── Editor Form Styling ── */
+.cl-editor-card {
+  scroll-margin-top: 88px;
+  border: 1px solid var(--border-strong);
+  transition: border-color .2s;
+}
+.cl-editor-card.is-editing {
+  border: 2px solid var(--accent-gold);
+  box-shadow: 0 0 0 3px rgba(226, 193, 121, .25);
+}
+.cl-edit-alert {
+  background: rgba(226, 193, 121, .12);
+  border: 1px solid rgba(226, 193, 121, .45);
+  border-radius: 10px;
+  padding: .85rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+}
+[data-theme="dark"] .cl-edit-alert {
+  background: rgba(226, 193, 121, .15);
+  border-color: rgba(226, 193, 121, .38);
+}
+.version-suggest-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .74rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--brand-600);
+  cursor: pointer;
+  transition: all .18s;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+.version-suggest-chip:hover {
+  background: var(--brand-500);
+  color: #ffffff;
+  border-color: var(--brand-500);
+}
+
+/* ── Quill Theme Integration ── */
+.ql-toolbar.ql-snow {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px 10px 0 0;
+  font-family: 'Anuphan', sans-serif;
+  padding: .65rem .85rem;
+}
+.ql-container.ql-snow {
+  font-family: 'Anuphan', sans-serif;
+  min-height: 240px;
+  max-height: 480px;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  font-size: .93rem;
+  line-height: 1.7;
+}
+.ql-editor img {
+  max-width: 100%;
+  max-height: 280px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+  margin: .35rem 0;
+}
+[data-theme="dark"] .ql-snow .ql-stroke {
+  stroke: var(--text-secondary);
+}
+[data-theme="dark"] .ql-snow .ql-fill {
+  fill: var(--text-secondary);
+}
+[data-theme="dark"] .ql-snow .ql-picker {
+  color: var(--text-secondary);
+}
+[data-theme="dark"] .ql-snow .ql-picker-options {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+/* Media Upload Box */
+.media-upload-box {
+  margin-top: .85rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  padding: .95rem 1.15rem;
+  transition: border-color .18s, background .18s;
+}
+.media-upload-box.dragover {
+  border-color: var(--brand-500);
+  background: rgba(30, 111, 217, .06);
+}
+.upload-drop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.upload-drop-info {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.upload-icon-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(30, 111, 217, .12);
+  color: var(--brand-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .upload-icon-circle {
+  background: rgba(56, 194, 255, .15);
+  color: var(--accent-sky);
+}
+.url-insert-bar {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: .75rem;
+  padding-top: .75rem;
+  border-top: 1px dashed var(--border);
+  flex-wrap: wrap;
+}
+
+/* Attached Images Strip */
+.attached-images-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: .65rem;
+  margin-top: .85rem;
+  padding-top: .85rem;
+  border-top: 1px dashed var(--border);
+}
+.attached-item {
+  position: relative;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.attached-item img {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  display: block;
+  cursor: zoom-in;
+}
+.attached-item-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 6px;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  font-size: .68rem;
+}
+.attached-item-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  max-width: 90px;
+}
+.attached-remove-btn {
+  background: transparent;
+  border: none;
+  color: #ef4444;
+  cursor: pointer;
+  padding: 0 3px;
+  font-size: .8rem;
+  line-height: 1;
+}
+
+/* ── Chronological Release Ledger matching changelog.ejs ── */
+.cl-timeline {
+  position: relative;
+  padding-left: 1.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+.cl-timeline::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  width: 1px;
+  background: var(--border-strong);
+}
+.cl-entry {
+  position: relative;
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  scroll-margin-top: 88px;
+  transition: box-shadow .2s var(--ease-out), border-color .2s var(--ease-out);
+}
+.cl-entry:hover {
+  box-shadow: var(--shadow-md);
+}
+.cl-entry.is-current-editing {
+  border: 2px solid var(--accent-gold);
+  box-shadow: 0 0 0 3px rgba(226, 193, 121, .25);
+}
+.cl-entry-node {
+  position: absolute;
+  left: -1.85rem;
+  top: 1.38rem;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 3px solid var(--bg-base);
+  box-shadow: 0 0 0 1px var(--border-strong);
+  z-index: 2;
+}
+.cl-entry-head {
+  padding: 1.05rem 1.35rem .9rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem;
+  flex-wrap: wrap;
+}
+.cl-entry-version-group {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cl-entry-version {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--brand-700);
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .cl-entry-version {
+  color: var(--accent-sky);
+}
+.cl-latest-label {
+  font-size: .78rem;
+  font-weight: 700;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+[data-theme="dark"] .cl-latest-label {
+  color: #6ee7b7;
+}
+.cl-type-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: .77rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .69rem;
+  font-weight: 600;
+  background: rgba(100, 116, 139, .10);
+  border: 1px solid rgba(100, 116, 139, .22);
+  color: var(--text-muted);
+}
+.source-pill.app {
+  background: rgba(234, 179, 8, .12);
+  border-color: rgba(234, 179, 8, .35);
+  color: #b45309;
+}
+[data-theme="dark"] .source-pill.app {
+  color: #fde047;
+}
+.media-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .69rem;
+  font-weight: 600;
+  background: rgba(30, 111, 217, .10);
+  border: 1px solid rgba(30, 111, 217, .24);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .media-count-pill {
+  color: var(--accent-sky);
+}
+.cl-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-shrink: 0;
+}
+.cl-entry-body {
+  padding: 1.15rem 1.35rem 1.25rem;
+}
+
+/* Prose Formatting */
+.changelog-content {
+  color: var(--text-primary);
+  font-size: .93rem;
+  line-height: 1.75;
+  max-width: 78ch;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.changelog-content p { margin-bottom: .65rem; }
+.changelog-content p:last-child { margin-bottom: 0; }
+.changelog-content h1,
+.changelog-content h2,
+.changelog-content h3,
+.changelog-content h4 {
+  font-size: .98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: .8rem 0 .45rem;
+}
+.changelog-content ul,
+.changelog-content ol {
+  margin: .35rem 0 .7rem;
+  padding-left: 1.3rem;
+}
+.changelog-content li { margin-bottom: .32rem; }
+.changelog-content li::marker { color: var(--brand-500); font-weight: 700; }
+[data-theme="dark"] .changelog-content li::marker { color: var(--accent-sky); }
+.changelog-content code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(30, 111, 217, .09);
+  color: var(--brand-700);
+}
+[data-theme="dark"] .changelog-content code {
+  background: rgba(56, 194, 255, .14);
+  color: #7dd3fc;
+}
+.changelog-content a {
+  color: var(--brand-600);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+[data-theme="dark"] .changelog-content a { color: var(--accent-sky); }
+
+/* ── Media Attachments matching changelog.ejs ── */
+.cl-media-section {
+  margin-top: 1.1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--border-strong);
+}
+.cl-media-heading {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin-bottom: .65rem;
+}
+.cl-media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: .85rem;
+}
+.cl-media-grid.single {
+  grid-template-columns: minmax(0, 520px);
+}
+.cl-media-item {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: rgba(15, 23, 42, .03);
+  overflow: hidden;
+  cursor: zoom-in;
+  display: flex;
+  flex-direction: column;
+  transition: border-color .18s var(--ease-out), box-shadow .18s var(--ease-out);
+}
+[data-theme="dark"] .cl-media-item {
+  background: rgba(5, 13, 26, .52);
+}
+.cl-media-item:hover,
+.cl-media-item:focus-visible {
+  border-color: var(--brand-500);
+  box-shadow: var(--shadow-md);
+  outline: none;
+}
+.cl-media-frame {
+  width: 100%;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: .45rem;
+}
+.cl-media-grid.single .cl-media-frame {
+  height: auto;
+  max-height: 340px;
+  min-height: 170px;
+}
+.cl-media-frame img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.cl-media-caption {
+  padding: .48rem .75rem;
+  font-size: .75rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Sticky Sidebar matching changelog.ejs ── */
+.cl-sidebar {
+  min-width: 0;
+  scroll-margin-top: 88px;
+}
+.cl-sidebar-sticky {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+.cl-side-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.cl-side-head {
+  padding: .85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.cl-side-head.navy {
+  background: var(--vc-surface-subtle);
+  color: var(--vc-text);
+  border-bottom: 1px solid var(--vc-border);
+}
+.cl-side-title {
+  font-size: .88rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+}
+.cl-side-head.navy .cl-side-title { color: var(--vc-text); }
+.cl-side-count {
+  font-size: .75rem;
+  font-weight: 600;
+  opacity: .85;
+  font-variant-numeric: tabular-nums;
+}
+.cl-index-list {
+  max-height: 380px;
+  overflow-y: auto;
+  padding: .35rem .5rem;
+}
+.cl-index-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .5rem .6rem;
+  min-height: 38px;
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: .8rem;
+  border-bottom: 1px solid var(--border);
+  transition: background .15s, color .15s;
+}
+.cl-index-item:last-child { border-bottom: none; }
+.cl-index-item:hover,
+.cl-index-item:focus-visible {
+  background: rgba(30, 111, 217, .08);
+  color: var(--brand-600);
+  outline: none;
+}
+[data-theme="dark"] .cl-index-item:hover,
+[data-theme="dark"] .cl-index-item:focus-visible {
+  background: rgba(56, 194, 255, .12);
+  color: var(--accent-sky);
+}
+.cl-idx-left {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  flex: 1;
+  text-decoration: none;
+  color: inherit;
+}
+.cl-idx-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.cl-idx-ver {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  font-size: .78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cl-idx-date {
+  font-size: .72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cl-idx-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--brand-600);
+  font-size: .75rem;
+  text-decoration: none;
+  transition: all .16s;
+  flex-shrink: 0;
+}
+.cl-idx-edit-btn:hover {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: #1a1102;
+}
+
+/* Breakdown Bars */
+.cl-breakdown-body {
+  padding: .95rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+.cl-breakdown-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: .79rem;
+  font-weight: 500;
+  margin-bottom: .3rem;
+}
+.cl-breakdown-num {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: .75rem;
+}
+.cl-breakdown-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, .15);
+  overflow: hidden;
+}
+.cl-breakdown-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+/* Lightbox Modal */
+.lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(5, 13, 26, .92);
+  backdrop-filter: blur(10px);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+.lightbox-backdrop.open { display: flex; }
+.lightbox-topbar {
+  width: 100%;
+  max-width: 1120px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff;
+  margin-bottom: .75rem;
+  gap: 1rem;
+}
+.lightbox-caption {
+  font-size: .88rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, .92);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lightbox-stage {
+  position: relative;
+  max-width: 1120px;
+  width: 100%;
+  max-height: 80vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lightbox-stage img {
+  max-width: 100%;
+  max-height: 78vh;
+  border-radius: 10px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, .6);
+  object-fit: contain;
+  background: #0f172a;
+}
+.lb-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .24);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background .18s;
+  text-decoration: none;
+}
+.lb-btn:hover { background: rgba(255, 255, 255, .26); color: #fff; }
+.lb-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, .76);
+  border: 1px solid rgba(255, 255, 255, .26);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.15rem;
+  transition: background .18s;
+}
+.lb-nav:hover { background: var(--brand-500); }
+.lb-nav.prev { left: .75rem; }
+.lb-nav.next { right: .75rem; }
+
+.scroll-top-btn {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand-600);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .18);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+  z-index: 200;
+}
+.scroll-top-btn.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 991px) {
+  .cl-layout {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+  .cl-sidebar-sticky {
+    position: static;
+  }
+}
+@media (max-width: 767px) {
+  .cl-main {
+    padding-top: 1rem;
+    padding-bottom: 1cm;
+  }
+  .cl-masthead {
+    padding: 1.15rem 1rem;
+    border-radius: 14px;
+    gap: 1rem;
+  }
+  .cl-masthead-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+  .cl-hero-btn {
+    min-height: 44px;
+    padding: .5rem .65rem;
+    font-size: .78rem;
+    width: 100%;
+  }
+  .cl-hero-btn.cl-hero-btn-full {
+    grid-column: 1 / -1;
+  }
+  .cl-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 1rem;
+  }
+  .cl-summary-cell {
+    padding: .85rem .95rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .cl-summary-cell:nth-child(2n) {
+    border-right: none;
+  }
+  .cl-summary-cell:nth-last-child(-n+2) {
+    border-bottom: none;
+  }
+  .cl-summary-value {
+    font-size: 1.4rem;
+  }
+  .cl-timeline {
+    padding-left: 0;
+  }
+  .cl-timeline::before,
+  .cl-entry-node {
+    display: none;
+  }
+  .cl-entry-head {
+    padding: .95rem 1rem .8rem;
+  }
+  .cl-entry-body {
+    padding: .95rem 1rem 1.05rem;
+  }
+  .cl-media-grid,
+  .cl-media-grid.single {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'จัดการบันทึกเวอร์ชัน (Changelog)',
+  pageIcon: 'bi-journal-code',
+  activeNav: 'add_changelog',
+  currentDateThai: currentDateThai
+}) %>
+
+<%
+  const _orgSubtitle = (typeof siteBrand !== 'undefined' && siteBrand && siteBrand.subtitle)
+    ? siteBrand.subtitle
+    : 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง';
+%>
+
+<main class="app-main cl-main">
+  <!-- Formal Institutional Masthead -->
+  <section class="cl-masthead" aria-label="หัวข้อจัดการบันทึกเวอร์ชันและประวัติการปรับปรุง">
+    <div class="cl-masthead-body">
+      <div class="cl-masthead-kicker">
+        <i class="bi bi-building-check" aria-hidden="true"></i>
+        <span><%= _orgSubtitle %></span>
+        <span aria-hidden="true">·</span>
+        <span>ระบบบริหารจัดการบันทึกเวอร์ชัน (Changelog Management)</span>
+      </div>
+      <h1 class="cl-masthead-title">
+        <span>จัดการบันทึกเวอร์ชันและประวัติการปรับปรุง</span>
+        <span class="cl-version-tag">v<%= currentVersion %></span>
+      </h1>
+      <div class="cl-masthead-meta">
+        <span>อัปเดตล่าสุด <strong><%= latestRelease %></strong></span>
+        <span class="cl-meta-sep" aria-hidden="true">·</span>
+        <span>เผยแพร่แล้ว <strong><%= uniqueVersionCount.toLocaleString() %></strong> เวอร์ชัน</span>
+        <span class="cl-meta-sep" aria-hidden="true">·</span>
+        <span>รวมทั้งหมด <strong><%= totalCount.toLocaleString() %></strong> รายการ</span>
+        <span class="cl-meta-sep" aria-hidden="true">·</span>
+        <span>ฐานข้อมูล: <strong class="<%= mysqlConnected ? 'text-success' : 'text-warning' %>"><%= mysqlConnected ? 'MySQL เชื่อมต่อแล้ว' : 'โหมดสำรองออฟไลน์' %></strong></span>
+      </div>
+    </div>
+    <div class="cl-masthead-actions">
+      <% if (editData) { %>
+        <a href="/add_changelog" class="cl-hero-btn">
+          <i class="bi bi-plus-circle" aria-hidden="true"></i>
+          <span>สร้างบันทึกใหม่</span>
+        </a>
+      <% } %>
+      <a href="#changelogFormCard" class="cl-hero-btn is-active">
+        <i class="bi bi-<%= editData ? 'pencil-square' : 'plus-lg' %>" aria-hidden="true"></i>
+        <span><%= editData ? 'ไปยังฟอร์มแก้ไข' : 'เขียนบันทึกเวอร์ชัน' %></span>
+      </a>
+      <a href="/changelogs" target="_blank" class="cl-hero-btn cl-hero-btn-full">
+        <i class="bi bi-eye" aria-hidden="true"></i>
+        <span>ดูหน้า Changelog สาธารณะ</span>
+      </a>
+    </div>
+  </section>
+
+
+  <!-- Two-Column Institutional Ledger Layout -->
+  <div class="cl-layout">
+    <!-- Left Main Column: Form + Filter + Timeline -->
+    <div class="cl-main-col">
+
+      <!-- Editor Card -->
+      <section class="cl-filter-card cl-editor-card <%= editData ? 'is-editing' : '' %>" id="changelogFormCard" aria-label="ฟอร์มบันทึกการเปลี่ยนแปลง">
+        <div class="cl-filter-head">
+          <div class="cl-filter-title">
+            <i class="bi bi-<%= editData ? 'pencil-square' : 'plus-circle-fill' %>"></i>
+            <span><%= editData ? `แก้ไขบันทึกเวอร์ชัน (v${editData.version})` : 'เพิ่มบันทึกเวอร์ชันใหม่' %></span>
+          </div>
+          <% if (editData) { %>
+            <a href="/add_changelog" class="tb-btn tb-btn-ghost tb-btn-sm" style="color:var(--text-muted);border-color:var(--border-strong)">
+              <i class="bi bi-x-lg me-1"></i> ยกเลิกการแก้ไข
+            </a>
+          <% } %>
+        </div>
+        <div class="cl-filter-body">
+          <% if (editData) { %>
+            <div class="cl-edit-alert">
+              <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-pencil-fill text-warning fs-5"></i>
+                <div>
+                  <strong>โหมดแก้ไขรายการ:</strong> รหัส #<%= editData.id %> เวอร์ชัน <code>v<%= editData.version %></code> วันที่ <%= editData.release_date %>
+                  <div class="small text-muted">เมื่อกดบันทึก ข้อมูลจะได้รับการอัปเดตลงในฐานข้อมูล MySQL และระบบทันที</div>
+                </div>
+              </div>
+              <a href="/add_changelog" class="tb-btn tb-btn-ghost tb-btn-sm text-danger">
+                <i class="bi bi-x-circle me-1"></i> ยกเลิก
+              </a>
+            </div>
+          <% } %>
+
+          <form method="POST" action="/add_changelog" id="changelogForm">
+            <input type="hidden" name="action" value="<%= editData ? 'edit' : 'add' %>">
+            <% if (editData) { %>
+              <input type="hidden" name="id" value="<%= editData.id %>">
+            <% } %>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-3 col-sm-6">
+                <label class="form-label fw-semibold" style="font-size:.84rem">หมายเลขเวอร์ชัน <span class="text-danger">*</span></label>
+                <div class="position-relative">
+                  <input type="text" class="form-control" name="version" id="versionInput"
+                         value="<%= editData ? editData.version : '' %>"
+                         placeholder="เช่น 3.4.1-301169" required style="font-family:'JetBrains Mono',monospace;">
+                </div>
+                <% if (!editData) { %>
+                  <div class="d-flex align-items-center justify-content-between mt-1 pt-1 small text-muted">
+                    <span>ล่าสุด: v<%= currentVersion %></span>
+                    <button type="button" class="version-suggest-chip" id="suggestPatchBtn" title="เติมเวอร์ชันถัดไปในรูปแบบ X.Y.Z-DDMMYY อัตโนมัติ">
+                      <i class="bi bi-magic"></i> + ถัดไป
+                    </button>
+                  </div>
+                <% } %>
+              </div>
+
+              <div class="col-md-3 col-sm-6">
+                <label class="form-label fw-semibold" style="font-size:.84rem">วันที่เผยแพร่ <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" name="release_date" id="releaseDateInput"
+                       value="<%= editData ? editData.release_date : today %>" required>
+              </div>
+
+              <div class="col-md-3 col-sm-6">
+                <label class="form-label fw-semibold" style="font-size:.84rem">ประเภทการเปลี่ยนแปลง <span class="text-danger">*</span></label>
+                <select class="form-select" name="change_type" id="changeTypeInput" required>
+                  <% Object.entries(typeConfig).forEach(([key, cfg]) => { %>
+                    <option value="<%= key %>" <%= editData && editData.change_type === key ? 'selected' : '' %>>
+                      <%= cfg.label %>
+                    </option>
+                  <% }); %>
+                </select>
+              </div>
+
+              <div class="col-md-3 col-sm-6">
+                <label class="form-label fw-semibold" style="font-size:.84rem">ผู้ดำเนินการ / ผู้บันทึก</label>
+                <input type="text" class="form-control" name="author" id="authorInput"
+                       value="<%= editData ? editData.author : (currentUser ? (currentUser.first_name + ' ' + currentUser.last_name).trim() : '') %>"
+                       placeholder="เช่น ชายนิค ยังอยู่ดี">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+                <label class="form-label fw-semibold mb-0" style="font-size:.84rem">
+                  รายละเอียดการเปลี่ยนแปลง (รองรับข้อความจัดรูปแบบและรูปภาพ) <span class="text-danger">*</span>
+                </label>
+                <span class="small text-muted">
+                  <i class="bi bi-info-circle me-1"></i>กดปุ่มรูปภาพบน Toolbar หรือลากไฟล์ภาพมาวางด้านล่างเพื่อแทรกภาพ
+                </span>
+              </div>
+              <div id="editor-container"></div>
+              <input type="hidden" name="changes" id="changesInput">
+
+              <!-- Drag & Drop Upload Box -->
+              <div class="media-upload-box" id="mediaUploadBox">
+                <div class="upload-drop-row">
+                  <div class="upload-drop-info">
+                    <div class="upload-icon-circle"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+                    <div>
+                      <div class="fw-semibold" style="font-size:.86rem">อัปโหลดรูปภาพประกอบบันทึกการเปลี่ยนแปลง</div>
+                      <div class="small text-muted">ลากและวางไฟล์ภาพที่นี่ หรือเลือกได้หลายไฟล์ (ระบบจะบีบอัดเป็น WebP อัตโนมัติ)</div>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <input type="file" id="imageFileInput" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.heic,.heif,image/*" multiple class="d-none">
+                    <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="chooseImageBtn">
+                      <i class="bi bi-image-fill me-1"></i> เลือกไฟล์ภาพ
+                    </button>
+                  </div>
+                </div>
+                <div id="uploadStatusMsg" class="small mt-2 d-none" style="color:var(--brand-500)"></div>
+                <div class="url-insert-bar">
+                  <input type="text" class="form-control form-control-sm" id="imageUrlInput"
+                         style="flex:2 1 180px;min-width:0" placeholder="หรือวางลิงก์รูปภาพ เช่น /images/... หรือ https://...">
+                  <input type="text" class="form-control form-control-sm" id="imageAltInput"
+                         style="flex:1 1 140px;min-width:0" placeholder="คำอธิบายภาพ (Alt text)">
+                  <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="insertUrlBtn" style="white-space:nowrap">
+                    <i class="bi bi-link-45deg me-1"></i> แทรกจากลิงก์
+                  </button>
+                </div>
+                <!-- Attached Images Strip -->
+                <div id="attachedImagesPreview" class="attached-images-strip d-none"></div>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top flex-wrap">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="submit" class="tb-btn tb-btn-primary" id="saveChangelogBtn">
+                  <i class="bi bi-<%= editData ? 'check2-circle' : 'plus-circle' %> me-1"></i>
+                  <%= editData ? `บันทึกการแก้ไข v${editData.version}` : 'บันทึกเวอร์ชันใหม่' %>
+                </button>
+                <% if (editData) { %>
+                  <a href="/add_changelog" class="tb-btn tb-btn-ghost text-danger">
+                    <i class="bi bi-x-circle me-1"></i> ยกเลิกการแก้ไข
+                  </a>
+                <% } %>
+              </div>
+              <button type="button" class="tb-btn tb-btn-ghost" id="previewCardBtn">
+                <i class="bi bi-eye me-1"></i> ดูตัวอย่างการแสดงผล
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Search & Filter Card -->
+      <section class="cl-filter-card" aria-label="ค้นหาและกรองประวัติการเปลี่ยนแปลง">
+        <div class="cl-filter-head">
+          <div class="cl-filter-title">
+            <i class="bi bi-funnel"></i>
+            <span>รายการประวัติในระบบ</span>
+          </div>
+          <span class="cl-filter-count">แสดง <%= changelogs.length %> จาก <%= totalCount %> รายการ</span>
+        </div>
+        <div class="cl-filter-body">
+          <div class="cl-search-row">
+            <div class="cl-search-wrap">
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input type="text" class="form-control" id="adminSearchInput"
+                     value="<%= search %>" placeholder="ค้นหาตามเวอร์ชัน, รายละเอียด, หรือชื่อผู้บันทึก...">
+            </div>
+            <% if (search || filterType) { %>
+              <a href="/add_changelog" class="tb-btn tb-btn-ghost tb-btn-sm">
+                <i class="bi bi-x-circle me-1"></i> ล้างตัวกรอง
+              </a>
+            <% } %>
+          </div>
+
+          <!-- Type Filter Tabs -->
+          <div class="cl-type-tabs" role="tablist">
+            <button type="button" class="cl-type-tab <%= !filterType ? 'active' : '' %>" onclick="applyAdminFilter('')">
+              <span>ทั้งหมด</span>
+              <span class="cl-type-count">(<%= totalCount %>)</span>
+            </button>
+            <% Object.entries(typeConfig).forEach(([key, cfg]) => {
+                 const count = statsByType[key] || 0;
+            %>
+              <button type="button" class="cl-type-tab <%= filterType === key ? 'active' : '' %>" onclick="applyAdminFilter('<%= key %>')">
+                <i class="bi bi-<%= cfg.icon %>" style="color:<%= filterType === key ? '#fff' : cfg.color %>"></i>
+                <span><%= cfg.shortLabel %></span>
+                <span class="cl-type-count">(<%= count %>)</span>
+              </button>
+            <% }); %>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chronological Release Timeline -->
+      <section class="cl-timeline" aria-label="ไทม์ไลน์บันทึกเวอร์ชัน">
+        <% if (!changelogs || changelogs.length === 0) { %>
+          <div class="cl-filter-card p-5 text-center">
+            <div style="font-size: 2.4rem; color: var(--text-muted); margin-bottom: .65rem;">
+              <i class="bi bi-journal-x"></i>
+            </div>
+            <h5 class="fw-bold mb-1">ไม่พบรายการบันทึกการเปลี่ยนแปลง</h5>
+            <p class="text-muted small mb-3">ลองปรับคำค้นหาหรือตัวกรองประเภทใหม่อีกครั้ง</p>
+            <a href="/add_changelog" class="tb-btn tb-btn-ghost tb-btn-sm">
+              <i class="bi bi-arrow-clockwise me-1"></i> ล้างการค้นหา
+            </a>
+          </div>
+        <% } else {
+             changelogs.forEach(function(log, idx) {
+               const cfg = log.typeCfg;
+               const isEditingThis = editData && Number(editData.id) === Number(log.id);
+        %>
+          <article class="cl-entry <%= isEditingThis ? 'is-current-editing' : '' %>" id="manage-release-<%= log.id %>">
+            <div class="cl-entry-node" style="background:<%= cfg.color %>" aria-hidden="true"></div>
+            <div class="cl-entry-head">
+              <div class="cl-entry-version-group">
+                <span class="cl-entry-version">v<%= log.version %></span>
+                <% if (idx === 0 && !search && !filterType) { %>
+                  <span class="cl-latest-label"><i class="bi bi-star-fill"></i> ล่าสุด</span>
+                <% } %>
+                <span class="cl-type-label" style="background:rgba(<%= cfg.hex %>,.14);border:1px solid rgba(<%= cfg.hex %>,.38);color:<%= cfg.color %>">
+                  <i class="bi bi-<%= cfg.icon %>"></i> <%= cfg.shortLabel %>
+                </span>
+                <span class="source-pill <%= log.source === 'app' ? 'app' : '' %>">
+                  <i class="bi bi-<%= log.source === 'app' ? 'box-seam' : 'database-check' %>"></i>
+                  <%= log.source === 'app' ? 'App Release' : 'MySQL' %>
+                </span>
+                <% if (log.images && log.images.length > 0) { %>
+                  <span class="media-count-pill"><i class="bi bi-images"></i> <%= log.images.length %> ภาพ</span>
+                <% } %>
+                <span class="small ms-1" style="color:var(--text-muted);font-variant-numeric:tabular-nums">
+                  <i class="bi bi-calendar3 me-1"></i><%= log.releaseDateThai %>
+                </span>
+              </div>
+
+              <!-- Admin Actions -->
+              <div class="cl-entry-actions">
+                <a href="/add_changelog?edit=<%= log.id %>#changelogFormCard" class="tb-btn tb-btn-gold tb-btn-sm" title="แก้ไขรายการนี้">
+                  <i class="bi bi-pencil-square"></i> แก้ไข
+                </a>
+                <button type="button" class="tb-btn tb-btn-danger tb-btn-sm"
+                        onclick="confirmDelete(<%= log.id %>, '<%= log.version %>')" title="ลบรายการนี้">
+                  <i class="bi bi-trash"></i> ลบ
+                </button>
+                <a href="/changelogs#release-<%= log.id %>" target="_blank" class="tb-btn tb-btn-ghost tb-btn-sm" title="เปิดดูในหน้าสาธารณะ">
+                  <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+              </div>
+            </div>
+
+            <div class="cl-entry-body">
+              <% if (log.changesHtml) { %>
+                <div class="changelog-content"><%- log.changesHtml %></div>
+              <% } %>
+
+              <% if (log.images && log.images.length > 0) { %>
+                <div class="cl-media-section">
+                  <div class="cl-media-heading">
+                    <i class="bi bi-images"></i> ภาพประกอบ (<%= log.images.length %> ภาพ)
+                  </div>
+                  <div class="cl-media-grid <%= log.images.length === 1 ? 'single' : '' %>">
+                    <% log.images.forEach(function(img, imgIdx) { %>
+                      <div class="cl-media-item" role="button" tabindex="0"
+                           onclick="openManageLightbox(<%= log.id %>, <%= imgIdx %>)"
+                           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openManageLightbox(<%= log.id %>, <%= imgIdx %>);}">
+                        <div class="cl-media-frame">
+                          <img src="<%= img.src %>" alt="<%= img.alt || ('ภาพประกอบ v' + log.version) %>" loading="lazy"
+                               onerror="this.closest('.cl-media-item').style.display='none'">
+                        </div>
+                        <% if (img.alt) { %>
+                          <div class="cl-media-caption" title="<%= img.alt %>">
+                            <i class="bi bi-card-image me-1"></i><%= img.alt %>
+                          </div>
+                        <% } %>
+                      </div>
+                    <% }); %>
+                  </div>
+                </div>
+              <% } %>
+
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 small mt-3 pt-2"
+                   style="color:var(--text-muted); border-top:1px dashed var(--border);">
+                <% const _clAuthorName = (typeof getFullNameForName === 'function' ? getFullNameForName(log.author) : '') || log.author; %>
+                <% const _clAuthorAvatar = typeof getAvatarForName === 'function' ? getAvatarForName(log.author) : ''; %>
+                <span class="d-inline-flex align-items-center gap-2">
+                  <% if (_clAuthorAvatar) { %>
+                    <img src="<%= _clAuthorAvatar %>" alt="<%= _clAuthorName %>" class="inline-avatar-xs">
+                  <% } else if (_clAuthorName) { %>
+                    <span class="inline-avatar-fallback" style="width:22px;height:22px;font-size:.66rem;"><%= String(_clAuthorName).trim().charAt(0).toUpperCase() %></span>
+                  <% } else { %>
+                    <i class="bi bi-person-circle me-1"></i>
+                  <% } %>
+                  <span>ผู้บันทึก: <strong><%= _clAuthorName || '-' %></strong></span>
+                </span>
+                <span class="small" style="font-variant-numeric:tabular-nums;">
+                  รหัสอ้างอิง: #<%= log.id %>
+                </span>
+              </div>
+            </div>
+          </article>
+        <% }); } %>
+      </section>
+    </div>
+
+    <!-- Right Sidebar Column: Sticky Ledger Index & Tools -->
+    <aside class="cl-sidebar">
+      <div class="cl-sidebar-sticky">
+
+        <!-- App Versions Sync Card (if any pending) -->
+        <% if (appPendingSyncCount > 0 && mysqlConnected) { %>
+          <div class="cl-side-card" style="border-color:rgba(234, 179, 8, .45)">
+            <div class="cl-side-head" style="background:rgba(234, 179, 8, .12)">
+              <div class="cl-side-title" style="color:#b45309">
+                <i class="bi bi-cloud-arrow-up-fill"></i> ซิงค์ App Versions
+              </div>
+              <span class="badge bg-warning text-dark"><%= appPendingSyncCount %></span>
+            </div>
+            <div class="p-3">
+              <p class="small text-muted mb-2">
+                ตรวจพบ <%= appPendingSyncCount %> เวอร์ชันที่อยู่ในไฟล์ระบบแต่ยังไม่มีบันทึกลงในตาราง MySQL
+              </p>
+              <form method="POST" action="/add_changelog/sync-app-versions" id="syncAppVersionsForm">
+                <button type="button" class="tb-btn tb-btn-gold tb-btn-sm w-100" onclick="confirmSyncAppVersions()">
+                  <i class="bi bi-cloud-upload-fill me-1"></i> ซิงค์ลง MySQL ตอนนี้
+                </button>
+              </form>
+            </div>
+          </div>
+        <% } %>
+
+        <!-- Version Index Card with Quick Edit Links -->
+        <div class="cl-side-card">
+          <div class="cl-side-head navy">
+            <div class="cl-side-title">
+              <i class="bi bi-list-check"></i> ดัชนีเวอร์ชันทั้งหมด
+            </div>
+            <span class="cl-side-count"><%= (allLogs || []).length %> รุ่น</span>
+          </div>
+          <div class="cl-index-list">
+            <% (allLogs || []).forEach(function(log) {
+                 const cfg = log.typeCfg || typeConfig[log.change_type] || typeConfig.improved;
+                 const isEditTarget = editData && Number(editData.id) === Number(log.id);
+            %>
+              <div class="cl-index-item <%= isEditTarget ? 'bg-warning-subtle' : '' %>">
+                <a href="#manage-release-<%= log.id %>" class="cl-idx-left" title="เลื่อนไปยัง v<%= log.version %>">
+                  <span class="cl-idx-dot" style="background:<%= cfg.color %>"></span>
+                  <span class="cl-idx-ver">v<%= log.version %></span>
+                  <span class="cl-idx-date"><%= log.release_date %></span>
+                </a>
+                <a href="/add_changelog?edit=<%= log.id %>#changelogFormCard" class="cl-idx-edit-btn" title="แก้ไข v<%= log.version %>">
+                  <i class="bi bi-pencil"></i>
+                </a>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+
+        <!-- Update Types Breakdown -->
+        <div class="cl-side-card">
+          <div class="cl-side-head">
+            <div class="cl-side-title">
+              <i class="bi bi-pie-chart-fill"></i> สัดส่วนประเภทการอัปเดต
+            </div>
+            <span class="cl-side-count">ทั้งหมด</span>
+          </div>
+          <div class="cl-breakdown-body">
+            <% Object.entries(typeConfig).forEach(([key, cfg]) => {
+                 const count = statsByType[key] || 0;
+                 const pct = totalCount > 0 ? Math.round((count / totalCount) * 100) : 0;
+            %>
+              <div>
+                <div class="cl-breakdown-head">
+                  <span class="d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-<%= cfg.icon %>" style="color:<%= cfg.color %>"></i>
+                    <%= cfg.shortLabel %>
+                  </span>
+                  <span class="cl-breakdown-num"><%= count %> รายการ (<%= pct %>%)</span>
+                </div>
+                <div class="cl-breakdown-track">
+                  <div class="cl-breakdown-fill" style="width:<%= pct %>%;background:<%= cfg.color %>"></div>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+
+        <!-- Help & Guidelines Card -->
+        <div class="cl-side-card">
+          <div class="cl-side-head">
+            <div class="cl-side-title">
+              <i class="bi bi-lightbulb-fill text-warning"></i> คำแนะนำการบันทึก
+            </div>
+          </div>
+          <div class="p-3 small text-muted" style="line-height:1.6">
+            <div class="mb-2">
+              <strong class="text-primary d-block">รูปแบบเวอร์ชัน:</strong>
+              ใช้รูปแบบ <code>X.Y.Z-DDMMYY</code> (เช่น <code>3.4.1-301169</code>) หรือ Semantic Versioning
+            </div>
+            <div class="mb-2">
+              <strong class="text-primary d-block">รูปภาพประกอบ:</strong>
+              สามารถลากวาง หรือวาง URL รูปภาพ ระบบจะแปลงเป็น WebP และปรับขนาดให้พอดี
+            </div>
+            <div>
+              <strong class="text-primary d-block">การจัดรูปแบบ:</strong>
+              ใช้หัวข้อย่อยและเครื่องหมายจุด (Bullet) เพื่อให้ผู้ใช้อ่านการเปลี่ยนแปลงได้ชัดเจน
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- Live Card Preview Modal -->
+<div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content" style="background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:14px;box-shadow:var(--shadow-lg)">
+      <div class="modal-header" style="border-bottom:1px solid var(--border-strong)">
+        <h5 class="modal-title fw-bold" style="font-size:1.05rem">
+          <i class="bi bi-eye-fill me-2" style="color:var(--brand-500)"></i>ตัวอย่างการแสดงผลบนหน้า Changelog
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4" id="previewModalBody"></div>
+      <div class="modal-footer" style="border-top:1px solid var(--border-strong)">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ปิดตัวอย่าง</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Image Lightbox Modal -->
+<div class="lightbox-backdrop" id="imageLightbox" role="dialog" aria-modal="true" aria-label="ดูภาพขนาดเต็ม">
+  <div class="lightbox-topbar">
+    <div class="lightbox-caption" id="lightboxCaption">ภาพประกอบ</div>
+    <div class="lightbox-actions d-flex align-items-center gap-2">
+      <a href="#" target="_blank" class="lb-btn" id="lightboxOpenRaw" title="เปิดภาพต้นฉบับในแท็บใหม่">
+        <i class="bi bi-box-arrow-up-right"></i>
+      </a>
+      <button type="button" class="lb-btn" onclick="closeLightbox()" title="ปิด (Esc)">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  </div>
+  <div class="lightbox-stage">
+    <button type="button" class="lb-nav prev" id="lbPrevBtn" onclick="stepLightbox(-1)" aria-label="ภาพก่อนหน้า">
+      <i class="bi bi-chevron-left"></i>
+    </button>
+    <img src="" alt="" id="lightboxImg">
+    <button type="button" class="lb-nav next" id="lbNextBtn" onclick="stepLightbox(1)" aria-label="ภาพถัดไป">
+      <i class="bi bi-chevron-right"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Scroll to Top Button -->
+<button type="button" class="scroll-top-btn" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="เลื่อนขึ้นบนสุด">
+  <i class="bi bi-arrow-up"></i>
+</button>
+
+<%- include('partials/dashboard_footer') %>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script src="/vendor/quill/quill.min.js"></script>
+<script>
+  if (typeof window.Quill === 'undefined') {
+    document.write('<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"><\/script>');
+  }
+</script>
+<script>
+'use strict';
+
+const TYPE_CONFIG = <%- JSON.stringify(typeConfig) %>;
+const CURRENT_VERSION = <%- JSON.stringify(currentVersion) %>;
+const INITIAL_HTML = <%- JSON.stringify(editData ? editData.changes : '') %>;
+const IS_EDITING = <%= editData ? 'true' : 'false' %>;
+
+const MANAGE_MEDIA_MAP = <%- JSON.stringify(
+  changelogs.reduce((acc, log) => {
+    acc[log.id] = { version: log.version, images: log.images || [] };
+    return acc;
+  }, {})
+) %>;
+
+// ── Initialize Quill with custom Image Upload handler ──
+let quill = null;
+
+function initEditor() {
+  const container = document.getElementById('editor-container');
+  if (!container) return;
+
+  if (typeof window.Quill !== 'undefined') {
+    quill = new window.Quill('#editor-container', {
+      theme: 'snow',
+      placeholder: 'ระบุรายละเอียดการเปลี่ยนแปลง เช่น ฟีเจอร์ใหม่ จุดที่ปรับปรุง หรือวางภาพประกอบ...',
+      modules: {
+        toolbar: {
+          container: [
+            [{ header: [1, 2, 3, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            ['link', 'image', 'code-block', 'clean']
+          ],
+          handlers: {
+            image: function () {
+              document.getElementById('imageFileInput').click();
+            }
+          }
+        }
+      }
+    });
+
+    if (INITIAL_HTML) {
+      quill.clipboard.dangerouslyPasteHTML(INITIAL_HTML);
+    }
+    quill.on('text-change', refreshAttachedImages);
+  } else {
+    // Graceful fallback: rich editable container
+    container.contentEditable = 'true';
+    container.style.padding = '12px';
+    container.style.minHeight = '240px';
+    container.style.border = '1px solid var(--border-strong)';
+    container.style.borderRadius = '8px';
+    container.style.background = 'var(--bg-surface)';
+    container.style.color = 'var(--text-primary)';
+    container.innerHTML = INITIAL_HTML || '';
+    container.addEventListener('input', refreshAttachedImages);
+  }
+  refreshAttachedImages();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initEditor);
+} else {
+  initEditor();
+}
+
+// ── Scroll & Focus if in Edit Mode ──
+if (IS_EDITING) {
+  setTimeout(() => {
+    const card = document.getElementById('changelogFormCard');
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, 150);
+}
+
+// ── Refresh Attached Images Strip from Quill content ──
+function refreshAttachedImages() {
+  const strip = document.getElementById('attachedImagesPreview');
+  if (!strip) return;
+  const root = quill ? quill.root : document.getElementById('editor-container');
+  if (!root) return;
+  const imgs = Array.from(root.querySelectorAll('img'));
+  if (!imgs.length) {
+    strip.classList.add('d-none');
+    strip.innerHTML = '';
+    return;
+  }
+  strip.classList.remove('d-none');
+  strip.innerHTML = '';
+  imgs.forEach((imgEl, idx) => {
+    const src = imgEl.getAttribute('src') || '';
+    const alt = imgEl.getAttribute('alt') || src.split('/').pop() || ('ภาพที่ ' + (idx + 1));
+    const card = document.createElement('div');
+    card.className = 'attached-item';
+    const thumb = document.createElement('img');
+    thumb.src = src;
+    thumb.alt = alt;
+    thumb.title = 'คลิกเพื่อขยายภาพ';
+    thumb.addEventListener('click', () => openSingleLightbox(src, alt));
+    const bar = document.createElement('div');
+    bar.className = 'attached-item-bar';
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'attached-item-name';
+    nameSpan.textContent = alt;
+    nameSpan.title = alt;
+    const rmBtn = document.createElement('button');
+    rmBtn.type = 'button';
+    rmBtn.className = 'attached-remove-btn';
+    rmBtn.title = 'ลบภาพนี้ออกจากบทความ';
+    rmBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+    rmBtn.addEventListener('click', () => {
+      imgEl.remove();
+      refreshAttachedImages();
+    });
+    bar.appendChild(nameSpan);
+    bar.appendChild(rmBtn);
+    card.appendChild(thumb);
+    card.appendChild(bar);
+    strip.appendChild(card);
+  });
+}
+
+// ── Insert Image into Quill ──
+function insertImageIntoQuill(url, altText) {
+  if (quill) {
+    const range = quill.getSelection(true) || { index: quill.getLength(), length: 0 };
+    quill.insertEmbed(range.index, 'image', url, 'user');
+    quill.setSelection(range.index + 1, 0, 'silent');
+    setTimeout(() => {
+      const imgs = quill.root.querySelectorAll('img');
+      for (const im of imgs) {
+        if (im.getAttribute('src') === url && altText) {
+          im.setAttribute('alt', altText);
+        }
+      }
+      refreshAttachedImages();
+    }, 30);
+  } else {
+    const container = document.getElementById('editor-container');
+    if (container) {
+      const img = document.createElement('img');
+      img.src = url;
+      if (altText) img.alt = altText;
+      container.appendChild(img);
+      refreshAttachedImages();
+    }
+  }
+}
+
+// ── Upload Image Files via POST /api/changelog/upload-image ──
+async function uploadImageFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f =>
+    (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name || '')
+  );
+  if (!files.length) return;
+
+  const statusEl = document.getElementById('uploadStatusMsg');
+  statusEl.classList.remove('d-none');
+  statusEl.style.color = 'var(--brand-500)';
+  statusEl.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> กำลังแปลงเป็น WebP และอัปโหลด ${files.length} ภาพ...`;
+
+  let uploaded = 0;
+  let failed = 0;
+  for (const file of files) {
+    let uploadFile = file;
+    if (typeof window.convertImageToWebpClient === 'function') {
+      try {
+        const conv = await window.convertImageToWebpClient(file, { maxWidth: 1600, maxHeight: 1600, quality: 0.85 });
+        if (conv && conv.file) uploadFile = conv.file;
+      } catch (_) {}
+    }
+    const fd = new FormData();
+    fd.append('image', uploadFile);
+    try {
+      const res = await fetch('/api/changelog/upload-image', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.ok && data.url) {
+        insertImageIntoQuill(data.url, file.name.replace(/\.[^.]+$/, ''));
+        uploaded++;
+      } else {
+        failed++;
+      }
+    } catch {
+      failed++;
+    }
+  }
+
+  if (failed === 0) {
+    statusEl.style.color = '#059669';
+    statusEl.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> อัปโหลดและแทรกรูปภาพสำเร็จ ${uploaded} ภาพ`;
+  } else {
+    statusEl.style.color = '#e05252';
+    statusEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i> อัปโหลดสำเร็จ ${uploaded} ภาพ, ไม่สำเร็จ ${failed} ภาพ`;
+  }
+}
+
+document.getElementById('chooseImageBtn').addEventListener('click', () => {
+  document.getElementById('imageFileInput').click();
+});
+
+document.getElementById('imageFileInput').addEventListener('change', function () {
+  if (this.files && this.files.length) {
+    uploadImageFiles(this.files);
+    this.value = '';
+  }
+});
+
+// Drag & Drop support
+const uploadBox = document.getElementById('mediaUploadBox');
+['dragenter', 'dragover'].forEach(ev => {
+  uploadBox.addEventListener(ev, e => { e.preventDefault(); uploadBox.classList.add('dragover'); });
+});
+['dragleave', 'drop'].forEach(ev => {
+  uploadBox.addEventListener(ev, e => { e.preventDefault(); uploadBox.classList.remove('dragover'); });
+});
+uploadBox.addEventListener('drop', e => {
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+    uploadImageFiles(e.dataTransfer.files);
+  }
+});
+
+// Insert Image from URL
+document.getElementById('insertUrlBtn').addEventListener('click', () => {
+  const urlInput = document.getElementById('imageUrlInput');
+  const altInput = document.getElementById('imageAltInput');
+  const url = urlInput.value.trim();
+  if (!url) {
+    Swal.fire({ icon: 'warning', title: 'กรุณาระบุลิงก์รูปภาพ', confirmButtonColor: '#18181b' });
+    return;
+  }
+  if (!/^(\/|https?:\/\/)/i.test(url)) {
+    Swal.fire({ icon: 'warning', title: 'รูปแบบลิงก์ไม่ถูกต้อง', text: 'ต้องขึ้นต้นด้วย / หรือ http(s)://', confirmButtonColor: '#18181b' });
+    return;
+  }
+  insertImageIntoQuill(url, altInput.value.trim());
+  urlInput.value = '';
+  altInput.value = '';
+});
+
+// Suggest next patch version in X.Y.Z-DDMMYY format
+function buildThaiDateSuffix(ymd) {
+  const parts = String(ymd || '').trim().split('-');
+  if (parts.length !== 3) return '';
+  const y = parseInt(parts[0], 10);
+  if (isNaN(y)) return '';
+  const be2 = String((y + 543) % 100).padStart(2, '0');
+  return `${parts[2].slice(0, 2).padStart(2, '0')}${parts[1].padStart(2, '0')}${be2}`;
+}
+
+const suggestBtn = document.getElementById('suggestPatchBtn');
+if (suggestBtn) {
+  suggestBtn.addEventListener('click', () => {
+    const clean = String(CURRENT_VERSION || '3.4.0-301169').split('-')[0];
+    const parts = clean.split('.').map(n => parseInt(n, 10));
+    const baseVer = (parts.length >= 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2]))
+      ? `${parts[0]}.${parts[1]}.${parts[2] + 1}`
+      : '3.4.1';
+    const suffix = buildThaiDateSuffix(document.getElementById('releaseDateInput').value);
+    document.getElementById('versionInput').value = suffix ? `${baseVer}-${suffix}` : baseVer;
+  });
+}
+
+// Form Submit Validation
+document.getElementById('changelogForm').addEventListener('submit', function (e) {
+  let html = '';
+  let hasImg = false;
+  let plain = '';
+  if (quill && quill.root) {
+    html = quill.root.innerHTML;
+    hasImg = !!quill.root.querySelector('img');
+    plain = quill.getText().trim();
+  } else {
+    const container = document.getElementById('editor-container');
+    html = container ? container.innerHTML : '';
+    hasImg = !!container?.querySelector('img');
+    plain = container ? (container.textContent || '').trim() : '';
+  }
+  if (!hasImg && (!plain || html === '<p><br></p>' || html === '<br>')) {
+    e.preventDefault();
+    Swal.fire({ icon: 'warning', title: 'กรุณาระบุรายละเอียดหรือแนบรูปภาพ', confirmButtonColor: '#18181b' });
+    return;
+  }
+  document.getElementById('changesInput').value = html;
+});
+
+// Live Card Preview Modal
+document.getElementById('previewCardBtn').addEventListener('click', () => {
+  const version = (document.getElementById('versionInput').value || '3.x.x').trim();
+  const dateVal = document.getElementById('releaseDateInput').value || '-';
+  const typeVal = document.getElementById('changeTypeInput').value || 'improved';
+  const authorVal = document.getElementById('authorInput').value || '-';
+  const cfg = TYPE_CONFIG[typeVal] || TYPE_CONFIG.improved;
+
+  let clone;
+  if (quill && quill.root) {
+    clone = quill.root.cloneNode(true);
+  } else {
+    const container = document.getElementById('editor-container');
+    clone = container ? container.cloneNode(true) : document.createElement('div');
+  }
+  const imgs = [];
+  clone.querySelectorAll('img').forEach(im => {
+    const src = im.getAttribute('src');
+    if (src) imgs.push({ src, alt: im.getAttribute('alt') || '' });
+    im.remove();
+  });
+
+  const mediaHtml = imgs.length
+    ? `<div class="cl-media-section">
+         <div class="cl-media-heading"><i class="bi bi-images"></i> ภาพประกอบ (${imgs.length} ภาพ)</div>
+         <div class="cl-media-grid ${imgs.length === 1 ? 'single' : ''}">
+           ${imgs.map(im => `
+             <div class="cl-media-item">
+               <div class="cl-media-frame"><img src="${escapeHtml(im.src)}" alt="${escapeHtml(im.alt)}"></div>
+               ${im.alt ? `<div class="cl-media-caption"><i class="bi bi-card-image me-1"></i>${escapeHtml(im.alt)}</div>` : ''}
+             </div>
+           `).join('')}
+         </div>
+       </div>`
+    : '';
+
+  document.getElementById('previewModalBody').innerHTML = `
+    <article class="cl-entry mb-0">
+      <div class="cl-entry-head">
+        <div class="cl-entry-version-group">
+          <span class="cl-entry-version">v${escapeHtml(version)}</span>
+          <span class="cl-type-label" style="background:rgba(${cfg.hex},.14);border:1px solid rgba(${cfg.hex},.38);color:${cfg.color}">
+            <i class="bi bi-${cfg.icon}"></i> ${cfg.shortLabel}
+          </span>
+          <span class="small ms-1" style="color:var(--text-muted)"><i class="bi bi-calendar3 me-1"></i>${escapeHtml(dateVal)}</span>
+        </div>
+      </div>
+      <div class="cl-entry-body">
+        <div class="changelog-content">${clone.innerHTML}</div>
+        ${mediaHtml}
+        <div class="d-flex justify-content-between align-items-center small mt-3 pt-2 text-muted border-top">
+          <span>ผู้บันทึก: ${escapeHtml(authorVal)}</span>
+        </div>
+      </div>
+    </article>
+  `;
+
+  new bootstrap.Modal(document.getElementById('previewModal')).show();
+});
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Lightbox Logic
+let activeImages = [];
+let activeIdx = 0;
+
+function openManageLightbox(releaseId, imgIdx) {
+  const entry = MANAGE_MEDIA_MAP[releaseId];
+  if (!entry || !entry.images || !entry.images.length) return;
+  activeImages = entry.images.map(im => ({
+    src: im.src,
+    caption: im.alt ? `v${entry.version} — ${im.alt}` : `ภาพประกอบเวอร์ชัน v${entry.version}`
+  }));
+  activeIdx = Math.max(0, Math.min(imgIdx || 0, activeImages.length - 1));
+  renderLightbox();
+  document.getElementById('imageLightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function openSingleLightbox(src, alt) {
+  activeImages = [{ src, caption: alt || 'ตัวอย่างภาพประกอบ' }];
+  activeIdx = 0;
+  renderLightbox();
+  document.getElementById('imageLightbox').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function renderLightbox() {
+  const item = activeImages[activeIdx];
+  if (!item) return;
+  document.getElementById('lightboxImg').src = item.src;
+  document.getElementById('lightboxImg').alt = item.caption;
+  document.getElementById('lightboxCaption').textContent =
+    activeImages.length > 1 ? `${item.caption} (${activeIdx + 1}/${activeImages.length})` : item.caption;
+  document.getElementById('lightboxOpenRaw').href = item.src;
+  document.getElementById('lbPrevBtn').style.display = activeImages.length > 1 ? 'flex' : 'none';
+  document.getElementById('lbNextBtn').style.display = activeImages.length > 1 ? 'flex' : 'none';
+}
+
+function stepLightbox(delta) {
+  if (activeImages.length <= 1) return;
+  activeIdx = (activeIdx + delta + activeImages.length) % activeImages.length;
+  renderLightbox();
+}
+
+function closeLightbox() {
+  document.getElementById('imageLightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', e => {
+  const lb = document.getElementById('imageLightbox');
+  if (!lb || !lb.classList.contains('open')) return;
+  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'ArrowLeft') stepLightbox(-1);
+  if (e.key === 'ArrowRight') stepLightbox(1);
+});
+
+// Search & Filter
+(function () {
+  const input = document.getElementById('adminSearchInput');
+  if (!input) return;
+  let timer;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const url = new URL(window.location.href);
+      const q = input.value.trim();
+      if (q) url.searchParams.set('search', q);
+      else url.searchParams.delete('search');
+      window.location.href = url.toString();
+    }, 450);
+  });
+}());
+
+function applyAdminFilter(type) {
+  const url = new URL(window.location.href);
+  if (type) url.searchParams.set('type', type);
+  else url.searchParams.delete('type');
+  window.location.href = url.toString();
+}
+
+function confirmDelete(id, version) {
+  Swal.fire({
+    title: `ยืนยันการลบ v${version}?`,
+    text: 'ข้อมูลบันทึกและภาพประกอบของเวอร์ชันนี้จะถูกลบออกจากรายการ',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#e05252',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ลบเลย',
+    cancelButtonText: 'ยกเลิก'
+  }).then(res => {
+    if (res.isConfirmed) {
+      const f = document.createElement('form');
+      f.method = 'POST';
+      f.action = '/add_changelog';
+      f.innerHTML = `<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="${id}">`;
+      document.body.appendChild(f);
+      f.submit();
+    }
+  });
+}
+
+function confirmSyncAppVersions() {
+  Swal.fire({
+    title: 'ซิงค์ App Versions ลง MySQL?',
+    text: 'ระบบจะบันทึกเวอร์ชันมาตรฐานจาก App ที่ยังไม่มีในฐานข้อมูล MySQL โดยไม่สร้างรายการซ้ำ',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonColor: '#e8a020',
+    cancelButtonColor: '#64748b',
+    confirmButtonText: 'ซิงค์ข้อมูลเลย',
+    cancelButtonText: 'ยกเลิก'
+  }).then(res => {
+    if (res.isConfirmed) {
+      document.getElementById('syncAppVersionsForm').submit();
+    }
+  });
+}
+
+// Scroll-to-top observer
+window.addEventListener('scroll', () => {
+  const btn = document.getElementById('scrollTopBtn');
+  if (!btn) return;
+  if (window.scrollY > 400) {
+    btn.classList.add('visible');
+  } else {
+    btn.classList.remove('visible');
+  }
+});
+
+<% if (flashSuccess) { %>
+  Swal.fire({ icon: 'success', title: 'สำเร็จ!', text: <%- JSON.stringify(flashSuccess) %>, confirmButtonColor: '#18181b', timer: 2600 });
+<% } %>
+<% if (flashError) { %>
+  Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด!', text: <%- JSON.stringify(flashError) %>, confirmButtonColor: '#18181b' });
+<% } %>
+</script>
+</body>
+</html>

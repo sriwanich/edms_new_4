@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/saraban/ddpm-logo.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Electronic Document Management System (EDMS) — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์</title>
+    <meta name="description" content="ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS) สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง รวมระบบปฏิทินและนัดหมาย และระบบสารบรรณ เป็นระบบย่อย" />
+    <meta property="og:title" content="Electronic Document Management System (EDMS) — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์" />
+    <meta property="og:description" content="ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS) สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง รวมระบบปฏิทินและนัดหมาย และระบบสารบรรณ" />
+    <meta name="theme-color" content="#fafafa" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="สารบรรณ ปภ.รย" />
+    <link rel="apple-touch-icon" href="/saraban/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    </noscript>
+    <script>
+      (function () {
+        try {
+          // Sync theme seamlessly with the Schedule platform's 'appTheme' preference
+          var appTheme = localStorage.getItem('appTheme') || localStorage.getItem('theme');
+          var isDark = appTheme === 'dark' || (appTheme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.setAttribute('data-bs-theme', 'dark');
+            document.documentElement.classList.add('dark');
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#000000');
+          } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+            document.documentElement.setAttribute('data-bs-theme', 'light');
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      (function () {
+        try {
+          if (typeof window.fetch === 'function' && !window.__sarabanNativeFetch) {
+            window.__sarabanNativeFetch = window.fetch.bind(window);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="saraban-root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

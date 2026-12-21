@@ -1,0 +1,2502 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แก้ไขข้อมูลนัดหมาย — ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<%- include('partials/dashboard_styles') %>
+<style>
+/* ── Page Shell & 2-Column Workspace ── */
+.form-wrapper { width: 100%; max-width: none; margin: 0; }
+.req-star { color: var(--accent-red); font-weight: 700; }
+
+.form-page-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 1rem 1.5rem; flex-wrap: wrap;
+  margin-bottom: 1.25rem; padding-bottom: .9rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+.form-page-title {
+  display: flex; align-items: center; gap: .65rem; flex-wrap: wrap;
+  font-size: 1.18rem; font-weight: 700; color: var(--text-primary); margin: 0; line-height: 1.3;
+}
+.form-page-title i { color: var(--brand-500); font-size: 1.2rem; }
+[data-theme="dark"] .form-page-title i { color: var(--accent-sky); }
+.form-page-sub {
+  margin: .22rem 0 0; font-size: .84rem; color: var(--text-muted);
+  display: flex; align-items: center; gap: .45rem; flex-wrap: wrap;
+}
+.edit-status-text { font-weight: 600; }
+.edit-status-text.normal { color: #059669; }
+.edit-status-text.postponed { color: #b45309; }
+.edit-status-text.cancelled { color: #b91c1c; }
+[data-theme="dark"] .edit-status-text.normal { color: #6ee7b7; }
+[data-theme="dark"] .edit-status-text.postponed { color: #fcd34d; }
+[data-theme="dark"] .edit-status-text.cancelled { color: #fca5a5; }
+.form-page-actions { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.form-page-actions .tb-btn { min-height: 38px; white-space: nowrap; }
+
+.form-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 23vw, 360px);
+  gap: 1.35rem;
+  align-items: start;
+}
+.form-main-col { min-width: 0; }
+.form-rail-col { position: sticky; top: 88px; min-width: 0; }
+
+/* ── Top Compact Step Strip (Tablet/Mobile Quick Jump) ── */
+.form-steps {
+  display: none; align-items: center; gap: .35rem; margin-bottom: 1.15rem;
+  padding: .65rem .85rem; background: var(--bg-surface); backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong); border-radius: var(--r-md);
+  overflow-x: auto; scrollbar-width: none; box-shadow: var(--shadow-sm);
+}
+.form-steps::-webkit-scrollbar { display: none; }
+.step-item {
+  display: inline-flex; align-items: center; gap: .45rem; flex-shrink: 0;
+  padding: .38rem .65rem; border-radius: 8px; cursor: pointer;
+  border: 1px solid transparent; background: transparent;
+  font-family: 'Anuphan', sans-serif; transition: background .18s;
+}
+.step-item:hover { background: rgba(30,111,217,.06); }
+.step-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--border-strong); color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .74rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.step-item.done .step-num { background: var(--accent-green); color: #fff; }
+.step-item.active .step-num { background: var(--brand-500); color: #fff; }
+.step-label { font-size: .79rem; color: var(--text-muted); white-space: nowrap; font-weight: 500; }
+.step-item.done .step-label { color: #059669; font-weight: 600; }
+[data-theme="dark"] .step-item.done .step-label { color: #6ee7b7; }
+.step-connector { flex: 1; height: 1px; background: var(--border-strong); min-width: 12px; }
+
+/* ── Desktop Sticky Sidebar Rail ── */
+.rail-card {
+  background: var(--bg-surface); backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md); overflow: hidden;
+}
+.rail-head {
+  padding: .95rem 1.15rem; background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+}
+.rail-head-title { font-size: .9rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: .45rem; }
+.rail-head-title i { color: var(--brand-500); }
+[data-theme="dark"] .rail-head-title i { color: var(--accent-sky); }
+.rail-nav { padding: .65rem; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--border); }
+.rail-step-link {
+  display: flex; align-items: center; gap: .6rem; padding: .5rem .65rem;
+  border-radius: 8px; border: none; background: transparent; width: 100%; text-align: left;
+  color: var(--text-secondary); font-family: 'Anuphan', sans-serif; font-size: .82rem; font-weight: 500;
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.rail-step-link:hover { background: rgba(30,111,217,.07); color: var(--brand-600); }
+[data-theme="dark"] .rail-step-link:hover { background: rgba(56,194,255,.10); color: var(--accent-sky); }
+.rail-step-dot {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .72rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--border-strong); color: var(--text-muted);
+}
+.rail-step-link.done .rail-step-dot { background: var(--accent-green); color: #fff; }
+.rail-step-link.done { color: var(--text-primary); font-weight: 600; }
+
+.rail-summary { padding: .9rem 1.15rem; display: flex; flex-direction: column; gap: .55rem; border-bottom: 1px solid var(--border); }
+.rail-sum-row { display: flex; flex-direction: column; gap: 1px; }
+.rail-sum-label { font-size: .71rem; font-weight: 600; color: var(--text-muted); }
+.rail-sum-val { font-size: .82rem; font-weight: 600; color: var(--text-primary); line-height: 1.35; word-break: normal; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
+.rail-sum-val.muted { color: var(--text-muted); font-weight: 400; }
+
+.rail-actions { padding: .9rem 1.15rem; display: flex; flex-direction: column; gap: .5rem; background: var(--bg-elevated); }
+.rail-actions .tb-btn { width: 100%; justify-content: center; min-height: 40px; }
+
+/* ── Form Cards & Icons ── */
+.form-card { margin-bottom: 1.25rem; }
+.form-card .card-header-bar { padding: .9rem 1.35rem; }
+.form-card .card-body { padding: 1.35rem; }
+.surface-card.canceled-overlay { position: relative; }
+.surface-card.canceled-overlay::after { content: ''; position: absolute; inset: 0; background: rgba(224,82,82,0.04); pointer-events: none; }
+
+.section-badge-icon {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: rgba(30,111,217,.12); color: var(--brand-600);
+  display: flex; align-items: center; justify-content: center; font-size: .95rem; flex-shrink: 0;
+}
+[data-theme="dark"] .section-badge-icon { background: rgba(56,194,255,.15); color: var(--accent-sky); }
+.section-badge-icon.orange { background: rgba(249,115,22,.16); color: #c2410c; }
+.section-badge-icon.gold   { background: rgba(232,160,32,.15); color: #b45309; }
+.section-badge-icon.green  { background: rgba(16,185,129,.14); color: #059669; }
+.section-badge-icon.red    { background: rgba(224,82,82,.13); color: #b91c1c; }
+.section-badge-icon.purple { background: rgba(124,58,237,.14); color: #6d28d9; }
+[data-theme="dark"] .section-badge-icon.orange { color: #fdba74; }
+[data-theme="dark"] .section-badge-icon.gold   { color: #fcd34d; }
+[data-theme="dark"] .section-badge-icon.green  { color: #6ee7b7; }
+[data-theme="dark"] .section-badge-icon.red    { color: #fca5a5; }
+[data-theme="dark"] .section-badge-icon.purple { color: #c4b5fd; }
+.card-header-bar.navy .section-badge-icon { background: var(--vc-surface); color: var(--vc-text); border: 1px solid var(--vc-border); }
+.card-sub-desc { font-size: .75rem; font-weight: 400; color: var(--vc-text-muted); margin-top: 1px; }
+.card-header-bar.navy .card-sub-desc { color: var(--vc-text-muted); }
+
+/* ── Alerts & Status Actions ── */
+.enterprise-alert {
+  display: flex; align-items: flex-start; gap: .75rem;
+  padding: .9rem 1.15rem; border-radius: var(--r-md); margin-bottom: 1.15rem;
+  border: 1px solid transparent; font-size: .88rem;
+}
+.enterprise-alert.success { background: rgba(62,201,126,.12); border-color: rgba(62,201,126,.35); color: #065f46; }
+.enterprise-alert.danger  { background: rgba(224,82,82,.12); border-color: rgba(224,82,82,.35); color: #991b1b; }
+.enterprise-alert.warning { background: rgba(232,160,32,.14); border-color: rgba(232,160,32,.38); color: #92400e; }
+[data-theme="dark"] .enterprise-alert.success { color: #6ee7b7; }
+[data-theme="dark"] .enterprise-alert.danger  { color: #fca5a5; }
+[data-theme="dark"] .enterprise-alert.warning { color: #fcd34d; }
+.alert-dismiss { margin-left: auto; background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 2px; }
+
+.status-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+.btn-status {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: .58rem 1rem; min-height: 42px; border-radius: var(--r-sm);
+  font-size: .84rem; font-weight: 600; cursor: pointer; border: 1.5px solid;
+  background: transparent; transition: all .18s var(--ease-out); white-space: nowrap;
+}
+.btn-status-postpone { color: #b45309; border-color: rgba(232,160,32,.45); }
+.btn-status-postpone:hover:not(:disabled) { background: rgba(232,160,32,.12); }
+.btn-status-cancel { color: #b91c1c; border-color: rgba(224,82,82,.45); }
+.btn-status-cancel:hover:not(:disabled) { background: rgba(224,82,82,.12); }
+.btn-status-restore { color: var(--text-secondary); border-color: var(--border-strong); }
+.btn-status-restore:hover:not(:disabled) { background: rgba(30,111,217,.10); }
+[data-theme="dark"] .btn-status-postpone { color: #fcd34d; }
+[data-theme="dark"] .btn-status-cancel { color: #fca5a5; }
+.btn-status:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ── Category Tactile Selector ── */
+.pill-grid { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pill-option {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: 7px 14px; min-height: 40px; border-radius: var(--r-sm);
+  border: 1.5px solid var(--border-strong); background: var(--bg-elevated);
+  color: var(--text-secondary); font-size: .84rem; font-weight: 500;
+  cursor: pointer; user-select: none; transition: all .18s var(--ease-out);
+}
+.pill-option:hover { border-color: var(--brand-500); color: var(--brand-500); }
+[data-theme="dark"] .pill-option:hover { border-color: var(--accent-sky); color: var(--accent-sky); }
+.pill-option.selected {
+  background: var(--brand-500); border-color: var(--brand-500); color: #fff !important;
+  box-shadow: 0 4px 12px rgba(30,111,217,.26); font-weight: 600;
+}
+.pill-option .pill-check-ic { display: none; font-size: .85rem; }
+.pill-option.selected .pill-check-ic { display: inline-flex; }
+
+/* ── Dress Grid ── */
+.dress-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: .65rem; }
+.dress-card {
+  position: relative;
+  background: var(--bg-elevated); border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-md); padding: .85rem .65rem; text-align: center;
+  cursor: pointer; font-size: .83rem; font-weight: 500; color: var(--text-primary);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .35rem; min-height: 86px; user-select: none; transition: all .18s var(--ease-out);
+}
+.dress-card .dress-icon { font-size: 1.45rem; line-height: 1; }
+.dress-card:hover { border-color: var(--vc-border-strong); background: var(--vc-surface-hover); }
+.dress-card.selected {
+  background: var(--vc-primary-bg);
+  border-color: var(--vc-primary-border); color: var(--vc-primary-text); box-shadow: none; font-weight: 600;
+}
+.dress-card .dress-check-dot { position: absolute; top: 6px; right: 6px; font-size: .8rem; display: none; }
+.dress-card.selected .dress-check-dot { display: block; }
+
+/* ── Personnel Grid & Search ── */
+.person-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .65rem; flex-wrap: wrap; margin-bottom: .85rem;
+}
+.person-search-wrap { position: relative; flex: 1 1 220px; max-width: 340px; min-width: 0; }
+.person-search-wrap i { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: .85rem; pointer-events: none; }
+.person-search-input { padding-left: 2.15rem; font-size: .84rem; height: 38px; }
+.person-count-meta { font-size: .8rem; color: var(--text-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.person-count-meta strong { color: var(--brand-600); font-weight: 700; }
+[data-theme="dark"] .person-count-meta strong { color: var(--accent-sky); }
+
+.person-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: .55rem; }
+.person-card {
+  display: flex; align-items: center; gap: .6rem;
+  background: var(--bg-elevated); border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-sm); padding: .62rem .85rem; min-height: 44px;
+  cursor: pointer; user-select: none; transition: border-color .16s, background .16s;
+}
+.person-card:hover { border-color: var(--brand-400); }
+.person-card.is-hidden { display: none; }
+.person-card input[type="checkbox"] { display: none; }
+.person-check {
+  width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
+  border: 2px solid var(--border-strong); background: var(--bg-surface);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .75rem; color: transparent; transition: all .16s;
+}
+.person-card input:checked ~ .person-check { background: var(--brand-500); border-color: var(--brand-500); color: #fff; }
+.person-card input:checked ~ .person-label { color: var(--brand-600); font-weight: 600; }
+[data-theme="dark"] .person-card input:checked ~ .person-label { color: var(--accent-sky); }
+.person-card input:disabled ~ .person-check, .person-card input:disabled ~ .person-label { opacity: .45; }
+.person-label { font-size: .85rem; color: var(--text-primary); line-height: 1.3; word-break: normal; overflow-wrap: break-word; }
+.person-card.is-acting-card {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.05);
+}
+.person-sub-note {
+  font-size: .72rem; color: var(--text-muted); display: block; font-weight: 400; margin-top: 1px;
+}
+.person-acting-note {
+  font-size: .72rem; color: #b45309; display: block; font-weight: 500; margin-top: 1px;
+}
+[data-theme="dark"] .person-acting-note { color: #fcd34d; }
+
+/* ── File Drop & Time Row ── */
+.file-drop {
+  border: 2px dashed var(--border-strong); border-radius: var(--r-md);
+  padding: 1.5rem 1.25rem; text-align: center; cursor: pointer;
+  position: relative; overflow: hidden; background: var(--bg-elevated);
+  transition: border-color .2s, background .2s;
+}
+.file-drop:hover { border-color: var(--brand-500); background: rgba(30,111,217,.05); }
+.file-drop input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.file-drop-icon { font-size: 1.95rem; color: var(--brand-400); display: block; margin-bottom: .35rem; }
+.file-selected-badge {
+  display: none; align-items: center; gap: .6rem;
+  background: rgba(62,201,126,.12); border: 1px solid rgba(62,201,126,.35);
+  border-radius: var(--r-sm); padding: .6rem 1rem; margin-top: .75rem; font-size: .84rem;
+}
+.file-selected-badge.show { display: flex; }
+.existing-files-box { margin-bottom: 1rem; }
+.existing-files-title {
+  font-size: .83rem; font-weight: 600; color: var(--text-primary);
+  margin-bottom: .55rem; display: flex; align-items: center; gap: .45rem;
+}
+.existing-files-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: .65rem; width: 100%; box-sizing: border-box;
+}
+@media (max-width: 640px) {
+  .existing-files-list { grid-template-columns: 1fr; }
+}
+.existing-file-row {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  background: var(--bg-surface); border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-md); padding: .65rem .85rem; box-shadow: var(--shadow-sm);
+  transition: all .16s ease; overflow: hidden; max-width: 100%; box-sizing: border-box;
+}
+.existing-file-row.is-marked-remove {
+  border-color: rgba(220,38,38,.5); background: rgba(220,38,38,.06); opacity: .78;
+}
+.existing-file-row.is-marked-remove .existing-file-link {
+  text-decoration: line-through; color: var(--text-muted);
+}
+.existing-file-main {
+  display: flex; align-items: center; gap: .65rem; min-width: 0; flex: 1;
+}
+.existing-file-link {
+  display: inline-flex; align-items: center; gap: .45rem; min-width: 0;
+  color: var(--brand-600); font-size: .84rem; font-weight: 600; text-decoration: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.existing-file-link:hover { text-decoration: underline; }
+[data-theme="dark"] .existing-file-link { color: var(--accent-sky); }
+.existing-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.existing-file-size { font-size: .72rem; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.existing-file-del-toggle {
+  display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 500;
+  color: #dc2626; cursor: pointer; user-select: none; margin: 0; flex-shrink: 0;
+  padding: 4px 8px; border-radius: 6px; background: rgba(220,38,38,.07);
+  border: 1px solid rgba(220,38,38,.2); transition: all .15s ease;
+}
+.existing-file-del-toggle:hover { background: rgba(220,38,38,.14); }
+[data-theme="dark"] .existing-file-del-toggle { color: #fca5a5; background: rgba(248,113,113,.12); border-color: rgba(248,113,113,.3); }
+
+/* ── Standardized Multi-File Queue Card Layout (PC & Mobile) ── */
+.multi-file-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .6rem; flex-wrap: wrap; margin-top: 1rem; margin-bottom: .6rem;
+  padding: .5rem .85rem; background: var(--bg-elevated);
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm);
+  font-size: .82rem; font-weight: 600; color: var(--text-primary);
+}
+.multi-file-count-badge {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .2rem .6rem; border-radius: 999px;
+  background: rgba(30,111,217,.12); color: var(--brand-600);
+  font-size: .75rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .multi-file-count-badge { background: rgba(56,194,255,.16); color: var(--accent-sky); }
+.multi-file-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: .65rem; margin-top: .5rem; width: 100%; max-width: 100%; box-sizing: border-box; min-width: 0;
+}
+@media (max-width: 640px) {
+  .multi-file-list { grid-template-columns: 1fr; width: 100%; }
+}
+.multi-file-item {
+  display: flex; align-items: center; gap: .75rem;
+  background: var(--bg-surface); border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-md); padding: .65rem .85rem;
+  box-shadow: var(--shadow-sm); position: relative; overflow: hidden;
+  width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+  transition: border-color .18s, box-shadow .18s;
+}
+.multi-file-item:hover {
+  border-color: var(--brand-500);
+  box-shadow: 0 4px 12px rgba(30,111,217,.08);
+}
+.multi-file-thumb-wrap {
+  display: block !important; flex: 0 0 48px !important; flex-shrink: 0 !important;
+  width: 48px !important; height: 48px !important;
+  min-width: 48px !important; max-width: 48px !important;
+  min-height: 48px !important; max-height: 48px !important;
+  border-radius: 8px !important; overflow: hidden !important;
+  border: 1px solid var(--border) !important;
+  background: var(--bg-elevated); position: relative; cursor: pointer;
+}
+.multi-file-thumb-wrap:hover::after {
+  content: "\F341"; font-family: 'bootstrap-icons';
+  position: absolute; inset: 0; background: rgba(0,0,0,.45);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+.multi-file-thumb,
+.multi-file-item img {
+  width: 48px !important; height: 48px !important;
+  min-width: 48px !important; max-width: 48px !important;
+  min-height: 48px !important; max-height: 48px !important;
+  border-radius: 7px !important; object-fit: cover !important;
+  display: block !important; flex-shrink: 0 !important;
+  border: 1px solid var(--border) !important;
+}
+.multi-file-ic {
+  flex: 0 0 48px !important; flex-shrink: 0 !important;
+  width: 48px !important; height: 48px !important;
+  min-width: 48px !important; max-width: 48px !important;
+  min-height: 48px !important; max-height: 48px !important;
+  border-radius: 8px !important;
+  display: inline-flex !important; align-items: center !important;
+  justify-content: center !important; font-size: 1.35rem !important;
+  border: 1px solid var(--border) !important;
+}
+.multi-file-ic.theme-pdf { background: rgba(220,38,38,.12); color: #dc2626; border-color: rgba(220,38,38,.25) !important; }
+.multi-file-ic.theme-word { background: rgba(37,99,235,.12); color: #2563eb; border-color: rgba(37,99,235,.25) !important; }
+.multi-file-ic.theme-excel { background: rgba(16,185,129,.12); color: #059669; border-color: rgba(16,185,129,.25) !important; }
+.multi-file-ic.theme-ppt { background: rgba(234,88,12,.12); color: #ea580c; border-color: rgba(234,88,12,.25) !important; }
+.multi-file-ic.theme-img { background: rgba(147,51,234,.12); color: #9333ea; border-color: rgba(147,51,234,.25) !important; }
+.multi-file-ic.theme-doc { background: rgba(100,116,139,.12); color: #475569; border-color: rgba(100,116,139,.25) !important; }
+
+[data-theme="dark"] .multi-file-ic.theme-pdf { color: #f87171; }
+[data-theme="dark"] .multi-file-ic.theme-word { color: #60a5fa; }
+[data-theme="dark"] .multi-file-ic.theme-excel { color: #34d399; }
+[data-theme="dark"] .multi-file-ic.theme-ppt { color: #fb923c; }
+[data-theme="dark"] .multi-file-ic.theme-img { color: #c084fc; }
+[data-theme="dark"] .multi-file-ic.theme-doc { color: #94a3b8; }
+
+.multi-file-info {
+  flex: 1 1 0% !important; min-width: 0 !important; overflow: hidden !important;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.multi-file-name {
+  font-size: .84rem; font-weight: 600; color: var(--text-primary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35;
+  max-width: 100%;
+}
+.multi-file-meta {
+  font-size: .72rem; color: var(--text-muted);
+  display: flex; align-items: center; gap: .4rem; flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.multi-file-status-tag {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 4px; font-size: .68rem; font-weight: 600;
+}
+.multi-file-status-tag.converting { background: rgba(234,179,8,.15); color: #a16207; }
+.multi-file-status-tag.converted { background: rgba(16,185,129,.12); color: #059669; }
+[data-theme="dark"] .multi-file-status-tag.converting { color: #fde047; }
+[data-theme="dark"] .multi-file-status-tag.converted { color: #6ee7b7; }
+
+.multi-file-remove {
+  width: 32px; height: 32px; min-width: 32px; border-radius: 8px;
+  border: 1px solid rgba(220,38,38,.3); background: rgba(220,38,38,.07);
+  color: #dc2626; flex-shrink: 0; display: inline-flex;
+  align-items: center; justify-content: center; cursor: pointer;
+  transition: all .16s ease; padding: 0;
+}
+.multi-file-remove:hover {
+  background: #dc2626; color: #fff; border-color: #dc2626;
+}
+[data-theme="dark"] .multi-file-remove {
+  color: #fca5a5; border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.1);
+}
+[data-theme="dark"] .multi-file-remove:hover { background: #dc2626; color: #fff; }
+
+.rotate-spin { animation: rotateSpin .9s linear infinite; display: inline-block; }
+@keyframes rotateSpin { to { transform: rotate(360deg); } }
+
+.time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .65rem; }
+.time-row > span,
+.time-sep { text-align: center; color: var(--text-muted); font-size: .84rem; white-space: nowrap; }
+
+/* ── Duration Mode Tick Selector & Multi-Day Range (Aligned with addEvent) ── */
+.duration-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin-bottom: .9rem;
+}
+.duration-tick-card {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .65rem .9rem;
+  min-height: 46px;
+  border-radius: var(--r-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .18s var(--ease-out), background .18s var(--ease-out), box-shadow .18s var(--ease-out);
+  margin: 0;
+}
+.duration-tick-card:hover {
+  border-color: var(--brand-400);
+}
+.duration-tick-card.is-disabled {
+  opacity: .55;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+.duration-tick-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.duration-tick-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .78rem;
+  color: transparent;
+  transition: all .16s var(--ease-out);
+}
+.duration-tick-card.selected {
+  border-color: var(--brand-500);
+  background: rgba(30, 111, 217, .07);
+  box-shadow: 0 3px 10px rgba(30, 111, 217, .12);
+}
+[data-theme="dark"] .duration-tick-card.selected {
+  border-color: var(--accent-sky);
+  background: rgba(56, 194, 255, .10);
+}
+.duration-tick-card.selected .duration-tick-box {
+  background: var(--brand-500);
+  border-color: var(--brand-500);
+  color: #fff;
+}
+.duration-tick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.duration-tick-title {
+  font-size: .86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+.duration-tick-card.selected .duration-tick-title {
+  color: var(--brand-600);
+}
+[data-theme="dark"] .duration-tick-card.selected .duration-tick-title {
+  color: var(--accent-sky);
+}
+.duration-tick-sub {
+  font-size: .73rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.multi-day-panel {
+  display: none;
+  margin-bottom: 1rem;
+}
+.multi-day-panel.active {
+  display: block;
+}
+.multi-day-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: .75rem;
+  align-items: stretch;
+}
+.multi-day-box {
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-md);
+  padding: .85rem .95rem;
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+}
+.multi-day-box-title {
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--brand-600);
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+}
+[data-theme="dark"] .multi-day-box-title {
+  color: var(--accent-sky);
+}
+.multi-day-box-inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr);
+  gap: .6rem;
+}
+.multi-day-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 0 .1rem;
+}
+.multi-day-hint {
+  margin-top: .7rem;
+  padding: .62rem .9rem;
+  border-radius: var(--r-sm);
+  background: rgba(30, 111, 217, .08);
+  border: 1px solid rgba(30, 111, 217, .22);
+  color: var(--brand-700);
+  font-size: .81rem;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+}
+[data-theme="dark"] .multi-day-hint {
+  background: rgba(56, 194, 255, .10);
+  border-color: rgba(56, 194, 255, .26);
+  color: #bae6fd;
+}
+.multi-day-hint.is-error {
+  background: rgba(224, 82, 82, .11);
+  border-color: rgba(224, 82, 82, .32);
+  color: #991b1b;
+}
+[data-theme="dark"] .multi-day-hint.is-error {
+  color: #fca5a5;
+}
+.multi-day-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  background: var(--brand-500);
+  color: #fff;
+  font-size: .74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Flatpickr Dark Mode */
+[data-theme="dark"] .flatpickr-calendar {
+  background: var(--vc-surface); border-color: var(--vc-border); color: var(--vc-text); box-shadow: var(--vc-shadow-md);
+}
+[data-theme="dark"] .flatpickr-months .flatpickr-month,
+[data-theme="dark"] .flatpickr-current-month .flatpickr-monthDropdown-months,
+[data-theme="dark"] .flatpickr-weekdays,
+[data-theme="dark"] span.flatpickr-weekday {
+  background: var(--vc-surface-subtle); color: var(--vc-text); fill: var(--vc-text);
+}
+[data-theme="dark"] .flatpickr-months .flatpickr-prev-month,
+[data-theme="dark"] .flatpickr-months .flatpickr-next-month { color: var(--vc-text); fill: var(--vc-text); }
+[data-theme="dark"] .flatpickr-day { color: var(--vc-text); }
+[data-theme="dark"] .flatpickr-day:hover { background: var(--vc-surface-hover); border-color: var(--vc-border-strong); }
+[data-theme="dark"] .flatpickr-day.selected { background: var(--vc-primary-bg); border-color: var(--vc-primary-border); color: var(--vc-primary-text); }
+[data-theme="dark"] .flatpickr-day.flatpickr-disabled { color: var(--vc-text-subtle); opacity: .5; }
+[data-theme="dark"] .flatpickr-time input,
+[data-theme="dark"] .flatpickr-time .flatpickr-time-separator { color: var(--vc-text); }
+[data-theme="dark"] .flatpickr-time input:hover,
+[data-theme="dark"] .flatpickr-time input:focus { background: var(--vc-surface-hover); }
+
+.custom-input-reveal { display: none; margin-top: .65rem; }
+.custom-input-reveal.visible { display: block; }
+
+.form-actions-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: 1.1rem 1.35rem; flex-wrap: wrap;
+  background: var(--bg-surface); backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md); margin-bottom: 1.5rem;
+}
+.form-actions-bar .tb-btn { min-height: 42px; }
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 1060px) {
+  .form-layout-grid { grid-template-columns: 1fr; gap: 1rem; }
+  .form-rail-col { display: none; }
+  .form-steps { display: flex; }
+}
+@media (max-width: 860px) {
+  .multi-day-row { grid-template-columns: 1fr; }
+  .multi-day-connector { justify-content: flex-start; padding: .1rem 0; }
+}
+@media (max-width: 768px) {
+  .form-card .card-header-bar { padding: .85rem 1rem; }
+  .form-card .card-body { padding: 1rem; }
+  .person-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .person-search-wrap { max-width: none; flex: 1 1 100%; }
+  .dress-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .file-drop { padding: 1.15rem 1rem; }
+  .status-actions { grid-template-columns: 1fr; }
+  .btn-status { width: 100%; min-height: 44px; }
+  .form-actions-bar { flex-direction: column-reverse; padding: 1rem; gap: .6rem; }
+  .form-actions-bar .tb-btn { width: 100%; justify-content: center; min-height: 44px; }
+}
+@media (max-width: 576px) {
+  .form-page-head { margin-bottom: .9rem; gap: .75rem; }
+  .form-page-actions { width: 100%; }
+  .form-page-actions .tb-btn { flex: 1; justify-content: center; min-height: 42px; }
+  .duration-mode-grid { grid-template-columns: 1fr; }
+  .multi-day-box-inputs { grid-template-columns: 1fr; }
+  .person-grid { grid-template-columns: 1fr; }
+  .dress-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .pill-option { flex: 1 1 auto; justify-content: center; }
+}
+@media (max-width: 390px) {
+  .time-row { grid-template-columns: 1fr; }
+  .time-row > span,
+  .time-sep { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* ── Postpone Modal Individual Pill Picker ── */
+.postpone-modal-dialog { max-width: 660px; }
+#postponeModal .modal-dialog-scrollable {
+  height: calc(100dvh - 1rem);
+  max-height: calc(100dvh - 1rem);
+}
+#postponeModal .modal-content {
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#postponeModal .modal-header {
+  flex-shrink: 0;
+  padding: .78rem 1.05rem;
+}
+#postponeModal .modal-header .modal-title {
+  font-size: .98rem;
+}
+#postponeModal .modal-footer {
+  flex-shrink: 0;
+  padding: .65rem 1.05rem;
+}
+.postpone-modal-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.postpone-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: .85rem 1rem;
+}
+.postpone-section-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: .68rem .82rem;
+  margin-bottom: .68rem;
+}
+.postpone-modal-body .form-label {
+  font-size: .79rem;
+  margin-bottom: .28rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem .35rem;
+}
+.postpone-hint {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: .72rem;
+}
+.postpone-modal-body .form-control,
+.postpone-modal-body .input-group-text {
+  font-size: .82rem;
+  min-height: 36px;
+  padding: .34rem .62rem;
+}
+.postpone-modal-body .form-check-label {
+  font-size: .8rem;
+}
+.pp-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .45rem; flex-wrap: wrap; margin-bottom: .48rem;
+}
+.pp-search-wrap { position: relative; flex: 1 1 180px; min-width: 0; }
+.pp-search-wrap i {
+  position: absolute; left: .68rem; top: 50%; transform: translateY(-50%);
+  color: var(--text-muted); font-size: .78rem; pointer-events: none;
+}
+.pp-search-input {
+  padding-left: 1.85rem !important; font-size: .79rem !important;
+  height: 33px !important; min-height: 33px !important; border-radius: 9px;
+}
+.pp-toolbar-right { display: flex; align-items: center; gap: .38rem; flex-wrap: wrap; }
+.pp-count-pill {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .2rem .58rem; border-radius: 999px;
+  background: rgba(100,116,139,.10); color: var(--text-secondary);
+  font-size: .71rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.pp-count-pill.has-selection {
+  background: rgba(30,111,217,.12); color: var(--brand-600);
+}
+[data-theme="dark"] .pp-count-pill.has-selection {
+  background: rgba(56,194,255,.16); color: var(--accent-sky);
+}
+.pp-clear-btn {
+  display: inline-flex; align-items: center; gap: .24rem;
+  padding: .18rem .55rem; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--bg-surface);
+  color: var(--text-secondary); font-size: .7rem; font-weight: 600;
+  cursor: pointer; transition: all .15s ease;
+}
+.pp-clear-btn:hover { border-color: #dc2626; color: #dc2626; background: rgba(220,38,38,.06); }
+[data-theme="dark"] .pp-clear-btn:hover { color: #fca5a5; border-color: rgba(248,113,113,.45); }
+
+.pp-picker-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  padding: .5rem;
+  max-height: 210px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.pp-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .38rem;
+  align-items: stretch;
+}
+.pp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  padding: .28rem .52rem .28rem .44rem;
+  background: #ffffff;
+  border: 1.5px solid #dbe4f0;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  max-width: 100%;
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+  box-shadow: 0 1px 2px rgba(15,23,42,.04);
+}
+[data-theme="dark"] .pp-pill {
+  background: rgba(15,27,48,.85);
+  border-color: rgba(148,163,184,.22);
+}
+.pp-pill:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 2px 8px rgba(37,99,235,.10);
+}
+.pp-pill.is-head:not(.is-selected) {
+  border-color: rgba(232,160,32,.55);
+}
+.pp-pill.is-selected {
+  background: var(--vc-surface-subtle);
+  border-color: var(--vc-primary-border);
+  box-shadow: none;
+}
+.pp-pill.is-hidden { display: none; }
+.pp-cb { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+
+.pp-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+}
+.pp-dot.normal { background: var(--vc-success-dot); }
+.pp-dot.leave  { background: var(--vc-danger-dot); }
+.pp-dot.travel { background: var(--vc-warning-dot); }
+
+.pp-avatar {
+  width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid var(--vc-primary-border);
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text); font-size: .64rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.pp-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.pp-text-wrap {
+  display: inline-flex; align-items: baseline; flex-wrap: wrap;
+  gap: .08rem .35rem; min-width: 0; line-height: 1.25;
+}
+.pp-name {
+  font-size: .78rem; font-weight: 700; color: var(--vc-text);
+  display: inline-flex; align-items: center; gap: .22rem;
+}
+.pp-name .bi-star-fill { font-size: .68rem; }
+.pp-pos {
+  font-size: .7rem; font-weight: 500; color: var(--vc-text-muted);
+}
+.pp-away-tag {
+  font-size: .62rem; font-weight: 600; padding: 0 5px; border-radius: 4px;
+}
+.pp-away-tag.leave  { background: var(--vc-danger-bg); color: var(--vc-danger); }
+.pp-away-tag.travel { background: var(--vc-warning-bg); color: var(--vc-warning); }
+
+.pp-check {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  margin-left: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .62rem; border: 1.5px solid var(--vc-border-strong);
+  color: transparent; background: transparent; transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.pp-pill.is-selected .pp-check {
+  background: var(--vc-primary-bg); border-color: var(--vc-primary-border); color: var(--vc-primary-text);
+}
+.pp-empty-msg {
+  display: none; text-align: center; padding: .75rem; color: var(--text-muted); font-size: .78rem;
+}
+@media (max-width: 576px) {
+  .postpone-modal-body { padding: .72rem .78rem; }
+  .postpone-section-card { padding: .58rem .68rem; margin-bottom: .55rem; }
+  .pp-picker-box { max-height: 190px; padding: .42rem; }
+  .pp-pill { padding: .26rem .48rem .26rem .4rem; gap: .34rem; }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'แก้ไขข้อมูลนัดหมาย #' + event.id,
+  pageIcon: 'bi-pencil-square',
+  activeNav: 'manage'
+}) %>
+
+<%
+  const statusNorm = event.status || 'ปกติ';
+  const statusCls = statusNorm === 'ยกเลิก' ? 'cancelled' : (statusNorm === 'เลื่อน' ? 'postponed' : 'normal');
+%>
+
+<main class="app-main">
+  <div class="form-wrapper">
+    <div class="form-page-head">
+      <div>
+        <h2 class="form-page-title"><i class="bi bi-pencil-square"></i> แก้ไขข้อมูลนัดหมาย #<%= event.id %></h2>
+        <div class="form-page-sub">
+          <span>สถานะปัจจุบัน: <strong class="edit-status-text <%= statusCls %>"><%= statusNorm %></strong></span>
+          <% if (eventDateThai) { %>
+            <span aria-hidden="true">·</span>
+            <span><%= eventDateThai %></span>
+          <% } %>
+        </div>
+      </div>
+      <div class="form-page-actions">
+        <a href="<%= typeof isMobile !== 'undefined' && isMobile ? '/m_manage' : '/manage' %>" class="tb-btn tb-btn-ghost">
+          <i class="bi bi-arrow-left"></i> กลับรายการจัดการงาน
+        </a>
+      </div>
+    </div>
+
+    <div class="form-steps" id="formSteps" role="navigation" aria-label="ทางลัดหัวข้อแก้ไขข้อมูล">
+      <button type="button" class="step-item done" onclick="scrollToSection('section-basic')"><span class="step-num">1</span><span class="step-label">ข้อมูลพื้นฐาน</span></button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-item done" onclick="scrollToSection('section-persons')"><span class="step-num">2</span><span class="step-label">ผู้รับผิดชอบ</span></button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-item done" onclick="scrollToSection('section-dress')"><span class="step-num">3</span><span class="step-label">การแต่งกาย</span></button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-item done" onclick="scrollToSection('section-dept')"><span class="step-num">4</span><span class="step-label">หน่วยงาน</span></button>
+      <div class="step-connector"></div>
+      <button type="button" class="step-item done" onclick="scrollToSection('section-file')"><span class="step-num">5</span><span class="step-label">เอกสารแนบ</span></button>
+    </div>
+
+    <% if (statusMsg) { %>
+    <div class="enterprise-alert <%= status %>" id="statusAlert">
+      <i class="bi <%= status === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill' %>"></i>
+      <div><%= statusMsg %></div>
+      <button type="button" class="alert-dismiss" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <% } %>
+
+    <% if (isDisabled) { %>
+    <div class="enterprise-alert danger">
+      <i class="bi bi-x-octagon-fill"></i>
+      <div>
+        <strong>งานนี้ถูกยกเลิกแล้ว</strong> — ไม่สามารถแก้ไขข้อมูลได้จนกว่าจะคืนสถานะ
+        <% if (event.cancel_reason) { %><div style="margin-top:4px;font-size:.85rem;">เหตุผล: <%= event.cancel_reason %></div><% } %>
+        <% if (event.cancel_file_name) { %>
+          <div style="margin-top:6px;">
+            <a href="<%= uploadUrl(event.cancel_file_name) %>" target="_blank" class="tb-btn tb-btn-ghost tb-btn-sm">
+              <i class="bi bi-paperclip"></i> ดูเอกสารประกอบการยกเลิก (<%= uploadDisplayName(event.cancel_file_name) %>)
+            </a>
+          </div>
+        <% } %>
+      </div>
+    </div>
+    <% } %>
+
+    <% if (event.status === 'เลื่อน') { %>
+    <div class="enterprise-alert warning">
+      <i class="bi bi-clock-history"></i>
+      <div>
+        <strong>งานนี้ถูกเลื่อนแล้ว</strong>
+        <% if (postponeDateThai) { %> — วันที่ใหม่: <strong><%= postponeDateThai %></strong><% } else { %> — ยังไม่มีกำหนดการแน่นอน<% } %>
+        <% if (event.postpone_location) { %> — สถานที่ใหม่: <strong><%= event.postpone_location %></strong><% } %>
+        <% if (event.postpone_description) { %> — ผู้ปฏิบัติใหม่: <strong><%= event.postpone_description %></strong><% } %>
+        <% if (event.postpone_chairman) { %> — ประธานใหม่: <strong><%= event.postpone_chairman %></strong><% } %>
+        <% if (event.postpone_file_name) { %>
+          <div style="margin-top:6px;">
+            <a href="<%= uploadUrl(event.postpone_file_name) %>" target="_blank" class="tb-btn tb-btn-ghost tb-btn-sm">
+              <i class="bi bi-paperclip"></i> ดูเอกสารประกอบการเลื่อน (<%= uploadDisplayName(event.postpone_file_name) %>)
+            </a>
+          </div>
+        <% } %>
+      </div>
+    </div>
+    <% } %>
+
+    <form method="post" action="/editEvent?id=<%= event.id %>" enctype="multipart/form-data" id="mainForm" novalidate onsubmit="return validateForm(event)">
+      <div class="form-layout-grid">
+        <div class="form-main-col">
+          <% if (can('postpone_cancel_event')) { %>
+          <div class="surface-card form-card" id="section-status">
+            <div class="card-header-bar navy">
+              <div class="card-header-title">
+                <span class="section-badge-icon orange"><i class="bi bi-arrow-left-right"></i></span>
+                <div>
+                  <div>เปลี่ยนสถานะงาน</div>
+                  <div class="card-sub-desc">เลื่อนกำหนดการ ยกเลิก หรือคืนสถานะปกติ</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="status-actions">
+                <button type="button" class="btn-status btn-status-postpone" data-bs-toggle="modal" data-bs-target="#postponeModal" <%= isDisabled ? 'disabled' : '' %>>
+                  <i class="bi bi-calendar-x"></i> เลื่อนงาน
+                </button>
+                <button type="button" class="btn-status btn-status-cancel" data-bs-toggle="modal" data-bs-target="#cancelModal" <%= isDisabled ? 'disabled' : '' %>>
+                  <i class="bi bi-x-circle"></i> ยกเลิกงาน
+                </button>
+                <button type="button" class="btn-status btn-status-restore" data-bs-toggle="modal" data-bs-target="#restoreModal" <%= (event.status === 'ปกติ' || !event.status) ? 'disabled' : '' %>>
+                  <i class="bi bi-arrow-counterclockwise"></i> คืนสถานะปกติ
+                </button>
+              </div>
+            </div>
+          </div>
+          <% } %>
+
+          <div class="surface-card form-card <%= isDisabled ? 'canceled-overlay' : '' %>" id="section-basic">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon"><i class="bi bi-info-circle-fill"></i></span>
+                <div>
+                  <div>1. ข้อมูลพื้นฐาน</div>
+                  <div class="card-sub-desc">ชื่องาน ประเภท วันที่ เวลา และสถานที่</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="mb-3">
+                <label class="form-label" for="title"><i class="bi bi-card-heading"></i> ภารกิจ <span class="req-star">*</span></label>
+                <input type="text" class="form-control" id="title" name="title" value="<%= event.title %>" placeholder="ระบุชื่อภารกิจหรือชื่องาน" required <%= isDisabled ? 'disabled' : '' %>>
+              </div>
+              <div class="mb-3">
+                <label class="form-label"><i class="bi bi-tag-fill"></i> ประเภทงาน <span class="req-star">*</span></label>
+                <div class="pill-grid" id="categoryPills" style="<%= isDisabled ? 'pointer-events:none;' : '' %>">
+                  <% categories.forEach(cat => { %>
+                    <div class="pill-option category-option <%= Number(event.category_id) === Number(cat.id) ? 'selected' : '' %>" data-value="<%= cat.id %>">
+                      <i class="bi bi-check2 pill-check-ic"></i>
+                      <span><%= cat.name %></span>
+                    </div>
+                  <% }); %>
+                </div>
+                <input type="hidden" name="category_id" id="category_id" value="<%= event.category_id %>" required>
+              </div>
+              <%
+                const _evDateParts = String(event.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                const initDateDMY = _evDateParts ? `${_evDateParts[3]}/${_evDateParts[2]}/${_evDateParts[1]}` : String(event.date || '');
+                const initTimeFromHM = (event.time_from || '').slice(0, 5);
+                const initTimeToHM = (event.time_to || '').slice(0, 5);
+              %>
+              <div class="mb-3">
+                <label class="form-label"><i class="bi bi-calendar2-week"></i> จำนวนวันภารกิจ <span class="req-star">*</span></label>
+                <div class="duration-mode-grid" role="radiogroup" aria-label="เลือกจำนวนวันภารกิจ">
+                  <label class="duration-tick-card selected <%= isDisabled ? 'is-disabled' : '' %>" data-duration-option="single">
+                    <input type="radio" name="duration_mode" value="single" checked <%= isDisabled ? 'disabled' : '' %>>
+                    <span class="duration-tick-box"><i class="bi bi-check2"></i></span>
+                    <span class="duration-tick-text">
+                      <span class="duration-tick-title">จำนวน 1 วัน</span>
+                      <span class="duration-tick-sub">แสดงวันที่และช่วงเวลาแบบปกติ</span>
+                    </span>
+                  </label>
+                  <label class="duration-tick-card <%= isDisabled ? 'is-disabled' : '' %>" data-duration-option="multi">
+                    <input type="radio" name="duration_mode" value="multi" <%= isDisabled ? 'disabled' : '' %>>
+                    <span class="duration-tick-box"><i class="bi bi-check2"></i></span>
+                    <span class="duration-tick-text">
+                      <span class="duration-tick-title">มากกว่า 1 วัน</span>
+                      <span class="duration-tick-sub">สร้างวาระงานแต่ละวันอัตโนมัติพร้อมข้อมูลและไฟล์แนบเดิม</span>
+                    </span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="row g-3 mb-3" id="singleDayFields">
+                <div class="col-md-5">
+                  <label class="form-label" for="date">
+                    <i class="bi bi-calendar3"></i> วันที่ <span class="req-star">*</span>
+                    <span id="thai-date-display" style="font-weight:400;color:var(--text-muted);margin-left:4px;font-size:.78rem;"><%= eventDateThai %></span>
+                  </label>
+                  <input type="text" class="form-control date-picker" id="date" name="date" value="<%= initDateDMY %>" placeholder="เลือกวันที่" <%= isDisabled ? 'disabled' : 'required' %>>
+                </div>
+                <div class="col-md-7">
+                  <label class="form-label"><i class="bi bi-clock"></i> ช่วงเวลา <span class="req-star">*</span></label>
+                  <div class="time-row">
+                    <input type="text" class="form-control time-picker" id="time_from" name="time_from" value="<%= initTimeFromHM %>" placeholder="เวลาเริ่ม" <%= isDisabled ? 'disabled' : 'required' %>>
+                    <span class="time-sep">ถึง</span>
+                    <input type="text" class="form-control time-picker" id="time_to" name="time_to" value="<%= initTimeToHM %>" placeholder="เวลาสิ้นสุด" <%= isDisabled ? 'disabled' : 'required' %>>
+                  </div>
+                </div>
+              </div>
+
+              <div class="multi-day-panel" id="multiDayFields">
+                <div class="multi-day-row">
+                  <div class="multi-day-box">
+                    <div class="multi-day-box-title"><i class="bi bi-calendar-event"></i> เริ่มต้นภารกิจ</div>
+                    <div class="multi-day-box-inputs">
+                      <div>
+                        <label class="form-label" for="multi_start_date">วันที่ <span class="req-star">*</span></label>
+                        <input type="text" class="form-control date-picker" id="multi_start_date" name="date" value="<%= initDateDMY %>" placeholder="เลือกวันที่เริ่ม" disabled>
+                      </div>
+                      <div>
+                        <label class="form-label" for="multi_time_from">เวลา <span class="req-star">*</span></label>
+                        <input type="text" class="form-control time-picker" id="multi_time_from" name="time_from" value="<%= initTimeFromHM %>" placeholder="เวลาเริ่ม" disabled>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="multi-day-connector">ถึง</div>
+                  <div class="multi-day-box">
+                    <div class="multi-day-box-title"><i class="bi bi-calendar-check"></i> สิ้นสุดภารกิจ</div>
+                    <div class="multi-day-box-inputs">
+                      <div>
+                        <label class="form-label" for="end_date">ถึงวันที่ <span class="req-star">*</span></label>
+                        <input type="text" class="form-control date-picker" id="end_date" name="end_date" placeholder="เลือกวันสิ้นสุด" disabled>
+                      </div>
+                      <div>
+                        <label class="form-label" for="multi_time_to">เวลา <span class="req-star">*</span></label>
+                        <input type="text" class="form-control time-picker" id="multi_time_to" name="time_to" value="<%= initTimeToHM %>" placeholder="เวลาสิ้นสุด" disabled>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="multi-day-hint" id="multiDaySummaryHint">
+                  <i class="bi bi-magic"></i>
+                  <span>เมื่อเป็นภารกิจมากกว่า 1 วัน ระบบจะอัปเดตวันแรกและสร้างวาระงานวันถัดไปให้อัตโนมัติ โดยใช้ข้อมูลและไฟล์แนบเดิมทุกวัน</span>
+                </div>
+              </div>
+              <div class="mb-0">
+                <label class="form-label" for="location"><i class="bi bi-geo-alt-fill"></i> สถานที่ <span class="req-star">*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-geo-alt-fill"></i></span>
+                  <input type="text" class="form-control" id="location" name="location" value="<%= event.location || '' %>" list="locationList" placeholder="พิมพ์ค้นหาหรือกรอกสถานที่..." required autocomplete="off" <%= isDisabled ? 'disabled' : '' %>>
+                </div>
+                <datalist id="locationList">
+                  <% (typeof locationOptions !== 'undefined' ? locationOptions : []).forEach(function(loc) { %>
+                    <option value="<%= loc %>">
+                  <% }); %>
+                </datalist>
+                <div id="outOfProvinceHintBox" class="enterprise-alert info" style="display:none;margin-top:.6rem;margin-bottom:0;padding:.55rem .8rem;font-size:.82rem;">
+                  <i class="bi bi-geo-alt-fill"></i>
+                  <span id="outOfProvinceHintText"></span>
+                </div>
+              </div>
+              <div id="conflictWarningBox" class="enterprise-alert warning" style="display:none;margin-top:1rem;margin-bottom:0"></div>
+            </div>
+          </div>
+
+          <div class="surface-card form-card <%= isDisabled ? 'canceled-overlay' : '' %>" id="section-persons">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon green"><i class="bi bi-people-fill"></i></span>
+                <div>
+                  <div>2. ผู้รับผิดชอบ</div>
+                  <div class="card-sub-desc">เลือกบุคลากรหรือกลุ่มงานที่เกี่ยวข้อง</div>
+                </div>
+              </div>
+              <span class="person-count-meta">เลือกแล้ว <strong id="personSelectedCount">0</strong> รายการ</span>
+            </div>
+            <div class="card-body">
+              <div class="person-toolbar">
+                <div class="person-search-wrap">
+                  <i class="bi bi-search" aria-hidden="true"></i>
+                  <input type="search" class="form-control person-search-input" id="personSearchInput" placeholder="ค้นหาชื่อบุคลากร / กลุ่มงาน..." <%= isDisabled ? 'disabled' : '' %>>
+                </div>
+                <span class="small" style="color:var(--text-muted)">คลิกเพื่อเลือกหรือยกเลิกได้หลายรายการ</span>
+              </div>
+              <%
+                const _cleanEventDesc = typeof cleanEventDescription === 'string' ? cleanEventDescription : (event.description || '');
+                const _cleanDescTokenSet = new Set(_cleanEventDesc.split(/\s+/).filter(Boolean));
+              %>
+              <div class="person-grid" id="personGrid">
+                <% responsiblePersons.forEach(p => {
+                     const _pName = String(p.name || '').trim();
+                     const _pCompact = _pName.replace(/\s+/g, '');
+                     const _pPos = String(p.position || '').trim();
+                     if (_pCompact === 'อิสระ' || _pName.startsWith('อิสระ ') || _pName.startsWith('อิสระ(') || _pPos === 'อิสระ') return;
+                     const checked = _cleanDescTokenSet.has(_pName);
+                     const _holderTags = Array.isArray(p.actingHolderTags) ? p.actingHolderTags : [];
+                     const _holderNames = Array.isArray(p.actingHolderNames) ? p.actingHolderNames : [];
+                     const _searchBlob = [
+                       _pName,
+                       p.full_name || '',
+                       p.nickname || '',
+                       _pPos,
+                       ..._holderTags,
+                       ..._holderNames
+                     ].join(' ').toLowerCase();
+                %>
+                  <label class="person-card <%= p.isCollective ? 'is-collective-card' : '' %> <%= p.isActingOption ? 'is-acting-card' : '' %>" data-person-name="<%= _searchBlob %>" title="<%= p.full_name ? (p.full_name + ' (' + _pName + ')') : _pName %>" style="<%= isDisabled ? 'pointer-events:none;' : '' %>">
+                    <input type="checkbox" name="responsible_persons[]" value="<%= _pName %>" <%= checked ? 'checked' : '' %> <%= isDisabled ? 'disabled' : '' %>>
+                    <div class="person-check"><i class="bi bi-check2"></i></div>
+                    <span class="person-label">
+                      <%= _pName %>
+                      <% if (p.isActingOption) { %>
+                        <% if (_holderTags.length) { %>
+                          <span class="person-acting-note"><%= _holderTags.join(', ') %></span>
+                        <% } else if (p.isLegacyOption) { %>
+                          <span class="person-acting-note">(ค่าเดิม)</span>
+                        <% } %>
+                      <% } else if (p.isLegacyOption) { %>
+                        <span class="person-sub-note"><%= p.full_name ? (p.full_name + ' · ') : '' %>(ค่าเดิม)</span>
+                      <% } else if (p.full_name && p.full_name !== _pName) { %>
+                        <span class="person-sub-note"><%= p.full_name %></span>
+                      <% } else if (p.isCollective && p.memberList && p.memberList.length) { %>
+                        <span class="person-sub-note">(รวม <%= p.memberList.length %> ท่าน)</span>
+                      <% } %>
+                    </span>
+                  </label>
+                <% }); %>
+              </div>
+              <input type="hidden" name="description" id="description" value="<%= _cleanEventDesc %>">
+            </div>
+          </div>
+
+          <div class="surface-card form-card <%= isDisabled ? 'canceled-overlay' : '' %>" id="section-dress">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon red"><i class="bi bi-person-badge-fill"></i></span>
+                <div>
+                  <div>3. การแต่งกาย</div>
+                  <div class="card-sub-desc">เลือกระเบียบการแต่งกายที่กำหนด</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="dress-grid" style="<%= isDisabled ? 'pointer-events:none;' : '' %>">
+                <% const dressIcons = {'ชุดปกติขาว':'👔','ชุดสุภาพ':'👗','ชุดกีฬา':'👟','ผ้าไทย':'🪡','ชุดดำ':'🖤','ชุดเครื่องแบบ':'🎖️','ชุดสากล':'🤵','ชุดพิธีการ':'🎖️'};
+                   dressOptions.forEach(dname => { const cleanDname = String(dname || '').trim(); %>
+                  <div class="dress-card <%= selectedDress === cleanDname ? 'selected' : '' %>" data-value="<%= cleanDname %>">
+                    <i class="bi bi-check-circle-fill dress-check-dot"></i>
+                    <span class="dress-icon"><%= dressIcons[cleanDname] || '👔' %></span>
+                    <span><%= cleanDname %></span>
+                  </div>
+                <% }); %>
+              </div>
+              <input type="hidden" name="dress" id="dress" value="<%= String(event.Dress || '').trim() %>" required>
+              <div id="additionalDressInfo" class="custom-input-reveal <%= selectedDress === 'ผ้าไทย' ? 'visible' : '' %>">
+                <label class="form-label mt-2"><i class="bi bi-palette"></i> ระบุโทนสี เช่น โทนสีม่วง</label>
+                <input type="text" class="form-control" id="additionalDressInput" name="additionalDressInfo" placeholder="โทนสี..." value="<%= colorTone %>" <%= isDisabled ? 'disabled' : '' %>>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-card form-card <%= isDisabled ? 'canceled-overlay' : '' %>" id="section-dept">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon purple"><i class="bi bi-building-fill"></i></span>
+                <div>
+                  <div>4. หน่วยงาน ประธาน และผู้ประสานงาน</div>
+                  <div class="card-sub-desc">เจ้าของเรื่อง ประธานในพิธี และข้อมูลติดต่อ</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label class="form-label" for="department"><i class="bi bi-buildings"></i> หน่วยงาน <span class="req-star">*</span></label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-buildings"></i></span>
+                    <input type="text" class="form-control" id="department" name="department" value="<%= event.department || '' %>" list="deptList" placeholder="พิมพ์ค้นหาหรือกรอกชื่อหน่วยงาน..." required autocomplete="off" <%= isDisabled ? 'disabled' : '' %>>
+                  </div>
+                  <datalist id="deptList">
+                    <% departmentOptions.forEach(function(d) { %>
+                      <option value="<%= d %>">
+                    <% }); %>
+                  </datalist>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="chairman"><i class="bi bi-person-workspace"></i> ประธาน</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person-workspace"></i></span>
+                    <input type="text" class="form-control" id="chairman" name="chairman" value="<%= event.chairman || '' %>" list="chairList" placeholder="พิมพ์ค้นหาหรือกรอกชื่อประธาน (ถ้ามี)..." autocomplete="off" <%= isDisabled ? 'disabled' : '' %>>
+                  </div>
+                  <datalist id="chairList">
+                    <% chairmanOptions.forEach(function(c) { %>
+                      <option value="<%= c %>">
+                    <% }); %>
+                  </datalist>
+                </div>
+              </div>
+              <div class="row g-3 pt-2" style="border-top:1px dashed var(--border)">
+                <div class="col-md-6">
+                  <label class="form-label" for="coordinator_name"><i class="bi bi-person-fill"></i> ชื่อผู้ประสานงาน</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+                    <input type="text" class="form-control" id="coordinator_name" name="coordinator_name" value="<%= event.coordinator_name || '' %>" list="coordNameList" placeholder="พิมพ์ค้นหาหรือกรอกชื่อผู้ประสานงาน..." autocomplete="off" <%= isDisabled ? 'disabled' : '' %>>
+                  </div>
+                  <datalist id="coordNameList">
+                    <% (typeof coordinatorNameOptions !== 'undefined' ? coordinatorNameOptions : []).forEach(function(cn) { %>
+                      <option value="<%= cn %>">
+                    <% }); %>
+                  </datalist>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="coordinator_phone"><i class="bi bi-telephone-fill"></i> เบอร์โทรศัพท์</label>
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-telephone-fill"></i></span>
+                    <input type="tel" class="form-control" id="coordinator_phone" name="coordinator_phone" value="<%= event.coordinator_phone || '' %>" list="coordPhoneList" placeholder="พิมพ์ค้นหาหรือกรอกเบอร์โทรศัพท์ (เช่น 0xx-xxx-xxxx)..." autocomplete="off" <%= isDisabled ? 'disabled' : '' %>>
+                  </div>
+                  <datalist id="coordPhoneList">
+                    <% (typeof coordinatorPhoneOptions !== 'undefined' ? coordinatorPhoneOptions : []).forEach(function(cp) { %>
+                      <option value="<%= cp %>">
+                    <% }); %>
+                  </datalist>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <% const existingFiles = (typeof eventAttachments !== 'undefined' && Array.isArray(eventAttachments)) ? eventAttachments : (event.file_name ? [{ file_name: event.file_name, url: uploadUrl(event.file_name), display_name: uploadDisplayName(event.file_name), size: event.file_size || null, icon: 'bi-file-earmark' }] : []); %>
+          <div class="surface-card form-card <%= isDisabled ? 'canceled-overlay' : '' %>" id="section-file">
+            <div class="card-header-bar">
+              <div class="card-header-title">
+                <span class="section-badge-icon gold"><i class="bi bi-paperclip"></i></span>
+                <div>
+                  <div>5. เอกสารแนบ</div>
+                  <div class="card-sub-desc">ไฟล์ปัจจุบัน: <%= existingFiles.length ? (existingFiles.length + ' ไฟล์') : 'ไม่มี' %> · แนบเพิ่มได้สูงสุด 15 ไฟล์</div>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <% if (existingFiles.length > 0) { %>
+                <div class="existing-files-box">
+                  <div class="existing-files-title">
+                    <i class="bi bi-folder2-open"></i> ไฟล์แนบปัจจุบัน (<%= existingFiles.length %> ไฟล์) — ติ๊กเลือกเฉพาะไฟล์ที่ต้องการลบ
+                  </div>
+                  <div class="existing-files-list">
+                    <% existingFiles.forEach(function(att) {
+                         const sz = att.size ? (att.size < 1024 * 1024 ? Math.max(1, Math.round(att.size / 1024)) + ' KB' : (att.size / (1024 * 1024)).toFixed(2) + ' MB') : '';
+                         const isImg = /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(att.file_name || att.display_name || '');
+                    %>
+                      <div class="existing-file-row" style="display:flex;align-items:center;gap:0.75rem;padding:0.65rem 0.85rem;background:var(--bg-surface);border:1.5px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow-sm);width:100%;max-width:100%;box-sizing:border-box;min-width:0;">
+                        <% if (isImg && att.url) { %>
+                          <a href="<%= att.url %>" target="_blank" rel="noopener noreferrer" class="multi-file-thumb-wrap" title="คลิกเพื่อดูภาพขนาดเต็ม (<%= att.display_name %>)" style="display:block;width:48px;height:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;flex:0 0 48px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--bg-elevated);position:relative;cursor:pointer;">
+                            <img src="<%= att.url %>" alt="<%= att.display_name %>" class="multi-file-thumb" width="48" height="48" style="width:48px;height:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;object-fit:cover;border-radius:7px;display:block;flex-shrink:0;" loading="lazy">
+                          </a>
+                        <% } else { %>
+                          <span class="multi-file-ic <%= (att.file_name && att.file_name.endsWith('.pdf')) ? 'theme-pdf' : 'theme-doc' %>" style="width:48px;height:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;flex:0 0 48px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:1.35rem;border:1px solid var(--border);">
+                            <i class="bi <%= att.icon || 'bi-file-earmark-text' %>"></i>
+                          </span>
+                        <% } %>
+                        <div class="existing-file-main" style="flex:1 1 0%;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;">
+                          <a href="<%= att.url %>" target="_blank" rel="noopener noreferrer" class="existing-file-link" title="<%= att.display_name %>" style="color:var(--brand-600);font-size:0.84rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;max-width:100%;">
+                            <span class="existing-file-name"><%= att.display_name %></span>
+                          </a>
+                          <% if (sz) { %><span class="existing-file-size" style="font-size:0.72rem;color:var(--text-muted);font-variant-numeric:tabular-nums;"><%= sz %></span><% } %>
+                        </div>
+                        <% if (!isDisabled) { %>
+                          <label class="existing-file-del-toggle" style="margin:0;flex-shrink:0;">
+                            <input type="checkbox" class="form-check-input js-remove-existing-file" name="remove_files[]" value="<%= att.file_name %>">
+                            <span>ลบไฟล์นี้</span>
+                          </label>
+                        <% } %>
+                      </div>
+                    <% }); %>
+                  </div>
+                </div>
+              <% } %>
+              <div class="file-drop" id="fileDrop">
+                <input type="file" name="files" id="fileInput" multiple data-webp-manual="1" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.avif,.heic,.heif,.doc,.docx,.xls,.xlsx,.ppt,.pptx" <%= isDisabled ? 'disabled' : '' %>>
+                <i class="bi bi-cloud-arrow-up file-drop-icon"></i>
+                <span style="font-size:.88rem;font-weight:600;color:var(--text-secondary)">ลากวางหรือคลิกเพื่ออัปโหลดไฟล์แนบเพิ่ม (เลือกได้มากกว่า 1 ไฟล์)</span>
+                <span class="d-block mt-1" style="font-size:.76rem;color:var(--text-muted)">รองรับ PDF, รูปภาพ (แปลง WebP อัตโนมัติ), DOC/DOCX, XLS/XLSX, PPT/PPTX · ไฟล์ใหม่จะถูกเพิ่มต่อจากไฟล์เดิมที่คงไว้</span>
+              </div>
+              <div id="multiFileHeader" class="multi-file-header" style="display:none">
+                <span><i class="bi bi-files"></i> ไฟล์ใหม่ที่เตรียมแนบเพิ่ม (<span id="multiFileCount">0</span> ไฟล์)</span>
+                <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="clearAllFilesBtn"><i class="bi bi-trash3"></i> ล้างไฟล์ใหม่ทั้งหมด</button>
+              </div>
+              <div id="multiFileList" class="multi-file-list"></div>
+            </div>
+          </div>
+
+          <div class="form-actions-bar">
+            <button type="button" class="tb-btn tb-btn-ghost" onclick="goBack()"><i class="bi bi-arrow-left"></i> ย้อนกลับ</button>
+            <% if (!isDisabled) { %>
+              <button type="submit" name="update" value="1" id="submitUpdateBtn" class="tb-btn tb-btn-primary" style="min-width:160px;justify-content:center">
+                <i class="bi bi-floppy-fill"></i> บันทึกข้อมูล
+              </button>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Sticky Summary & Navigation Rail (Desktop >= 1060px) -->
+        <aside class="form-rail-col" aria-label="สรุปข้อมูลและทางลัดการแก้ไข">
+          <div class="rail-card">
+            <div class="rail-head">
+              <span class="rail-head-title"><i class="bi bi-card-checklist"></i> สรุปข้อมูลนัดหมาย</span>
+              <span class="edit-status-text <%= statusCls %>" style="font-size:.78rem"><%= statusNorm %></span>
+            </div>
+
+            <nav class="rail-nav" aria-label="หัวข้อแก้ไขข้อมูล">
+              <% if (can('postpone_cancel_event')) { %>
+              <button type="button" class="rail-step-link" onclick="scrollToSection('section-status')">
+                <span class="rail-step-dot"><i class="bi bi-arrow-left-right" style="font-size:.65rem"></i></span><span>เปลี่ยนสถานะงาน</span>
+              </button>
+              <% } %>
+              <button type="button" class="rail-step-link done" onclick="scrollToSection('section-basic')">
+                <span class="rail-step-dot">1</span><span>ข้อมูลพื้นฐาน</span>
+              </button>
+              <button type="button" class="rail-step-link done" onclick="scrollToSection('section-persons')">
+                <span class="rail-step-dot">2</span><span>ผู้รับผิดชอบ</span>
+              </button>
+              <button type="button" class="rail-step-link done" onclick="scrollToSection('section-dress')">
+                <span class="rail-step-dot">3</span><span>การแต่งกาย</span>
+              </button>
+              <button type="button" class="rail-step-link done" onclick="scrollToSection('section-dept')">
+                <span class="rail-step-dot">4</span><span>หน่วยงานและประธาน</span>
+              </button>
+              <button type="button" class="rail-step-link done" onclick="scrollToSection('section-file')">
+                <span class="rail-step-dot">5</span><span>เอกสารแนบ</span>
+              </button>
+            </nav>
+
+            <div class="rail-summary">
+              <div class="rail-sum-row">
+                <span class="rail-sum-label">ภารกิจ</span>
+                <span class="rail-sum-val" id="sumTitle"><%= event.title || 'ยังไม่ได้ระบุ' %></span>
+              </div>
+              <div class="rail-sum-row">
+                <span class="rail-sum-label">วันและเวลา</span>
+                <span class="rail-sum-val" id="sumDateTime"><%= eventDateThai ? (eventDateThai + ' · ') : '' %><%= (event.time_from || '').slice(0,5) %>–<%= (event.time_to || '').slice(0,5) %> น.</span>
+              </div>
+              <div class="rail-sum-row">
+                <span class="rail-sum-label">สถานที่</span>
+                <span class="rail-sum-val" id="sumLocation"><%= event.location || 'ยังไม่ได้ระบุ' %></span>
+              </div>
+              <div class="rail-sum-row">
+                <span class="rail-sum-label">การแต่งกาย</span>
+                <span class="rail-sum-val" id="sumDress"><%= event.Dress || 'ยังไม่ได้เลือกชุด' %></span>
+              </div>
+            </div>
+
+            <div class="rail-actions">
+              <% if (!isDisabled) { %>
+                <button type="button" class="tb-btn tb-btn-primary" id="railSubmitBtn" onclick="triggerMainFormSubmit()">
+                  <i class="bi bi-floppy-fill"></i> บันทึกข้อมูล
+                </button>
+              <% } %>
+              <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="goBack()">
+                <i class="bi bi-arrow-left"></i> กลับรายการจัดการงาน
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </form>
+  </div>
+</main>
+
+<% if (can('postpone_cancel_event')) { %>
+<div class="modal fade" id="postponeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg postpone-modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--vc-surface-subtle);color:var(--vc-text);border-bottom:1px solid var(--vc-border);">
+        <h5 class="modal-title"><i class="bi bi-calendar-x me-2"></i>เลื่อนงาน</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="/editEvent?id=<%= event.id %>" enctype="multipart/form-data" class="postpone-modal-form">
+        <input type="hidden" name="postpone" value="1">
+        <div class="modal-body postpone-modal-body">
+          <div class="postpone-section-card">
+            <div class="row g-2 mb-1">
+              <div class="col-md-5">
+                <label class="form-label" for="newDate"><i class="bi bi-calendar3"></i> วันที่ใหม่</label>
+                <input type="date" class="form-control" name="new_date" id="newDate" value="<%= event.date %>">
+              </div>
+              <div class="col-md-7">
+                <label class="form-label"><i class="bi bi-clock"></i> เวลาใหม่</label>
+                <div class="time-row">
+                  <input type="time" name="new_time_from" class="form-control" value="<%= (event.time_from || '').slice(0,5) %>">
+                  <span>ถึง</span>
+                  <input type="time" name="new_time_to" class="form-control" value="<%= (event.time_to || '').slice(0,5) %>">
+                </div>
+              </div>
+            </div>
+            <div class="form-check mb-0 mt-2">
+              <input class="form-check-input" type="checkbox" name="no_date" id="noDate">
+              <label class="form-check-label" for="noDate">ยังไม่มีกำหนดการแน่นอน</label>
+            </div>
+          </div>
+
+          <div class="postpone-section-card">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label" for="newLocation"><i class="bi bi-geo-alt-fill"></i> สถานที่ใหม่ <span class="postpone-hint">(ไม่เปลี่ยนไม่ต้องกรอก)</span></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-geo-alt-fill"></i></span>
+                  <input type="text" class="form-control" name="new_location" id="newLocation" list="locationList" value="<%= event.postpone_location || '' %>" placeholder="เดิม: <%= event.location || '-' %>" autocomplete="off">
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="newChairman"><i class="bi bi-person-workspace"></i> ประธานใหม่ <span class="postpone-hint">(ไม่เปลี่ยนไม่ต้องกรอก)</span></label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-person-workspace"></i></span>
+                  <input type="text" class="form-control" name="new_chairman" id="newChairman" list="chairList" value="<%= event.postpone_chairman || '' %>" placeholder="เดิม: <%= event.chairman || 'ไม่ระบุ' %>" autocomplete="off">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <%
+            const _savedPostponeDesc = String(event.postpone_description || '').trim();
+            const _savedPostponeTokens = new Set(_savedPostponeDesc.split(/\s+/).filter(Boolean));
+            const _indOptions = typeof postponeIndividualOptions !== 'undefined' && Array.isArray(postponeIndividualOptions)
+              ? postponeIndividualOptions
+              : responsiblePersons.filter(function(p) { return !p.isCollective; }).map(function(p) {
+                  return {
+                    id: p.id,
+                    name: p.name,
+                    displayName: p.name,
+                    position: p.position || '',
+                    avatar: p.avatar || '',
+                    initials: Array.from(p.name || '?').slice(0, 1).join('').toUpperCase(),
+                    dutyCategory: 'normal',
+                    isHead: false
+                  };
+                });
+            const _cleanOrigDesc = typeof cleanEventDescription === 'string' ? cleanEventDescription : (event.description || '');
+          %>
+          <div class="postpone-section-card">
+            <label class="form-label mb-1">
+              <i class="bi bi-people-fill"></i> ผู้ปฏิบัติใหม่
+              <span class="postpone-hint">(เลือกได้หลายคน · เดิม: <%= _cleanOrigDesc || 'ไม่ระบุ' %>)</span>
+            </label>
+            <div class="pp-toolbar">
+              <div class="pp-search-wrap">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" class="form-control pp-search-input" id="postponePersonSearch" placeholder="ค้นหาชื่อ หรือตำแหน่ง...">
+              </div>
+              <div class="pp-toolbar-right">
+                <span class="pp-count-pill" id="postponePersonCount">ไม่เปลี่ยน (ใช้ผู้ปฏิบัติเดิม)</span>
+                <button type="button" class="pp-clear-btn" id="clearPostponePersonsBtn" style="display:none;">
+                  <i class="bi bi-x-circle"></i> ล้างที่เลือก
+                </button>
+              </div>
+            </div>
+            <div class="pp-picker-box" id="postponePersonBox">
+              <div class="pp-pill-list" id="postponePersonList">
+                <% _indOptions.forEach(function(p) {
+                     const _isSelected = _savedPostponeTokens.has(p.name) || _savedPostponeTokens.has(p.displayName);
+                     const _dotCls = p.dutyCategory === 'leave' ? 'leave' : (p.dutyCategory === 'travel' ? 'travel' : 'normal');
+                     const _searchBlob = ((p.displayName || '') + ' ' + (p.name || '') + ' ' + (p.position || '')).toLowerCase();
+                %>
+                  <label class="pp-pill<%= p.isHead ? ' is-head' : '' %><%= _isSelected ? ' is-selected' : '' %>" data-pp-search="<%= _searchBlob %>">
+                    <input type="checkbox" class="pp-cb" name="new_description_persons[]" value="<%= p.name %>" <%= _isSelected ? 'checked' : '' %>>
+                    <span class="pp-dot <%= _dotCls %>" aria-hidden="true"></span>
+                    <span class="pp-avatar" aria-hidden="true" data-initials="<%= p.initials %>">
+                      <% if (p.avatar) { %>
+                        <img src="<%= p.avatar %>" alt="<%= p.displayName %>" loading="lazy" decoding="async" onerror="var pa=this.parentElement;if(pa){pa.textContent=pa.getAttribute('data-initials')||'';}">
+                      <% } else { %>
+                        <%= p.initials %>
+                      <% } %>
+                    </span>
+                    <span class="pp-text-wrap">
+                      <span class="pp-name">
+                        <%= p.displayName %>
+                        <% if (p.isHead) { %><i class="bi bi-star-fill text-warning" aria-hidden="true"></i><% } %>
+                      </span>
+                      <% if (p.position) { %>
+                        <span class="pp-pos"><%= p.position %></span>
+                      <% } %>
+                      <% if (p.dutyCategory === 'leave') { %>
+                        <span class="pp-away-tag leave">ลา</span>
+                      <% } else if (p.dutyCategory === 'travel') { %>
+                        <span class="pp-away-tag travel">ไปราชการ</span>
+                      <% } %>
+                    </span>
+                    <span class="pp-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                  </label>
+                <% }); %>
+              </div>
+              <div class="pp-empty-msg" id="postponePersonEmpty">ไม่พบบุคลากรที่ตรงกับคำค้นหา</div>
+            </div>
+            <input type="hidden" name="new_description" id="newDescription" value="<%= _savedPostponeDesc %>">
+          </div>
+
+          <div class="mb-0">
+            <label class="form-label"><i class="bi bi-paperclip"></i> เอกสารแนบ (ถ้ามี)</label>
+            <input type="file" class="form-control" name="postpone_file" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,.heic,.heif,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" data-bs-dismiss="modal">ปิด</button>
+          <button type="submit" class="tb-btn tb-btn-primary tb-btn-sm"><i class="bi bi-check-lg"></i> บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger">
+        <h5 class="modal-title"><i class="bi bi-x-circle me-2"></i>ยกเลิกงาน</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="/editEvent?id=<%= event.id %>" enctype="multipart/form-data">
+        <input type="hidden" name="cancel" value="1">
+        <div class="modal-body">
+          <div class="enterprise-alert danger" style="margin-bottom:1rem;">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>การยกเลิกงานจะไม่สามารถกลับมาแก้ไขได้จนกว่าจะคืนสถานะ</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">เหตุผลการยกเลิก <span class="req-star">*</span></label>
+            <textarea class="form-control" name="cancel_reason" rows="3" required placeholder="ระบุเหตุผลการยกเลิก..."></textarea>
+          </div>
+          <div class="mb-0">
+            <label class="form-label">เอกสารแนบ (ถ้ามี)</label>
+            <input type="file" class="form-control" name="cancel_file" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif,.heic,.heif,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ปิด</button>
+          <button type="submit" class="tb-btn tb-btn-danger"><i class="bi bi-x-circle-fill"></i> ยืนยันยกเลิก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="restoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header" style="background:var(--vc-surface-subtle);color:var(--vc-text);border-bottom:1px solid var(--vc-border);">
+        <h5 class="modal-title"><i class="bi bi-arrow-counterclockwise me-2"></i>คืนสถานะปกติ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="/editEvent?id=<%= event.id %>">
+        <input type="hidden" name="restore" value="1">
+        <div class="modal-body">
+          <p>คุณแน่ใจหรือไม่ว่าต้องการคืนสถานะงานนี้เป็นปกติ?</p>
+          <% if (event.status === 'เลื่อน') { %>
+          <div class="enterprise-alert warning" style="margin-top:.75rem;">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>งานใหม่ที่ถูกสร้างจากการเลื่อนจะถูกลบออก</div>
+          </div>
+          <% } %>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ปิด</button>
+          <button type="submit" class="tb-btn tb-btn-primary"><i class="bi bi-check-circle-fill"></i> ยืนยันคืนสถานะ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer', { currentYearBE: currentYear }) %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr" crossorigin="anonymous"></script>
+<script src="https://npmcdn.com/flatpickr/dist/l10n/th.js" crossorigin="anonymous"></script>
+<script>
+const IS_EDIT_DISABLED = <%= isDisabled ? 'true' : 'false' %>;
+
+if (!IS_EDIT_DISABLED && typeof flatpickr === 'function') {
+  flatpickr('.date-picker', { locale: 'th', dateFormat: 'd/m/Y', allowInput: true, disableMobile: true });
+  flatpickr('.time-picker', { enableTime: true, noCalendar: true, time_24hr: true, dateFormat: 'H:i', allowInput: true, disableMobile: true });
+}
+
+function parseDMYDate(val) {
+  const s = String(val || '').trim();
+  const ymd = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (ymd) {
+    let y = Number(ymd[1]);
+    if (y > 2400) y -= 543;
+    return new Date(Date.UTC(y, Number(ymd[2]) - 1, Number(ymd[3])));
+  }
+  const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!dmy) return null;
+  let y = Number(dmy[3]);
+  if (y > 2400) y -= 543;
+  const m = Number(dmy[2]);
+  const d = Number(dmy[1]);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) return null;
+  return dt;
+}
+
+function formatThaiDateLabel(val) {
+  const dt = parseDMYDate(val);
+  if (!dt) return '';
+  const localDt = new Date(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
+  return localDt.toLocaleDateString('th-TH', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function getDurationMode() {
+  const checked = document.querySelector('input[name="duration_mode"]:checked');
+  return checked && checked.value === 'multi' ? 'multi' : 'single';
+}
+
+function getActiveDateEl() {
+  return getDurationMode() === 'multi'
+    ? document.getElementById('multi_start_date')
+    : document.getElementById('date');
+}
+
+function getActiveEndDateEl() {
+  return getDurationMode() === 'multi'
+    ? document.getElementById('end_date')
+    : null;
+}
+
+function getActiveTimeFromEl() {
+  return getDurationMode() === 'multi'
+    ? document.getElementById('multi_time_from')
+    : document.getElementById('time_from');
+}
+
+function getActiveTimeToEl() {
+  return getDurationMode() === 'multi'
+    ? document.getElementById('multi_time_to')
+    : document.getElementById('time_to');
+}
+
+function setPickerValue(el, val, format) {
+  if (!el) return;
+  const clean = String(val || '').trim();
+  if (el._flatpickr) {
+    if (clean) el._flatpickr.setDate(clean, false, format);
+    else el._flatpickr.clear();
+  } else {
+    el.value = clean;
+  }
+}
+
+function syncEndDateMinDate() {
+  const startEl = document.getElementById('multi_start_date');
+  const endEl = document.getElementById('end_date');
+  if (!endEl || !endEl._flatpickr) return;
+  const startDt = parseDMYDate(startEl ? startEl.value : '');
+  if (!startDt) {
+    endEl._flatpickr.set('minDate', null);
+    return;
+  }
+  const minEnd = new Date(startDt.getTime() + 86400000);
+  const localMinEnd = new Date(minEnd.getUTCFullYear(), minEnd.getUTCMonth(), minEnd.getUTCDate());
+  endEl._flatpickr.set('minDate', localMinEnd);
+  const currentEndDt = parseDMYDate(endEl.value);
+  if (currentEndDt && currentEndDt.getTime() <= startDt.getTime()) {
+    endEl._flatpickr.clear();
+  }
+}
+
+function getMultiDaySpanInfo() {
+  if (getDurationMode() !== 'multi') return { valid: false, days: 1, error: '' };
+  const sVal = document.getElementById('multi_start_date')?.value.trim() || '';
+  const eVal = document.getElementById('end_date')?.value.trim() || '';
+  if (!sVal || !eVal) return { valid: false, days: 0, error: '' };
+  const sDt = parseDMYDate(sVal);
+  const eDt = parseDMYDate(eVal);
+  if (!sDt || !eDt) return { valid: false, days: 0, error: 'รูปแบบวันที่ไม่ถูกต้อง' };
+  if (eDt.getTime() <= sDt.getTime()) {
+    return { valid: false, days: 0, error: 'วันสิ้นสุดต้องมากกว่าวันเริ่มต้น (อย่างน้อย 2 วัน)' };
+  }
+  const days = Math.floor((eDt.getTime() - sDt.getTime()) / 86400000) + 1;
+  if (days > 60) {
+    return { valid: false, days, error: `ช่วงวันที่เลือก ${days} วัน เกินกำหนดสูงสุด 60 วันต่อครั้ง` };
+  }
+  return { valid: true, days, startLabel: sVal, endLabel: eVal, error: '' };
+}
+
+function updateMultiDaySummary() {
+  const hint = document.getElementById('multiDaySummaryHint');
+  if (!hint) return;
+  const info = getMultiDaySpanInfo();
+  hint.classList.remove('is-error');
+  if (info.error) {
+    hint.classList.add('is-error');
+    hint.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i><span>${escHtml(info.error)}</span>`;
+    return;
+  }
+  if (info.valid) {
+    hint.innerHTML = `<span class="multi-day-count-pill"><i class="bi bi-calendar2-check"></i> ${info.days} วัน</span><span>ระบบจะอัปเดตวาระงานวันแรกและสร้างวาระงานวันถัดไปให้อัตโนมัติ (${escHtml(info.startLabel)} ถึง ${escHtml(info.endLabel)}) โดยใช้ข้อมูลและไฟล์แนบเดิมทุกวัน</span>`;
+    return;
+  }
+  hint.innerHTML = `<i class="bi bi-magic"></i><span>เมื่อเป็นภารกิจมากกว่า 1 วัน ระบบจะอัปเดตวันแรกและสร้างวาระงานวันถัดไปให้อัตโนมัติ โดยใช้ข้อมูลและไฟล์แนบเดิมทุกวัน</span>`;
+}
+
+function setDurationMode(mode, opts = {}) {
+  const targetMode = mode === 'multi' ? 'multi' : 'single';
+  const preserveValues = opts.preserveValues !== false;
+
+  const prevDateEl = document.querySelector('input[name="date"]:not(:disabled)');
+  const prevTfEl = document.querySelector('input[name="time_from"]:not(:disabled)');
+  const prevTtEl = document.querySelector('input[name="time_to"]:not(:disabled)');
+  const prevDateVal = prevDateEl ? prevDateEl.value.trim() : '';
+  const prevTfVal = prevTfEl ? prevTfEl.value.trim() : '';
+  const prevTtVal = prevTtEl ? prevTtEl.value.trim() : '';
+
+  document.querySelectorAll('.duration-tick-card').forEach(card => {
+    const isMatch = card.dataset.durationOption === targetMode;
+    card.classList.toggle('selected', isMatch);
+    const radio = card.querySelector('input[type="radio"]');
+    if (radio) radio.checked = isMatch;
+  });
+
+  const singleWrap = document.getElementById('singleDayFields');
+  const multiWrap = document.getElementById('multiDayFields');
+  const sDate = document.getElementById('date');
+  const sTf = document.getElementById('time_from');
+  const sTt = document.getElementById('time_to');
+  const mDate = document.getElementById('multi_start_date');
+  const mEnd = document.getElementById('end_date');
+  const mTf = document.getElementById('multi_time_from');
+  const mTt = document.getElementById('multi_time_to');
+
+  const isMulti = targetMode === 'multi';
+  if (singleWrap) singleWrap.style.display = isMulti ? 'none' : '';
+  if (multiWrap) multiWrap.classList.toggle('active', isMulti);
+
+  [sDate, sTf, sTt].forEach(el => {
+    if (!el) return;
+    el.disabled = IS_EDIT_DISABLED || isMulti;
+    el.required = !IS_EDIT_DISABLED && !isMulti;
+  });
+  [mDate, mEnd, mTf, mTt].forEach(el => {
+    if (!el) return;
+    el.disabled = IS_EDIT_DISABLED || !isMulti;
+    el.required = !IS_EDIT_DISABLED && isMulti;
+  });
+
+  if (preserveValues) {
+    if (isMulti) {
+      if (prevDateVal) setPickerValue(mDate, prevDateVal, 'd/m/Y');
+      if (prevTfVal) setPickerValue(mTf, prevTfVal, 'H:i');
+      if (prevTtVal) setPickerValue(mTt, prevTtVal, 'H:i');
+      syncEndDateMinDate();
+    } else {
+      if (prevDateVal) setPickerValue(sDate, prevDateVal, 'd/m/Y');
+      if (prevTfVal) setPickerValue(sTf, prevTfVal, 'H:i');
+      if (prevTtVal) setPickerValue(sTt, prevTtVal, 'H:i');
+    }
+  } else if (isMulti) {
+    syncEndDateMinDate();
+  }
+
+  updateMultiDaySummary();
+  updateLiveSummary();
+  checkScheduleConflict();
+}
+
+document.querySelectorAll('.duration-tick-card').forEach(card => {
+  card.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (IS_EDIT_DISABLED) return;
+    const targetMode = card.dataset.durationOption === 'multi' ? 'multi' : 'single';
+    if (getDurationMode() !== targetMode) {
+      setDurationMode(targetMode, { preserveValues: true });
+    }
+  });
+});
+
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const y = el.getBoundingClientRect().top + window.scrollY - 88;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+}
+
+function updateLiveSummary() {
+  const titleEl = document.getElementById('title');
+  const locEl = document.getElementById('location');
+  const dressEl = document.getElementById('dress');
+  const isMulti = getDurationMode() === 'multi';
+  const dVal = getActiveDateEl()?.value.trim() || '';
+  const edVal = isMulti ? (document.getElementById('end_date')?.value.trim() || '') : '';
+  const tfVal = getActiveTimeFromEl()?.value.trim() || '';
+  const ttVal = getActiveTimeToEl()?.value.trim() || '';
+
+  const thaiDisp = document.getElementById('thai-date-display');
+  const singleDateVal = document.getElementById('date')?.value.trim() || '';
+  const formattedThai = formatThaiDateLabel(singleDateVal);
+  if (thaiDisp && formattedThai) thaiDisp.textContent = formattedThai;
+
+  const sumTitle = document.getElementById('sumTitle');
+  const sumDT = document.getElementById('sumDateTime');
+  const sumLoc = document.getElementById('sumLocation');
+  const sumDress = document.getElementById('sumDress');
+
+  if (sumTitle && titleEl) sumTitle.textContent = titleEl.value.trim() || 'ยังไม่ได้ระบุ';
+  if (sumLoc && locEl) sumLoc.textContent = locEl.value.trim() || 'ยังไม่ได้ระบุ';
+  if (sumDress && dressEl) sumDress.textContent = dressEl.value.trim() || 'ยังไม่ได้เลือกชุด';
+  if (sumDT) {
+    let dateLabel = isMulti ? dVal : (formatThaiDateLabel(dVal) || dVal);
+    if (isMulti && dVal && edVal) {
+      const spanInfo = getMultiDaySpanInfo();
+      dateLabel = spanInfo.valid ? `${dVal} – ${edVal} (${spanInfo.days} วัน)` : `${dVal} – ${edVal}`;
+    } else if (isMulti && dVal) {
+      dateLabel = `${dVal} – ...`;
+    }
+    const timeStr = (tfVal && ttVal) ? `${tfVal}–${ttVal} น.` : tfVal;
+    sumDT.textContent = [dateLabel, timeStr].filter(Boolean).join(' · ') || 'ยังไม่ได้เลือก';
+  }
+}
+
+document.querySelectorAll('.category-option').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.category-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('category_id').value = el.dataset.value;
+  });
+});
+
+document.querySelectorAll('.dress-card').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.dress-card').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    const selectedVal = (el.dataset.value || '').trim();
+    const isThai = selectedVal === 'ผ้าไทย';
+    const toneVal = (document.getElementById('additionalDressInput')?.value || '').trim();
+    document.getElementById('dress').value = (isThai && toneVal) ? `ผ้าไทย (${toneVal})` : selectedVal;
+    document.getElementById('additionalDressInfo').classList.toggle('visible', isThai);
+    updateLiveSummary();
+  });
+});
+document.getElementById('additionalDressInput')?.addEventListener('input', function() {
+  if (document.querySelector('.dress-card.selected')?.dataset.value === 'ผ้าไทย') {
+    const toneVal = this.value.trim();
+    document.getElementById('dress').value = toneVal ? `ผ้าไทย (${toneVal})` : 'ผ้าไทย';
+    updateLiveSummary();
+  }
+});
+
+function updatePersonSelectedCount() {
+  const countEl = document.getElementById('personSelectedCount');
+  if (countEl) countEl.textContent = document.querySelectorAll('.person-card input[type="checkbox"]:checked').length;
+}
+function syncDescription() {
+  const selected = [];
+  document.querySelectorAll('.person-card input[type="checkbox"]:checked').forEach(cb => selected.push(cb.value));
+  document.getElementById('description').value = selected.join(' ');
+  const countEl = document.getElementById('personSelectedCount');
+  if (countEl) countEl.textContent = selected.length;
+}
+document.querySelectorAll('.person-card').forEach(card => {
+  card.addEventListener('click', function(e) {
+    e.preventDefault();
+    const cb = this.querySelector('input[type="checkbox"]');
+    if (cb.disabled) return;
+    const allCbs = document.querySelectorAll('.person-card input[type="checkbox"]');
+    cb.checked = !cb.checked;
+    if (cb.value === 'จนท.สนง.ปภ.รย(ทุกท่าน)' || cb.value === 'จนท.ปภ.รย(ทุกท่าน)') {
+      if (cb.checked) {
+        allCbs.forEach(c => { if (c.value !== 'จนท.สนง.ปภ.รย(ทุกท่าน)' && c.value !== 'จนท.ปภ.รย(ทุกท่าน)' && c.value !== 'หน.ปภ' && c.value !== 'รก.หน.ปภ') { c.checked = false; c.disabled = true; } });
+        const head = document.querySelector('.person-card input[value="หน.ปภ"]') || document.querySelector('.person-card input[value="รก.หน.ปภ"]');
+        if (head) { head.checked = true; head.disabled = true; }
+      } else {
+        allCbs.forEach(c => { c.disabled = false; });
+      }
+    }
+    syncDescription();
+  });
+});
+
+document.getElementById('personSearchInput')?.addEventListener('input', function() {
+  const q = this.value.trim().toLowerCase();
+  document.querySelectorAll('#personGrid .person-card').forEach(card => {
+    const nm = card.dataset.personName || '';
+    card.classList.toggle('is-hidden', q.length > 0 && !nm.includes(q));
+  });
+});
+
+const COORD_PHONE_MAP = <%- JSON.stringify(typeof coordinatorPhoneMap !== 'undefined' ? coordinatorPhoneMap : {}).replace(/</g, '\\u003c') %>;
+function escHtml(val) {
+  return String(val == null ? '' : val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+document.getElementById('department')?.addEventListener('input', updateLiveSummary);
+document.getElementById('department')?.addEventListener('change', updateLiveSummary);
+document.getElementById('chairman')?.addEventListener('input', updateLiveSummary);
+document.getElementById('chairman')?.addEventListener('change', updateLiveSummary);
+document.getElementById('date')?.addEventListener('change', () => {
+  updateLiveSummary();
+  checkScheduleConflict();
+});
+document.getElementById('time_from')?.addEventListener('change', () => { updateLiveSummary(); checkScheduleConflict(); });
+document.getElementById('time_to')?.addEventListener('change', () => { updateLiveSummary(); checkScheduleConflict(); });
+document.getElementById('multi_start_date')?.addEventListener('change', () => {
+  syncEndDateMinDate();
+  updateMultiDaySummary();
+  updateLiveSummary();
+  checkScheduleConflict();
+});
+document.getElementById('end_date')?.addEventListener('change', () => {
+  updateMultiDaySummary();
+  updateLiveSummary();
+  checkScheduleConflict();
+});
+document.getElementById('multi_time_from')?.addEventListener('change', () => { updateLiveSummary(); checkScheduleConflict(); });
+document.getElementById('multi_time_to')?.addEventListener('change', () => { updateLiveSummary(); checkScheduleConflict(); });
+document.getElementById('title')?.addEventListener('input', updateLiveSummary);
+document.getElementById('location')?.addEventListener('input', updateLiveSummary);
+document.getElementById('location')?.addEventListener('change', updateLiveSummary);
+
+let lastAutoCoordPhone = '';
+function syncCoordinatorPhoneFromName() {
+  const nmEl = document.getElementById('coordinator_name');
+  const phEl = document.getElementById('coordinator_phone');
+  if (!nmEl || !phEl || nmEl.disabled || phEl.disabled) return;
+  const key = nmEl.value.trim();
+  const mapped = key ? (COORD_PHONE_MAP[key] || COORD_PHONE_MAP[key.toLowerCase()] || '') : '';
+  if (mapped) {
+    if (!phEl.value.trim() || phEl.value.trim() === lastAutoCoordPhone) {
+      phEl.value = mapped;
+      lastAutoCoordPhone = mapped;
+    }
+  } else if (lastAutoCoordPhone && phEl.value.trim() === lastAutoCoordPhone) {
+    phEl.value = '';
+    lastAutoCoordPhone = '';
+  }
+}
+document.getElementById('coordinator_name')?.addEventListener('input', () => { syncCoordinatorPhoneFromName(); updateLiveSummary(); });
+document.getElementById('coordinator_name')?.addEventListener('change', () => { syncCoordinatorPhoneFromName(); updateLiveSummary(); });
+document.getElementById('coordinator_phone')?.addEventListener('input', () => { lastAutoCoordPhone = ''; updateLiveSummary(); });
+syncCoordinatorPhoneFromName();
+
+document.querySelectorAll('.js-remove-existing-file').forEach(cb => {
+  cb.addEventListener('change', function() {
+    this.closest('.existing-file-row')?.classList.toggle('is-marked-remove', this.checked);
+  });
+});
+
+const fileDrop = document.getElementById('fileDrop');
+const fileInput = document.getElementById('fileInput');
+const multiFileHeader = document.getElementById('multiFileHeader');
+const multiFileCount = document.getElementById('multiFileCount');
+const multiFileList = document.getElementById('multiFileList');
+const ALLOWED_EXT_RE = /\.(pdf|jpe?g|png|webp|gif|bmp|tiff?|avif|heic|heif|docx?|xlsx?|pptx?)$/i;
+const IMAGE_THUMB_RE = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
+const CONVERTIBLE_IMG_RE = /\.(jpe?g|png|webp|bmp|tiff?|avif|heic|heif)$/i;
+const MAX_MULTI_FILES = 15;
+let queuedFiles = [];
+let pendingWebpCount = 0;
+let pendingSubmitAfterConvert = false;
+
+function formatFileSizeShort(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+  if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+function getQueueFileIcon(name) {
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  if (ext === 'pdf') return 'bi-filetype-pdf';
+  if (/^(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/.test(ext)) return 'bi-file-earmark-image';
+  if (/^docx?$/.test(ext)) return 'bi-file-earmark-word';
+  if (/^xlsx?$/.test(ext)) return 'bi-file-earmark-excel';
+  if (/^pptx?$/.test(ext)) return 'bi-file-earmark-slides';
+  return 'bi-file-earmark-text';
+}
+function getQueueIconTheme(name) {
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  if (ext === 'pdf') return 'theme-pdf';
+  if (/^docx?$/.test(ext)) return 'theme-word';
+  if (/^xlsx?$/.test(ext)) return 'theme-excel';
+  if (/^pptx?$/.test(ext)) return 'theme-ppt';
+  if (/^(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/.test(ext)) return 'theme-img';
+  return 'theme-doc';
+}
+function syncQueuedFilesToInput() {
+  if (!fileInput || typeof DataTransfer === 'undefined') return;
+  const dt = new DataTransfer();
+  queuedFiles.forEach(item => dt.items.add(item.file));
+  fileInput.files = dt.files;
+}
+function renderQueuedFiles() {
+  if (!multiFileList) return;
+  if (queuedFiles.length === 0) {
+    if (multiFileHeader) multiFileHeader.style.display = 'none';
+    multiFileList.innerHTML = '';
+    return;
+  }
+  if (multiFileHeader) multiFileHeader.style.display = 'flex';
+  if (multiFileCount) multiFileCount.textContent = String(queuedFiles.length);
+  multiFileList.innerHTML = queuedFiles.map((item, idx) => {
+    const f = item.file;
+    const statusBadge = item.converting
+      ? '<span class="multi-file-status-tag converting"><i class="bi bi-arrow-repeat rotate-spin"></i> แปลง WebP...</span>'
+      : (item.convertedWebp ? '<span class="multi-file-status-tag converted"><i class="bi bi-check2"></i> WebP แล้ว</span>' : '');
+    const thumbHtml = item.previewUrl
+      ? `<a href="${escHtml(item.previewUrl)}" target="_blank" rel="noopener noreferrer" class="multi-file-thumb-wrap" title="คลิกเพื่อดูภาพขนาดเต็ม (${escHtml(f.name)})" style="display:block;width:48px;height:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;flex:0 0 48px;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--bg-elevated);position:relative;cursor:pointer;"><img src="${escHtml(item.previewUrl)}" alt="${escHtml(f.name)}" class="multi-file-thumb" width="48" height="48" style="width:48px;height:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;object-fit:cover;border-radius:7px;display:block;flex-shrink:0;" loading="lazy"></a>`
+      : `<span class="multi-file-ic ${getQueueIconTheme(f.name)}" style="width:48px;height:48px;min-width:48px;max-width:48px;min-height:48px;max-height:48px;flex:0 0 48px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:1.35rem;border:1px solid var(--border);"><i class="bi ${getQueueFileIcon(f.name)}"></i></span>`;
+    return `
+      <div class="multi-file-item" style="display:flex;align-items:center;gap:0.75rem;background:var(--bg-surface);border:1.5px solid var(--border-strong);border-radius:12px;padding:0.65rem 0.85rem;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;width:100%;max-width:100%;box-sizing:border-box;min-width:0;">
+        ${thumbHtml}
+        <div class="multi-file-info" style="flex:1 1 0%;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:2px;">
+          <div class="multi-file-name" title="${escHtml(f.name)}" style="font-size:0.84rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;max-width:100%;">${escHtml(f.name)}</div>
+          <div class="multi-file-meta" style="font-size:0.72rem;color:var(--text-muted);display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;font-variant-numeric:tabular-nums;">
+            <span>${formatFileSizeShort(f.size)}</span>
+            ${statusBadge}
+          </div>
+        </div>
+        <button type="button" class="multi-file-remove" data-remove-idx="${idx}" title="ลบไฟล์นี้" aria-label="ลบ ${escHtml(f.name)}" style="width:32px;height:32px;min-width:32px;border-radius:8px;border:1px solid rgba(220,38,38,0.25);background:rgba(220,38,38,0.08);color:#dc2626;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
+          <i class="bi bi-x-lg" style="pointer-events:none;font-size:0.82rem;"></i>
+        </button>
+      </div>`;
+  }).join('');
+}
+function addFilesToQueue(fileList) {
+  if (!fileInput || fileInput.disabled) return;
+  const incoming = Array.from(fileList || []);
+  if (!incoming.length) return;
+  for (const f of incoming) {
+    const fType = String(f.type || '').toLowerCase();
+    const isImageMime = fType.startsWith('image/') && fType !== 'image/svg+xml';
+    if (!ALLOWED_EXT_RE.test(f.name) && !isImageMime) {
+      showToast(`ไฟล์ "${f.name}" ไม่รองรับรูปแบบนี้`, 'danger');
+      continue;
+    }
+    if (f.size > 15 * 1024 * 1024) {
+      showToast(`ไฟล์ "${f.name}" มีขนาดเกิน 15 MB`, 'danger');
+      continue;
+    }
+    if (queuedFiles.length >= MAX_MULTI_FILES) {
+      showToast(`แนบไฟล์ใหม่ได้สูงสุด ${MAX_MULTI_FILES} ไฟล์`, 'warning');
+      break;
+    }
+    const dup = queuedFiles.some(q => q.origName === f.name && q.origSize === f.size && q.origModified === f.lastModified);
+    if (dup) continue;
+    const previewUrl = (IMAGE_THUMB_RE.test(f.name) || (isImageMime && fType !== 'image/tiff')) ? URL.createObjectURL(f) : '';
+    const isAlreadyWebp = /\.webp$/i.test(f.name || '') || fType === 'image/webp';
+    const isConvertibleImg = CONVERTIBLE_IMG_RE.test(f.name || '') || (isImageMime && fType !== 'image/gif');
+    const entry = {
+      file: f,
+      origName: f.name,
+      origSize: f.size,
+      origModified: f.lastModified,
+      previewUrl,
+      converting: false,
+      convertedWebp: isAlreadyWebp,
+    };
+    queuedFiles.push(entry);
+    if (typeof window.convertImageToWebpClient === 'function' && isConvertibleImg) {
+      entry.converting = true;
+      pendingWebpCount++;
+      window.convertImageToWebpClient(f, { maxWidth: 1920, maxHeight: 1920, quality: 0.84 })
+        .then(res => {
+          if (res && res.file && queuedFiles.includes(entry)) {
+            entry.file = res.file;
+            const isWebpNow = /\.webp$/i.test(res.file.name || '') || res.file.type === 'image/webp';
+            entry.convertedWebp = Boolean(res.converted || isWebpNow);
+            if (!entry.previewUrl && isWebpNow) {
+              entry.previewUrl = URL.createObjectURL(res.file);
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          entry.converting = false;
+          pendingWebpCount = Math.max(0, pendingWebpCount - 1);
+          syncQueuedFilesToInput();
+          renderQueuedFiles();
+          if (pendingWebpCount === 0 && pendingSubmitAfterConvert) {
+            pendingSubmitAfterConvert = false;
+            const form = document.getElementById('mainForm');
+            const submitBtn = document.getElementById('submitUpdateBtn');
+            if (form) {
+              if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit(submitBtn || undefined);
+              } else {
+                form.submit();
+              }
+            }
+          }
+        });
+    }
+  }
+  syncQueuedFilesToInput();
+  renderQueuedFiles();
+}
+multiFileList?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-remove-idx]');
+  if (!btn) return;
+  const idx = Number(btn.getAttribute('data-remove-idx'));
+  if (!Number.isInteger(idx) || idx < 0 || idx >= queuedFiles.length) return;
+  const [removed] = queuedFiles.splice(idx, 1);
+  if (removed && removed.previewUrl) URL.revokeObjectURL(removed.previewUrl);
+  syncQueuedFilesToInput();
+  renderQueuedFiles();
+});
+document.getElementById('clearAllFilesBtn')?.addEventListener('click', () => {
+  queuedFiles.forEach(item => { if (item.previewUrl) URL.revokeObjectURL(item.previewUrl); });
+  queuedFiles = [];
+  if (fileInput) fileInput.value = '';
+  syncQueuedFilesToInput();
+  renderQueuedFiles();
+});
+fileInput?.addEventListener('change', () => {
+  if (fileInput.files && fileInput.files.length > 0) {
+    addFilesToQueue(fileInput.files);
+  }
+});
+fileDrop?.addEventListener('dragover', e => {
+  if (fileInput && fileInput.disabled) return;
+  e.preventDefault();
+  fileDrop.style.borderColor = 'var(--brand-500)';
+});
+fileDrop?.addEventListener('dragleave', () => { fileDrop.style.borderColor = ''; });
+fileDrop?.addEventListener('drop', e => {
+  if (fileInput && fileInput.disabled) return;
+  e.preventDefault();
+  fileDrop.style.borderColor = '';
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+    addFilesToQueue(e.dataTransfer.files);
+  }
+});
+
+document.getElementById('noDate')?.addEventListener('change', function() {
+  const nd = document.getElementById('newDate');
+  const tis = document.querySelectorAll('input[name="new_time_from"], input[name="new_time_to"]');
+  nd.disabled = this.checked;
+  if (this.checked) nd.value = '';
+  tis.forEach(t => { t.disabled = this.checked; if (this.checked) t.value = ''; });
+});
+
+function syncPostponePersons() {
+  const pills = document.querySelectorAll('#postponePersonList .pp-pill');
+  const hiddenInput = document.getElementById('newDescription');
+  const countEl = document.getElementById('postponePersonCount');
+  const clearBtn = document.getElementById('clearPostponePersonsBtn');
+  if (!pills.length || !hiddenInput) return;
+  const selected = [];
+  pills.forEach(pill => {
+    const cb = pill.querySelector('.pp-cb');
+    const checked = Boolean(cb && cb.checked);
+    pill.classList.toggle('is-selected', checked);
+    if (checked && cb) selected.push(cb.value);
+  });
+  hiddenInput.value = selected.join(' ');
+  if (countEl) {
+    if (selected.length > 0) {
+      countEl.textContent = `เลือกแล้ว ${selected.length} ท่าน`;
+      countEl.classList.add('has-selection');
+    } else {
+      countEl.textContent = 'ไม่เปลี่ยน (ใช้ผู้ปฏิบัติเดิม)';
+      countEl.classList.remove('has-selection');
+    }
+  }
+  if (clearBtn) {
+    clearBtn.style.display = selected.length > 0 ? 'inline-flex' : 'none';
+  }
+}
+
+document.querySelectorAll('#postponePersonList .pp-cb').forEach(cb => {
+  cb.addEventListener('change', syncPostponePersons);
+});
+
+document.getElementById('clearPostponePersonsBtn')?.addEventListener('click', () => {
+  document.querySelectorAll('#postponePersonList .pp-cb').forEach(cb => { cb.checked = false; });
+  syncPostponePersons();
+});
+
+document.getElementById('postponePersonSearch')?.addEventListener('input', function() {
+  const q = this.value.trim().toLowerCase();
+  let visibleCount = 0;
+  document.querySelectorAll('#postponePersonList .pp-pill').forEach(pill => {
+    const hay = pill.getAttribute('data-pp-search') || '';
+    const hide = q.length > 0 && !hay.includes(q);
+    pill.classList.toggle('is-hidden', hide);
+    if (!hide) visibleCount++;
+  });
+  const emptyMsg = document.getElementById('postponePersonEmpty');
+  if (emptyMsg) emptyMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+});
+
+syncPostponePersons();
+
+let isFormSubmitting = false;
+
+function setSubmitButtonsState(htmlText, disabled) {
+  ['submitUpdateBtn', 'railSubmitBtn'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    if (htmlText) btn.innerHTML = htmlText;
+    if (typeof disabled === 'boolean') btn.disabled = disabled;
+  });
+}
+
+window.addEventListener('pageshow', () => {
+  isFormSubmitting = false;
+  setSubmitButtonsState('<i class="bi bi-floppy-fill"></i> บันทึกข้อมูล', false);
+});
+
+function triggerMainFormSubmit() {
+  const form = document.getElementById('mainForm');
+  const submitBtn = document.getElementById('submitUpdateBtn');
+  if (!form || IS_EDIT_DISABLED) return;
+  if (typeof form.requestSubmit === 'function') {
+    form.requestSubmit(submitBtn || undefined);
+  } else if (submitBtn) {
+    submitBtn.click();
+  } else {
+    form.submit();
+  }
+}
+
+function focusInvalidField(el, sectionId) {
+  if (sectionId) {
+    scrollToSection(sectionId);
+  } else if (el && typeof el.scrollIntoView === 'function') {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  if (el && el.type !== 'hidden' && !el.disabled && typeof el.focus === 'function') {
+    setTimeout(() => {
+      try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
+    }, 260);
+  }
+}
+
+function validateForm(e) {
+  if (isFormSubmitting || IS_EDIT_DISABLED) {
+    if (e) e.preventDefault();
+    return false;
+  }
+
+  const isMulti = getDurationMode() === 'multi';
+  const activeDateEl = getActiveDateEl();
+  const activeEndDateEl = getActiveEndDateEl();
+  const activeTfEl = getActiveTimeFromEl();
+  const activeTtEl = getActiveTimeToEl();
+
+  const checks = [
+    { el: document.getElementById('title'),       msg: 'กรุณากรอกชื่อภารกิจ',         sectionId: 'section-basic' },
+    { el: document.getElementById('category_id'), msg: 'กรุณาเลือกประเภทงาน',         sectionId: 'section-basic' },
+    { el: activeDateEl,                           msg: isMulti ? 'กรุณาเลือกวันที่เริ่มต้น' : 'กรุณาเลือกวันที่', sectionId: 'section-basic' },
+    ...(isMulti ? [{ el: activeEndDateEl,         msg: 'กรุณาเลือกวันสิ้นสุด',        sectionId: 'section-basic' }] : []),
+    { el: activeTfEl,                             msg: 'กรุณาระบุเวลาเริ่ม',          sectionId: 'section-basic' },
+    { el: activeTtEl,                             msg: 'กรุณาระบุเวลาสิ้นสุด',        sectionId: 'section-basic' },
+    { el: document.getElementById('location'),    msg: 'กรุณากรอกสถานที่',            sectionId: 'section-basic' },
+    { el: document.getElementById('dress'),       msg: 'กรุณาเลือกการแต่งกาย',        sectionId: 'section-dress' },
+    { el: document.getElementById('department'),  msg: 'กรุณาเลือกหน่วยงาน',          sectionId: 'section-dept' },
+  ];
+  for (const c of checks) {
+    if (!c.el || !c.el.value.trim()) {
+      if (e) e.preventDefault();
+      showToast(c.msg, 'danger');
+      focusInvalidField(c.el, c.sectionId);
+      return false;
+    }
+  }
+  if (isMulti) {
+    const spanInfo = getMultiDaySpanInfo();
+    if (!spanInfo.valid) {
+      if (e) e.preventDefault();
+      showToast(spanInfo.error || 'กรุณาเลือกช่วงวันที่ให้ถูกต้อง (มากกว่า 1 วัน)', 'danger');
+      focusInvalidField(activeEndDateEl, 'section-basic');
+      return false;
+    }
+  } else {
+    const tf = activeTfEl.value.trim();
+    const tt = activeTtEl.value.trim();
+    if (tf && tt && tt <= tf) {
+      if (e) e.preventDefault();
+      showToast('เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่มต้น', 'danger');
+      focusInvalidField(activeTtEl, 'section-basic');
+      return false;
+    }
+  }
+  if (pendingWebpCount > 0) {
+    if (e) e.preventDefault();
+    pendingSubmitAfterConvert = true;
+    setSubmitButtonsState('<i class="bi bi-hourglass-split"></i> กำลังเตรียมรูปภาพ...', false);
+    return false;
+  }
+  syncQueuedFilesToInput();
+  isFormSubmitting = true;
+  setSubmitButtonsState('<i class="bi bi-hourglass-split"></i> กำลังบันทึก...', false);
+  return true;
+}
+function goBack() {
+  if (document.referrer && document.referrer.indexOf(window.location.hostname) !== -1 && window.history.length > 1) {
+    window.history.back();
+  } else {
+    const fallback = '<%= typeof isMobile !== "undefined" && isMobile ? "/m_manage" : "/manage" %>';
+    window.location.href = window.__dpmpryAppendSid ? window.__dpmpryAppendSid(fallback) : fallback;
+  }
+}
+const statusAlert = document.getElementById('statusAlert');
+if (statusAlert) setTimeout(() => statusAlert.remove(), 5000);
+
+async function checkScheduleConflict() {
+  const isMulti = getDurationMode() === 'multi';
+  const dateEl = getActiveDateEl();
+  const endDateEl = getActiveEndDateEl();
+  const tfEl = getActiveTimeFromEl();
+  const ttEl = getActiveTimeToEl();
+  const box = document.getElementById('conflictWarningBox');
+  if (!dateEl || !box || !dateEl.value.trim()) {
+    if (box) box.style.display = 'none';
+    return;
+  }
+  try {
+    const params = new URLSearchParams({
+      date: dateEl.value.trim(),
+      time_from: tfEl ? tfEl.value.trim() : '',
+      time_to: ttEl ? ttEl.value.trim() : '',
+      exclude_id: '<%= event.id %>',
+    });
+    if (isMulti && endDateEl && endDateEl.value.trim()) {
+      const spanInfo = getMultiDaySpanInfo();
+      if (spanInfo.valid) {
+        params.set('end_date', endDateEl.value.trim());
+      }
+    }
+    const res = await fetch('/api/check-conflict?' + params.toString());
+    if (!res.ok) return;
+    const data = await res.json();
+    const msgs = [];
+    if (data.multi_day && Array.isArray(data.days)) {
+      data.days.forEach((dayInfo) => {
+        const dayParts = [];
+        if (dayInfo.holiday) {
+          const hName = typeof dayInfo.holiday === 'string'
+            ? dayInfo.holiday
+            : (dayInfo.holiday.holiday_name || dayInfo.holiday.name || 'วันหยุดราชการ');
+          dayParts.push(`วันหยุดราชการ/สำคัญ: ${escHtml(hName)}`);
+        }
+        if (dayInfo.overlaps && dayInfo.overlaps.length > 0) {
+          const list = dayInfo.overlaps
+            .map(o => `• ${escHtml(o.title)} (${escHtml(o.time_from)}–${escHtml(o.time_to)} น.${o.location ? ' ณ ' + escHtml(o.location) : ''})`)
+            .join('<br>');
+          dayParts.push(`มีภารกิจช่วงเวลาเดียวกัน ${dayInfo.overlaps.length} รายการ:<br>${list}`);
+        }
+        if (dayParts.length > 0) {
+          msgs.push(`<strong>${escHtml(dayInfo.thai_date || dayInfo.date)}:</strong><br>${dayParts.join('<br>')}`);
+        }
+      });
+    } else {
+      if (data.holiday) {
+        const hName = typeof data.holiday === 'string' ? data.holiday : (data.holiday.holiday_name || data.holiday.name || 'วันหยุดราชการ');
+        msgs.push(`<strong>วันหยุดราชการ/สำคัญ:</strong> ${escHtml(hName)}`);
+      }
+      if (data.overlaps && data.overlaps.length > 0) {
+        const list = data.overlaps.map(o => `• ${escHtml(o.title)} (${escHtml(o.time_from)}–${escHtml(o.time_to)} น.${o.location ? ' ณ ' + escHtml(o.location) : ''})`).join('<br>');
+        msgs.push(`<strong>มีภารกิจในช่วงเวลาเดียวกัน ${data.overlaps.length} รายการ:</strong><br>${list}`);
+      }
+    }
+    if (msgs.length > 0) {
+      box.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i><div>${msgs.join('<hr style="margin:.45rem 0;opacity:.25">')}</div>`;
+      box.style.display = 'flex';
+    } else {
+      box.style.display = 'none';
+    }
+  } catch (e) {}
+}
+
+let locProvinceTimer = null;
+async function checkLocationOutOfProvince() {
+  const locEl = document.getElementById('location');
+  const box = document.getElementById('outOfProvinceHintBox');
+  const txt = document.getElementById('outOfProvinceHintText');
+  if (!locEl || !box || !txt) return;
+  const val = locEl.value.trim();
+  if (!val) {
+    box.style.display = 'none';
+    return;
+  }
+  try {
+    const res = await fetch('/api/check-location-province?location=' + encodeURIComponent(val));
+    if (!res.ok) return;
+    const info = await res.json();
+    if (info && info.isOutOfProvince) {
+      const kw = info.matchedKeyword ? ` (${info.matchedKeyword})` : '';
+      txt.textContent = `ตรวจพบสถานที่นอกจังหวัดระยอง${kw} — ระบบจะซิงค์ข้อมูล "ไปราชการต่างจังหวัด" ให้ผู้ปฏิบัติอัตโนมัติ (ยกเว้นงานที่ถูกเลื่อนหรือยกเลิก)`;
+      box.style.display = 'flex';
+    } else {
+      box.style.display = 'none';
+    }
+  } catch (e) {}
+}
+
+document.getElementById('location')?.addEventListener('input', () => {
+  if (locProvinceTimer) clearTimeout(locProvinceTimer);
+  locProvinceTimer = setTimeout(checkLocationOutOfProvince, 250);
+});
+document.getElementById('location')?.addEventListener('change', () => {
+  if (locProvinceTimer) clearTimeout(locProvinceTimer);
+  locProvinceTimer = setTimeout(checkLocationOutOfProvince, 100);
+});
+
+setDurationMode('single', { preserveValues: false });
+updatePersonSelectedCount();
+updateLiveSummary();
+checkLocationOutOfProvince();
+</script>
+</body>
+</html>

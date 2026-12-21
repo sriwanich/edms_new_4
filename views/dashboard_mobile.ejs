@@ -1,0 +1,3278 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แดชบอร์ด &amp; สถิติ — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<%- include('partials/pwa_head') %>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="mobile" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/status_dashboard_styles') %>
+<%- include('partials/server_resources_styles') %>
+<style>
+.app-main.mob-dash-main {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.mobile-wrap {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: clamp(10px, 2vw, 18px) clamp(10px, 2vw, 18px) 1cm;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Hero Welcome Card (Single-Elevation, Hairline Divided) ── */
+.m-hero-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.welcome-top {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px 16px 14px;
+}
+.avatar-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  padding: 0;
+  background: var(--vc-primary-bg, #0a0a0a);
+  border: 1px solid var(--vc-border-strong, #d4d4d8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--vc-primary-text, #ffffff);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform .16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.avatar-badge:active { transform: scale(.96); }
+.avatar-badge:focus-visible { outline: 2px solid var(--vc-border-focus, #0a0a0a); outline-offset: 2px; }
+.avatar-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.welcome-info { flex: 1 1 auto; min-width: 0; }
+.welcome-greet {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+.welcome-name {
+  font-size: clamp(1.05rem, 4.2vw, 1.24rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.28;
+  letter-spacing: -.01em;
+  word-break: normal;
+  overflow-wrap: break-word;
+  margin-top: 1px;
+}
+.welcome-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.m-hero-card .role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.m-hero-card .role-badge.admin  { color: #b91c1c; }
+.m-hero-card .role-badge.editor { color: #b45309; }
+.m-hero-card .role-badge.user   { color: var(--brand-600); }
+[data-theme="dark"] .m-hero-card .role-badge.admin  { color: #fca5a5; }
+[data-theme="dark"] .m-hero-card .role-badge.editor { color: #fcd34d; }
+[data-theme="dark"] .m-hero-card .role-badge.user   { color: var(--accent-sky); }
+
+.welcome-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  font-size: 1.05rem;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color .16s, color .16s, background-color .16s;
+  -webkit-tap-highlight-color: transparent;
+}
+.welcome-profile-btn:hover { border-color: var(--brand-500); color: var(--brand-600); }
+[data-theme="dark"] .welcome-profile-btn:hover { border-color: var(--accent-sky); color: var(--accent-sky); }
+.welcome-profile-btn:active { transform: scale(.96); }
+
+/* Hairline Date & Live Status Bar */
+.date-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 11px 16px;
+  border-top: 1px solid var(--border);
+  background: rgba(15, 23, 42, .018);
+  font-size: .81rem;
+}
+[data-theme="dark"] .date-strip { background: rgba(255, 255, 255, .02); }
+.date-strip-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-primary);
+  font-weight: 500;
+  min-width: 0;
+}
+.date-strip-text i { color: var(--brand-500); flex-shrink: 0; font-size: .92rem; }
+[data-theme="dark"] .date-strip-text i { color: var(--accent-sky); }
+.event-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .76rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.event-badge-active { color: var(--brand-600); }
+.event-badge-done   { color: #059669; }
+.event-badge-none   { color: var(--text-muted); }
+[data-theme="dark"] .event-badge-active { color: var(--accent-sky); }
+[data-theme="dark"] .event-badge-done   { color: #6ee7b7; }
+
+/* Seamless 3-Column Summary Strip (Zero Nested Cards) */
+.hero-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.hero-mini-box {
+  padding: 12px 10px;
+  text-align: center;
+  border-right: 1px solid var(--border);
+}
+.hero-mini-box:last-child { border-right: none; }
+.hero-mini-num {
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+  font-size: 1.32rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.hero-mini-num.is-brand { color: var(--brand-600); }
+.hero-mini-num.is-done  { color: #059669; }
+[data-theme="dark"] .hero-mini-num.is-brand { color: var(--accent-sky); }
+[data-theme="dark"] .hero-mini-num.is-done  { color: #6ee7b7; }
+.hero-mini-lbl {
+  font-size: .71rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+  font-weight: 500;
+}
+
+/* Thumb-Friendly Hero Actions (>= 44px) */
+.hero-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 13px 16px 15px;
+}
+@media (min-width: 720px) {
+  .hero-quick-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.hero-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  font-size: .82rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform .14s, background-color .15s, border-color .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.hero-quick-btn:active { transform: scale(.98); }
+.hero-quick-btn.primary {
+  background: var(--brand-600);
+  color: #fff;
+  border: 1px solid transparent;
+}
+.hero-quick-btn.primary:hover { background: var(--brand-500); color: #fff; }
+.hero-quick-btn.ghost {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+}
+.hero-quick-btn.ghost:hover { border-color: var(--brand-500); color: var(--brand-600); }
+[data-theme="dark"] .hero-quick-btn.ghost:hover { border-color: var(--accent-sky); color: var(--accent-sky); }
+
+/* ── Thumb-Friendly Segmented View Switcher (Non-Sticky) ── */
+.m-view-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 13px;
+  box-shadow: var(--shadow-sm);
+}
+.m-view-tab {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .82rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .16s, color .16s;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-view-tab.active {
+  background: var(--brand-600);
+  color: #ffffff;
+}
+.m-view-tab:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+
+.m-section-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.m-section-group.is-hidden { display: none; }
+
+/* ── Section Heads ── */
+.m-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 2px -4px;
+  font-size: .86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.m-section-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.m-section-head-left i { color: var(--brand-500); font-size: .95rem; }
+[data-theme="dark"] .m-section-head-left i { color: var(--accent-sky); }
+.m-section-head-sub {
+  font-size: .74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* ── Unified Hairline-Divided KPI Matrix ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+@media (min-width: 520px) {
+  .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 860px) {
+  .stats-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+.stat-tile {
+  background: var(--bg-surface);
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.stat-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stat-tile-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .95rem;
+  flex-shrink: 0;
+}
+.stat-tile.t-ongoing .stat-tile-icon   { background: rgba(30,111,217,.10); color: var(--brand-600); }
+.stat-tile.t-done .stat-tile-icon      { background: rgba(16,185,129,.11); color: #059669; }
+.stat-tile.t-upcoming .stat-tile-icon  { background: rgba(99,102,241,.11); color: #4f46e5; }
+.stat-tile.t-completed .stat-tile-icon { background: rgba(100,116,139,.11); color: #475569; }
+.stat-tile.t-cancelled .stat-tile-icon { background: rgba(220,38,38,.10); color: #dc2626; }
+.stat-tile.t-postponed .stat-tile-icon { background: rgba(217,119,6,.12); color: #b45309; }
+[data-theme="dark"] .stat-tile.t-ongoing .stat-tile-icon   { background: rgba(56,194,255,.16); color: var(--accent-sky); }
+[data-theme="dark"] .stat-tile.t-done .stat-tile-icon      { background: rgba(52,211,153,.16); color: #6ee7b7; }
+[data-theme="dark"] .stat-tile.t-upcoming .stat-tile-icon  { background: rgba(129,140,248,.18); color: #a5b4fc; }
+[data-theme="dark"] .stat-tile.t-completed .stat-tile-icon { background: rgba(148,163,184,.16); color: #cbd5e1; }
+[data-theme="dark"] .stat-tile.t-cancelled .stat-tile-icon { background: rgba(248,113,113,.16); color: #fca5a5; }
+[data-theme="dark"] .stat-tile.t-postponed .stat-tile-icon { background: rgba(251,191,36,.16); color: #fcd34d; }
+
+.stat-num {
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.stat-tile.t-ongoing .stat-num   { color: var(--brand-600); }
+.stat-tile.t-done .stat-num      { color: #059669; }
+.stat-tile.t-upcoming .stat-num  { color: #4f46e5; }
+.stat-tile.t-cancelled .stat-num { color: #dc2626; }
+.stat-tile.t-postponed .stat-num { color: #b45309; }
+[data-theme="dark"] .stat-tile.t-ongoing .stat-num   { color: var(--accent-sky); }
+[data-theme="dark"] .stat-tile.t-done .stat-num      { color: #6ee7b7; }
+[data-theme="dark"] .stat-tile.t-upcoming .stat-num  { color: #a5b4fc; }
+[data-theme="dark"] .stat-tile.t-cancelled .stat-num { color: #fca5a5; }
+[data-theme="dark"] .stat-tile.t-postponed .stat-num { color: #fcd34d; }
+
+.stat-lbl {
+  font-size: .75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* ── Tablet 2-Column Adaptive Split ── */
+.m-tablet-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 740px) {
+  .m-tablet-split { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+
+/* ── Unified Card Header ── */
+.m-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, .018);
+}
+[data-theme="dark"] .m-card-head { background: rgba(255, 255, 255, .02); }
+.m-card-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  min-width: 0;
+}
+.m-card-head-title i { color: var(--brand-500); font-size: .95rem; }
+[data-theme="dark"] .m-card-head-title i { color: var(--accent-sky); }
+.m-card-count {
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Today's Agenda (Hairline-Divided Rows, Zero Nested Boxes) ── */
+.agenda-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.event-item {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  transition: background-color .15s;
+}
+.event-item:last-child { border-bottom: none; }
+.event-item:hover { background: rgba(30, 111, 217, .028); }
+.event-time-col {
+  width: 64px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 1px;
+}
+.event-time-start {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.event-time-end {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .7rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.event-body { flex: 1; min-width: 0; }
+.event-name {
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+  line-height: 1.38;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.event-name.cancelled { text-decoration: line-through; opacity: .55; }
+.event-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+.event-item .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  font-size: .73rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  white-space: nowrap;
+  background: transparent;
+}
+.badge-ongoing   { color: var(--brand-600); }
+.badge-completed { color: #059669; }
+.badge-cancelled { color: #dc2626; }
+.badge-postponed { color: #b45309; }
+.badge-waiting   { color: #4f46e5; }
+[data-theme="dark"] .badge-ongoing   { color: var(--accent-sky); }
+[data-theme="dark"] .badge-completed { color: #6ee7b7; }
+[data-theme="dark"] .badge-cancelled { color: #fca5a5; }
+[data-theme="dark"] .badge-postponed { color: #fcd34d; }
+[data-theme="dark"] .badge-waiting   { color: #a5b4fc; }
+
+/* ── Chart Card ── */
+.chart-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.chart-body { padding: 14px 16px 16px; }
+.chart-wrap { height: 230px; position: relative; }
+
+/* ── Complete System Health Panel (Unified Single-Elevation) ── */
+.sys-panel {
+  background: var(--bg-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.sys-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, .018);
+}
+[data-theme="dark"] .sys-panel-head { background: rgba(255, 255, 255, .02); }
+.sys-health-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.sys-pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
+}
+.sys-pulse-dot.warning  { background: #f59e0b; }
+.sys-pulse-dot.critical { background: #ef4444; }
+.sys-health-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .76rem;
+  font-weight: 700;
+  color: #059669;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sys-health-badge.warning  { color: #b45309; }
+.sys-health-badge.critical { color: #dc2626; }
+[data-theme="dark"] .sys-health-badge          { color: #6ee7b7; }
+[data-theme="dark"] .sys-health-badge.warning  { color: #fcd34d; }
+[data-theme="dark"] .sys-health-badge.critical { color: #fca5a5; }
+.sys-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sys-icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color .16s, color .16s;
+  -webkit-tap-highlight-color: transparent;
+}
+.sys-icon-btn:hover { border-color: var(--brand-500); color: var(--brand-600); }
+[data-theme="dark"] .sys-icon-btn:hover { border-color: var(--accent-sky); color: var(--accent-sky); }
+.sys-icon-btn.spinning i { animation: sysSpin .7s linear infinite; }
+@keyframes sysSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Hairline 2x2 Metric Matrix (4-col on tablet) */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+@media (min-width: 720px) {
+  .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.metric-card {
+  background: var(--bg-surface);
+  padding: 13px 14px;
+  cursor: pointer;
+  transition: background-color .15s;
+  min-width: 0;
+}
+.metric-card:hover { background: rgba(30, 111, 217, .03); }
+.metric-label {
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.metric-value {
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+  font-size: 1.24rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--accent-color, var(--text-primary));
+  margin-bottom: 3px;
+  font-variant-numeric: tabular-nums;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.metric-sub {
+  font-size: .69rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  line-height: 1.38;
+}
+.metric-bar { height: 5px; background: rgba(148, 163, 184, .18); border-radius: 99px; overflow: hidden; }
+.metric-bar-fill { height: 100%; border-radius: 99px; background: var(--accent-color, var(--brand-500)); transition: width .35s ease; }
+.metric-card--cpu {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.m-cpu-gauge-wrap {
+  width: 100%;
+  max-width: 146px;
+  margin: 2px auto 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.m-cpu-gauge-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.m-cpu-track {
+  fill: none;
+  stroke: rgba(148, 163, 184, .18);
+  stroke-width: 8;
+}
+[data-theme="dark"] .m-cpu-track { stroke: rgba(148, 163, 184, .14); }
+.m-cpu-needle-group {
+  transition: transform .6s cubic-bezier(.22, 1, .36, 1);
+  transform-origin: 100px 96px;
+}
+.m-cpu-needle-poly {
+  fill: #0f172a;
+  stroke: #ffffff;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+[data-theme="dark"] .m-cpu-needle-poly {
+  fill: #f8fafc;
+  stroke: #0f172a;
+  stroke-width: 1.1;
+}
+.m-cpu-pivot {
+  fill: #0f172a;
+  stroke: rgba(148, 163, 184, .35);
+  stroke-width: 1.5;
+}
+[data-theme="dark"] .m-cpu-pivot {
+  fill: #0b1120;
+  stroke: rgba(248, 250, 252, .3);
+}
+.m-cpu-pct {
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+  font-size: 1.24rem;
+  font-weight: 800;
+  line-height: 1;
+  margin-top: -2px;
+  font-variant-numeric: tabular-nums;
+}
+.metric-card--bw {
+  grid-column: 1 / -1;
+}
+.m-bw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.m-bw-iface {
+  font-size: .68rem;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+}
+.m-bw-isp {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding-bottom: 7px;
+  border-bottom: 1px dashed var(--border);
+}
+.m-bw-isp-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.m-bw-isp-primary i { color: #0284c7; }
+[data-theme="dark"] .m-bw-isp-primary i { color: #38bdf8; }
+.m-bw-isp-sub {
+  font-size: .69rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.m-bw-sparks {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+@media (min-width: 720px) {
+  .m-bw-sparks { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+}
+.m-bw-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.m-bw-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.m-bw-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .74rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.m-bw-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .68rem;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+.m-bw-icon.up { background: #1d4ed8; }
+.m-bw-icon.down { background: #38bdf8; color: #082f49; }
+.m-bw-icon.ping { background: #16a34a; }
+.m-bw-val {
+  font-family: 'JetBrains Mono', 'Anuphan', monospace;
+  font-size: .76rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.m-bw-svg {
+  width: 100%;
+  height: 26px;
+  display: block;
+  overflow: visible;
+}
+
+/* Seamless Hairline Services Matrix */
+.services-matrix {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--border);
+}
+@media (min-width: 600px) {
+  .services-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.service-tile {
+  background: var(--bg-surface);
+  padding: 12px 15px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  transition: background-color .15s;
+}
+.service-tile:hover { background: rgba(30, 111, 217, .03); }
+.service-tile-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .96rem;
+  flex-shrink: 0;
+  background: rgba(30, 111, 217, .09);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .service-tile-icon {
+  background: rgba(56, 194, 255, .14);
+  color: var(--accent-sky);
+}
+.service-tile-body { flex: 1; min-width: 0; }
+.service-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.service-tile-name {
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.service-state-pill {
+  font-size: .71rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.service-state-pill.ok    { color: #059669; }
+.service-state-pill.warn  { color: #b45309; }
+.service-state-pill.muted { color: var(--text-muted); }
+[data-theme="dark"] .service-state-pill.ok   { color: #6ee7b7; }
+[data-theme="dark"] .service-state-pill.warn { color: #fcd34d; }
+.service-tile-sub {
+  font-size: .7rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sys-footer-actions {
+  padding: 12px 15px;
+  border-top: 1px solid var(--border);
+  background: rgba(15, 23, 42, .016);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-theme="dark"] .sys-footer-actions { background: rgba(255, 255, 255, .018); }
+.sys-footer-actions .tb-btn { min-height: 40px; padding: 6px 12px; font-size: .79rem; border-radius: 10px; }
+
+/* ── Recent System Audit Preview Card (Hairline List) ── */
+.m-audit-preview {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.m-audit-preview-list {
+  display: flex;
+  flex-direction: column;
+}
+.m-audit-row {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.m-audit-row:last-child { border-bottom: none; }
+.m-audit-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.m-audit-row-act {
+  font-family: 'JetBrains Mono', 'Anuphan', sans-serif;
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--brand-600);
+  max-width: 62%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-theme="dark"] .m-audit-row-act { color: var(--accent-sky); }
+.m-audit-row-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .69rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.m-audit-row-detail {
+  font-size: .8rem;
+  color: var(--text-primary);
+  line-height: 1.44;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.m-audit-row-actor {
+  font-size: .72rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.m-audit-foot {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Real System Cache Card (Hairline Divided) ── */
+.cache-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.cache-panel-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.cache-strip-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: rgba(220, 38, 38, .10);
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .cache-strip-icon { background: rgba(248, 113, 113, .16); color: #fca5a5; }
+.cache-breakdown-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--border);
+  border-top: 1px solid var(--border);
+}
+@media (min-width: 560px) {
+  .cache-breakdown-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.cache-chip-box {
+  background: var(--bg-surface);
+  padding: 11px 15px;
+}
+.cache-chip-title {
+  font-size: .71rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cache-chip-val {
+  font-size: .77rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Profile Avatar Lightbox ── */
+.avatar-lightbox-backdrop {
+  position: fixed; inset: 0; z-index: 1600;
+  background: rgba(8, 16, 32, .86);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  padding: 20px; gap: 14px;
+}
+.avatar-lightbox-backdrop.open { display: flex; }
+.avatar-lightbox-close {
+  position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .12);
+  color: #fff; font-size: 1.15rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background .15s;
+}
+.avatar-lightbox-close:hover { background: rgba(255, 255, 255, .24); }
+.avatar-lightbox-frame {
+  max-width: min(92vw, 440px); max-height: 74dvh;
+  display: flex; align-items: center; justify-content: center;
+}
+.avatar-lightbox-frame img {
+  max-width: 100%; max-height: 74dvh; width: auto; height: auto;
+  border-radius: 18px; object-fit: contain;
+  border: 2px solid rgba(255, 255, 255, .22);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .48);
+  background: var(--vc-terminal-bg, #0a0a0b);
+}
+.avatar-lightbox-fallback {
+  width: 180px; height: 180px; border-radius: 50%;
+  background: var(--vc-surface-elevated, #141417);
+  border: 1px solid rgba(255, 255, 255, .24);
+  box-shadow: var(--vc-shadow-lg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 4rem; font-weight: 700; color: #ededed;
+}
+.avatar-lightbox-caption { text-align: center; color: #fff; }
+.avatar-lightbox-name { font-size: 1rem; font-weight: 700; }
+.avatar-lightbox-role { font-size: .8rem; color: rgba(255, 255, 255, .75); margin-top: 2px; }
+
+/* ── Modals ── */
+.stats-modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sm-card { background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 14px; padding: 14px; text-align: center; }
+.sm-card i { font-size: 1.45rem; margin-bottom: 6px; display: block; }
+.sm-card h3 { font-family: 'JetBrains Mono', monospace; font-size: 1.65rem; font-weight: 700; margin: 0 0 2px; font-variant-numeric: tabular-nums; }
+.sm-card small { color: var(--text-muted); }
+
+.diag-group {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 13px;
+  margin-bottom: 10px;
+}
+.diag-group:last-child { margin-bottom: 0; }
+.diag-group-title {
+  font-size: .76rem;
+  font-weight: 700;
+  color: var(--brand-500);
+  margin-bottom: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-theme="dark"] .diag-group-title { color: var(--accent-sky); }
+.diag-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: .78rem;
+  border-bottom: 1px solid var(--border);
+}
+.diag-row:last-child { border-bottom: none; padding-bottom: 0; }
+.diag-k { color: var(--text-muted); flex-shrink: 0; }
+.diag-v {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-align: right;
+  font-family: 'JetBrains Mono', 'Anuphan', sans-serif;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'แดชบอร์ด (มือถือ)',
+  pageIcon: 'bi-speedometer2',
+  activeNav: 'dashboard',
+  isMobile: true,
+  profileAction: can('edit_own_profile') ? "new bootstrap.Modal(document.getElementById('profileModal')).show()" : "",
+  hideToolbar: true
+}) %>
+
+<%
+  const _fmtBytes = (b) => {
+    const num = Number(b) || 0;
+    if (num <= 0) return '0 B';
+    if (num < 1024) return num + ' B';
+    if (num < 1024 * 1024) return (num / 1024).toFixed(1) + ' KB';
+    return (num / (1024 * 1024)).toFixed(2) + ' MB';
+  };
+  const _mobAvatar = currentUser ? (currentUser.profile_image || currentUser.avatar || (typeof getAvatarForUsername === 'function' ? getAvatarForUsername(currentUser.username) : '') || '') : '';
+  const _mobInitial = currentUser && currentUser.first_name ? currentUser.first_name.charAt(0).toUpperCase() : 'U';
+  const _mobRoleKey = currentUser && currentUser.role === 'admin' ? 'admin' : (currentUser && currentUser.role === 'editor' ? 'editor' : 'user');
+  const _mobRoleLabel = _mobRoleKey === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : (_mobRoleKey === 'editor' ? 'ผู้แก้ไขข้อมูล (Editor)' : 'ผู้ใช้งานทั่วไป (User)');
+  const _mobRoleIcon = _mobRoleKey === 'admin' ? 'bi-shield-check' : (_mobRoleKey === 'editor' ? 'bi-person-badge' : 'bi-person');
+  const _cacheDetails = (typeof cacheStats !== 'undefined' && cacheStats && cacheStats.details) ? cacheStats.details : {
+    sessionFileBytes: 0, activeSessions: 0, expiredSessions: 0, gcalCacheEntries: 0, tempFilesCount: 0, tempFilesBytes: 0, mysqlHostCached: ''
+  };
+  const _healthCls = healthStatus === 'healthy' ? '' : (healthStatus === 'warning' ? 'warning' : 'critical');
+  const _gdConfigured = Boolean(systemInfo && systemInfo.gdriveConfigured);
+  const _gdLiveOk = systemInfo ? systemInfo.gdriveLiveOk : null;
+  const _gdBadgeCls = !_gdConfigured ? 'muted' : (_gdLiveOk === false ? 'warn' : 'ok');
+  const _gdBadgeText = !_gdConfigured
+    ? 'ยังไม่ตั้งค่า'
+    : (_gdLiveOk === false
+        ? (systemInfo.gdriveNeedsReauth ? 'ต้องออก Token' : 'มีปัญหา')
+        : (_gdLiveOk === true
+            ? 'พร้อมใช้งาน'
+            : (systemInfo.gdriveAutoUpload ? 'อัปโหลดอัตโนมัติ' : 'ตั้งค่าแล้ว')));
+  const _gdSubText = !_gdConfigured
+    ? 'รอตั้งค่า OAuth Google Drive'
+    : (_gdLiveOk === false
+        ? (systemInfo.gdriveLastError || 'กรุณาตรวจสอบสิทธิ์ Google Drive Token')
+        : (systemInfo.gdriveUserEmail
+            ? (systemInfo.gdriveUserEmail + (systemInfo.gdriveAutoUpload ? ' · อัปโหลดอัตโนมัติ' : ''))
+            : ('โฟลเดอร์: ' + (systemInfo.gdriveFolderName || 'DPMPRY_Schedule_Backups') + (systemInfo.gdriveAutoUpload ? (' · เก็บ ' + (systemInfo.gdriveRetentionCount || 14) + ' ชุด') : ''))));
+%>
+
+<main class="app-main full-width mob-dash-main">
+<div class="mobile-wrap">
+  <% if (flashSuccess) { %>
+  <div class="alert alert-success alert-dismissible fade show mb-0" role="alert">
+    <i class="bi bi-check-circle-fill me-1"></i> <%= flashSuccess %>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  <% } %>
+  <% if (flashError) { %>
+  <div class="alert alert-danger alert-dismissible fade show mb-0" role="alert">
+    <i class="bi bi-exclamation-triangle-fill me-1"></i> <%= flashError %>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  <% } %>
+
+  <!-- 1. Hero Welcome & Daily Snapshot -->
+  <section class="m-hero-card" aria-label="ข้อมูลผู้ใช้และสรุปประจำวัน">
+    <div class="welcome-top">
+      <button type="button" class="avatar-badge" id="mobileAvatarBtn" data-live-user-avatar-box data-initial="<%= _mobInitial %>" onclick="openAvatarLightbox()" aria-label="ขยายดูรูปโปรไฟล์" title="แตะเพื่อดูรูปโปรไฟล์ขนาดใหญ่">
+        <% if (_mobAvatar) { %>
+          <img src="<%= _mobAvatar %>" alt="รูปโปรไฟล์">
+        <% } else { %>
+          <span><%= _mobInitial %></span>
+        <% } %>
+      </button>
+      <div class="welcome-info">
+        <div class="welcome-greet">สวัสดีคุณ</div>
+        <div class="welcome-name"><%= currentUser ? currentUser.first_name : '' %> <%= currentUser ? currentUser.last_name : '' %></div>
+        <div class="welcome-meta-row">
+          <span class="role-badge <%= _mobRoleKey %>">
+            <i class="bi <%= _mobRoleIcon %>"></i> <%= _mobRoleLabel %>
+          </span>
+        </div>
+      </div>
+      <% if (can('edit_own_profile')) { %>
+      <button type="button" class="welcome-profile-btn" data-bs-toggle="modal" data-bs-target="#profileModal" aria-label="แก้ไขโปรไฟล์" title="แก้ไขโปรไฟล์">
+        <i class="bi bi-pencil-square"></i>
+      </button>
+      <% } %>
+    </div>
+
+    <div class="date-strip">
+      <span class="date-strip-text"><i class="bi bi-calendar3"></i><span><%= currentDateThai %></span></span>
+      <% if (statsData.ongoing > 0) { %>
+        <span class="event-badge event-badge-active"><i class="bi bi-play-circle-fill"></i> ดำเนินการ <%= statsData.ongoing %> งาน</span>
+      <% } else if (completedEventsToday > 0) { %>
+        <span class="event-badge event-badge-done"><i class="bi bi-check-circle-fill"></i> เสร็จสิ้นครบแล้ว</span>
+      <% } else { %>
+        <span class="event-badge event-badge-none"><i class="bi bi-calendar-check"></i> ไม่มีวาระวันนี้</span>
+      <% } %>
+    </div>
+
+    <%- include('partials/mobile_hero_kpi_cards') %>
+
+    <%
+      const _heroQuickList = [];
+      if (canPage('page_home')) {
+        _heroQuickList.push({ href: '/mobile', icon: 'bi-calendar-week', label: 'ปฏิทินมือถือ', cls: 'ghost' });
+      }
+      if (can('view_manage_events')) {
+        _heroQuickList.push({ href: '/m_manage', icon: 'bi-calendar-plus', label: 'จัดการวาระงาน', cls: 'primary' });
+      }
+      if (canPage('page_shows')) {
+        _heroQuickList.push({
+          href: '/shows',
+          icon: 'bi-tv',
+          label: 'หน้าจอแสดงผล',
+          cls: can('view_manage_events') ? 'ghost' : 'primary',
+        });
+      }
+      if (can('view_audit_log')) {
+        _heroQuickList.push({ href: '/m_audit', icon: 'bi-journal-check', label: 'ประวัติระบบ', cls: 'ghost' });
+      }
+      const _heroHasOddTail = _heroQuickList.length % 2 === 1;
+      const _hasSystemTab = can('view_server_status') || can('view_audit_log') || can('clear_system_cache');
+    %>
+    <% if (_heroQuickList.length > 0) { %>
+    <div class="hero-quick-actions">
+      <% _heroQuickList.forEach(function(qa, idx) { %>
+      <a href="<%= qa.href %>" class="hero-quick-btn <%= qa.cls %>"<%= (_heroHasOddTail && idx === _heroQuickList.length - 1) ? ' style="grid-column: 1 / -1;"' : '' %>>
+        <i class="bi <%= qa.icon %>"></i> <%= qa.label %>
+      </a>
+      <% }); %>
+    </div>
+    <% } %>
+  </section>
+
+  <!-- Thumb-Friendly Section Filter -->
+  <div class="m-view-tabs" role="tablist" aria-label="สลับมุมมองแดชบอร์ดมือถือ"<%= !_hasSystemTab ? ' style="grid-template-columns: repeat(2, minmax(0, 1fr));"' : '' %>>
+    <button type="button" class="m-view-tab active" data-mob-view="all" onclick="setMobDashSection('all', this)">
+      <i class="bi bi-grid-1x2-fill"></i> ภาพรวม
+    </button>
+    <button type="button" class="m-view-tab" data-mob-view="agenda" onclick="setMobDashSection('agenda', this)">
+      <i class="bi bi-list-check"></i> วาระงาน
+    </button>
+    <% if (_hasSystemTab) { %>
+    <button type="button" class="m-view-tab" data-mob-view="system" onclick="setMobDashSection('system', this)">
+      <i class="bi bi-hdd-rack"></i> ระบบและประวัติ
+    </button>
+    <% } %>
+  </div>
+
+  <!-- Group A: Agenda Overview 6-Card Dashboard (Attachment 2 Layout) -->
+  <div class="m-section-group" data-mob-group="overview">
+    <%- include('partials/agenda_overview_dashboard', { isMobileView: true }) %>
+  </div>
+
+  <!-- Group B: Today's Agenda + Analytics Chart (2-col on Tablet) -->
+  <div class="m-section-group" data-mob-group="agenda">
+    <div class="m-tablet-split"<%= !can('view_stats') ? ' style="grid-template-columns: 1fr;"' : '' %>>
+      <!-- Today's Agenda -->
+      <section class="agenda-card" id="todayAgendaSection" aria-label="รายการวาระงานวันนี้">
+        <div class="m-card-head">
+          <div class="m-card-head-title">
+            <i class="bi bi-list-check"></i>
+            <span>วาระงานวันนี้</span>
+            <span class="m-card-count">(<%= todayEvents.length %>)</span>
+          </div>
+          <% if (can('view_manage_events')) { %>
+            <a href="/m_manage" class="tb-btn tb-btn-ghost tb-btn-sm" style="min-height:36px">จัดการ <i class="bi bi-arrow-right"></i></a>
+          <% } %>
+        </div>
+        <% if (!todayEvents.length) { %>
+          <div class="empty-state py-4">
+            <i class="bi bi-calendar-x"></i>
+            <p class="m-0">ไม่มีวาระงานในวันนี้</p>
+          </div>
+        <% } else { todayEvents.forEach(function(ev) { %>
+          <div class="event-item">
+            <div class="event-time-col">
+              <span class="event-time-start"><%= ev.timeFromLabel %> น.</span>
+              <% if (ev.timeToLabel) { %><span class="event-time-end">ถึง <%= ev.timeToLabel %></span><% } %>
+            </div>
+            <div class="event-body">
+              <div class="event-name <%= ev.statusText === 'ยกเลิก' ? 'cancelled' : '' %>"><%= ev.title %></div>
+              <div class="event-meta">
+                <% if (ev.location) { %>
+                  <span><i class="bi bi-geo-alt"></i> <%= ev.location %></span>
+                <% } %>
+                <span class="status-pill <%= ev.badgeClass %>">
+                  <i class="bi bi-<%= ev.statusIcon %>"></i> <%= ev.statusText %>
+                </span>
+              </div>
+            </div>
+          </div>
+        <% }); } %>
+      </section>
+
+      <!-- Analytics Chart (6-Month Trend — non-duplicate with Agenda Overview) -->
+      <% if (can('view_stats')) { %>
+      <section class="chart-card" aria-label="แผนภูมิแนวโน้มวาระงาน 6 เดือนล่าสุด">
+        <div class="m-card-head">
+          <div class="m-card-head-title"><i class="bi bi-graph-up-arrow"></i> แนวโน้มวาระงาน 6 เดือนล่าสุด</div>
+          <span class="m-section-head-sub">ทั้งหมดเทียบเสร็จสิ้น</span>
+        </div>
+        <div class="chart-body">
+          <div class="chart-wrap"><canvas id="statsChart"></canvas></div>
+        </div>
+      </section>
+      <% } %>
+    </div>
+
+    <!-- Main Menu Drawer Trigger -->
+    <div class="m-menu-banner-card" onclick="if(window.openMobileDrawer) window.openMobileDrawer();" role="button" tabindex="0" aria-label="เปิดเมนูหลักของระบบ">
+      <div class="m-menu-banner-left">
+        <div class="m-menu-banner-icon"><i class="bi bi-grid-fill"></i></div>
+        <div>
+          <div class="m-menu-banner-title">เมนูหลักของระบบ</div>
+          <div class="m-menu-banner-desc">เข้าถึงทุกฟังก์ชัน ปฏิทิน รายงาน และข้อมูลหลัก</div>
+        </div>
+      </div>
+      <div class="m-menu-banner-btn">
+        <span>เปิดเมนู</span>
+        <i class="bi bi-chevron-right"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Group C: System Status, Audit Trail & Cache -->
+  <% if (_hasSystemTab) { %>
+  <div class="m-section-group" data-mob-group="system">
+    <% if (can('view_server_status')) { %>
+    <div class="m-section-head">
+      <span class="m-section-head-left"><i class="bi bi-activity"></i> สถานะระบบแบบสมบูรณ์</span>
+      <span class="m-section-head-sub">อัปเดตเรียลไทม์</span>
+    </div>
+    <section class="srv2-shell" id="systemHealthCard" aria-label="สถานะเซิร์ฟเวอร์และบริการที่เชื่อมต่อ">
+      <%
+        const _mNow = new Date();
+        const _mNowLabel = _mNow.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric' })
+          + ' ' + _mNow.toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour12: false });
+        const _mStatusText = healthStatus === 'healthy' ? 'ออนไลน์ปกติ' : (healthLabel || 'ออนไลน์ปกติ');
+        const _mCpuPct = Math.max(0, Math.min(100, Number(systemInfo.cpuUsagePercent ?? systemInfo.cpuLoad ?? 0)));
+        const _mCpuAngle = Number((-90 + (_mCpuPct / 100) * 180).toFixed(1));
+        const _mCpuArcLen = Math.max(194, Math.round((_mCpuPct / 100) * 245));
+        const _mCpuColor = _mCpuPct >= 90 ? '#ef4444' : (_mCpuPct >= 75 ? '#f97316' : (_mCpuPct >= 55 ? '#eab308' : ''));
+        const _mRamPct = Math.min(Number(systemInfo.memPercent || 0), 100);
+        const _mRamPillCls = _mRamPct >= 85 ? ' is-crit' : (_mRamPct >= 70 ? ' is-warn' : '');
+        const _mVerLabel = (typeof currentVersion !== 'undefined' && currentVersion) ? ('เวอร์ชัน v' + currentVersion) : 'เวอร์ชัน ✓';
+        const _mDiskTitle = (systemInfo.diskTotal && systemInfo.diskTotal !== '0 B')
+          ? ('Disk ' + systemInfo.diskPercent + '% · ว่าง ' + systemInfo.diskFree)
+          : (systemInfo.databaseStatus || 'Active');
+        const _mNet = systemInfo.network || {
+          rxMbps: 0, txMbps: 0, rxRateLabel: '0.00 Mbps', txRateLabel: '0.00 Mbps',
+          rxTotalLabel: '0 B', txTotalLabel: '0 B', pingMs: null, interfaces: [], history: [],
+          primaryIspLabel: 'กำลังตรวจเครือข่าย...', secondaryIspLabel: ''
+        };
+        const _mHist = Array.isArray(_mNet.history) ? _mNet.history : [];
+        function _mBuildSparkSvgPaths(vals, w, h) {
+          const clean = (Array.isArray(vals) ? vals : []).filter(v => typeof v === 'number' && Number.isFinite(v));
+          const series = clean.length >= 2 ? clean : (clean.length === 1 ? [clean[0], clean[0]] : [0, 0]);
+          const maxVal = Math.max.apply(null, series);
+          const minVal = Math.min.apply(null, series);
+          const span = maxVal - minVal;
+          const topPad = 4;
+          const botY = h - 3;
+          const usableH = botY - topPad;
+          const pts = series.map((v, idx) => {
+            const x = (idx / (series.length - 1)) * w;
+            let y = h - 4;
+            if (maxVal > 0) {
+              const norm = span > 0 ? (0.1 + ((v - minVal) / span) * 0.9) : 0.45;
+              y = botY - norm * usableH;
+            }
+            return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+          });
+          let lineD = `M ${pts[0].x} ${pts[0].y}`;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const xc = Number(((pts[i].x + pts[i + 1].x) / 2).toFixed(1));
+            const yc = Number(((pts[i].y + pts[i + 1].y) / 2).toFixed(1));
+            lineD += ` Q ${pts[i].x} ${pts[i].y} ${xc} ${yc}`;
+          }
+          const lastPt = pts[pts.length - 1];
+          lineD += ` T ${lastPt.x} ${lastPt.y}`;
+          const areaD = `${lineD} L ${lastPt.x} ${h} L ${pts[0].x} ${h} Z`;
+          return { lineD, areaD };
+        }
+        const _mTxPaths = _mBuildSparkSvgPaths(_mHist.map(p => Number(p.txMbps || 0)), 280, 32);
+        const _mRxPaths = _mBuildSparkSvgPaths(_mHist.map(p => Number(p.rxMbps || 0)), 280, 32);
+        const _mPingVals = _mHist.map(p => p.pingMs).filter(v => v !== null && v !== undefined);
+        const _mPingPaths = _mBuildSparkSvgPaths(_mPingVals, 280, 32);
+      %>
+
+      <div class="srv2-banner">
+        <div class="srv2-banner-left">
+          <div class="srv2-banner-icon" aria-hidden="true">
+            <svg viewBox="0 0 42 34" fill="none">
+              <rect x="1" y="2" width="40" height="13" rx="6.5" fill="var(--srv2-blade-fill)"/>
+              <circle cx="9.5" cy="8.5" r="2.2" fill="var(--srv2-blade-cut)"/>
+              <circle cx="16.2" cy="8.5" r="2.2" fill="var(--srv2-blade-cut)"/>
+              <rect x="23.5" y="6.8" width="11.5" height="3.4" rx="1.7" fill="var(--srv2-blade-cut)"/>
+              <rect x="1" y="19" width="40" height="13" rx="6.5" fill="var(--srv2-blade-fill)"/>
+              <circle cx="9.5" cy="25.5" r="2.2" fill="var(--srv2-blade-cut)"/>
+              <circle cx="16.2" cy="25.5" r="2.2" fill="var(--srv2-blade-cut)"/>
+              <rect x="23.5" y="23.8" width="11.5" height="3.4" rx="1.7" fill="var(--srv2-blade-cut)"/>
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <div class="srv2-banner-title">สถานะเซิร์ฟเวอร์และทรัพยากร</div>
+            <div class="srv2-banner-sub">Server &amp; System Resources</div>
+          </div>
+        </div>
+        <div class="srv2-banner-right">
+          <span class="srv2-banner-divider" aria-hidden="true"></span>
+          <div class="srv2-status-meta">
+            <div class="srv2-status-top">
+              <span class="sys-pulse-dot <%= _healthCls %>" id="mHealthDot"></span>
+              <span class="sys-health-badge <%= _healthCls %>" id="mHealthBadge"><%= _mStatusText %></span>
+            </div>
+            <div class="srv2-status-time">
+              <span id="mHealthScoreVal"><%= healthScore %>%</span>
+              <span class="srv2-meta-sep">|</span>
+              <span id="mLastUpdated"><%= _mNowLabel %></span>
+            </div>
+          </div>
+          <div class="srv2-banner-actions">
+            <button type="button" class="srv2-circle-btn" id="mRefreshSystemBtn" title="รีเฟรชสถานะระบบ" aria-label="รีเฟรชสถานะระบบ">
+              <i class="bi bi-arrow-clockwise"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="srv2-cards-grid">
+        <!-- Card 1: CPU -->
+        <div class="srv2-card srv2-card--cpu" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <div class="srv2-card-head">
+            <div class="srv2-card-title-wrap">
+              <span class="srv2-card-ico" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none">
+                  <rect x="7" y="7" width="14" height="14" rx="3" stroke="currentColor" stroke-width="2.1"/>
+                  <rect x="11" y="11" width="6" height="6" rx="1" fill="currentColor"/>
+                  <path d="M10.5 3v4M14 3v4M17.5 3v4M10.5 21v4M14 21v4M17.5 21v4M3 10.5h4M3 14h4M3 17.5h4M21 10.5h4M21 14h4M21 17.5h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="srv2-card-title">CPU</span>
+            </div>
+          </div>
+          <div class="srv2-cpu-gauge">
+            <svg class="srv2-cpu-svg" viewBox="0 0 200 108" aria-label="มาตรวัดการใช้งาน CPU">
+              <defs>
+                <linearGradient id="mCpuArcGrad" x1="0%" y1="68%" x2="100%" y2="20%">
+                  <stop offset="0%" stop-color="#00a2ff" />
+                  <stop offset="30%" stop-color="#14c94b" />
+                  <stop offset="56%" stop-color="#84cc16" />
+                  <stop offset="80%" stop-color="#eab308" />
+                  <stop offset="100%" stop-color="#f59e0b" />
+                </linearGradient>
+              </defs>
+              <path d="M 22 94 A 78 78 0 0 1 178 94" class="m-cpu-track" />
+              <path id="mCpuArcFill" d="M 22 94 A 78 78 0 0 1 178 94" class="srv2-cpu-arc-fill" stroke="url(#mCpuArcGrad)" stroke-dasharray="<%= _mCpuArcLen %> 300" />
+              <g id="mCpuGaugeNeedle" class="m-cpu-needle-group" style="transform:rotate(<%= _mCpuAngle %>deg)">
+                <polygon points="96.8,94 99.2,40 100.8,40 103.2,94" class="m-cpu-needle-poly" />
+              </g>
+              <circle cx="100" cy="94" r="6" class="m-cpu-pivot" />
+              <circle cx="100" cy="94" r="2.2" class="srv2-cpu-pivot-core" />
+            </svg>
+            <div class="srv2-cpu-pct" id="mCpuLoad"<%- _mCpuColor ? ` style="color:${_mCpuColor}"` : '' %>><%= _mCpuPct %>%</div>
+          </div>
+          <div class="srv2-info-strip">
+            <i class="bi bi-info-circle-fill"></i>
+            <span id="mCpuSub"><%= systemInfo.cpuCores %> Cores · Node <%= systemInfo.processCpuPercent ?? 0 %>%</span>
+          </div>
+        </div>
+
+        <!-- Card 2: RAM -->
+        <div class="srv2-card srv2-card--ram" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <svg class="srv2-art srv2-art--ram" viewBox="0 0 120 84" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="mSrv2RamTop" x1="8" y1="40" x2="110" y2="10" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#00e5ff"/>
+              </linearGradient>
+              <linearGradient id="mSrv2RamFace" x1="18" y1="54" x2="110" y2="20" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0084ff"/>
+                <stop offset="55%" stop-color="#0066e6"/>
+                <stop offset="100%" stop-color="#0044b3"/>
+              </linearGradient>
+              <linearGradient id="mSrv2RamGold" x1="18" y1="74" x2="110" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="50%" stop-color="#fde047"/>
+                <stop offset="100%" stop-color="#d97706"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="64" cy="76" rx="46" ry="5.5" fill="rgba(0, 40, 100, 0.14)"/>
+            <path d="M10 42L96 8L110 14L24 49Z" fill="url(#mSrv2RamTop)"/>
+            <path d="M10 42L24 49L24 58L21 60L24 63L24 72L10 64L10 55L13 53L10 50Z" fill="#003d99"/>
+            <path d="M24 49L110 14L110 24L107 26L110 29L110 38L24 72L24 63L27 61L24 58Z" fill="url(#mSrv2RamFace)"/>
+            <path d="M24 66L110 32L110 38L24 72Z" fill="#00a86b" opacity="0.88"/>
+            <g>
+              <polygon points="32,48 45,43 48,45 48,58 35,63 32,61" fill="#091a36"/>
+              <polygon points="32,48 45,43 45,56 32,61" fill="#102952"/>
+              <polyline points="32,61 32,48 45,43" stroke="#38bdf8" stroke-width="0.9" opacity="0.8"/>
+
+              <polygon points="52,40 65,35 68,37 68,50 55,55 52,53" fill="#091a36"/>
+              <polygon points="52,40 65,35 65,48 52,53" fill="#102952"/>
+              <polyline points="52,53 52,40 65,35" stroke="#38bdf8" stroke-width="0.9" opacity="0.8"/>
+
+              <polygon points="72,32 85,27 88,29 88,42 75,47 72,45" fill="#091a36"/>
+              <polygon points="72,32 85,27 85,40 72,45" fill="#102952"/>
+              <polyline points="72,45 72,32 85,27" stroke="#38bdf8" stroke-width="0.9" opacity="0.8"/>
+
+              <polygon points="92,24 103,19.6 106,21.5 106,34.5 95,39 92,37" fill="#091a36"/>
+              <polygon points="92,24 103,19.6 103,32.5 92,37" fill="#102952"/>
+              <polyline points="92,37 92,24 103,19.6" stroke="#38bdf8" stroke-width="0.9" opacity="0.8"/>
+            </g>
+            <path d="M26 71L62 56.8L62 61.5L26 76Z" fill="url(#mSrv2RamGold)"/>
+            <path d="M68 54.4L108 38.6L108 43.3L68 59.1Z" fill="url(#mSrv2RamGold)"/>
+            <path d="M30 70v4.3M34 68.4v4.3M38 66.8v4.3M42 65.2v4.3M46 63.6v4.3M50 62v4.3M54 60.4v4.3M58 58.8v4.3M72 53.2v4.3M76 51.6v4.3M80 50v4.3M84 48.4v4.3M88 46.8v4.3M92 45.2v4.3M96 43.6v4.3M100 42v4.3M104 40.4v4.3" stroke="#92400e" stroke-width="1.1" opacity="0.7"/>
+          </svg>
+          <div class="srv2-card-head">
+            <div class="srv2-card-title-wrap">
+              <span class="srv2-card-ico" aria-hidden="true">
+                <svg viewBox="0 0 28 24" fill="none">
+                  <rect x="2" y="4" width="24" height="13" rx="2.5" fill="currentColor"/>
+                  <rect x="5.5" y="7.2" width="3.8" height="6.2" rx="0.8" fill="var(--srv2-blade-cut)"/>
+                  <rect x="12.1" y="7.2" width="3.8" height="6.2" rx="0.8" fill="var(--srv2-blade-cut)"/>
+                  <rect x="18.7" y="7.2" width="3.8" height="6.2" rx="0.8" fill="var(--srv2-blade-cut)"/>
+                  <path d="M6 17v3M9.5 17v3M18.5 17v3M22 17v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <rect x="12.5" y="15.5" width="3" height="2" rx="0.5" fill="var(--srv2-blade-cut)"/>
+                </svg>
+              </span>
+              <span class="srv2-card-title">RAM</span>
+            </div>
+            <span class="srv2-pill srv2-pill--green<%= _mRamPillCls %>" id="mRamPill">
+              <i class="bi bi-check-circle-fill"></i>
+              <span id="mRamPercent"><%= systemInfo.memPercent %>%</span>
+            </span>
+          </div>
+          <div class="srv2-card-body srv2-card-body--ram">
+            <div class="srv2-big-val srv2-big-val--ram" id="mRamUsageVal"><%= systemInfo.memUsed %> / <%= systemInfo.memTotal %></div>
+            <div class="srv2-meta-list">
+              <div class="srv2-meta-line srv2-meta-line--rss" title="ว่าง <%= systemInfo.memFree %>">
+                <span id="mRamSub">RSS <%= systemInfo.rssUsed %></span>
+              </div>
+            </div>
+          </div>
+          <div class="srv2-bar-track srv2-bar-track--ram">
+            <div class="srv2-bar-fill srv2-bar-fill--ram" id="mRamBar" style="width:<%= _mRamPct %>%"></div>
+          </div>
+        </div>
+
+        <!-- Card 3: Storage & Data -->
+        <div class="srv2-card srv2-card--storage" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <svg class="srv2-art srv2-art--hdd" viewBox="0 0 100 84" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="mSrv2HddShell" x1="20" y1="8" x2="78" y2="70" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f8fafc"/>
+                <stop offset="50%" stop-color="#cbd5e1"/>
+                <stop offset="100%" stop-color="#94a3b8"/>
+              </linearGradient>
+              <linearGradient id="mSrv2HddPlatter" x1="34" y1="18" x2="74" y2="52" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="35%" stop-color="#cbd5e1"/>
+                <stop offset="65%" stop-color="#f1f5f9"/>
+                <stop offset="100%" stop-color="#64748b"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="50" cy="77" rx="34" ry="4.5" fill="rgba(10, 25, 55, 0.16)"/>
+            <path d="M12 58L32 10L86 18L88 26L68 74L14 66Z" fill="#0d1b33"/>
+            <path d="M12 58L32 10L86 18L66 66Z" fill="url(#mSrv2HddShell)" stroke="#e2e8f0" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M18 55L35 15L80 22L63 62Z" fill="#334155" opacity="0.22"/>
+            <g transform="rotate(11 54 36)">
+              <ellipse cx="54" cy="36" rx="20" ry="18.5" fill="url(#mSrv2HddPlatter)" stroke="#64748b" stroke-width="1"/>
+              <ellipse cx="54" cy="36" rx="14" ry="13" fill="none" stroke="#ffffff" stroke-width="0.7" opacity="0.65"/>
+              <ellipse cx="54" cy="36" rx="8.5" ry="7.8" fill="none" stroke="#94a3b8" stroke-width="0.7" opacity="0.6"/>
+              <ellipse cx="54" cy="36" rx="5.5" ry="5" fill="#1e293b"/>
+              <ellipse cx="54" cy="36" rx="2.4" ry="2.2" fill="#e2e8f0"/>
+            </g>
+            <circle cx="29" cy="52" r="5.5" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/>
+            <circle cx="29" cy="52" r="2.2" fill="#94a3b8"/>
+            <path d="M31 49L45 40L47.5 42.5L33 53Z" fill="#0f172a"/>
+            <path d="M22 68L38 70.5" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+            <path d="M44 71.5L56 73.2" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="34.5" cy="14" r="1.4" fill="#475569"/>
+            <circle cx="81" cy="21" r="1.4" fill="#475569"/>
+            <circle cx="17" cy="55.5" r="1.4" fill="#475569"/>
+            <circle cx="62.5" cy="62" r="1.4" fill="#475569"/>
+          </svg>
+          <div class="srv2-card-head">
+            <div class="srv2-card-title-wrap">
+              <span class="srv2-card-ico" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none">
+                  <ellipse cx="14" cy="7" rx="9" ry="3.5" fill="currentColor"/>
+                  <path d="M5 10.2v4.3c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5v-4.3c-1.9 1.3-5.2 2-9 2s-7.1-.7-9-2Z" fill="currentColor"/>
+                  <path d="M5 17.2v4.1c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5v-4.1c-1.9 1.3-5.2 2-9 2s-7.1-.7-9-2Z" fill="currentColor"/>
+                </svg>
+              </span>
+              <span class="srv2-card-title">Storage &amp; Data</span>
+            </div>
+            <span class="srv2-pill srv2-pill--amber" id="mStoragePillVal"><%= systemInfo.totalStorageSize %></span>
+          </div>
+          <div class="srv2-card-body srv2-card-body--hdd">
+            <div class="srv2-big-val" id="mStorageVal"><%= systemInfo.totalStorageSize %></div>
+            <div class="srv2-meta-list">
+              <div class="srv2-meta-line">
+                <i class="bi bi-folder-fill"></i>
+                <span id="mStorageStoreLine">Store <%= systemInfo.dataSize %></span>
+                <span class="srv2-meta-sep">|</span>
+                <i class="bi bi-image-fill"></i>
+                <span id="mUploadsCountVal">ไฟล์แนบ <%= systemInfo.uploadsFiles %> ไฟล์</span>
+              </div>
+              <div class="srv2-meta-line" id="mDiskLineWrap" title="<%= _mDiskTitle %>">
+                <i class="bi bi-hdd-fill"></i>
+                <span id="mStorageSub"><%= (systemInfo.diskTotal && systemInfo.diskTotal !== '0 B') ? ('Disk ' + systemInfo.diskPercent + '%') : (systemInfo.databaseStatus || 'Active') %></span>
+              </div>
+            </div>
+          </div>
+          <div class="srv2-bar-track srv2-bar-track--storage">
+            <div class="srv2-bar-fill srv2-bar-fill--storage" id="mStorageBar" style="width:<%= Math.min(systemInfo.diskPercent || 1, 100) %>%"></div>
+          </div>
+        </div>
+
+        <!-- Card 4: Runtime -->
+        <div class="srv2-card srv2-card--runtime" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <svg class="srv2-art srv2-art--js" viewBox="0 0 76 84" fill="none" aria-hidden="true">
+            <path d="M34.2 5.2a7.6 7.6 0 0 1 7.6 0l24.4 14.1a7.6 7.6 0 0 1 3.8 6.6v28.2a7.6 7.6 0 0 1-3.8 6.6L41.8 74.8a7.6 7.6 0 0 1-7.6 0L9.8 60.7A7.6 7.6 0 0 1 6 54.1V25.9a7.6 7.6 0 0 1 3.8-6.6L34.2 5.2Z" fill="rgba(22, 198, 63, 0.06)" stroke="#16c63f" stroke-width="4.6" stroke-linejoin="round"/>
+            <text x="38" y="51" text-anchor="middle" font-size="29" font-weight="800" fill="#12b838" font-family="Anuphan, Inter, system-ui, sans-serif" letter-spacing="-0.5">JS</text>
+          </svg>
+          <div class="srv2-card-head">
+            <div class="srv2-card-title-wrap">
+              <span class="srv2-card-ico srv2-card-ico--code" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="none">
+                  <path d="M7 5.5L2.5 10L7 14.5M13 5.5L17.5 10L13 14.5M11.2 4.2L8.8 15.8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="srv2-card-title">Runtime</span>
+            </div>
+            <span class="srv2-pill srv2-pill--violet" id="mRuntimePill" title="<%= systemInfo.nodeVersion %>"><%= systemInfo.nodeVersion %></span>
+          </div>
+          <div class="srv2-card-body srv2-card-body--js">
+            <div class="srv2-big-val" id="mNodeVer"><%= systemInfo.nodeVersion %></div>
+            <div class="srv2-meta-list">
+              <div class="srv2-meta-line">
+                <i class="bi bi-arrow-repeat"></i>
+                <span><strong class="srv2-meta-key">Uptime:</strong> <span id="mUptimeVal"><%= systemInfo.uptimeFormatted %></span></span>
+              </div>
+              <div class="srv2-meta-line">
+                <i class="bi bi-database-fill"></i>
+                <span id="mVersionSub"><%= _mVerLabel %> · Heap <%= systemInfo.heapUsed %></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-width Bandwidth & Network Card -->
+      <div class="srv2-bw-card" data-bs-toggle="modal" data-bs-target="#systemModal">
+        <div class="srv2-bw-head">
+          <div class="srv2-card-title-wrap">
+            <span class="srv2-card-ico" aria-hidden="true">
+              <svg viewBox="0 0 28 28" fill="none">
+                <circle cx="14" cy="14" r="10.5" stroke="currentColor" stroke-width="2"/>
+                <ellipse cx="14" cy="14" rx="5.2" ry="10.5" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M3.8 14h20.4M5.4 9h17.2M5.4 19h17.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="srv2-card-title">Bandwidth &amp; เครือข่าย</span>
+          </div>
+          <span class="srv2-nic-pill" id="mBwIfaceMeta"><%= (_mNet.interfaces && _mNet.interfaces.length) ? ('NIC: ' + _mNet.interfaces.join(', ')) : 'NIC Active' %></span>
+        </div>
+
+        <div class="srv2-isp-box">
+          <div class="srv2-isp-main">
+            <i class="bi bi-broadcast"></i>
+            <span id="mBwIspPrimary"><%= _mNet.primaryIspLabel || 'กำลังตรวจสอบเครือข่าย...' %></span>
+          </div>
+          <div class="srv2-isp-sub">
+            <i class="bi bi-hdd-network-fill"></i>
+            <span id="mBwIspSecondary"><%= _mNet.secondaryIspLabel || 'Server Network' %></span>
+            <span>· รับ <strong id="mBwRxTotal"><%= _mNet.rxTotalLabel || '0 B' %></strong> · ส่ง <strong id="mBwTxTotal"><%= _mNet.txTotalLabel || '0 B' %></strong></span>
+          </div>
+        </div>
+
+        <div class="srv2-bw-rows">
+          <div class="srv2-bw-row">
+            <span class="srv2-bw-lbl srv2-bw-lbl--up"><span class="srv2-bw-ico up"><i class="bi bi-arrow-up"></i></span> Upload</span>
+            <svg id="mBwTxSparkSvg" class="srv2-bw-svg" viewBox="0 0 280 32" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="mBwTxGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0077ff" stop-opacity="0.72" />
+                  <stop offset="65%" stop-color="#0088ff" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="#0077ff" stop-opacity="0.06" />
+                </linearGradient>
+              </defs>
+              <path data-area d="<%= _mTxPaths.areaD %>" fill="url(#mBwTxGrad)" />
+              <path data-line d="<%= _mTxPaths.lineD %>" fill="none" stroke="#0077ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="srv2-bw-val" id="mBwTxRate"><%= _mNet.txRateLabel || '0.00 Mbps' %></span>
+          </div>
+
+          <div class="srv2-bw-row">
+            <span class="srv2-bw-lbl srv2-bw-lbl--down"><span class="srv2-bw-ico down"><i class="bi bi-arrow-down"></i></span> Download</span>
+            <svg id="mBwRxSparkSvg" class="srv2-bw-svg" viewBox="0 0 280 32" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="mBwRxGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#00c4f0" stop-opacity="0.72" />
+                  <stop offset="65%" stop-color="#00b8e6" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="#00b8e6" stop-opacity="0.06" />
+                </linearGradient>
+              </defs>
+              <path data-area d="<%= _mRxPaths.areaD %>" fill="url(#mBwRxGrad)" />
+              <path data-line d="<%= _mRxPaths.lineD %>" fill="none" stroke="#00b8e6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="srv2-bw-val" id="mBwRxRate"><%= _mNet.rxRateLabel || '0.00 Mbps' %></span>
+          </div>
+
+          <div class="srv2-bw-row">
+            <span class="srv2-bw-lbl srv2-bw-lbl--ping"><span class="srv2-bw-ico ping"><i class="bi bi-reception-4"></i></span> Ping</span>
+            <svg id="mBwPingSparkSvg" class="srv2-bw-svg" viewBox="0 0 280 32" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="mBwPingGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#12d144" stop-opacity="0.78" />
+                  <stop offset="65%" stop-color="#12b838" stop-opacity="0.32" />
+                  <stop offset="100%" stop-color="#12b838" stop-opacity="0.08" />
+                </linearGradient>
+              </defs>
+              <path data-area d="<%= _mPingPaths.areaD %>" fill="url(#mBwPingGrad)" />
+              <path data-line d="<%= _mPingPaths.lineD %>" fill="none" stroke="#12b838" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="srv2-bw-val" id="mBwPingVal"><%= _mNet.pingMs !== null && _mNet.pingMs !== undefined ? (_mNet.pingMs + ' ms') : 'กำลังวัด...' %></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connected Services Tiles -->
+      <div class="srv2-services-grid">
+        <div class="srv2-svc-tile" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <div class="srv2-svc-ico" aria-hidden="true">
+            <svg viewBox="0 0 30 30" fill="none">
+              <ellipse cx="14" cy="7.5" rx="8.5" ry="3.4" fill="currentColor"/>
+              <path d="M5.5 10.6v4.1c0 1.8 3.8 3.3 8.5 3.3s8.5-1.5 8.5-3.3v-4.1c-1.8 1.2-4.9 1.9-8.5 1.9s-6.7-.7-8.5-1.9Z" fill="currentColor"/>
+              <path d="M5.5 17.4v3.9c0 1.8 3.8 3.3 8.5 3.3 1.2 0 2.3-.1 3.3-.3a5.8 5.8 0 0 1 5.2-6.9c-1.8 1.2-4.9 1.9-8.5 1.9s-6.7-.7-8.5-1.9Z" fill="currentColor"/>
+              <circle cx="22.5" cy="22.5" r="4.8" fill="currentColor" stroke="var(--srv2-blade-cut)" stroke-width="1.4"/>
+              <path d="M20.4 22.5l1.4 1.4 2.8-2.9" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="srv2-svc-body">
+            <div class="srv2-svc-top">
+              <span class="srv2-svc-name">ฐานข้อมูล</span>
+              <span class="service-state-pill <%= systemInfo.mysqlConnected ? 'ok' : (systemInfo.mysqlConfigured ? 'warn' : 'ok') %>" id="mDbBadge"><%= systemInfo.databaseStatus %></span>
+            </div>
+            <div class="srv2-svc-sub" id="mDbSub">
+              DB: <%= systemInfo.mysqlDatabase %> · <%= systemInfo.mysqlCounts ? (systemInfo.mysqlCounts.events + ' วาระ / ' + systemInfo.mysqlCounts.persons + ' บุคลากร') : (dailyStats.total + ' วาระ') %>
+            </div>
+          </div>
+        </div>
+
+        <div class="srv2-svc-tile" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <div class="srv2-svc-ico" aria-hidden="true">
+            <svg viewBox="0 0 30 30" fill="none">
+              <rect x="4" y="6.5" width="22" height="19.5" rx="4" stroke="currentColor" stroke-width="2.1"/>
+              <path d="M4 12.2h22" stroke="currentColor" stroke-width="2"/>
+              <path d="M10 3.5v4.8M20 3.5v4.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <rect x="8.2" y="15.8" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+              <rect x="13.5" y="15.8" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+              <rect x="18.8" y="15.8" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+              <rect x="8.2" y="20.4" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+              <rect x="13.5" y="20.4" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+              <rect x="18.8" y="20.4" width="3" height="2.8" rx="0.7" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="srv2-svc-body">
+            <div class="srv2-svc-top">
+              <span class="srv2-svc-name">Google Calendar</span>
+              <span class="service-state-pill <%= systemInfo.gcalConfigured ? (systemInfo.gcalPending > 0 ? 'warn' : 'ok') : 'muted' %>" id="mGcalBadge">
+                <%= systemInfo.gcalConfigured ? ('Synced ' + systemInfo.gcalSynced + '/' + systemInfo.gcalTotal) : 'รอตั้งค่า' %>
+              </span>
+            </div>
+            <div class="srv2-svc-sub" id="mGcalSub">
+              <%= systemInfo.gcalConfigured ? (systemInfo.gcalPending > 0 ? ('ค้างซิงค์ ' + systemInfo.gcalPending + ' รายการ') : 'ซิงค์ครบถ้วนแบบ Real-time') : 'ยังไม่ได้เชื่อมต่อ Google API' %>
+            </div>
+          </div>
+        </div>
+
+        <div class="srv2-svc-tile" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <div class="srv2-svc-ico"><i class="bi bi-cloud-check-fill"></i></div>
+          <div class="srv2-svc-body">
+            <div class="srv2-svc-top">
+              <span class="srv2-svc-name">Google Drive</span>
+              <span class="service-state-pill <%= _gdBadgeCls %>" id="mGdriveBadge"><%= _gdBadgeText %></span>
+            </div>
+            <div class="srv2-svc-sub" id="mGdriveSub"><%= _gdSubText %></div>
+          </div>
+        </div>
+
+        <div class="srv2-svc-tile" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <div class="srv2-svc-ico"><i class="bi bi-chat-dots-fill"></i></div>
+          <div class="srv2-svc-body">
+            <div class="srv2-svc-top">
+              <span class="srv2-svc-name">LINE Messaging</span>
+              <span class="service-state-pill <%= systemInfo.lineConfigured ? 'ok' : 'muted' %>" id="mLineBadge">
+                <%= systemInfo.lineConfigured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า' %>
+              </span>
+            </div>
+            <div class="srv2-svc-sub" id="mLineSub">
+              <%= systemInfo.lineConfigured ? (systemInfo.lineHasTarget ? 'เชื่อมต่อเป้าหมายแจ้งเตือนแล้ว' : (systemInfo.lineReplyEnabled ? 'พร้อมตอบกลับอัตโนมัติ' : 'ตั้งค่า Token แล้ว')) : 'รอตั้งค่า Channel Token' %>
+            </div>
+          </div>
+        </div>
+
+        <div class="srv2-svc-tile" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <div class="srv2-svc-ico"><i class="bi bi-bell-fill"></i></div>
+          <div class="srv2-svc-body">
+            <div class="srv2-svc-top">
+              <span class="srv2-svc-name">Web Push</span>
+              <span class="service-state-pill <%= systemInfo.pushVapidReady ? 'ok' : 'muted' %>" id="mPushBadge">
+                <%= systemInfo.pushVapidReady ? 'พร้อมใช้งาน' : 'ยังไม่เปิด' %>
+              </span>
+            </div>
+            <div class="srv2-svc-sub" id="mPushSub">
+              อุปกรณ์รับแจ้งเตือน <%= systemInfo.pushSubscriberCount %> เครื่อง
+            </div>
+          </div>
+        </div>
+
+        <div class="srv2-svc-tile" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <div class="srv2-svc-ico"><i class="bi bi-envelope-check-fill"></i></div>
+          <div class="srv2-svc-body">
+            <div class="srv2-svc-top">
+              <span class="srv2-svc-name">SMTP Email</span>
+              <span class="service-state-pill <%= systemInfo.smtpConfigured ? 'ok' : 'muted' %>" id="mSmtpBadge">
+                <%= systemInfo.smtpConfigured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า' %>
+              </span>
+            </div>
+            <div class="srv2-svc-sub" id="mSmtpSub">
+              <%= systemInfo.smtpConfigured ? (systemInfo.smtpHost + ':' + systemInfo.smtpPort) : 'รอตั้งค่า SMTP Server' %>
+            </div>
+          </div>
+        </div>
+
+        <div class="srv2-svc-tile" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <div class="srv2-svc-ico"><i class="bi bi-github"></i></div>
+          <div class="srv2-svc-body">
+            <div class="srv2-svc-top">
+              <span class="srv2-svc-name">GitHub Sync</span>
+              <span class="service-state-pill <%= systemInfo.githubConfigured ? 'ok' : 'muted' %>" id="mGithubBadge">
+                <%= systemInfo.githubConfigured ? 'เชื่อมต่อแล้ว' : 'ยังไม่ตั้งค่า' %>
+              </span>
+            </div>
+            <div class="srv2-svc-sub" id="mGithubSub">
+              <%= systemInfo.githubConfigured ? (systemInfo.githubRepo + ' (' + systemInfo.githubBranch + ')') : 'รอเชื่อมต่อ Personal Access Token' %>
+            </div>
+          </div>
+        </div>
+
+        <div class="srv2-svc-tile" data-bs-toggle="modal" data-bs-target="#systemModal">
+          <div class="srv2-svc-ico"><i class="bi bi-lightning-charge-fill"></i></div>
+          <div class="srv2-svc-body">
+            <div class="srv2-svc-top">
+              <span class="srv2-svc-name">Cache &amp; Sessions</span>
+              <span class="service-state-pill ok" id="mCacheTileBadge"><%= cacheStats.sizeLabel %></span>
+            </div>
+            <div class="srv2-svc-sub" id="mCacheTileSub">
+              <%= cacheStats.entries %> รายการ · Session ใช้งาน <%= _cacheDetails.activeSessions %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="srv2-footer srv2-footer--mobile">
+        <div class="srv2-footer-btns is-mobile-grid">
+          <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="mCardProbeDriveBtn">
+            <i class="bi bi-cloud-check"></i> ทดสอบ Drive
+          </button>
+          <% if (can('clear_system_cache')) { %>
+            <button type="button" class="tb-btn tb-btn-success tb-btn-sm" data-bs-toggle="modal" data-bs-target="#cacheConfirmModal">
+              <i class="bi bi-arrow-clockwise"></i> ล้าง Cache
+            </button>
+          <% } %>
+          <% if (can('manage_system_settings')) { %>
+            <button type="button" id="mRebootServerBtn" class="tb-btn tb-btn-danger tb-btn-sm srv2-btn-reboot-row" onclick="confirmMobileServerReboot()">
+              <i class="bi bi-power"></i> Reboot เซิร์ฟเวอร์
+            </button>
+          <% } %>
+        </div>
+      </div>
+    </section>
+    <% } %>
+
+    <!-- Recent System History (Audit Trail) -->
+    <% if (can('view_audit_log')) { %>
+    <section class="m-audit-preview" aria-label="ประวัติการใช้งานระบบล่าสุด">
+      <div class="m-card-head">
+        <div class="m-card-head-title">
+          <i class="bi bi-journal-check"></i>
+          <span>บันทึกกิจกรรม (Audit Trail)</span>
+          <span class="m-card-count">(<%= typeof totalAuditLogs !== 'undefined' ? totalAuditLogs : 0 %>)</span>
+        </div>
+        <a href="/m_audit" class="tb-btn tb-btn-ghost tb-btn-sm" style="min-height:36px">
+          <span>ดูทั้งหมด</span> <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <% const _mobAuditPreview = typeof recentAuditLogs !== 'undefined' && Array.isArray(recentAuditLogs) ? recentAuditLogs : []; %>
+      <% if (_mobAuditPreview.length === 0) { %>
+        <div class="empty-state py-3">
+          <p class="m-0" style="font-size:.8rem;color:var(--text-muted)">ยังไม่มีบันทึกกิจกรรมในระบบ</p>
+        </div>
+      <% } else { %>
+        <div class="m-audit-preview-list">
+          <% _mobAuditPreview.forEach(function(log) { %>
+          <% const _mActorName = (typeof getFullNameForUsername === 'function' ? getFullNameForUsername(log.username, log.actor_name) : '') || log.actor_name || log.username; %>
+          <div class="m-audit-row">
+            <div class="m-audit-row-top">
+              <span class="m-audit-row-act"><%= log.action %></span>
+              <span class="m-audit-row-time"><%= log.created_at %></span>
+            </div>
+            <div class="m-audit-row-detail"><%= log.detail %></div>
+            <div class="m-audit-row-actor">
+              <i class="bi bi-person-circle"></i>
+              <span><%= _mActorName %> (@<%= log.username %>)</span>
+            </div>
+          </div>
+          <% }); %>
+        </div>
+      <% } %>
+      <div class="m-audit-foot">
+        <a href="/m_audit" class="tb-btn tb-btn-primary justify-content-center" style="width:100%;min-height:44px;font-size:.84rem;">
+          <i class="bi bi-journal-check"></i> เปิดหน้าประวัติระบบทั้งหมด
+        </a>
+      </div>
+    </section>
+    <% } %>
+
+    <!-- Real Working System Cache Card -->
+    <% if (can('clear_system_cache')) { %>
+    <section class="cache-panel" aria-label="จัดการ Cache ระบบ">
+      <div class="cache-panel-top">
+        <div class="cache-strip-icon"><i class="bi bi-hdd-stack"></i></div>
+        <div style="flex:1;min-width:0">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <strong style="font-size:.9rem;color:var(--text-primary)">จัดการ Cache ระบบ</strong>
+            <span class="service-state-pill warn" id="mCacheSizeBadge"><%= cacheStats.sizeLabel %></span>
+          </div>
+          <small style="font-size:.74rem;color:var(--text-muted);display:block;margin-top:2px" id="mCacheEntriesLabel">
+            <%= cacheStats.entries %> รายการในหน่วยความจำ · <%= cacheStats.files %> ไฟล์ชั่วคราว
+          </small>
+        </div>
+        <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" style="min-height:42px" id="mClearCacheBtn" data-bs-toggle="modal" data-bs-target="#cacheConfirmModal">
+          <i class="bi bi-trash3"></i> ล้าง Cache
+        </button>
+      </div>
+
+      <div class="cache-breakdown-grid">
+        <div class="cache-chip-box">
+          <div class="cache-chip-title"><i class="bi bi-person-badge"></i> Session Cache</div>
+          <div class="cache-chip-val" id="mCacheSessionInfo">
+            ใช้งาน <%= _cacheDetails.activeSessions %> · หมดอายุ <%= _cacheDetails.expiredSessions %> (<%= _fmtBytes(_cacheDetails.sessionFileBytes) %>)
+          </div>
+        </div>
+        <div class="cache-chip-box">
+          <div class="cache-chip-title"><i class="bi bi-cpu"></i> Memory &amp; Temp</div>
+          <div class="cache-chip-val" id="mCacheMemInfo">
+            GCal <%= _cacheDetails.gcalCacheEntries %> · ไฟล์ชั่วคราว <%= _cacheDetails.tempFilesCount %>
+          </div>
+        </div>
+        <div class="cache-chip-box">
+          <div class="cache-chip-title"><i class="bi bi-phone"></i> Browser Cache</div>
+          <div class="cache-chip-val" id="mCacheBrowserInfo">กำลังตรวจสอบ...</div>
+        </div>
+      </div>
+    </section>
+    <% } %>
+  </div>
+  <% } %>
+</div>
+</main>
+
+<% if (can('edit_own_profile')) { %>
+<div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-person-gear me-2"></i>แก้ไขโปรไฟล์</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="profileForm" method="POST" action="/m_dashboard" enctype="multipart/form-data">
+          <%- include('partials/profile_readonly_info') %>
+          <div id="profileEditFields" style="display:none; margin-top:1rem; border-top:1px solid var(--border); padding-top:1rem;">
+            <div class="mb-3"><label class="form-label">ชื่อ</label><input type="text" class="form-control" name="first_name" value="<%= currentUser ? currentUser.first_name : '' %>"></div>
+            <div class="mb-3"><label class="form-label">นามสกุล</label><input type="text" class="form-control" name="last_name" value="<%= currentUser ? currentUser.last_name : '' %>"></div>
+            <div class="mb-3"><label class="form-label">ชื่อเล่น</label><input type="text" class="form-control" name="nickname" maxlength="120" value="<%= typeof currentUserNickname !== 'undefined' && currentUserNickname ? currentUserNickname : '' %>" placeholder="เช่น บอย, เอ, นิด (ใช้แสดงในรายงานย่อ)"></div>
+            <div class="mb-3"><label class="form-label">รหัสผ่านปัจจุบัน <span class="text-danger">*</span></label><input type="password" class="form-control" name="old_password" autocomplete="current-password"><div id="profileOldPwHint" class="small mt-1" style="color:var(--accent-red)"><i class="bi bi-lock-fill"></i> ต้องกรอกรหัสผ่านปัจจุบันก่อน จึงจะสามารถส่งข้อมูลแก้ไขได้</div></div>
+            <div class="mb-3"><label class="form-label">รหัสผ่านใหม่</label><input type="password" class="form-control" name="new_password"></div>
+            <div class="mb-4"><label class="form-label">ยืนยันรหัสผ่านใหม่</label><input type="password" class="form-control" name="confirm_password"></div>
+          </div>
+          <div class="d-flex gap-2 justify-content-between align-items-center mt-3">
+            <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" id="toggleProfileEditBtn" onclick="toggleMobileProfileEdit()">
+              <i class="bi bi-pencil-square"></i> แก้ไขข้อมูล
+            </button>
+            <div class="d-flex gap-2">
+              <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+              <button type="submit" class="tb-btn tb-btn-primary" id="profileSubmitBtn" style="display:none" disabled><i class="bi bi-check-circle"></i> บันทึกข้อมูล</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<% if (can('view_server_status')) { %>
+<%
+  const _mModalNet = systemInfo.network || {
+    rxRateLabel: '0.00 Mbps', txRateLabel: '0.00 Mbps',
+    rxTotalLabel: '0 B', txTotalLabel: '0 B', pingMs: null,
+    clientIsp: null, serverIsp: null, primaryIspLabel: '-', secondaryIspLabel: '-'
+  };
+%>
+<div class="modal fade" id="systemModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-server me-2"></i>รายละเอียดสถานะระบบ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="diag-group">
+          <div class="diag-group-title"><i class="bi bi-activity"></i> สุขภาพเซิร์ฟเวอร์ &amp; รันไทม์</div>
+          <div class="diag-row"><span class="diag-k">สถานะสุขภาพ</span><span class="diag-v" id="mModalHealth"><%= healthScore %>% (<%= healthLabel %>)</span></div>
+          <div class="diag-row"><span class="diag-k">เวอร์ชันแอป</span><span class="diag-v">v<%= currentVersion %></span></div>
+          <div class="diag-row"><span class="diag-k">Node.js / Platform</span><span class="diag-v" id="mModalRuntime"><%= systemInfo.nodeVersion %> · <%= systemInfo.platform %></span></div>
+          <div class="diag-row"><span class="diag-k">Uptime (OS / Process)</span><span class="diag-v" id="mModalUptime"><%= systemInfo.uptimeFormatted %> · Node: <%= systemInfo.processUptimeFormatted || systemInfo.uptimeFormatted %></span></div>
+        </div>
+
+        <div class="diag-group">
+          <div class="diag-group-title"><i class="bi bi-cpu"></i> CPU &amp; หน่วยความจำ</div>
+          <div class="diag-row"><span class="diag-k">รุ่น CPU</span><span class="diag-v" id="mModalCpuModel"><%= systemInfo.cpuModel %> (<%= systemInfo.cpuCores %> Cores)</span></div>
+          <div class="diag-row"><span class="diag-k">CPU (ระบบ / Node / Load)</span><span class="diag-v" id="mModalCpuLoads"><%= systemInfo.cpuUsagePercent ?? systemInfo.cpuLoad %>% · Node <%= systemInfo.processCpuPercent ?? 0 %>% · Load <%= systemInfo.cpuLoad %>% / <%= systemInfo.cpuLoad5 %>% / <%= systemInfo.cpuLoad15 %>%</span></div>
+          <div class="diag-row"><span class="diag-k">RAM ใช้งาน / ทั้งหมด</span><span class="diag-v" id="mModalRam"><%= systemInfo.memUsed %> / <%= systemInfo.memTotal %> (<%= systemInfo.memPercent %>%)</span></div>
+          <div class="diag-row"><span class="diag-k">RAM คงเหลือ</span><span class="diag-v" id="mModalRamFree"><%= systemInfo.memFree %></span></div>
+          <div class="diag-row"><span class="diag-k">Node Heap / RSS</span><span class="diag-v" id="mModalHeap"><%= systemInfo.heapUsed %> / <%= systemInfo.rssUsed %> (<%= systemInfo.processMemPercent ?? 0 %>%)</span></div>
+        </div>
+
+        <div class="diag-group">
+          <div class="diag-group-title"><i class="bi bi-database"></i> ฐานข้อมูล &amp; พื้นที่จัดเก็บ</div>
+          <div class="diag-row"><span class="diag-k">การเชื่อมต่อ</span><span class="diag-v" id="mModalDb"><%= systemInfo.databaseStatus %></span></div>
+          <div class="diag-row"><span class="diag-k">ฐานข้อมูล / Host</span><span class="diag-v"><%= systemInfo.mysqlDatabase %> (<%= systemInfo.mysqlHost %>)</span></div>
+          <% if (systemInfo.mysqlCounts) { %>
+          <div class="diag-row"><span class="diag-k">จำนวนข้อมูล</span><span class="diag-v"><%= systemInfo.mysqlCounts.events %> วาระ · <%= systemInfo.mysqlCounts.persons %> บุคลากร · <%= systemInfo.mysqlCounts.users %> ผู้ใช้</span></div>
+          <% } %>
+          <div class="diag-row"><span class="diag-k">JSON Store</span><span class="diag-v" id="mModalStoreSize"><%= systemInfo.dataSize %></span></div>
+          <div class="diag-row"><span class="diag-k">โฟลเดอร์ Uploads</span><span class="diag-v" id="mModalUploads"><%= systemInfo.uploadsSize %> (<%= systemInfo.uploadsFiles %> ไฟล์)</span></div>
+          <div class="diag-row"><span class="diag-k">พื้นที่ข้อมูลแอป / Disk</span><span class="diag-v" id="mModalTotalStorage"><%= systemInfo.totalStorageSize %><%= (systemInfo.diskTotal && systemInfo.diskTotal !== '0 B') ? (' · Disk ' + systemInfo.diskUsed + ' / ' + systemInfo.diskTotal + ' (' + systemInfo.diskPercent + '%)') : '' %></span></div>
+        </div>
+
+        <div class="diag-group">
+          <div class="diag-group-title"><i class="bi bi-speedometer2"></i> เครือข่าย &amp; Bandwidth</div>
+          <div class="diag-row"><span class="diag-k">Upload / Download</span><span class="diag-v" id="mModalBwRate"><%= _mModalNet.txRateLabel || '0.00 Mbps' %> / <%= _mModalNet.rxRateLabel || '0.00 Mbps' %></span></div>
+          <div class="diag-row"><span class="diag-k">ปริมาณรับ-ส่งสะสม</span><span class="diag-v" id="mModalBwTotal">รับ <%= _mModalNet.rxTotalLabel || '0 B' %> · ส่ง <%= _mModalNet.txTotalLabel || '0 B' %></span></div>
+          <div class="diag-row"><span class="diag-k">Ping (ความหน่วง)</span><span class="diag-v" id="mModalPing"><%= _mModalNet.pingMs !== null && _mModalNet.pingMs !== undefined ? (_mModalNet.pingMs + ' ms') : '-' %></span></div>
+          <div class="diag-row"><span class="diag-k">เครือข่ายผู้ใช้งาน / ISP</span><span class="diag-v" id="mModalIspClient"><%= _mModalNet.clientIsp ? (_mModalNet.clientIsp.carrier + (_mModalNet.clientIsp.ip ? ' · ' + _mModalNet.clientIsp.ip : '')) : (_mModalNet.primaryIspLabel || '-') %></span></div>
+          <div class="diag-row"><span class="diag-k">เครือข่ายเซิร์ฟเวอร์</span><span class="diag-v" id="mModalIspServer"><%= _mModalNet.serverIsp ? (_mModalNet.serverIsp.carrier + (_mModalNet.serverIsp.asn ? ' · ' + _mModalNet.serverIsp.asn : '')) : (_mModalNet.secondaryIspLabel || '-') %></span></div>
+        </div>
+
+        <div class="diag-group">
+          <div class="diag-group-title"><i class="bi bi-broadcast-pin"></i> บริการเชื่อมต่อ &amp; Cache</div>
+          <div class="diag-row"><span class="diag-k">GitHub Repository</span><span class="diag-v" id="mModalGithub"><%= systemInfo.githubConfigured ? (systemInfo.githubRepo + ' · ' + systemInfo.githubBranch + (systemInfo.githubLastCommitSha ? ' (' + systemInfo.githubLastCommitSha + ')' : '')) : 'ยังไม่ได้ตั้งค่า' %></span></div>
+          <div class="diag-row"><span class="diag-k">Google Calendar</span><span class="diag-v" id="mModalGcal"><%= systemInfo.gcalConfigured ? ('Synced ' + systemInfo.gcalSynced + '/' + systemInfo.gcalTotal + ' (ค้าง ' + systemInfo.gcalPending + ')') : 'ยังไม่ได้ตั้งค่า' %></span></div>
+          <% if (systemInfo.gcalCalendarId) { %>
+          <div class="diag-row"><span class="diag-k">Calendar ID</span><span class="diag-v"><%= systemInfo.gcalCalendarId %></span></div>
+          <% } %>
+          <div class="diag-row"><span class="diag-k">LINE Messaging</span><span class="diag-v" id="mModalLine"><%= systemInfo.lineConfigured ? (systemInfo.lineHasTarget ? 'พร้อมส่งแจ้งเตือน' : 'พร้อมตอบกลับอัตโนมัติ') : 'ยังไม่ได้ตั้งค่า' %></span></div>
+          <div class="diag-row"><span class="diag-k">Web Push</span><span class="diag-v" id="mModalPush"><%= systemInfo.pushVapidReady ? ('พร้อมใช้งาน (' + systemInfo.pushSubscriberCount + ' อุปกรณ์)') : 'ยังไม่เปิดใช้งาน' %></span></div>
+          <div class="diag-row"><span class="diag-k">SMTP Email</span><span class="diag-v" id="mModalSmtp"><%= systemInfo.smtpConfigured ? (systemInfo.smtpHost + ':' + systemInfo.smtpPort + (systemInfo.smtpFromEmail ? ' · ' + systemInfo.smtpFromEmail : '')) : 'ยังไม่ได้ตั้งค่า' %></span></div>
+          <div class="diag-row"><span class="diag-k">Cache สะสมในระบบ</span><span class="diag-v" id="mModalCache"><%= cacheStats.sizeLabel %> (<%= cacheStats.entries %> รายการ)</span></div>
+        </div>
+
+        <div class="diag-group">
+          <div class="diag-group-title"><i class="bi bi-cloud-check"></i> Google Drive &amp; สำรองข้อมูล</div>
+          <div class="diag-row">
+            <span class="diag-k">สถานะ Google Drive</span>
+            <span class="diag-v" id="mModalGdrive">
+              <%= !_gdConfigured ? 'ยังไม่ได้ตั้งค่า' : (_gdBadgeText + ' (' + (systemInfo.gdriveHasDedicatedToken ? 'Dedicated Token' : 'Shared Token') + ')') %>
+            </span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-k">โฟลเดอร์ปลายทาง</span>
+            <span class="diag-v" id="mModalGdriveFolder">
+              <%= systemInfo.gdriveFolderName || 'DPMPRY_Schedule_Backups' %><%= systemInfo.gdriveFolderId ? (' · ' + systemInfo.gdriveFolderId) : '' %>
+            </span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-k">อัปโหลดอัตโนมัติ</span>
+            <span class="diag-v" id="mModalGdriveBackup">
+              <%= systemInfo.gdriveAutoUpload ? ('เปิดใช้งาน · เก็บ ' + (systemInfo.gdriveRetentionCount || 14) + ' ชุด') : 'ปิดอัปโหลดอัตโนมัติ' %>
+            </span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-k">บัญชี / พื้นที่ Drive</span>
+            <span class="diag-v" id="mModalGdriveQuota">
+              <%= systemInfo.gdriveUserEmail ? (systemInfo.gdriveUserEmail + (systemInfo.gdriveQuotaUsedLabel ? (' · ใช้ ' + systemInfo.gdriveQuotaUsedLabel + (systemInfo.gdriveQuotaLimitLabel ? ' / ' + systemInfo.gdriveQuotaLimitLabel : '')) : '')) : 'กด "ทดสอบ Drive" เพื่อตรวจ API จริง' %>
+            </span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-k">อัปโหลด Drive ล่าสุด</span>
+            <span class="diag-v" id="mModalGdriveLastUpload">
+              <%= systemInfo.gdriveLastUploadAt ? (systemInfo.gdriveLastUploadAt + (systemInfo.gdriveLastArchiveName ? (' · ' + systemInfo.gdriveLastArchiveName) : '')) : 'ยังไม่มีประวัติอัปโหลด' %>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer flex-column align-items-stretch gap-2">
+        <div class="d-grid gap-2" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+          <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm w-100 justify-content-center" id="mModalRefreshBtn">
+            <i class="bi bi-arrow-clockwise"></i> รีเฟรชสถานะ
+          </button>
+          <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm w-100 justify-content-center" id="mProbeDriveBtn">
+            <i class="bi bi-cloud-check"></i> ทดสอบ Drive
+          </button>
+        </div>
+        <div class="d-flex align-items-center justify-content-end gap-2 flex-wrap w-100">
+          <% if (can('manage_integrations')) { %>
+          <a href="/integrations#googleDriveSection" class="tb-btn tb-btn-primary tb-btn-sm flex-fill justify-content-center">
+            <i class="bi bi-gear"></i> ตั้งค่า Drive
+          </a>
+          <% } %>
+          <% if (can('manage_system_settings')) { %>
+          <button type="button" id="mModalRebootServerBtn" class="tb-btn tb-btn-danger tb-btn-sm flex-fill justify-content-center" onclick="confirmMobileServerReboot(true)">
+            <i class="bi bi-power"></i> Reboot เซิร์ฟเวอร์
+          </button>
+          <% } %>
+          <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" data-bs-dismiss="modal">ปิด</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<% if (can('clear_system_cache')) { %>
+<div class="modal fade" id="cacheConfirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-arrow-clockwise me-2"></i>ยืนยันการล้าง Cache ระบบ</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2" style="font-size:.88rem;line-height:1.55;">
+          ระบบจะดำเนินการล้างข้อมูลแคชจริงทั้งฝั่งเซิร์ฟเวอร์และเบราว์เซอร์ โดยยังคงสถานะการเข้าสู่ระบบและธีมของคุณไว้:
+        </p>
+        <ul class="mb-0 ps-3" style="font-size:.82rem;color:var(--text-muted);line-height:1.65;">
+          <li>ล้าง Session ที่หมดอายุ และไฟล์ชั่วคราวในเซิร์ฟเวอร์</li>
+          <li>รีเซ็ต Google Calendar Token/Sync Cache และ MySQL Host Cache</li>
+          <li>โหลดข้อมูลหลักและอัปเดตสถานะปฏิบัติราชการล่าสุดในหน่วยความจำ</li>
+          <li>ล้าง Browser Cache Storage (Service Worker) บนอุปกรณ์นี้</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="tb-btn tb-btn-danger" id="mConfirmClearCacheBtn">
+          <i class="bi bi-trash3"></i> ยืนยันล้าง Cache
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<% if (can('manage_system_settings')) { %>
+<!-- Mobile Confirm / Progress Server Reboot Modal (fallback & reboot countdown) -->
+<div class="modal fade" id="mRebootConfirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="mRebootModalTitle" style="font-size:1rem;"><i class="bi bi-exclamation-triangle-fill me-2"></i>ยืนยันการ Reboot เซิร์ฟเวอร์</h5>
+        <button type="button" class="btn-close" id="mRebootModalCloseBtn" data-bs-dismiss="modal" aria-label="ปิด"></button>
+      </div>
+      <div class="modal-body" id="mRebootModalBody" style="text-align:center;padding:1.5rem 1.2rem;">
+        <p style="font-weight:600;font-size:.96rem;color:var(--text-primary);margin-bottom:.45rem;">
+          ต้องการ Reboot เซิร์ฟเวอร์ตอนนี้หรือไม่?
+        </p>
+        <p style="color:var(--text-muted);font-size:.82rem;margin:0 0 .8rem;">
+          เครื่องแม่ข่าย: <strong style="color:var(--accent-red)"><%= systemInfo.osName || 'AlmaLinux OS' %></strong> · Uptime <%= systemInfo.uptimeFormatted %>
+        </p>
+        <div style="background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.22);border-radius:10px;padding:.65rem .85rem;font-size:.78rem;color:var(--text-secondary);line-height:1.5;">
+          การ Reboot เซิร์ฟเวอร์จะทำให้ระบบหยุดทำงานชั่วคราวประมาณ 1 - 2 นาที และผู้ใช้งานจะไม่สามารถเข้าถึงเว็บไซต์ได้ระหว่างการรีบูต
+        </div>
+      </div>
+      <div class="modal-footer justify-content-center" id="mRebootModalFoot">
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" data-bs-dismiss="modal">ยกเลิก</button>
+        <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" id="mConfirmRebootBtn">
+          <i class="bi bi-power"></i> ใช่, Reboot เซิร์ฟเวอร์
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+
+
+<!-- Enlarged Profile Avatar Lightbox -->
+<div class="avatar-lightbox-backdrop" id="avatarLightbox" role="dialog" aria-modal="true" aria-label="รูปโปรไฟล์ขนาดใหญ่" onclick="if(event.target===this) closeAvatarLightbox()">
+  <button type="button" class="avatar-lightbox-close" onclick="closeAvatarLightbox()" aria-label="ปิดรูปภาพ">
+    <i class="bi bi-x-lg"></i>
+  </button>
+  <div class="avatar-lightbox-frame" onclick="if(event.target===this) closeAvatarLightbox()">
+    <img id="avatarLightboxImg" src="" alt="รูปโปรไฟล์ขนาดใหญ่" style="display:none">
+    <div id="avatarLightboxFallback" class="avatar-lightbox-fallback" style="display:none"></div>
+  </div>
+  <div class="avatar-lightbox-caption">
+    <div class="avatar-lightbox-name"><%= currentUser ? `${currentUser.first_name || ''} ${currentUser.last_name || ''}`.trim() : '' %></div>
+    <div class="avatar-lightbox-role"><%= _mobRoleLabel %></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+function setMobDashSection(section, btn) {
+  document.querySelectorAll('.m-view-tab[data-mob-view]').forEach(function(b) {
+    b.classList.toggle('active', b === btn || b.getAttribute('data-mob-view') === section);
+  });
+  document.querySelectorAll('.m-section-group[data-mob-group]').forEach(function(grp) {
+    var kind = grp.getAttribute('data-mob-group');
+    var show = (section === 'all') || (section === kind);
+    grp.classList.toggle('is-hidden', !show);
+  });
+  if (section === 'all' || section === 'agenda') {
+    requestAnimationFrame(function() { window.dispatchEvent(new Event('resize')); });
+  }
+}
+
+(function(){
+  var ctx = document.getElementById('statsChart');
+  var chartInst = null;
+  var labels6 = <%- JSON.stringify((typeof monthlyLabels !== 'undefined' && Array.isArray(monthlyLabels)) ? monthlyLabels.slice(-6) : []) %>;
+  var total6 = <%- JSON.stringify((typeof monthlyValues !== 'undefined' && Array.isArray(monthlyValues)) ? monthlyValues.slice(-6).map(v => Number(v || 0)) : []) %>;
+  var done6 = <%- JSON.stringify((typeof monthlyCompletedValues !== 'undefined' && Array.isArray(monthlyCompletedValues)) ? monthlyCompletedValues.slice(-6).map(v => Number(v || 0)) : []) %>;
+  function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+  function renderChart() {
+    if (!ctx) return;
+    var dark = isDark();
+    var textC = dark ? '#a1a1aa' : '#475569';
+    var gridC = dark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)';
+    var barBg = dark ? 'rgba(56,189,248,0.42)' : 'rgba(14,165,233,0.28)';
+    var barBd = dark ? '#38bdf8' : '#0284c7';
+    var lineC = dark ? '#22e57b' : '#059669';
+    if (chartInst) {
+      chartInst.data.datasets[0].backgroundColor = barBg;
+      chartInst.data.datasets[0].borderColor = barBd;
+      chartInst.data.datasets[1].borderColor = lineC;
+      chartInst.data.datasets[1].pointBackgroundColor = lineC;
+      chartInst.options.plugins.legend.labels.color = textC;
+      chartInst.options.scales.x.ticks.color = textC;
+      chartInst.options.scales.y.ticks.color = textC;
+      chartInst.options.scales.y.grid.color = gridC;
+      chartInst.update();
+      return;
+    }
+    Chart.defaults.font.family = 'Anuphan, sans-serif';
+    chartInst = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels6,
+        datasets: [
+          {
+            type: 'bar',
+            label: 'วาระทั้งหมด',
+            data: total6,
+            backgroundColor: barBg,
+            borderColor: barBd,
+            borderWidth: 1.5,
+            borderRadius: 6,
+            maxBarThickness: 28,
+            order: 2
+          },
+          {
+            type: 'line',
+            label: 'เสร็จสิ้นแล้ว',
+            data: done6,
+            borderColor: lineC,
+            backgroundColor: 'transparent',
+            borderWidth: 2.5,
+            tension: 0.35,
+            pointRadius: 3.5,
+            pointHoverRadius: 5,
+            pointBackgroundColor: lineC,
+            order: 1
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: textC, padding: 12, font: { size: 11 }, boxWidth: 12, usePointStyle: true }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: textC, font: { size: 10.5 } }
+          },
+          y: {
+            beginAtZero: true,
+            grid: { color: gridC },
+            ticks: { color: textC, precision: 0, font: { size: 10.5 } }
+          }
+        }
+      }
+    });
+  }
+  renderChart();
+  var observer = new MutationObserver(renderChart);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
+
+(function() {
+  var dz = document.getElementById('avatarDropZone');
+  var fi = document.getElementById('avatarFileInput');
+  var di = document.getElementById('avatarDataInput');
+  var wrap = document.getElementById('avatarPreviewWrap');
+  if (dz && fi && di && wrap) {
+    dz.addEventListener('click', function() { fi.click(); });
+    dz.addEventListener('dragover', function(e) { e.preventDefault(); dz.style.borderColor = 'var(--brand-500)'; });
+    dz.addEventListener('dragleave', function(e) { e.preventDefault(); dz.style.borderColor = 'var(--border-strong)'; });
+    dz.addEventListener('drop', function(e) {
+      e.preventDefault();
+      dz.style.borderColor = 'var(--border-strong)';
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleAvatarFile(e.dataTransfer.files[0]);
+      }
+    });
+    fi.addEventListener('change', function(e) {
+      if (e.target.files && e.target.files[0]) {
+        handleAvatarFile(e.target.files[0]);
+      }
+    });
+  }
+  function handleAvatarFile(file) {
+    if (!file.type || file.type.indexOf('image/') !== 0) {
+      if (typeof window.showToast === 'function') {
+        window.showToast('กรุณาเลือกไฟล์รูปภาพเท่านั้น', 'danger');
+      }
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(evt) {
+      var dataUrl = evt.target.result;
+      di.value = dataUrl;
+      wrap.innerHTML = '<img src="' + dataUrl + '" alt="Avatar" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--brand-500);">';
+    };
+    reader.readAsDataURL(file);
+  }
+})();
+
+function toggleMobileProfileEdit() {
+  var fields = document.getElementById('profileEditFields');
+  var submitBtn = document.getElementById('profileSubmitBtn');
+  var editBtn = document.getElementById('toggleProfileEditBtn');
+  var form = document.getElementById('profileForm');
+  var oldPw = form ? form.querySelector('input[name="old_password"]') : null;
+  if (!fields) return;
+  var isHidden = fields.style.display === 'none';
+  fields.style.display = isHidden ? 'block' : 'none';
+  if (oldPw) {
+    oldPw.required = isHidden;
+    if (!isHidden) oldPw.value = '';
+  }
+  if (submitBtn) submitBtn.style.display = isHidden ? 'inline-flex' : 'none';
+  if (editBtn) {
+    editBtn.innerHTML = isHidden ? '<i class="bi bi-eye"></i> ดูข้อมูลอย่างเดียว' : '<i class="bi bi-pencil-square"></i> แก้ไขข้อมูล';
+  }
+  if (typeof window.__syncProfileSubmitGuard === 'function') window.__syncProfileSubmitGuard();
+}
+
+function openAvatarLightbox() {
+  var btn = document.getElementById('mobileAvatarBtn');
+  var lightbox = document.getElementById('avatarLightbox');
+  var lbImg = document.getElementById('avatarLightboxImg');
+  var lbFallback = document.getElementById('avatarLightboxFallback');
+  if (!btn || !lightbox || !lbImg || !lbFallback) return;
+  var imgEl = btn.querySelector('img');
+  var src = imgEl ? imgEl.getAttribute('src') : '';
+  if (src) {
+    lbImg.src = src;
+    lbImg.style.display = 'block';
+    lbFallback.style.display = 'none';
+  } else {
+    lbImg.style.display = 'none';
+    lbImg.removeAttribute('src');
+    lbFallback.textContent = btn.getAttribute('data-initial') || 'U';
+    lbFallback.style.display = 'flex';
+  }
+  lightbox.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeAvatarLightbox() {
+  var lightbox = document.getElementById('avatarLightbox');
+  if (!lightbox) return;
+  lightbox.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeAvatarLightbox();
+});
+
+(function() {
+  function fmtBytes(b) {
+    var n = Number(b) || 0;
+    if (n <= 0) return '0 B';
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  async function inspectBrowserCaches() {
+    var el = document.getElementById('mCacheBrowserInfo');
+    if (!el) return 0;
+    if (!('caches' in window)) {
+      el.textContent = 'ไม่รองรับ Cache Storage';
+      return 0;
+    }
+    try {
+      var names = await window.caches.keys();
+      if (!names.length) {
+        el.textContent = 'สะอาด (0 ชุดข้อมูล)';
+        return 0;
+      }
+      var totalEntries = 0;
+      for (var i = 0; i < names.length; i++) {
+        try {
+          var cache = await window.caches.open(names[i]);
+          var reqs = await cache.keys();
+          totalEntries += reqs.length;
+        } catch (_) {}
+      }
+      el.textContent = names.length + ' ชุด (' + totalEntries + ' รายการ)';
+      return totalEntries;
+    } catch (_) {
+      el.textContent = 'ไม่สามารถอ่านได้';
+      return 0;
+    }
+  }
+
+  async function clearBrowserCaches() {
+    var removedCaches = 0;
+    if ('caches' in window) {
+      try {
+        var keys = await window.caches.keys();
+        for (var i = 0; i < keys.length; i++) {
+          var ok = await window.caches.delete(keys[i]);
+          if (ok) removedCaches++;
+        }
+      } catch (_) {}
+    }
+    if ('serviceWorker' in navigator) {
+      try {
+        var regs = await navigator.serviceWorker.getRegistrations();
+        for (var j = 0; j < regs.length; j++) {
+          try { await regs[j].update(); } catch (_) {}
+        }
+      } catch (_) {}
+    }
+    await inspectBrowserCaches();
+    return removedCaches;
+  }
+
+  function applyCacheStatsUI(cs) {
+    if (!cs) return;
+    var badge = document.getElementById('mCacheSizeBadge');
+    if (badge) {
+      badge.textContent = cs.sizeLabel || '0 B';
+      badge.className = 'service-state-pill ' + ((cs.entries || 0) > 0 || (cs.bytes || 0) > 0 ? 'warn' : 'ok');
+    }
+    var entriesEl = document.getElementById('mCacheEntriesLabel');
+    if (entriesEl) {
+      entriesEl.textContent = (cs.entries || 0) + ' รายการในหน่วยความจำ · ' + (cs.files || 0) + ' ไฟล์ชั่วคราว';
+    }
+    var det = cs.details || {};
+    var sessEl = document.getElementById('mCacheSessionInfo');
+    if (sessEl) {
+      sessEl.textContent = 'ใช้งาน ' + (det.activeSessions || 0) + ' · หมดอายุ ' + (det.expiredSessions || 0) + ' (' + fmtBytes(det.sessionFileBytes || 0) + ')';
+    }
+    var memEl = document.getElementById('mCacheMemInfo');
+    if (memEl) {
+      memEl.textContent = 'GCal ' + (det.gcalCacheEntries || 0) + ' · ไฟล์ชั่วคราว ' + (det.tempFilesCount || 0);
+    }
+    var modalCache = document.getElementById('mModalCache');
+    if (modalCache) {
+      modalCache.textContent = (cs.sizeLabel || '0 B') + ' (' + (cs.entries || 0) + ' รายการ)';
+    }
+    var tileBadge = document.getElementById('mCacheTileBadge');
+    if (tileBadge) tileBadge.textContent = cs.sizeLabel || '0 B';
+    var tileSub = document.getElementById('mCacheTileSub');
+    if (tileSub) tileSub.textContent = (cs.entries || 0) + ' รายการ · Session ใช้งาน ' + (det.activeSessions || 0);
+  }
+
+  var __mClientPingSamples = [];
+  function renderMobileSparkSvg(svgId, values) {
+    var svg = document.getElementById(svgId);
+    if (!svg) return;
+    var clean = (Array.isArray(values) ? values : []).filter(function(v) { return typeof v === 'number' && isFinite(v); });
+    var series = clean.length >= 2 ? clean : (clean.length === 1 ? [clean[0], clean[0]] : [0, 0]);
+    var w = 280;
+    var h = 32;
+    var maxVal = Math.max.apply(null, series);
+    var minVal = Math.min.apply(null, series);
+    var span = maxVal - minVal;
+    var topPad = 4;
+    var botY = h - 3;
+    var usableH = botY - topPad;
+    var pts = series.map(function(v, idx) {
+      var x = (idx / (series.length - 1)) * w;
+      var y = h - 4;
+      if (maxVal > 0) {
+        var norm = span > 0 ? (0.1 + ((v - minVal) / span) * 0.9) : 0.45;
+        y = botY - norm * usableH;
+      }
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+    });
+    var lineD = 'M ' + pts[0].x + ' ' + pts[0].y;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var xc = Number(((pts[i].x + pts[i + 1].x) / 2).toFixed(1));
+      var yc = Number(((pts[i].y + pts[i + 1].y) / 2).toFixed(1));
+      lineD += ' Q ' + pts[i].x + ' ' + pts[i].y + ' ' + xc + ' ' + yc;
+    }
+    var lastPt = pts[pts.length - 1];
+    lineD += ' T ' + lastPt.x + ' ' + lastPt.y;
+    var areaD = lineD + ' L ' + lastPt.x + ' ' + h + ' L ' + pts[0].x + ' ' + h + ' Z';
+    var areaEl = svg.querySelector('path[data-area]');
+    var lineEl = svg.querySelector('path[data-line]');
+    if (areaEl) areaEl.setAttribute('d', areaD);
+    if (lineEl) lineEl.setAttribute('d', lineD);
+  }
+
+  function applyServerStatusUI(json, rttMs) {
+    if (!json || !json.success) return;
+    var statusCls = json.status === 'healthy' ? '' : (json.status === 'warning' ? 'warning' : 'critical');
+    var dot = document.getElementById('mHealthDot');
+    if (dot) dot.className = 'sys-pulse-dot' + (statusCls ? ' ' + statusCls : '');
+    var hBadge = document.getElementById('mHealthBadge');
+    if (hBadge) {
+      hBadge.className = 'sys-health-badge' + (statusCls ? ' ' + statusCls : '');
+      hBadge.textContent = json.status === 'healthy' ? 'ออนไลน์ปกติ' : (json.healthLabel || 'ปกติ');
+    }
+    var hScoreEl = document.getElementById('mHealthScoreVal');
+    if (hScoreEl) hScoreEl.textContent = (json.healthScore != null ? json.healthScore : 0) + '%';
+    var lastUp = document.getElementById('mLastUpdated');
+    if (lastUp) {
+      var nowDt = new Date();
+      lastUp.textContent = nowDt.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })
+        + ' ' + nowDt.toLocaleTimeString('th-TH', { hour12: false });
+    }
+
+    if (json.cpu) {
+      var cpuUse = Math.max(0, Math.min(100, Number(json.cpu.usagePercent != null ? json.cpu.usagePercent : (json.cpu.percent || 0))));
+      var procCpu = json.cpu.processPercent != null ? json.cpu.processPercent : 0;
+      var cpuArc = document.getElementById('mCpuArcFill');
+      if (cpuArc) {
+        cpuArc.setAttribute('stroke-dasharray', Math.max(194, Math.round((cpuUse / 100) * 245)) + ' 300');
+      }
+      var cpuNeedle = document.getElementById('mCpuGaugeNeedle');
+      if (cpuNeedle) {
+        var deg = Number((-90 + (cpuUse / 100) * 180).toFixed(1));
+        cpuNeedle.style.transform = 'rotate(' + deg + 'deg)';
+      }
+      var cpuLoad = document.getElementById('mCpuLoad');
+      if (cpuLoad) {
+        cpuLoad.textContent = cpuUse + '%';
+        cpuLoad.style.color = cpuUse >= 90 ? '#ef4444' : (cpuUse >= 75 ? '#f97316' : (cpuUse >= 55 ? '#eab308' : ''));
+      }
+      var cpuSub = document.getElementById('mCpuSub');
+      if (cpuSub) cpuSub.textContent = (json.cpu.cores || 1) + ' Cores · Node ' + procCpu + '%';
+      var modalCpuModel = document.getElementById('mModalCpuModel');
+      if (modalCpuModel) modalCpuModel.textContent = (json.cpu.model || '') + ' (' + (json.cpu.cores || 1) + ' Cores)';
+      var modalCpuLoads = document.getElementById('mModalCpuLoads');
+      if (modalCpuLoads) {
+        var p1 = json.cpu.percent || 0;
+        var p5 = json.cpu.percent5 != null ? json.cpu.percent5 : p1;
+        var p15 = json.cpu.percent15 != null ? json.cpu.percent15 : p1;
+        modalCpuLoads.textContent = cpuUse + '% · Node ' + procCpu + '% · Load ' + p1 + '% / ' + p5 + '% / ' + p15 + '%';
+      }
+    }
+
+    if (json.network) {
+      var net = json.network;
+      var hist = Array.isArray(net.history) ? net.history : [];
+      var setM = function(id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+      setM('mBwIfaceMeta', (Array.isArray(net.interfaces) && net.interfaces.length) ? ('NIC: ' + net.interfaces.join(', ')) : 'NIC Active');
+      setM('mBwIspPrimary', net.primaryIspLabel || 'กำลังตรวจสอบเครือข่าย...');
+      setM('mBwIspSecondary', net.secondaryIspLabel || '');
+      setM('mBwRxTotal', net.rxTotalLabel || '0 B');
+      setM('mBwTxTotal', net.txTotalLabel || '0 B');
+      setM('mBwTxRate', net.txRateLabel || '0.00 Mbps');
+      setM('mBwRxRate', net.rxRateLabel || '0.00 Mbps');
+
+      var hasSrvPing = net.pingMs !== null && net.pingMs !== undefined;
+      var effPing = hasSrvPing ? net.pingMs : (rttMs || 0);
+      setM('mBwPingVal', hasSrvPing ? (net.pingMs + ' ms') : (rttMs ? (rttMs + ' ms (Web)') : '-'));
+
+      renderMobileSparkSvg('mBwTxSparkSvg', hist.map(function(p) { return Number(p.txMbps || 0); }));
+      renderMobileSparkSvg('mBwRxSparkSvg', hist.map(function(p) { return Number(p.rxMbps || 0); }));
+      var mPingSeries = hist.map(function(p) { return p.pingMs; }).filter(function(v) { return v !== null && v !== undefined; });
+      renderMobileSparkSvg('mBwPingSparkSvg', mPingSeries.length ? mPingSeries : __mClientPingSamples);
+
+      setM('mModalBwRate', (net.txRateLabel || '0.00 Mbps') + ' / ' + (net.rxRateLabel || '0.00 Mbps'));
+      setM('mModalBwTotal', 'รับ ' + (net.rxTotalLabel || '0 B') + ' · ส่ง ' + (net.txTotalLabel || '0 B'));
+      setM('mModalPing', effPing ? (effPing + (hasSrvPing ? ' ms' : ' ms (Web RTT)')) : '-');
+      setM('mModalIspClient', net.clientIsp ? (net.clientIsp.carrier + (net.clientIsp.ip ? ' · ' + net.clientIsp.ip : '')) : (net.primaryIspLabel || '-'));
+      setM('mModalIspServer', net.serverIsp ? (net.serverIsp.carrier + (net.serverIsp.asn ? ' · ' + net.serverIsp.asn : '')) : (net.secondaryIspLabel || '-'));
+    }
+
+    if (json.memory) {
+      var mMemPct = json.memory.percent || 0;
+      var ramPct = document.getElementById('mRamPercent');
+      if (ramPct) ramPct.textContent = mMemPct + '%';
+      var ramPill = document.getElementById('mRamPill');
+      if (ramPill) ramPill.className = 'srv2-pill srv2-pill--green' + (mMemPct >= 85 ? ' is-crit' : (mMemPct >= 70 ? ' is-warn' : ''));
+      var ramUsage = document.getElementById('mRamUsageVal');
+      if (ramUsage) ramUsage.textContent = json.memory.used + ' / ' + json.memory.total;
+      var ramSub = document.getElementById('mRamSub');
+      if (ramSub) {
+        ramSub.textContent = 'RSS ' + (json.memory.rss || '-');
+        if (ramSub.parentElement) ramSub.parentElement.title = 'ว่าง ' + (json.memory.free || '-');
+      }
+      var ramBar = document.getElementById('mRamBar');
+      if (ramBar) {
+        ramBar.style.width = Math.min(mMemPct, 100) + '%';
+        ramBar.style.background = mMemPct >= 85 ? 'linear-gradient(90deg,#ef4444,#dc2626)' : (mMemPct >= 70 ? 'linear-gradient(90deg,#f59e0b,#d97706)' : '');
+      }
+      var modalRam = document.getElementById('mModalRam');
+      if (modalRam) modalRam.textContent = json.memory.used + ' / ' + json.memory.total + ' (' + mMemPct + '%)';
+      var modalRamFree = document.getElementById('mModalRamFree');
+      if (modalRamFree) modalRamFree.textContent = json.memory.free || '-';
+      var modalHeap = document.getElementById('mModalHeap');
+      if (modalHeap) modalHeap.textContent = (json.memory.heapUsed || '-') + ' / ' + (json.memory.rss || '-') + ' (' + (json.memory.processPercent != null ? json.memory.processPercent : 0) + '%)';
+    }
+
+    if (json.storage) {
+      var stSizeTxt = json.storage.totalStorageSize || json.storage.storeSize || '0 B';
+      var stVal = document.getElementById('mStorageVal');
+      if (stVal) stVal.textContent = stSizeTxt;
+      var stPill = document.getElementById('mStoragePillVal');
+      if (stPill) stPill.textContent = stSizeTxt;
+      var stStoreLine = document.getElementById('mStorageStoreLine');
+      if (stStoreLine) stStoreLine.textContent = 'Store ' + (json.storage.storeSize || '0 B');
+      var stUploads = document.getElementById('mUploadsCountVal');
+      if (stUploads) stUploads.textContent = 'ไฟล์แนบ ' + (json.storage.uploadsFiles || 0) + ' ไฟล์';
+      var hasMDisk = json.storage.diskTotal && json.storage.diskTotal !== '0 B';
+      var stSub = document.getElementById('mStorageSub');
+      if (stSub) {
+        stSub.textContent = hasMDisk ? ('Disk ' + (json.storage.diskPercent || 0) + '%') : (json.storage.database || 'Active');
+      }
+      var mDiskWrap = document.getElementById('mDiskLineWrap');
+      if (mDiskWrap) {
+        mDiskWrap.title = hasMDisk ? ('Disk ' + (json.storage.diskPercent || 0) + '% · ว่าง ' + (json.storage.diskFree || '-')) : (json.storage.database || 'Active');
+      }
+      var stBar = document.getElementById('mStorageBar');
+      if (stBar) stBar.style.width = Math.min(json.storage.diskPercent || 1, 100) + '%';
+
+      var dbBadge = document.getElementById('mDbBadge');
+      if (dbBadge) {
+        dbBadge.textContent = json.storage.database || 'Active';
+        dbBadge.className = 'service-state-pill ' + (json.storage.mysqlConfigured && !json.storage.mysqlConnected ? 'warn' : 'ok');
+      }
+      var dbSub = document.getElementById('mDbSub');
+      if (dbSub) {
+        var countsTxt = json.storage.mysqlCounts ? (json.storage.mysqlCounts.events + ' วาระ / ' + json.storage.mysqlCounts.persons + ' บุคลากร') : '';
+        dbSub.textContent = 'DB: ' + (json.storage.mysqlDatabase || '-') + (countsTxt ? ' · ' + countsTxt : '');
+      }
+      var mDb = document.getElementById('mModalDb');
+      if (mDb) mDb.textContent = json.storage.database || '-';
+      var mStore = document.getElementById('mModalStoreSize');
+      if (mStore) mStore.textContent = json.storage.storeSize || '-';
+      var mUploads = document.getElementById('mModalUploads');
+      if (mUploads) mUploads.textContent = (json.storage.uploadsSize || '0 B') + ' (' + (json.storage.uploadsFiles || 0) + ' ไฟล์)';
+      var mTotal = document.getElementById('mModalTotalStorage');
+      if (mTotal) {
+        var mdTxt = hasMDisk ? (' · Disk ' + json.storage.diskUsed + ' / ' + json.storage.diskTotal + ' (' + (json.storage.diskPercent || 0) + '%)') : '';
+        mTotal.textContent = (json.storage.totalStorageSize || '-') + mdTxt;
+      }
+    }
+
+    var nodeEl = document.getElementById('mNodeVer');
+    if (nodeEl && json.nodeVersion) nodeEl.textContent = json.nodeVersion;
+    var rtPillEl = document.getElementById('mRuntimePill');
+    if (rtPillEl && json.nodeVersion) { rtPillEl.textContent = json.nodeVersion; rtPillEl.title = json.nodeVersion; }
+    var upEl = document.getElementById('mUptimeVal');
+    if (upEl && json.uptime) upEl.textContent = json.uptime;
+    var verSub = document.getElementById('mVersionSub');
+    if (verSub && json.memory) {
+      var mAppVerTxt = json.appVersion ? ('เวอร์ชัน v' + json.appVersion) : 'เวอร์ชัน ✓';
+      verSub.textContent = mAppVerTxt + ' · Heap ' + (json.memory.heapUsed || '-');
+    }
+    var modalHealth = document.getElementById('mModalHealth');
+    if (modalHealth) modalHealth.textContent = json.healthScore + '% (' + (json.healthLabel || '') + ')';
+    var modalUptime = document.getElementById('mModalUptime');
+    if (modalUptime && json.uptime) modalUptime.textContent = json.uptime + (json.processUptime ? ' · Node: ' + json.processUptime : '');
+    var modalRuntime = document.getElementById('mModalRuntime');
+    if (modalRuntime) modalRuntime.textContent = (json.nodeVersion || '') + ' · ' + (json.platform || '');
+
+    if (json.integrations) {
+      var gcal = json.integrations.gcal || {};
+      var gBadge = document.getElementById('mGcalBadge');
+      var gSub = document.getElementById('mGcalSub');
+      var mGcal = document.getElementById('mModalGcal');
+      if (gBadge) {
+        gBadge.textContent = gcal.configured ? ('Synced ' + (gcal.synced || 0) + '/' + (gcal.total || 0)) : 'รอตั้งค่า';
+        gBadge.className = 'service-state-pill ' + (gcal.configured ? ((gcal.pending || 0) > 0 ? 'warn' : 'ok') : 'muted');
+      }
+      if (gSub) {
+        gSub.textContent = gcal.configured ? ((gcal.pending || 0) > 0 ? ('ค้างซิงค์ ' + gcal.pending + ' รายการ') : 'ซิงค์ครบถ้วนแบบ Real-time') : 'ยังไม่ได้เชื่อมต่อ Google API';
+      }
+      if (mGcal) {
+        mGcal.textContent = gcal.configured ? ('Synced ' + (gcal.synced || 0) + '/' + (gcal.total || 0) + ' (ค้าง ' + (gcal.pending || 0) + ')') : 'ยังไม่ได้ตั้งค่า';
+      }
+
+      var gdrive = json.integrations.gdrive || {};
+      var gdBadge = document.getElementById('mGdriveBadge');
+      var gdSub = document.getElementById('mGdriveSub');
+      var mGd = document.getElementById('mModalGdrive');
+      var mGdFolder = document.getElementById('mModalGdriveFolder');
+      var mGdBackup = document.getElementById('mModalGdriveBackup');
+      var mGdQuota = document.getElementById('mModalGdriveQuota');
+      var mGdUpload = document.getElementById('mModalGdriveLastUpload');
+      var gdConfigured = Boolean(gdrive.configured);
+      var gdStateCls = !gdConfigured ? 'muted' : (gdrive.liveOk === false ? 'warn' : 'ok');
+      var gdStateLabel = !gdConfigured
+        ? 'ยังไม่ตั้งค่า'
+        : (gdrive.liveOk === false
+            ? (gdrive.needsReauth ? 'ต้องออก Token' : 'มีปัญหา')
+            : (gdrive.liveOk === true
+                ? 'พร้อมใช้งาน'
+                : (gdrive.autoUploadDrive ? 'อัปโหลดอัตโนมัติ' : 'ตั้งค่าแล้ว')));
+      var gdSubTxt = !gdConfigured
+        ? 'รอตั้งค่า OAuth Google Drive'
+        : (gdrive.liveOk === false
+            ? (gdrive.lastError || 'กรุณาตรวจสอบสิทธิ์ Google Drive Token')
+            : (gdrive.userEmail
+                ? (gdrive.userEmail + (gdrive.autoUploadDrive ? ' · อัปโหลดอัตโนมัติ' : ''))
+                : ('โฟลเดอร์: ' + (gdrive.folderName || 'DPMPRY_Schedule_Backups') + (gdrive.autoUploadDrive ? (' · เก็บ ' + (gdrive.driveRetentionCount || 14) + ' ชุด') : ''))));
+      if (gdBadge) {
+        gdBadge.textContent = gdStateLabel;
+        gdBadge.className = 'service-state-pill ' + gdStateCls;
+      }
+      if (gdSub) gdSub.textContent = gdSubTxt;
+      if (mGd) {
+        mGd.textContent = !gdConfigured
+          ? 'ยังไม่ได้ตั้งค่า'
+          : (gdStateLabel + ' (' + (gdrive.hasDedicatedDriveToken ? 'Dedicated Token' : 'Shared Token') + ')');
+      }
+      if (mGdFolder) {
+        mGdFolder.textContent = (gdrive.folderName || 'DPMPRY_Schedule_Backups') + (gdrive.folderId ? (' · ' + gdrive.folderId) : '');
+      }
+      if (mGdBackup) {
+        mGdBackup.textContent = gdrive.autoUploadDrive
+          ? ('เปิดใช้งาน · เก็บ ' + (gdrive.driveRetentionCount || 14) + ' ชุด')
+          : 'ปิดอัปโหลดอัตโนมัติ';
+      }
+      if (mGdQuota) {
+        mGdQuota.textContent = gdrive.userEmail
+          ? (gdrive.userEmail + (gdrive.quotaUsedLabel ? (' · ใช้ ' + gdrive.quotaUsedLabel + (gdrive.quotaLimitLabel ? ' / ' + gdrive.quotaLimitLabel : '')) : ''))
+          : (gdrive.liveOk === false && gdrive.lastError ? gdrive.lastError : 'กด "ทดสอบ Drive" เพื่อตรวจ API จริง');
+      }
+      if (mGdUpload) {
+        mGdUpload.textContent = gdrive.lastUploadAt
+          ? (gdrive.lastUploadAt + (gdrive.lastArchiveName ? (' · ' + gdrive.lastArchiveName) : ''))
+          : 'ยังไม่มีประวัติอัปโหลด';
+      }
+
+      var line = json.integrations.line || {};
+      var lBadge = document.getElementById('mLineBadge');
+      var lSub = document.getElementById('mLineSub');
+      var mLine = document.getElementById('mModalLine');
+      if (lBadge) {
+        lBadge.textContent = line.configured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า';
+        lBadge.className = 'service-state-pill ' + (line.configured ? 'ok' : 'muted');
+      }
+      if (lSub) {
+        lSub.textContent = line.configured ? (line.hasTarget ? 'เชื่อมต่อเป้าหมายแจ้งเตือนแล้ว' : (line.replyEnabled ? 'พร้อมตอบกลับอัตโนมัติ' : 'ตั้งค่า Token แล้ว')) : 'รอตั้งค่า Channel Token';
+      }
+      if (mLine) {
+        mLine.textContent = line.configured ? (line.hasTarget ? 'พร้อมส่งแจ้งเตือน' : 'พร้อมตอบกลับอัตโนมัติ') : 'ยังไม่ได้ตั้งค่า';
+      }
+
+      var wp = json.integrations.webPush || {};
+      var pBadge = document.getElementById('mPushBadge');
+      var pSub = document.getElementById('mPushSub');
+      var mPush = document.getElementById('mModalPush');
+      if (pBadge) {
+        pBadge.textContent = wp.configured ? 'พร้อมใช้งาน' : 'ยังไม่เปิด';
+        pBadge.className = 'service-state-pill ' + (wp.configured ? 'ok' : 'muted');
+      }
+      if (pSub) {
+        pSub.textContent = 'อุปกรณ์รับแจ้งเตือน ' + (wp.subscribers || 0) + ' เครื่อง';
+      }
+      if (mPush) {
+        mPush.textContent = wp.configured ? ('พร้อมใช้งาน (' + (wp.subscribers || 0) + ' อุปกรณ์)') : 'ยังไม่เปิดใช้งาน';
+      }
+
+      var smtp = json.integrations.smtp || {};
+      var sBadge = document.getElementById('mSmtpBadge');
+      var sSub = document.getElementById('mSmtpSub');
+      var mSmtp = document.getElementById('mModalSmtp');
+      if (sBadge) {
+        sBadge.textContent = smtp.configured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า';
+        sBadge.className = 'service-state-pill ' + (smtp.configured ? 'ok' : 'muted');
+      }
+      if (sSub) {
+        sSub.textContent = smtp.configured ? ((smtp.host || '-') + ':' + (smtp.port || 587)) : 'รอตั้งค่า SMTP Server';
+      }
+      if (mSmtp) {
+        mSmtp.textContent = smtp.configured
+          ? ((smtp.host || '-') + ':' + (smtp.port || 587) + (smtp.fromEmail ? ' · ' + smtp.fromEmail : ''))
+          : 'ยังไม่ได้ตั้งค่า';
+      }
+
+      var gh = json.integrations.github || {};
+      var ghBadge = document.getElementById('mGithubBadge');
+      var ghSub = document.getElementById('mGithubSub');
+      var mGh = document.getElementById('mModalGithub');
+      if (ghBadge) {
+        ghBadge.textContent = gh.configured ? 'เชื่อมต่อแล้ว' : 'ยังไม่ตั้งค่า';
+        ghBadge.className = 'service-state-pill ' + (gh.configured ? 'ok' : 'muted');
+      }
+      if (ghSub) {
+        ghSub.textContent = gh.configured ? ((gh.repo || '-') + ' (' + (gh.branch || 'main') + ')') : 'รอเชื่อมต่อ Personal Access Token';
+      }
+      if (mGh) {
+        mGh.textContent = gh.configured ? ((gh.repo || '-') + ' · ' + (gh.branch || 'main') + (gh.lastCommitSha ? ' (' + gh.lastCommitSha + ')' : '')) : 'ยังไม่ได้ตั้งค่า';
+      }
+    }
+
+    if (json.cacheStats) {
+      applyCacheStatsUI(json.cacheStats);
+    }
+  }
+
+  async function fetchMobileServerStatus(showFeedback, probeDrive) {
+    var refreshBtn = document.getElementById('mRefreshSystemBtn');
+    var probeBtn = document.getElementById('mProbeDriveBtn');
+    if (refreshBtn) refreshBtn.classList.add('spinning');
+    if (probeDrive && probeBtn) probeBtn.disabled = true;
+    try {
+      var sp = new URLSearchParams(window.location.search || '');
+      if (probeDrive) sp.set('probe_drive', '1');
+      var qs = sp.toString();
+      var t0 = performance.now();
+      var res = await fetch('/api/server-status' + (qs ? '?' + qs : ''), { cache: 'no-store' });
+      var rttMs = Math.max(1, Math.round(performance.now() - t0));
+      if (!res.ok) return;
+      var json = await res.json();
+      __mClientPingSamples.push(rttMs);
+      if (__mClientPingSamples.length > 14) __mClientPingSamples.shift();
+      applyServerStatusUI(json, rttMs);
+      if (probeDrive && json.driveProbe && typeof window.showToast === 'function') {
+        window.showToast(json.driveProbe.message || (json.driveProbe.ok ? 'เชื่อมต่อ Google Drive สำเร็จ' : 'ตรวจสอบ Google Drive ไม่สำเร็จ'), json.driveProbe.ok ? 'success' : 'danger');
+      } else if (showFeedback && typeof window.showToast === 'function') {
+        window.showToast('อัปเดตสถานะระบบล่าสุดเรียบร้อย', 'info');
+      }
+    } catch (_) {
+      if (showFeedback && typeof window.showToast === 'function') {
+        window.showToast('ไม่สามารถดึงสถานะระบบได้ในขณะนี้', 'danger');
+      }
+    } finally {
+      if (refreshBtn) refreshBtn.classList.remove('spinning');
+      if (probeBtn) probeBtn.disabled = false;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    try {
+      var sp = new URLSearchParams(window.location.search);
+      var changed = false;
+      var modalEl = document.getElementById('profileModal');
+      if (sp.get('open_profile') === '1' && modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        sp.delete('open_profile');
+        changed = true;
+      }
+
+      if (changed) {
+        var qs = sp.toString();
+        history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || ''));
+      }
+    } catch (_) {}
+
+    inspectBrowserCaches();
+
+    if (document.getElementById('systemHealthCard')) {
+      setTimeout(function() {
+        if (!document.hidden) fetchMobileServerStatus(false, false);
+      }, 1200);
+      setInterval(function() {
+        if (!document.hidden) fetchMobileServerStatus(false, false);
+      }, 30000);
+      document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) fetchMobileServerStatus(false, false);
+      });
+    }
+
+    var refreshBtn = document.getElementById('mRefreshSystemBtn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', function() { fetchMobileServerStatus(true, false); });
+    }
+    var modalRefreshBtn = document.getElementById('mModalRefreshBtn');
+    if (modalRefreshBtn) {
+      modalRefreshBtn.addEventListener('click', function() { fetchMobileServerStatus(true, false); });
+    }
+    var probeDriveBtn = document.getElementById('mProbeDriveBtn');
+    if (probeDriveBtn) {
+      probeDriveBtn.addEventListener('click', function() { fetchMobileServerStatus(true, true); });
+    }
+
+    var confirmCacheBtn = document.getElementById('mConfirmClearCacheBtn');
+    if (confirmCacheBtn) {
+      confirmCacheBtn.addEventListener('click', async function() {
+        var origHtml = confirmCacheBtn.innerHTML;
+        confirmCacheBtn.disabled = true;
+        confirmCacheBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังล้าง...';
+        try {
+          var clearHeaders = {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          };
+          try {
+            var sid = sessionStorage.getItem('dpmpry_sid') || '';
+            if (sid) clearHeaders['X-Session-Id'] = sid;
+          } catch (_) {}
+          var res = await fetch('/api/cache-clear' + (window.location.search || ''), { method: 'POST', credentials: 'same-origin', headers: clearHeaders });
+          var json = await res.json();
+          var browserCleared = await clearBrowserCaches();
+
+          var modalEl = document.getElementById('cacheConfirmModal');
+          if (modalEl && window.bootstrap) {
+            var inst = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+            inst.hide();
+          }
+
+          if (json && json.success) {
+            if (json.cacheStats) applyCacheStatsUI(json.cacheStats);
+            await fetchMobileServerStatus(false);
+            var extraBrowser = browserCleared > 0 ? ' + Browser Cache ' + browserCleared + ' ชุด' : '';
+            var summaryMsg = (json.message || 'ล้าง Cache ระบบเรียบร้อยแล้ว') + extraBrowser;
+            if (typeof window.showToast === 'function') {
+              window.showToast(summaryMsg, 'success');
+            }
+          } else {
+            if (typeof window.showToast === 'function') {
+              window.showToast((json && json.message) || 'ไม่สามารถล้าง Cache ระบบได้', 'danger');
+            }
+          }
+        } catch (_) {
+          if (typeof window.showToast === 'function') {
+            window.showToast('เกิดข้อผิดพลาดในการเชื่อมต่อเพื่อล้าง Cache', 'danger');
+          }
+        } finally {
+          confirmCacheBtn.disabled = false;
+          confirmCacheBtn.innerHTML = origHtml;
+        }
+      });
+    }
+
+    var cardProbeBtn = document.getElementById('mCardProbeDriveBtn');
+    if (cardProbeBtn) {
+      cardProbeBtn.addEventListener('click', function() {
+        fetchMobileServerStatus(true, true);
+      });
+    }
+
+    async function executeMobileRebootRequest(mode) {
+      try {
+        var url = '/api/system/reboot' + (window.location.search || '');
+        var headers = {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        };
+        try {
+          var sid = sessionStorage.getItem('dpmpry_sid') || '';
+          if (sid) headers['X-Session-Id'] = sid;
+        } catch (_) {}
+        var res = await fetch(url, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: headers,
+          body: JSON.stringify({ mode: mode === 'app' ? 'app' : 'os' })
+        });
+        var json = await res.json().catch(function() { return {}; });
+        if (res.ok && json && json.success) {
+          return {
+            ok: true,
+            rebootType: json.rebootType || (mode === 'app' ? 'app' : 'os'),
+            message: json.message || 'ส่งคำสั่ง Reboot เซิร์ฟเวอร์เรียบร้อยแล้ว'
+          };
+        }
+        return {
+          ok: false,
+          needsSudoers: Boolean(json && json.needsSudoers),
+          setupCommand: (json && json.setupCommand) || '',
+          currentUser: (json && json.currentUser) || '',
+          osName: (json && json.osName) || 'AlmaLinux',
+          message: (json && json.message) || 'ไม่สามารถสั่ง Reboot เซิร์ฟเวอร์ได้'
+        };
+      } catch (_) {
+        return {
+          ok: false,
+          message: 'เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์'
+        };
+      }
+    }
+
+    function showMobileRebootProgressModal(rebootType) {
+      var isAppRestart = rebootType === 'app';
+      var totalSec = isAppRestart ? 8 : 45;
+      var modalTitle = document.getElementById('mRebootModalTitle');
+      var modalCloseBtn = document.getElementById('mRebootModalCloseBtn');
+      var modalBody = document.getElementById('mRebootModalBody');
+      var modalFoot = document.getElementById('mRebootModalFoot');
+      var modalEl = document.getElementById('mRebootConfirmModal');
+
+      if (modalTitle) {
+        modalTitle.innerHTML = '<i class="bi bi-arrow-repeat me-2"></i>' + (isAppRestart ? 'กำลังรีสตาร์ท Node.js App' : 'กำลัง Reboot เซิร์ฟเวอร์');
+      }
+      if (modalCloseBtn) modalCloseBtn.style.display = 'none';
+      if (modalBody && modalFoot) {
+        modalFoot.style.display = 'none';
+        modalBody.innerHTML = `
+          <div style="text-align:center;padding:1.25rem 0.5rem;">
+            <div class="spinner-border text-danger mb-3" style="width:2.8rem;height:2.8rem;" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+            <h6 id="mRebootProgressHeading" style="color:var(--text-primary);font-weight:700;margin-bottom:6px;"></h6>
+            <p style="color:var(--text-muted);font-size:.8rem;line-height:1.5;margin-bottom:12px;">
+              ระบบกำลังเริ่มการทำงานใหม่ กรุณารอสักครู่<br>
+              จะตรวจสอบสถานะการเชื่อมต่อใหม่อัตโนมัติใน <strong id="mRebootCountdown">${totalSec}</strong> วินาที
+            </p>
+            <div class="progress" style="height:6px;border-radius:4px;overflow:hidden;background:rgba(220,38,38,0.15);">
+              <div id="mRebootProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" style="width:0%;transition:width 1s linear;"></div>
+            </div>
+          </div>
+        `;
+        var heading = document.getElementById('mRebootProgressHeading');
+        if (heading) {
+          heading.textContent = isAppRestart ? 'กำลังรีสตาร์ท Node.js / Passenger...' : 'กำลัง Reboot เครื่องเซิร์ฟเวอร์ AlmaLinux...';
+        }
+
+        if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+          var inst = window.bootstrap.Modal.getOrCreateInstance(modalEl, { backdrop: 'static', keyboard: false });
+          inst.show();
+        }
+
+        var countdown = totalSec;
+        var countdownEl = document.getElementById('mRebootCountdown');
+        var progressBar = document.getElementById('mRebootProgressBar');
+
+        var timer = setInterval(function() {
+          countdown--;
+          if (countdownEl) countdownEl.textContent = String(Math.max(0, countdown));
+          if (progressBar) {
+            var pct = Math.min(100, Math.round(((totalSec - countdown) / totalSec) * 100));
+            progressBar.style.width = pct + '%';
+          }
+
+          if (countdown <= 0) {
+            clearInterval(timer);
+            var pollTimer = setInterval(async function() {
+              try {
+                var check = await fetch('/healthz?_=' + Date.now(), { cache: 'no-store' });
+                if (check.ok) {
+                  clearInterval(pollTimer);
+                  if (typeof window.showToast === 'function') {
+                    window.showToast('เซิร์ฟเวอร์ออนไลน์แล้ว กำลังรีโหลดหน้าเว็บ...', 'success');
+                  }
+                  setTimeout(function() { window.location.reload(); }, 1200);
+                }
+              } catch (_) {}
+            }, 3000);
+          }
+        }, 1000);
+      }
+    }
+
+    function showMobileAlmaLinuxSudoersHelper(result) {
+      var modalTitle = document.getElementById('mRebootModalTitle');
+      var modalCloseBtn = document.getElementById('mRebootModalCloseBtn');
+      var modalBody = document.getElementById('mRebootModalBody');
+      var modalFoot = document.getElementById('mRebootModalFoot');
+      var modalEl = document.getElementById('mRebootConfirmModal');
+      if (!modalBody || !modalFoot) return;
+
+      if (modalTitle) {
+        modalTitle.innerHTML = '<i class="bi bi-shield-lock-fill me-2"></i>ต้องอนุญาตสิทธิ์ Reboot บน AlmaLinux';
+      }
+      if (modalCloseBtn) modalCloseBtn.style.display = '';
+      modalBody.textContent = '';
+
+      var wrap = document.createElement('div');
+      wrap.style.textAlign = 'left';
+
+      var desc = document.createElement('p');
+      desc.style.cssText = 'font-size:.84rem;line-height:1.55;color:var(--text-primary);margin-bottom:.7rem;';
+      desc.textContent = result.message || 'AlmaLinux ปฏิเสธคำสั่ง reboot เนื่องจากยังไม่ตั้งค่า sudo NOPASSWD';
+      wrap.appendChild(desc);
+
+      if (result.setupCommand) {
+        var lbl = document.createElement('div');
+        lbl.style.cssText = 'font-size:.76rem;font-weight:600;color:var(--text-muted);margin-bottom:.35rem;';
+        lbl.textContent = 'คำสั่งตั้งค่าครั้งเดียวผ่าน SSH (รันด้วย root/sudo):';
+        wrap.appendChild(lbl);
+
+        var pre = document.createElement('pre');
+        pre.style.cssText = 'font-size:.72rem;line-height:1.45;padding:.6rem .7rem;border-radius:8px;background:rgba(15,23,42,.06);border:1px solid var(--border-color,#e2e8f0);white-space:pre-wrap;word-break:break-all;margin-bottom:.6rem;';
+        pre.textContent = result.setupCommand;
+        wrap.appendChild(pre);
+
+        var copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'tb-btn tb-btn-ghost tb-btn-sm';
+        copyBtn.innerHTML = '<i class="bi bi-clipboard"></i> คัดลอกคำสั่ง SSH';
+        copyBtn.addEventListener('click', function() {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(result.setupCommand).then(function() {
+              if (typeof window.showToast === 'function') {
+                window.showToast('คัดลอกคำสั่งตั้งค่า sudoers แล้ว', 'success');
+              }
+            }).catch(function() {});
+          }
+        });
+        wrap.appendChild(copyBtn);
+      }
+
+      modalBody.appendChild(wrap);
+      modalFoot.style.display = 'flex';
+      modalFoot.textContent = '';
+
+      var closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'tb-btn tb-btn-ghost tb-btn-sm';
+      closeBtn.setAttribute('data-bs-dismiss', 'modal');
+      closeBtn.textContent = 'ปิด';
+
+      var appRestartBtn = document.createElement('button');
+      appRestartBtn.type = 'button';
+      appRestartBtn.className = 'tb-btn tb-btn-primary tb-btn-sm';
+      appRestartBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> รีสตาร์ท Node.js แทน';
+      appRestartBtn.addEventListener('click', async function() {
+        appRestartBtn.disabled = true;
+        appRestartBtn.textContent = 'กำลังรีสตาร์ท...';
+        var appRes = await executeMobileRebootRequest('app');
+        if (appRes.ok) {
+          if (typeof window.showToast === 'function') {
+            window.showToast(appRes.message, 'success');
+          }
+          showMobileRebootProgressModal('app');
+        } else {
+          if (typeof window.showToast === 'function') {
+            window.showToast(appRes.message || 'ไม่สามารถรีสตาร์ท Node.js ได้', 'danger');
+          }
+          appRestartBtn.disabled = false;
+          appRestartBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> รีสตาร์ท Node.js แทน';
+        }
+      });
+
+      modalFoot.appendChild(closeBtn);
+      modalFoot.appendChild(appRestartBtn);
+
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    }
+
+    function openMobileRebootDialog() {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          title: 'ยืนยันการ Reboot เซิร์ฟเวอร์?',
+          html: `
+            <div style="font-size:.92rem;line-height:1.55;margin-bottom:.75rem">
+              คุณต้องการรีบูตเซิร์ฟเวอร์ระบบตอนนี้ใช่หรือไม่?
+            </div>
+            <div style="font-size:.79rem;color:var(--text-muted,#64748b);background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.2);border-radius:10px;padding:.6rem .8rem;line-height:1.5">
+              การ Reboot จะทำให้ระบบหยุดให้บริการชั่วคราวประมาณ 1 - 2 นาที และผู้ใช้งานจะไม่สามารถเข้าถึงเว็บไซต์ได้ระหว่างการรีบูต
+            </div>
+          `,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#dc2626',
+          cancelButtonColor: '#64748b',
+          confirmButtonText: 'ใช่, Reboot เซิร์ฟเวอร์',
+          cancelButtonText: 'ยกเลิก',
+          reverseButtons: true,
+          focusCancel: true,
+          showLoaderOnConfirm: true,
+          allowOutsideClick: function() { return !Swal.isLoading(); },
+          preConfirm: async function() {
+            var result = await executeMobileRebootRequest('os');
+            if (!result.ok) {
+              if (result.needsSudoers) {
+                return result;
+              }
+              Swal.showValidationMessage(result.message || 'ไม่สามารถสั่ง Reboot เซิร์ฟเวอร์ได้');
+              return false;
+            }
+            return result;
+          }
+        }).then(function(res) {
+          if (res.isConfirmed && res.value) {
+            if (res.value.needsSudoers) {
+              showMobileAlmaLinuxSudoersHelper(res.value);
+              return;
+            }
+            if (typeof window.showToast === 'function') {
+              window.showToast(res.value.message || 'ส่งคำสั่ง Reboot เซิร์ฟเวอร์เรียบร้อยแล้ว', 'success');
+            }
+            showMobileRebootProgressModal(res.value.rebootType || 'os');
+          }
+        });
+        return;
+      }
+
+      var modalEl = document.getElementById('mRebootConfirmModal');
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    }
+
+    window.confirmMobileServerReboot = function(fromSystemModal) {
+      var sysModalEl = document.getElementById('systemModal');
+      if (fromSystemModal && sysModalEl && sysModalEl.classList.contains('show') && window.bootstrap && window.bootstrap.Modal) {
+        var sysInst = window.bootstrap.Modal.getInstance(sysModalEl);
+        if (sysInst) {
+          var opened = false;
+          var launchAfterHide = function() {
+            if (opened) return;
+            opened = true;
+            openMobileRebootDialog();
+          };
+          sysModalEl.addEventListener('hidden.bs.modal', launchAfterHide, { once: true });
+          sysInst.hide();
+          setTimeout(launchAfterHide, 350);
+          return;
+        }
+      }
+      openMobileRebootDialog();
+    };
+
+    var mConfirmRebootBtn = document.getElementById('mConfirmRebootBtn');
+    if (mConfirmRebootBtn) {
+      mConfirmRebootBtn.addEventListener('click', async function() {
+        mConfirmRebootBtn.disabled = true;
+        mConfirmRebootBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> กำลังส่งคำสั่ง...';
+
+        var result = await executeMobileRebootRequest('os');
+        if (result.ok) {
+          if (typeof window.showToast === 'function') {
+            window.showToast(result.message || 'ส่งคำสั่ง Reboot เซิร์ฟเวอร์เรียบร้อยแล้ว', 'success');
+          }
+          showMobileRebootProgressModal(result.rebootType || 'os');
+        } else if (result.needsSudoers) {
+          showMobileAlmaLinuxSudoersHelper(result);
+        } else {
+          if (typeof window.showToast === 'function') {
+            window.showToast(result.message || 'ไม่สามารถสั่ง Reboot เซิร์ฟเวอร์ได้', 'danger');
+          }
+          mConfirmRebootBtn.disabled = false;
+          mConfirmRebootBtn.innerHTML = '<i class="bi bi-power"></i> ใช่, Reboot เซิร์ฟเวอร์';
+        }
+      });
+    }
+  });
+})();
+</script>
+<%- include('partials/dashboard_footer') %>
+</body>
+</html>

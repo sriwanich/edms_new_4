@@ -1,0 +1,57 @@
+<%
+  const _seoBrand = (typeof siteBrand !== 'undefined' && siteBrand) ? siteBrand : {
+    title: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)',
+    subtitle: 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง',
+    shortSubtitle: 'สนง.ปภ.จังหวัดระยอง',
+  };
+  const _seoOrigin = (typeof requestOrigin !== 'undefined' && requestOrigin)
+    ? String(requestOrigin).replace(/\/+$/, '')
+    : '';
+  const _seoCanonical = (typeof seoPath !== 'undefined' && seoPath && _seoOrigin)
+    ? (_seoOrigin + seoPath)
+    : ((typeof canonicalUrl !== 'undefined' && canonicalUrl) ? String(canonicalUrl) : '');
+  const _seoTitle = (typeof seoTitle !== 'undefined' && seoTitle)
+    ? String(seoTitle)
+    : (_seoBrand.title + ' — ' + _seoBrand.subtitle);
+  const _seoDesc = (typeof seoDescription !== 'undefined' && seoDescription)
+    ? String(seoDescription)
+    : (_seoBrand.title + ' ' + _seoBrand.subtitle + ' ติดตามตารางภารกิจ นัดหมายราชการ และปฏิทินการปฏิบัติงานแบบเรียลไทม์');
+  const _seoImgPath = (typeof seoImage !== 'undefined' && seoImage) ? String(seoImage) : '/images/icon-512x512.png';
+  const _seoImgUrl = _seoImgPath.startsWith('http') ? _seoImgPath : (_seoOrigin ? _seoOrigin + _seoImgPath : _seoImgPath);
+  const _seoRobots = (typeof seoRobots !== 'undefined' && seoRobots) ? String(seoRobots) : 'index, follow';
+  const _skipDesc = typeof skipDescription !== 'undefined' && Boolean(skipDescription);
+  const _includeSchema = typeof includeSchema !== 'undefined' && Boolean(includeSchema);
+%>
+<% if (!_skipDesc) { %><meta name="description" content="<%= _seoDesc %>"><% } %>
+<meta name="robots" content="<%= _seoRobots %>">
+<% if (_seoCanonical) { %><link rel="canonical" href="<%= _seoCanonical %>"><% } %>
+<meta property="og:type" content="website">
+<meta property="og:locale" content="th_TH">
+<meta property="og:site_name" content="<%= _seoBrand.shortSubtitle %>">
+<meta property="og:title" content="<%= _seoTitle %>">
+<meta property="og:description" content="<%= _seoDesc %>">
+<% if (_seoCanonical) { %><meta property="og:url" content="<%= _seoCanonical %>"><% } %>
+<meta property="og:image" content="<%= _seoImgUrl %>">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="<%= _seoTitle %>">
+<meta name="twitter:description" content="<%= _seoDesc %>">
+<meta name="twitter:image" content="<%= _seoImgUrl %>">
+<% if (_includeSchema) {
+  const _schemaObj = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: _seoBrand.title,
+    alternateName: _seoBrand.shortSubtitle,
+    description: _seoDesc,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'All',
+    inLanguage: 'th-TH',
+    ...(_seoCanonical ? { url: _seoCanonical } : {}),
+    publisher: {
+      '@type': 'GovernmentOrganization',
+      name: _seoBrand.subtitle,
+    },
+  };
+%>
+<script type="application/ld+json"><%- JSON.stringify(_schemaObj).replace(/</g, '\\u003c') %></script>
+<% } %>

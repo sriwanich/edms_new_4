@@ -1,0 +1,4201 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %> — <%= typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง' %></title>
+<%- include('partials/seo_meta', {
+  seoTitle: (typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)') + ' — ' + (typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง'),
+  seoDescription: (typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)') + ' ' + (typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง') + ' ตรวจสอบกำหนดการประชุม ภารกิจ และการปฏิบัติงานประจำวัน',
+  seoPath: '/desktop',
+  includeSchema: true
+}) %>
+<meta name="author" content="นายณัฐพันธุ์ ศรีวนิช ฝ่ายป้องกันและปฏิบัติการ">
+<meta name="copyright" content="© 2024 นายณัฐพันธุ์ ศรีวนิช">
+<link rel="icon" href="/favicon.ico">
+<%- include('partials/pwa_head') %>
+<meta name="theme-color" content="#fafafa">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="desktop" crossorigin="anonymous"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+</noscript>
+<%- include('partials/dashboard_styles') %>
+
+<style>
+:root {
+  --pub-muted: #475569;
+  --pub-subtle-bg: rgba(15, 23, 42, 0.035);
+  --pub-row-hover: rgba(30, 111, 217, 0.055);
+  --pub-today-surface: rgba(220, 38, 38, 0.045);
+  --pub-tomorrow-surface: rgba(30, 111, 217, 0.045);
+}
+[data-theme="dark"] {
+  --pub-muted: rgba(226, 232, 240, 0.72);
+  --pub-subtle-bg: rgba(255, 255, 255, 0.04);
+  --pub-row-hover: rgba(56, 194, 255, 0.075);
+  --pub-today-surface: rgba(239, 68, 68, 0.10);
+  --pub-tomorrow-surface: rgba(56, 194, 255, 0.09);
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 1.25rem clamp(.95rem, 1.65vw, 1.75rem) 1cm;
+  position: relative;
+  z-index: 1;
+}
+.pub-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: .83rem;
+  font-weight: 600;
+  font-family: 'Anuphan', sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s var(--ease-out), border-color .16s var(--ease-out), color .16s var(--ease-out), transform .16s var(--ease-out);
+}
+.pub-action-btn.is-primary {
+  background: var(--brand-500);
+  color: #fff;
+  border: 1px solid var(--brand-500);
+  box-shadow: 0 4px 14px rgba(30, 111, 217, .24);
+}
+.pub-action-btn.is-primary:hover { background: var(--brand-600); border-color: var(--brand-600); color: #fff; transform: translateY(-1px); }
+.pub-action-btn.is-secondary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+.pub-action-btn.is-secondary:hover {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+  background: var(--bg-elevated);
+}
+[data-theme="dark"] .pub-action-btn.is-secondary:hover {
+  border-color: var(--accent-sky);
+  color: var(--accent-sky);
+}
+
+/* ── Today Status & Notification Bar ── */
+.pub-status-bar {
+  background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 1rem 1.35rem;
+  margin-bottom: 1.1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem 1.25rem;
+  flex-wrap: wrap;
+}
+.pub-status-bar.is-events {
+  background: var(--vc-surface);
+  border-color: var(--vc-border-strong);
+  box-shadow: none;
+}
+.pub-status-bar.is-done {
+  background: var(--vc-success-bg);
+  border-color: var(--vc-success-border);
+  box-shadow: none;
+}
+.pub-status-bar.is-empty {
+  background: var(--vc-surface);
+  border-color: var(--vc-border);
+  box-shadow: none;
+}
+.pub-today-status {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1 1 340px;
+}
+.pub-today-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+.pub-today-icon.is-events {
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+}
+.pub-today-icon.is-done {
+  background: var(--vc-success-solid);
+  color: #fff;
+}
+.pub-today-icon.is-empty {
+  background: var(--vc-surface-subtle);
+  color: var(--vc-text-muted);
+  border: 1px solid var(--vc-border);
+}
+.pub-today-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pub-today-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+.pub-today-title.is-events { color: #1e40af; }
+.pub-today-title.is-done { color: #065f46; }
+.pub-today-title.is-empty { color: #b91c1c; }
+[data-theme="dark"] .pub-today-title.is-events { color: #7dd3fc; }
+[data-theme="dark"] .pub-today-title.is-done { color: #6ee7b7; }
+[data-theme="dark"] .pub-today-title.is-empty { color: #fca5a5; }
+.pub-today-num {
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.pub-today-sub {
+  font-size: .83rem;
+  color: var(--pub-muted);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem .55rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.pub-today-sub strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.pub-status-actions {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.pub-notif-btn {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .88rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  transition: transform .16s var(--ease-out), border-color .16s var(--ease-out), background .16s var(--ease-out), color .16s var(--ease-out), box-shadow .16s var(--ease-out);
+}
+.pub-notif-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+  box-shadow: var(--shadow-md);
+}
+.pub-notif-btn:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+.pub-notif-btn.has-unread {
+  border-color: var(--vc-danger-border);
+  background: var(--vc-danger-bg);
+  color: var(--vc-danger);
+  box-shadow: none;
+}
+.pub-notif-btn.has-unread:hover {
+  border-color: var(--vc-danger);
+  color: var(--vc-danger);
+  box-shadow: none;
+}
+[data-theme="dark"] .pub-notif-btn:hover {
+  border-color: var(--vc-border-hover);
+  color: var(--vc-text);
+}
+.pub-notif-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--vc-surface-subtle);
+  color: var(--vc-text-secondary);
+  border: 1px solid var(--vc-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .92rem;
+  flex-shrink: 0;
+}
+.pub-notif-btn.has-unread .pub-notif-icon {
+  background: var(--vc-danger-solid);
+  border-color: var(--vc-danger-solid);
+  color: #fff;
+}
+.pub-notif-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: #dc2626;
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, .28);
+}
+.pub-notif-badge.is-zero {
+  background: var(--pub-subtle-bg);
+  color: var(--pub-muted);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  font-weight: 700;
+}
+
+/* ── Unified Search & Filter Bar ── */
+.pub-toolbar-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  padding: .75rem 1rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem .9rem;
+  flex-wrap: wrap;
+}
+.pub-search-box {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+.pub-search-box > .bi-search {
+  position: absolute;
+  left: .88rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pub-muted);
+  font-size: .88rem;
+  pointer-events: none;
+}
+.pub-search-input {
+  width: 100%;
+  height: 38px;
+  padding: .45rem 4rem .45rem 2.3rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .85rem;
+  outline: none;
+  transition: border-color .18s var(--ease-out), box-shadow .18s var(--ease-out);
+}
+.pub-search-input:focus {
+  border-color: var(--brand-500);
+  box-shadow: 0 0 0 3px rgba(30, 111, 217, .14);
+}
+[data-theme="dark"] .pub-search-input { background: rgba(10, 22, 40, .75); }
+[data-theme="dark"] .pub-search-input:focus {
+  border-color: var(--accent-sky);
+  box-shadow: 0 0 0 3px rgba(56, 194, 255, .16);
+}
+.pub-search-kbd {
+  position: absolute;
+  right: .6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--pub-subtle-bg);
+  color: var(--pub-muted);
+  font-size: .7rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.pub-search-box.has-value .pub-search-kbd { display: none; }
+.pub-search-clear {
+  position: absolute;
+  right: .42rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pub-muted);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pub-search-clear.visible { display: inline-flex; }
+.pub-search-clear:hover { background: rgba(100, 116, 139, .14); color: var(--text-primary); }
+
+.pub-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+}
+.pub-seg-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--pub-subtle-bg);
+  border: 1px solid var(--border);
+}
+[data-theme="dark"] .pub-seg-control {
+  background: rgba(5, 13, 26, .55);
+  border-color: var(--border-strong);
+}
+.pub-seg-btn {
+  padding: 5px 11px;
+  min-height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pub-muted);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .79rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background .15s, color .15s;
+}
+.pub-seg-btn:hover { color: var(--text-primary); }
+.pub-seg-btn.active {
+  background: var(--bg-elevated);
+  color: var(--brand-600);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .10);
+}
+[data-theme="dark"] .pub-seg-btn.active {
+  background: var(--brand-600);
+  color: #fff;
+}
+
+.pub-cat-select {
+  height: 38px;
+  padding: 0 2rem 0 .82rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .83rem;
+  font-weight: 500;
+  outline: none;
+  min-width: 170px;
+}
+[data-theme="dark"] .pub-cat-select { background: rgba(10, 22, 40, .75); }
+
+.pub-icon-toggle {
+  height: 38px;
+  padding: 0 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--pub-muted);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.pub-icon-toggle:hover {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .pub-icon-toggle:hover {
+  border-color: var(--accent-sky);
+  color: var(--accent-sky);
+}
+.pub-reset-btn {
+  display: none;
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, .32);
+}
+.pub-reset-btn.visible { display: inline-flex; }
+.pub-reset-btn:hover { background: rgba(220, 38, 38, .08); border-color: #dc2626; color: #b91c1c; }
+[data-theme="dark"] .pub-reset-btn { color: #fca5a5; border-color: rgba(248, 113, 113, .32); }
+
+.pub-result-count {
+  font-size: .8rem;
+  color: var(--pub-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 0 .25rem;
+  margin-left: auto;
+}
+.pub-result-count strong { color: var(--text-primary); }
+
+/* ── Full-Width Schedule Container ── */
+.pub-table-section {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ── Event Group Panels ── */
+.event-group {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: var(--r-md);
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  animation: groupReveal .32s var(--ease-out) both;
+}
+.event-group:last-of-type {
+  margin-bottom: 0;
+}
+@keyframes groupReveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.event-group.today {
+  border-color: rgba(220, 38, 38, .38);
+  box-shadow: 0 6px 24px rgba(220, 38, 38, .07), var(--shadow-sm);
+}
+
+.group-header {
+  padding: .82rem 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+  gap: .85rem;
+  cursor: pointer;
+  user-select: none;
+}
+.event-group.is-collapsed .group-header { border-bottom: none; }
+.event-group.is-collapsed .group-body { display: none; }
+.event-group.today .group-header {
+  background: linear-gradient(90deg, var(--pub-today-surface) 0%, var(--bg-elevated) 60%);
+}
+.event-group.tomorrow .group-header {
+  background: linear-gradient(90deg, var(--pub-tomorrow-surface) 0%, var(--bg-elevated) 60%);
+}
+
+.group-date {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+}
+.group-date-cal {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: rgba(30, 111, 217, .10);
+  border: 1px solid rgba(30, 111, 217, .18);
+  color: var(--brand-600);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+[data-theme="dark"] .group-date-cal {
+  background: rgba(56, 194, 255, .14);
+  border-color: rgba(56, 194, 255, .24);
+  color: var(--accent-sky);
+}
+.event-group.today .group-date-cal {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+.group-date-cal-day { font-size: .98rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.group-date-cal-mon { font-size: .62rem; font-weight: 600; margin-top: 2px; opacity: .9; }
+
+.group-date-text { min-width: 0; }
+.group-date-title {
+  font-size: .96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.group-date-sub {
+  font-size: .76rem;
+  color: var(--pub-muted);
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+}
+.group-day-flag {
+  font-weight: 700;
+  font-size: .76rem;
+}
+.group-day-flag.is-today { color: #dc2626; }
+.group-day-flag.is-tomorrow { color: var(--brand-600); }
+[data-theme="dark"] .group-day-flag.is-today { color: #fca5a5; }
+[data-theme="dark"] .group-day-flag.is-tomorrow { color: var(--accent-sky); }
+
+.group-meta-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .5rem .65rem;
+  flex-shrink: 0;
+}
+.group-cats-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .3rem .65rem;
+}
+.group-cat-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.group-cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.group-meta-sep {
+  width: 1px;
+  height: 14px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+.group-count {
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--pub-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.group-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--pub-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform .18s var(--ease-out), background .15s;
+}
+.group-collapse-btn:hover { background: var(--pub-subtle-bg); color: var(--text-primary); }
+.event-group.is-collapsed .group-collapse-btn i { transform: rotate(-90deg); }
+
+/* ── Structured Data Table ── */
+.pub-table-wrap { width: 100%; overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 720px; }
+.data-table thead tr {
+  background: var(--pub-subtle-bg);
+  border-bottom: 1px solid var(--border-strong);
+}
+[data-theme="dark"] .data-table thead tr { background: rgba(5, 13, 26, .48); }
+.data-table th {
+  padding: .68rem 1.15rem;
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--pub-muted);
+  letter-spacing: .02em;
+  text-align: center;
+  vertical-align: middle;
+  border: none;
+  white-space: nowrap;
+  user-select: none;
+}
+.data-table th.center { text-align: center; }
+.data-table th:nth-child(1), .data-table td:nth-child(1) { width: 176px; text-align: center; }
+.data-table th:nth-child(2), .data-table td:nth-child(2) { width: auto; }
+.data-table th:nth-child(3), .data-table td:nth-child(3) { width: 21%; }
+.data-table th:nth-child(4), .data-table td:nth-child(4) { width: 19%; }
+.data-table th:nth-child(5), .data-table td:nth-child(5) { width: 118px; text-align: center; }
+
+.data-table tbody tr {
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background .15s var(--ease-out);
+}
+.data-table tbody tr:nth-child(even) { background: rgba(15, 23, 42, 0.015); }
+[data-theme="dark"] .data-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.018); }
+.data-table tbody tr:last-child { border-bottom: none; }
+.data-table tbody tr:hover { background: var(--pub-row-hover); }
+.data-table td {
+  padding: .95rem 1.15rem;
+  vertical-align: top;
+  color: var(--text-primary);
+  font-size: .88rem;
+}
+.data-table td:nth-child(1) {
+  vertical-align: middle;
+  text-align: center;
+  padding: .9rem 1rem;
+}
+
+.time-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  margin: 0 auto;
+}
+.time-value {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 124px;
+  padding: .48rem .82rem;
+  border-radius: 10px;
+  background: var(--vc-surface-subtle);
+  border: 1px solid var(--vc-border);
+  color: var(--vc-text);
+  white-space: nowrap;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.data-table tbody tr:hover .time-value {
+  border-color: var(--vc-border-strong);
+  background: var(--vc-surface-hover);
+}
+.time-main-row {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  line-height: 1.05;
+}
+.time-digits {
+  font-family: var(--vc-font-mono);
+  font-size: 1.44rem;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--vc-text);
+}
+.time-unit {
+  font-family: var(--vc-font-sans);
+  font-size: .84rem;
+  font-weight: 600;
+  color: var(--vc-text-muted);
+}
+.time-end-sub {
+  font-family: var(--vc-font-sans);
+  font-size: .72rem;
+  font-weight: 500;
+  color: var(--vc-text-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.time-value.time-empty {
+  flex-direction: row;
+  gap: 6px;
+  min-width: 118px;
+  padding: .46rem .8rem;
+  font-size: .84rem;
+  font-weight: 500;
+  color: var(--vc-text-muted);
+  background: var(--vc-surface-subtle);
+  border-color: var(--vc-border);
+}
+.event-group.today .time-value:not(.time-empty) {
+  border-color: var(--vc-border-strong);
+  background: var(--vc-surface-subtle);
+}
+
+.countdown-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: .74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.countdown-badge.active { color: #047857; }
+.countdown-badge.upcoming { color: #b45309; }
+[data-theme="dark"] .countdown-badge.active { color: #6ee7b7; }
+[data-theme="dark"] .countdown-badge.upcoming { color: #fcd34d; }
+
+.event-title-wrap { min-width: 0; }
+.event-title {
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.45;
+  display: block;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.data-table tbody tr:hover .event-title { color: var(--brand-600); }
+[data-theme="dark"] .data-table tbody tr:hover .event-title { color: var(--accent-sky); }
+
+.event-inline-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .15rem .45rem;
+  margin-top: .32rem;
+  font-size: .76rem;
+  color: var(--pub-muted);
+  line-height: 1.45;
+}
+.event-inline-sep { opacity: .45; user-select: none; }
+
+.loc-cell {
+  font-size: .84rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.assignee-cell {
+  white-space: pre-line;
+  font-size: .83rem;
+  color: var(--text-primary);
+  line-height: 1.55;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.event-attachments-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: .45rem;
+}
+.event-attachments-row.is-multi {
+  gap: 6px 12px;
+}
+.event-att-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--brand-600);
+  text-decoration: none;
+  font-size: .78rem;
+  font-weight: 500;
+  line-height: 1.4;
+  transition: color .15s;
+}
+.event-att-link:hover {
+  color: var(--brand-700, var(--brand-500));
+  text-decoration: underline;
+  font-weight: 600;
+}
+.event-att-link i {
+  font-size: .8rem;
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .event-att-link { color: var(--accent-sky); }
+[data-theme="dark"] .event-att-link:hover { color: #93c5fd; }
+.doc-actions-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--brand-600);
+  text-decoration: none;
+  font-size: .74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  transition: background .16s, color .16s, border-color .16s;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.file-chip:hover {
+  background: var(--brand-500);
+  color: #fff;
+  border-color: var(--brand-500);
+}
+.file-chip i { font-size: .9rem; flex-shrink: 0; }
+.file-chip-size { font-size: .68rem; font-variant-numeric: tabular-nums; opacity: .82; }
+[data-theme="dark"] .file-chip { color: var(--accent-sky); }
+
+.detail-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: .74rem;
+  font-weight: 600;
+  background: transparent;
+  color: var(--pub-muted);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.detail-link-btn:hover {
+  background: var(--brand-500);
+  color: #fff;
+  border-color: var(--brand-500);
+}
+
+.sub-agenda-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--vc-warning-bg);
+  border: 1px solid var(--vc-warning-border);
+  color: var(--vc-warning);
+  font-size: 0.71rem;
+  font-weight: 600;
+  white-space: nowrap;
+  margin-top: 5px;
+}
+
+/* ── Empty State ── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5rem 2rem;
+  text-align: center;
+  gap: .8rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+}
+.empty-icon {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  color: var(--pub-muted);
+  border: 1px dashed var(--border-strong);
+}
+.empty-title { font-size: 1.02rem; font-weight: 700; color: var(--text-primary); }
+.empty-sub { font-size: .84rem; color: var(--pub-muted); }
+
+/* ── Floating Duty Status Dock ── */
+.fab-left-stack {
+  position: fixed;
+  bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
+  left: 1.2rem;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  z-index: 1040;
+  max-width: calc(100vw - 2.4rem);
+}
+@media print {
+  .fab-left-stack { display: none !important; }
+}
+.fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-size: .84rem;
+  font-weight: 600;
+  font-family: 'Anuphan', sans-serif;
+  color: #fff;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, .18);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+  transition: transform .18s var(--ease-out), box-shadow .18s var(--ease-out);
+}
+.fab:hover { transform: translateY(-2px); color: #fff; }
+.fab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.fab i { font-size: 1rem; flex-shrink: 0; }
+.fab-leave { background: var(--vc-danger-solid); }
+.fab-travel { background: var(--vc-warning-solid); }
+.badge-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  background: #fff;
+  color: #b91c1c;
+  border-radius: 6px;
+  font-size: .74rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.badge-count-travel { color: #b45309; }
+
+/* ── Modals ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 22, 40, .65);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 1.5rem;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .25s, visibility .25s;
+}
+.modal-overlay.open { opacity: 1; visibility: visible; }
+.modal-sheet {
+  background: var(--bg-surface);
+  border-radius: var(--r-lg);
+  width: 100%;
+  max-width: 980px;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-xl);
+  border: 1px solid var(--border-strong);
+  transform: translateY(20px) scale(.98);
+  transition: transform .3s var(--ease-out);
+}
+.modal-overlay.open .modal-sheet { transform: translateY(0) scale(1); }
+.modal-header {
+  padding: 1.25rem 1.75rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.2rem;
+  background: var(--bg-elevated);
+  flex-shrink: 0;
+}
+.modal-title {
+  font-size: 1.22rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.modal-meta {
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--brand-600);
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-theme="dark"] .modal-meta {
+  color: var(--accent-sky);
+}
+.modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1rem;
+  flex-shrink: 0;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.modal-close:hover { background: var(--accent-red); color: #fff; border-color: transparent; }
+.modal-body { padding: 1.45rem 1.6rem; overflow-y: auto; flex: 1; }
+.modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .95rem; }
+.detail-card {
+  padding: 1rem 1.15rem;
+  background: var(--bg-elevated);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+}
+.detail-card-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .76rem;
+  font-weight: 700;
+  color: var(--pub-muted);
+  margin-bottom: 6px;
+}
+.detail-card-label i { color: var(--brand-500); font-size: .92rem; }
+[data-theme="dark"] .detail-card-label i { color: var(--accent-sky); }
+.detail-card-value { font-size: .9rem; color: var(--text-primary); line-height: 1.55; word-break: normal; overflow-wrap: break-word; }
+
+/* Compact Report Table Layout in Modal */
+#eventModal .modal-sheet {
+  max-width: 920px;
+  width: min(920px, calc(100vw - 2.5rem));
+  max-height: 88vh;
+  border-radius: 16px;
+}
+.ev-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+.ev-report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+  text-align: left;
+  min-width: 760px;
+}
+.ev-report-table th {
+  background: var(--bg-base);
+  color: var(--text-secondary);
+  font-weight: 700;
+  padding: .75rem .95rem;
+  border-bottom: 2px solid var(--border-strong);
+  white-space: nowrap;
+  font-size: .82rem;
+  text-align: center;
+  vertical-align: middle;
+}
+.ev-report-table td {
+  padding: .85rem .95rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  vertical-align: top;
+  line-height: 1.5;
+}
+.ev-report-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.ev-tbl-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--brand-600);
+  white-space: nowrap;
+}
+[data-theme="dark"] .ev-tbl-time {
+  color: var(--accent-sky);
+}
+
+
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: .78rem;
+  font-weight: 700;
+}
+.status-normal { background: #d1fae5; color: #065f46; }
+.status-postponed { background: #fef3c7; color: #92400e; }
+.status-cancelled { background: #fee2e2; color: #991b1b; }
+[data-theme="dark"] .status-normal { background: rgba(6, 95, 70, .3); color: #6ee7b7; }
+[data-theme="dark"] .status-postponed { background: rgba(146, 64, 14, .3); color: #fcd34d; }
+[data-theme="dark"] .status-cancelled { background: rgba(153, 27, 27, .3); color: #fca5a5; }
+
+.file-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .85rem 1rem;
+  background: var(--bg-base);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  margin-top: .35rem;
+  transition: border-color .15s, background .15s;
+  text-decoration: none;
+}
+.file-preview-row:hover { background: var(--brand-50); border-color: var(--brand-500); }
+[data-theme="dark"] .file-preview-row:hover { background: rgba(56, 194, 255, .12); }
+.file-preview-row i { font-size: 1.75rem; color: var(--brand-500); flex-shrink: 0; }
+.file-preview-name { font-weight: 600; color: var(--text-primary); font-size: .86rem; word-break: normal; overflow-wrap: break-word; }
+.file-preview-size { font-size: .74rem; color: var(--pub-muted); margin-top: 2px; }
+.file-preview-dl { margin-left: auto; color: var(--brand-500); font-size: 1.1rem; flex-shrink: 0; }
+.modal-footer {
+  padding: 1rem 1.6rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+  gap: .65rem;
+  background: var(--bg-elevated);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.modal-footer.modal-footer-spaced {
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-footer-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.modal-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.gcal-sync-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: rgba(5, 150, 105, 0.12);
+  border: 1px solid rgba(5, 150, 105, 0.32);
+  color: #047857;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.25;
+  user-select: none;
+}
+[data-theme="dark"] .gcal-sync-status-badge {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(110, 231, 183, 0.36);
+  color: #6ee7b7;
+}
+.modal-btn {
+  padding: 8px 18px;
+  border-radius: var(--r-sm);
+  font-size: .85rem;
+  font-weight: 600;
+  font-family: 'Anuphan', sans-serif;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background .16s, border-color .16s;
+}
+.modal-btn-primary { background: var(--brand-500); color: #fff; }
+.modal-btn-primary:hover { background: var(--brand-600); }
+.modal-btn-ghost { background: var(--bg-base); color: var(--text-secondary); border: 1px solid var(--border-strong); }
+.modal-btn-ghost:hover { background: var(--bg-elevated); color: var(--text-primary); }
+
+/* Leave Modal */
+.leave-sheet { max-width: 760px; }
+.leave-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  margin-bottom: 1.1rem;
+  flex-wrap: wrap;
+}
+.leave-tab-btn {
+  flex: 1;
+  min-width: 110px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.leave-tab-btn:hover { color: var(--text-primary); background: rgba(15, 23, 42, .04); }
+[data-theme="dark"] .leave-tab-btn:hover { background: rgba(255, 255, 255, .06); }
+.leave-tab-btn.active[data-tab="all"] { background: var(--brand-500); color: #fff; }
+.leave-tab-btn.active[data-tab="leave"] { background: #dc2626; color: #fff; }
+.leave-tab-btn.active[data-tab="travel"] { background: #b45309; color: #fff; }
+.leave-tab-num { font-variant-numeric: tabular-nums; opacity: .9; }
+.leave-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-bottom: .5rem;
+  margin: .25rem 0 .8rem;
+  border-bottom: 1px solid var(--border-strong);
+  font-size: .92rem;
+  font-weight: 700;
+}
+.leave-section-head.is-leave { color: #b91c1c; }
+.leave-section-head.is-travel { color: #b45309; }
+[data-theme="dark"] .leave-section-head.is-leave { color: #fca5a5; }
+[data-theme="dark"] .leave-section-head.is-travel { color: #fcd34d; }
+.leave-section-head-sub { font-size: .8rem; font-weight: 500; color: var(--pub-muted); font-variant-numeric: tabular-nums; }
+.leave-card {
+  background: var(--bg-elevated);
+  border-radius: var(--r-sm);
+  padding: 1rem 1.15rem;
+  margin-bottom: .8rem;
+  border: 1px solid var(--border-strong);
+  transition: border-color .15s, background .15s;
+}
+.leave-card.is-leave     { border-color: rgba(225,29,72,.34); background: rgba(225,29,72,.055); }
+.leave-card.is-travel    { border-color: rgba(217,119,6,.36); background: rgba(217,119,6,.065); }
+.leave-card.lt-sick      { border-color: rgba(220,38,38,.38); background: rgba(220,38,38,.06); }
+.leave-card.lt-personal  { border-color: rgba(124,58,237,.36); background: rgba(124,58,237,.06); }
+.leave-card.lt-vacation  { border-color: rgba(13,148,136,.36); background: rgba(13,148,136,.065); }
+.leave-card.lt-maternity { border-color: rgba(219,39,119,.36); background: rgba(219,39,119,.06); }
+.leave-card.lt-travel-in { border-color: rgba(2,132,199,.36); background: rgba(14,165,233,.07); }
+.leave-card.lt-training  { border-color: rgba(79,70,229,.36); background: rgba(79,70,229,.06); }
+.leave-card.lt-fieldwork { border-color: rgba(5,150,105,.36); background: rgba(5,150,105,.065); }
+[data-theme="dark"] .leave-card.is-leave     { border-color: rgba(251,113,133,.42); background: rgba(251,113,133,.12); }
+[data-theme="dark"] .leave-card.is-travel    { border-color: rgba(251,191,36,.42); background: rgba(251,191,36,.12); }
+[data-theme="dark"] .leave-card.lt-sick      { border-color: rgba(248,113,113,.42); background: rgba(248,113,113,.12); }
+[data-theme="dark"] .leave-card.lt-personal  { border-color: rgba(167,139,250,.42); background: rgba(167,139,250,.12); }
+[data-theme="dark"] .leave-card.lt-vacation  { border-color: rgba(45,212,191,.42); background: rgba(45,212,191,.12); }
+[data-theme="dark"] .leave-card.lt-maternity { border-color: rgba(244,114,182,.42); background: rgba(244,114,182,.12); }
+[data-theme="dark"] .leave-card.lt-travel-in { border-color: rgba(56,189,248,.42); background: rgba(56,189,248,.12); }
+[data-theme="dark"] .leave-card.lt-training  { border-color: rgba(129,140,248,.42); background: rgba(129,140,248,.12); }
+[data-theme="dark"] .leave-card.lt-fieldwork { border-color: rgba(52,211,153,.42); background: rgba(52,211,153,.12); }
+.leave-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .75rem;
+  padding-bottom: .65rem;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.leave-card-person { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.leave-card-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--vc-border-strong);
+  flex-shrink: 0;
+}
+.leave-card-avatar-fallback {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  border: 1px solid var(--vc-primary-border);
+  font-weight: 700;
+  font-size: .9rem;
+}
+.leave-card-name { font-size: .94rem; font-weight: 700; color: var(--text-primary); line-height: 1.35; }
+.leave-card-pos { font-size: .78rem; color: var(--pub-muted); margin-top: 2px; }
+.leave-type-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.leave-type-label.is-leave     { background: rgba(225, 29, 72, .14); color: #be123c; }
+.leave-type-label.is-travel    { background: rgba(217, 119, 6, .16); color: #b45309; }
+.leave-type-label.lt-sick      { background: rgba(220, 38, 38, .14); color: #dc2626; }
+.leave-type-label.lt-personal  { background: rgba(124, 58, 237, .14); color: #6d28d9; }
+.leave-type-label.lt-vacation  { background: rgba(13, 148, 136, .14); color: #0f766e; }
+.leave-type-label.lt-maternity { background: rgba(219, 39, 119, .14); color: #be185d; }
+.leave-type-label.lt-travel-in { background: rgba(2, 132, 199, .14); color: #0369a1; }
+.leave-type-label.lt-training  { background: rgba(79, 70, 229, .14); color: #4338ca; }
+.leave-type-label.lt-fieldwork { background: rgba(5, 150, 105, .14); color: #047857; }
+[data-theme="dark"] .leave-type-label.is-leave     { background: rgba(251, 113, 133, .22); color: #fda4af; }
+[data-theme="dark"] .leave-type-label.is-travel    { background: rgba(251, 191, 36, .22); color: #fcd34d; }
+[data-theme="dark"] .leave-type-label.lt-sick      { background: rgba(248, 113, 113, .22); color: #fca5a5; }
+[data-theme="dark"] .leave-type-label.lt-personal  { background: rgba(167, 139, 250, .22); color: #c4b5fd; }
+[data-theme="dark"] .leave-type-label.lt-vacation  { background: rgba(45, 212, 191, .22); color: #5eead4; }
+[data-theme="dark"] .leave-type-label.lt-maternity { background: rgba(244, 114, 182, .22); color: #f9a8d4; }
+[data-theme="dark"] .leave-type-label.lt-travel-in { background: rgba(56, 189, 248, .22); color: #7dd3fc; }
+[data-theme="dark"] .leave-type-label.lt-training  { background: rgba(129, 140, 248, .22); color: #a5b4fc; }
+[data-theme="dark"] .leave-type-label.lt-fieldwork { background: rgba(52, 211, 153, .22); color: #6ee7b7; }
+.leave-row { display: flex; gap: .75rem; margin-top: .5rem; font-size: .84rem; line-height: 1.45; }
+.leave-row-label { color: var(--pub-muted); width: 105px; flex-shrink: 0; font-weight: 500; }
+.leave-row-val { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.leave-scroll { max-height: 58vh; overflow-y: auto; padding-right: 4px; }
+
+/* Notification Center */
+.notif-sheet {
+  max-width: 780px;
+  max-height: min(88vh, 840px);
+}
+.notif-sheet .modal-header {
+  padding: 1.1rem 1.45rem;
+  gap: .85rem;
+}
+.notif-sheet .modal-body {
+  padding: 1rem 1.45rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  overflow: hidden;
+}
+.notif-sheet .modal-footer {
+  padding: .85rem 1.45rem;
+}
+.notif-head-title-row {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+}
+.notif-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  flex-shrink: 0;
+}
+.notif-head-tool-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-base);
+  color: var(--text-secondary);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.notif-head-tool-btn:hover,
+.notif-head-tool-btn.active {
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+  background: rgba(30, 111, 217, .07);
+}
+[data-theme="dark"] .notif-head-tool-btn:hover,
+[data-theme="dark"] .notif-head-tool-btn.active {
+  border-color: var(--accent-sky);
+  color: var(--accent-sky);
+  background: rgba(56, 194, 255, .12);
+}
+
+.notif-control-card {
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.notif-status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem .9rem;
+  flex-wrap: wrap;
+  padding: .68rem .95rem;
+}
+.notif-status-info {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-width: 220px;
+  flex: 1;
+}
+.notif-status-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .98rem;
+  flex-shrink: 0;
+  background: rgba(30, 111, 217, .12);
+  color: var(--brand-600);
+}
+.notif-status-icon.active { background: rgba(16, 185, 129, .14); color: #059669; }
+.notif-status-icon.blocked { background: rgba(239, 68, 68, .14); color: #dc2626; }
+[data-theme="dark"] .notif-status-icon { background: rgba(56, 194, 255, .16); color: var(--accent-sky); }
+[data-theme="dark"] .notif-status-icon.active { background: rgba(52, 211, 153, .16); color: #6ee7b7; }
+[data-theme="dark"] .notif-status-icon.blocked { background: rgba(248, 113, 113, .16); color: #fca5a5; }
+.notif-status-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+}
+.notif-prefs-drawer {
+  display: flex;
+  align-items: center;
+  gap: .5rem 1rem;
+  flex-wrap: wrap;
+  padding: .65rem .95rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-base);
+  font-size: .79rem;
+}
+.notif-prefs-drawer.is-collapsed { display: none; }
+.notif-pref-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-weight: 500;
+  user-select: none;
+}
+.notif-pref-item input[type="checkbox"] {
+  accent-color: var(--brand-500);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.notif-controls-stack {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  flex-shrink: 0;
+}
+.notif-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  margin-bottom: 0;
+}
+.notif-tabs-bar .leave-tab-btn {
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  font-size: .81rem;
+  font-variant-numeric: tabular-nums;
+}
+.notif-tabs-bar .leave-tab-btn.active {
+  background: var(--brand-500);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(30, 111, 217, .22);
+}
+
+.notif-utility-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+  flex-wrap: wrap;
+}
+.notif-search-box {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+.notif-search-box i {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pub-muted);
+  font-size: .83rem;
+  pointer-events: none;
+}
+.notif-search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 30px 0 32px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .82rem;
+  outline: none;
+  transition: border-color .15s;
+}
+.notif-search-input:focus { border-color: var(--brand-500); }
+.notif-search-clear {
+  position: absolute;
+  right: 7px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--pub-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: none;
+  font-size: .82rem;
+}
+.notif-search-clear.visible { display: inline-flex; }
+
+.notif-utility-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+.notif-unread-toggle {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-base);
+  color: var(--text-secondary);
+  font-family: 'Anuphan', sans-serif;
+  font-size: .8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.notif-unread-toggle:hover {
+  border-color: var(--brand-500);
+  color: var(--text-primary);
+}
+.notif-unread-toggle.active {
+  background: rgba(30, 111, 217, .12);
+  border-color: var(--brand-500);
+  color: var(--brand-600);
+}
+[data-theme="dark"] .notif-unread-toggle.active {
+  background: rgba(56, 194, 255, .16);
+  border-color: var(--accent-sky);
+  color: var(--accent-sky);
+}
+
+.notif-scroll {
+  flex: 1 1 auto;
+  min-height: 180px;
+  overflow-y: auto;
+  padding-right: 4px;
+  overscroll-behavior: contain;
+}
+.notif-card {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: .9rem 1.05rem;
+  margin-bottom: .55rem;
+  display: flex;
+  align-items: flex-start;
+  gap: .9rem;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, opacity .15s;
+}
+.notif-card:last-child { margin-bottom: 0; }
+.notif-card:hover {
+  border-color: var(--brand-500);
+  background: var(--bg-elevated);
+}
+.notif-card.is-unread {
+  border-color: rgba(30, 111, 217, .38);
+  background: rgba(30, 111, 217, .045);
+}
+[data-theme="dark"] .notif-card.is-unread {
+  border-color: rgba(56, 194, 255, .40);
+  background: rgba(56, 194, 255, .075);
+}
+.notif-card.is-read { opacity: .86; }
+.notif-card.nt-ongoing       { border-color: rgba(2,132,199,.36); background: rgba(14,165,233,.07); }
+.notif-card.nt-soon-urgent   { border-color: rgba(220,38,38,.40); background: rgba(220,38,38,.065); }
+.notif-card.nt-soon          { border-color: rgba(234,88,12,.36); background: rgba(234,88,12,.07); }
+.notif-card.nt-updated       { border-color: rgba(217,119,6,.36); background: rgba(217,119,6,.075); }
+.notif-card.nt-created       { border-color: rgba(5,150,105,.36); background: rgba(5,150,105,.07); }
+.notif-card.nt-postponed     { border-color: rgba(124,58,237,.36); background: rgba(124,58,237,.065); }
+.notif-card.nt-cancelled     { border-color: rgba(225,29,72,.38); background: rgba(225,29,72,.065); }
+.notif-card.nt-restored      { border-color: rgba(13,148,136,.36); background: rgba(13,148,136,.07); }
+.notif-card.nt-leave-info     { border-color: rgba(79,70,229,.36); background: rgba(79,70,229,.065); }
+.notif-card.nt-leave-tomorrow { border-color: rgba(37,99,235,.36); background: rgba(37,99,235,.065); }
+.notif-card.nt-travel-start   { border-color: rgba(8,145,178,.36); background: rgba(8,145,178,.07); }
+.notif-card.nt-travel-tomorrow{ border-color: rgba(217,119,6,.36); background: rgba(217,119,6,.07); }
+.notif-card.nt-leave-end      { border-color: rgba(219,39,119,.36); background: rgba(219,39,119,.065); }
+.notif-card.nt-leave-expired  { border-color: rgba(100,116,139,.34); background: rgba(100,116,139,.07); }
+.notif-card.nt-leave-changed  { border-color: rgba(168,85,247,.36); background: rgba(168,85,247,.065); }
+.notif-card.nt-travel-changed { border-color: rgba(2,132,199,.36); background: rgba(2,132,199,.065); }
+[data-theme="dark"] .notif-card.nt-ongoing       { border-color: rgba(56,189,248,.42); background: rgba(56,189,248,.12); }
+[data-theme="dark"] .notif-card.nt-soon-urgent   { border-color: rgba(248,113,113,.44); background: rgba(248,113,113,.13); }
+[data-theme="dark"] .notif-card.nt-soon          { border-color: rgba(251,146,60,.42); background: rgba(251,146,60,.13); }
+[data-theme="dark"] .notif-card.nt-updated       { border-color: rgba(251,191,36,.42); background: rgba(251,191,36,.12); }
+[data-theme="dark"] .notif-card.nt-created       { border-color: rgba(52,211,153,.42); background: rgba(52,211,153,.12); }
+[data-theme="dark"] .notif-card.nt-postponed     { border-color: rgba(167,139,250,.42); background: rgba(167,139,250,.13); }
+[data-theme="dark"] .notif-card.nt-cancelled     { border-color: rgba(251,113,133,.44); background: rgba(251,113,133,.13); }
+[data-theme="dark"] .notif-card.nt-restored      { border-color: rgba(45,212,191,.42); background: rgba(45,212,191,.12); }
+[data-theme="dark"] .notif-card.nt-leave-info     { border-color: rgba(129,140,248,.42); background: rgba(129,140,248,.13); }
+[data-theme="dark"] .notif-card.nt-leave-tomorrow { border-color: rgba(96,165,250,.42); background: rgba(96,165,250,.12); }
+[data-theme="dark"] .notif-card.nt-travel-start   { border-color: rgba(34,211,238,.42); background: rgba(34,211,238,.12); }
+[data-theme="dark"] .notif-card.nt-travel-tomorrow{ border-color: rgba(251,191,36,.42); background: rgba(251,191,36,.12); }
+[data-theme="dark"] .notif-card.nt-leave-end      { border-color: rgba(244,114,182,.42); background: rgba(244,114,182,.12); }
+[data-theme="dark"] .notif-card.nt-leave-expired  { border-color: rgba(148,163,184,.38); background: rgba(148,163,184,.12); }
+[data-theme="dark"] .notif-card.nt-leave-changed  { border-color: rgba(192,132,252,.42); background: rgba(192,132,252,.12); }
+[data-theme="dark"] .notif-card.nt-travel-changed { border-color: rgba(56,189,248,.42); background: rgba(56,189,248,.12); }
+.notif-card-leading {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.notif-card-leading.sev-urgent,
+.notif-card-leading.sev-danger  { background: rgba(220, 38, 38, .11); color: #dc2626; }
+.notif-card-leading.sev-warning { background: rgba(217, 119, 6, .13); color: #b45309; }
+.notif-card-leading.sev-added   { background: rgba(5, 150, 105, .12); color: #059669; }
+.notif-card-leading.sev-info    { background: rgba(30, 111, 217, .11); color: var(--brand-600); }
+.notif-card-leading.nt-ongoing       { background: rgba(2,132,199,.14); color: #0369a1; }
+.notif-card-leading.nt-soon-urgent   { background: rgba(220,38,38,.14); color: #dc2626; }
+.notif-card-leading.nt-soon          { background: rgba(234,88,12,.14); color: #c2410c; }
+.notif-card-leading.nt-updated       { background: rgba(217,119,6,.15); color: #b45309; }
+.notif-card-leading.nt-created       { background: rgba(5,150,105,.14); color: #047857; }
+.notif-card-leading.nt-postponed     { background: rgba(124,58,237,.14); color: #6d28d9; }
+.notif-card-leading.nt-cancelled     { background: rgba(225,29,72,.14); color: #be123c; }
+.notif-card-leading.nt-restored      { background: rgba(13,148,136,.14); color: #0f766e; }
+.notif-card-leading.nt-leave-info     { background: rgba(79,70,229,.14); color: #4338ca; }
+.notif-card-leading.nt-leave-tomorrow { background: rgba(37,99,235,.14); color: #1d4ed8; }
+.notif-card-leading.nt-travel-start   { background: rgba(8,145,178,.14); color: #0e7490; }
+.notif-card-leading.nt-travel-tomorrow{ background: rgba(217,119,6,.15); color: #b45309; }
+.notif-card-leading.nt-leave-end      { background: rgba(219,39,119,.14); color: #be185d; }
+.notif-card-leading.nt-leave-expired  { background: rgba(100,116,139,.15); color: #475569; }
+.notif-card-leading.nt-leave-changed  { background: rgba(168,85,247,.14); color: #7e22ce; }
+.notif-card-leading.nt-travel-changed { background: rgba(2,132,199,.14); color: #0369a1; }
+[data-theme="dark"] .notif-card-leading.sev-urgent,
+[data-theme="dark"] .notif-card-leading.sev-danger  { background: rgba(248, 113, 113, .16); color: #fca5a5; }
+[data-theme="dark"] .notif-card-leading.sev-warning { background: rgba(251, 191, 36, .16); color: #fcd34d; }
+[data-theme="dark"] .notif-card-leading.sev-added   { background: rgba(52, 211, 153, .16); color: #6ee7b7; }
+[data-theme="dark"] .notif-card-leading.sev-info    { background: rgba(56, 194, 255, .16); color: var(--accent-sky); }
+[data-theme="dark"] .notif-card-leading.nt-ongoing       { background: rgba(56,189,248,.20); color: #7dd3fc; }
+[data-theme="dark"] .notif-card-leading.nt-soon-urgent   { background: rgba(248,113,113,.22); color: #fca5a5; }
+[data-theme="dark"] .notif-card-leading.nt-soon          { background: rgba(251,146,60,.20); color: #fdba74; }
+[data-theme="dark"] .notif-card-leading.nt-updated       { background: rgba(251,191,36,.20); color: #fcd34d; }
+[data-theme="dark"] .notif-card-leading.nt-created       { background: rgba(52,211,153,.20); color: #6ee7b7; }
+[data-theme="dark"] .notif-card-leading.nt-postponed     { background: rgba(167,139,250,.20); color: #c4b5fd; }
+[data-theme="dark"] .notif-card-leading.nt-cancelled     { background: rgba(251,113,133,.22); color: #fda4af; }
+[data-theme="dark"] .notif-card-leading.nt-restored      { background: rgba(45,212,191,.20); color: #5eead4; }
+[data-theme="dark"] .notif-card-leading.nt-leave-info     { background: rgba(129,140,248,.20); color: #a5b4fc; }
+[data-theme="dark"] .notif-card-leading.nt-leave-tomorrow { background: rgba(96,165,250,.20); color: #93c5fd; }
+[data-theme="dark"] .notif-card-leading.nt-travel-start   { background: rgba(34,211,238,.20); color: #67e8f9; }
+[data-theme="dark"] .notif-card-leading.nt-travel-tomorrow{ background: rgba(251,191,36,.20); color: #fcd34d; }
+[data-theme="dark"] .notif-card-leading.nt-leave-end      { background: rgba(244,114,182,.20); color: #f9a8d4; }
+[data-theme="dark"] .notif-card-leading.nt-leave-expired  { background: rgba(148,163,184,.20); color: #cbd5e1; }
+[data-theme="dark"] .notif-card-leading.nt-leave-changed  { background: rgba(192,132,252,.20); color: #d8b4fe; }
+[data-theme="dark"] .notif-card-leading.nt-travel-changed { background: rgba(56,189,248,.20); color: #7dd3fc; }
+
+.notif-card-body { min-width: 0; flex: 1; }
+.notif-card-kicker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin-bottom: 4px;
+}
+.notif-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .74rem;
+  font-weight: 700;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.notif-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(30, 111, 217, .12);
+  color: var(--brand-600);
+}
+.notif-status-text.sev-urgent,
+.notif-status-text.sev-danger { background: rgba(220, 38, 38, .14); color: #dc2626; }
+.notif-status-text.sev-warning { background: rgba(217, 119, 6, .15); color: #b45309; }
+.notif-status-text.sev-added { background: rgba(5, 150, 105, .14); color: #059669; }
+.notif-status-text.sev-info { background: rgba(30, 111, 217, .12); color: var(--brand-600); }
+.notif-status-text.nt-ongoing       { background: rgba(2,132,199,.15); color: #0369a1; }
+.notif-status-text.nt-soon-urgent   { background: rgba(220,38,38,.15); color: #dc2626; }
+.notif-status-text.nt-soon          { background: rgba(234,88,12,.15); color: #c2410c; }
+.notif-status-text.nt-updated       { background: rgba(217,119,6,.16); color: #b45309; }
+.notif-status-text.nt-created       { background: rgba(5,150,105,.15); color: #047857; }
+.notif-status-text.nt-postponed     { background: rgba(124,58,237,.15); color: #6d28d9; }
+.notif-status-text.nt-cancelled     { background: rgba(225,29,72,.15); color: #be123c; }
+.notif-status-text.nt-restored      { background: rgba(13,148,136,.15); color: #0f766e; }
+.notif-status-text.nt-leave-info     { background: rgba(79,70,229,.14); color: #4338ca; }
+.notif-status-text.nt-leave-tomorrow { background: rgba(37,99,235,.14); color: #1d4ed8; }
+.notif-status-text.nt-travel-start   { background: rgba(8,145,178,.15); color: #0e7490; }
+.notif-status-text.nt-travel-tomorrow{ background: rgba(217,119,6,.16); color: #b45309; }
+.notif-status-text.nt-leave-end      { background: rgba(219,39,119,.15); color: #be185d; }
+.notif-status-text.nt-leave-expired  { background: rgba(100,116,139,.16); color: #475569; }
+.notif-status-text.nt-leave-changed  { background: rgba(168,85,247,.15); color: #7e22ce; }
+.notif-status-text.nt-travel-changed { background: rgba(2,132,199,.15); color: #0369a1; }
+[data-theme="dark"] .notif-status-text { background: rgba(56, 194, 255, .18); color: var(--accent-sky); }
+[data-theme="dark"] .notif-status-text.sev-urgent,
+[data-theme="dark"] .notif-status-text.sev-danger { background: rgba(248, 113, 113, .20); color: #fca5a5; }
+[data-theme="dark"] .notif-status-text.sev-warning { background: rgba(251, 191, 36, .20); color: #fcd34d; }
+[data-theme="dark"] .notif-status-text.sev-added { background: rgba(52, 211, 153, .20); color: #6ee7b7; }
+[data-theme="dark"] .notif-status-text.sev-info { background: rgba(56, 194, 255, .18); color: var(--accent-sky); }
+[data-theme="dark"] .notif-status-text.nt-ongoing       { background: rgba(56,189,248,.20); color: #7dd3fc; }
+[data-theme="dark"] .notif-status-text.nt-soon-urgent   { background: rgba(248,113,113,.22); color: #fca5a5; }
+[data-theme="dark"] .notif-status-text.nt-soon          { background: rgba(251,146,60,.20); color: #fdba74; }
+[data-theme="dark"] .notif-status-text.nt-updated       { background: rgba(251,191,36,.20); color: #fcd34d; }
+[data-theme="dark"] .notif-status-text.nt-created       { background: rgba(52,211,153,.20); color: #6ee7b7; }
+[data-theme="dark"] .notif-status-text.nt-postponed     { background: rgba(167,139,250,.20); color: #c4b5fd; }
+[data-theme="dark"] .notif-status-text.nt-cancelled     { background: rgba(251,113,133,.22); color: #fda4af; }
+[data-theme="dark"] .notif-status-text.nt-restored      { background: rgba(45,212,191,.20); color: #5eead4; }
+[data-theme="dark"] .notif-status-text.nt-leave-info     { background: rgba(129,140,248,.20); color: #a5b4fc; }
+[data-theme="dark"] .notif-status-text.nt-leave-tomorrow { background: rgba(96,165,250,.20); color: #93c5fd; }
+[data-theme="dark"] .notif-status-text.nt-travel-start   { background: rgba(34,211,238,.20); color: #67e8f9; }
+[data-theme="dark"] .notif-status-text.nt-travel-tomorrow{ background: rgba(251,191,36,.20); color: #fcd34d; }
+[data-theme="dark"] .notif-status-text.nt-leave-end      { background: rgba(244,114,182,.20); color: #f9a8d4; }
+[data-theme="dark"] .notif-status-text.nt-leave-expired  { background: rgba(148,163,184,.20); color: #cbd5e1; }
+[data-theme="dark"] .notif-status-text.nt-leave-changed  { background: rgba(192,132,252,.20); color: #d8b4fe; }
+[data-theme="dark"] .notif-status-text.nt-travel-changed { background: rgba(56,189,248,.20); color: #7dd3fc; }
+
+.notif-kicker-sep { color: var(--pub-muted); opacity: .55; font-weight: 400; }
+.notif-kicker-time { color: var(--pub-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.notif-unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-500);
+  flex-shrink: 0;
+}
+[data-theme="dark"] .notif-unread-dot { background: var(--accent-sky); }
+.notif-unread-dot.nt-ongoing       { background: #0284c7; }
+.notif-unread-dot.nt-soon-urgent   { background: #dc2626; }
+.notif-unread-dot.nt-soon          { background: #ea580c; }
+.notif-unread-dot.nt-updated       { background: #d97706; }
+.notif-unread-dot.nt-created       { background: #059669; }
+.notif-unread-dot.nt-postponed     { background: #7c3aed; }
+.notif-unread-dot.nt-cancelled     { background: #e11d48; }
+.notif-unread-dot.nt-restored      { background: #0d9488; }
+.notif-unread-dot.nt-leave-info     { background: #4f46e5; }
+.notif-unread-dot.nt-leave-tomorrow { background: #2563eb; }
+.notif-unread-dot.nt-travel-start   { background: #0891b2; }
+.notif-unread-dot.nt-travel-tomorrow{ background: #d97706; }
+.notif-unread-dot.nt-leave-end      { background: #db2777; }
+.notif-unread-dot.nt-leave-expired  { background: #64748b; }
+.notif-unread-dot.nt-leave-changed  { background: #a855f7; }
+.notif-unread-dot.nt-travel-changed { background: #0284c7; }
+.notif-card-title {
+  font-weight: 700;
+  font-size: .93rem;
+  color: var(--text-primary);
+  line-height: 1.42;
+  margin: 0 0 3px;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.notif-card-sub {
+  font-size: .82rem;
+  color: var(--text-secondary);
+  line-height: 1.48;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.notif-card-meta {
+  font-size: .77rem;
+  color: var(--pub-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .55rem;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.notif-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.notif-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--pub-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .82rem;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.notif-icon-btn:hover { border-color: var(--brand-500); color: var(--brand-600); background: var(--bg-base); }
+.notif-icon-btn.is-danger:hover { border-color: #dc2626; color: #dc2626; }
+
+/* Toasts */
+.toast-stack { position: fixed; top: 1.25rem; right: 1.25rem; z-index: 9999; display: flex; flex-direction: column; gap: .6rem; pointer-events: none; }
+.toast {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  padding: .85rem 1.15rem;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  font-size: .85rem;
+  color: var(--text-primary);
+  pointer-events: all;
+  animation: toastIn .3s var(--ease-out) both;
+  max-width: 340px;
+}
+@keyframes toastIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.toast.out { animation: toastOut .25s var(--ease-out) forwards; }
+@keyframes toastOut { to { transform: translateX(110%); opacity: 0; } }
+.toast-icon { font-size: 1.2rem; flex-shrink: 0; }
+.toast-icon.success { color: var(--accent-green); }
+.toast-icon.warning { color: var(--accent-gold); }
+.toast-icon.info { color: var(--brand-500); }
+
+/* Responsive Breakpoints */
+@media (max-width: 1024px) {
+  .app-main { padding: 1.15rem 1.25rem 1cm; }
+}
+@media (max-width: 900px) {
+  .app-main { padding: 1rem .9rem 1cm; }
+  .fab-left-stack { bottom: .85rem; left: .85rem; right: .85rem; gap: .45rem; }
+  .fab { padding: 9px 14px; font-size: .82rem; min-height: 44px; }
+}
+@media (max-width: 768px) {
+  body { overflow-x: hidden; }
+  .pub-status-bar { padding: .75rem .9rem; gap: .65rem; }
+  .pub-status-actions { width: 100%; margin-left: 0; }
+  .pub-notif-btn { width: 100%; justify-content: center; min-height: 42px; }
+  .group-header { padding: .8rem 1rem; flex-wrap: wrap; gap: .6rem; }
+  .group-meta-right { width: 100%; justify-content: flex-start; }
+  .data-table { display: block; width: 100%; min-width: 0; }
+  .data-table thead { display: none; }
+  .data-table tbody { display: block; width: 100%; }
+  .data-table tbody tr {
+    display: block;
+    padding: .95rem 1rem;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .data-table th:nth-child(n), .data-table td:nth-child(n) {
+    width: 100% !important;
+    text-align: left !important;
+  }
+  .data-table td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .25rem;
+    padding: .35rem 0;
+    border: none;
+    font-size: .9rem;
+  }
+  .data-table td::before {
+    content: attr(data-label);
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--pub-muted);
+    letter-spacing: .03em;
+  }
+  .doc-actions-cell { flex-direction: row; align-items: center; }
+  .time-cell { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; text-align: left; margin: 0; gap: .6rem; }
+  .time-value { min-width: auto; padding: .38rem .75rem; }
+  .time-digits { font-size: 1.25rem; }
+  .modal-overlay { padding: 0; align-items: flex-end; }
+  .modal-sheet {
+    max-height: 92dvh;
+    border-radius: 20px 20px 0 0;
+  }
+  .notif-sheet .modal-header { padding: .95rem 1rem; }
+  .notif-sheet .modal-body { padding: .85rem 1rem 1rem; gap: .75rem; }
+  .notif-sheet .modal-footer { padding: .8rem 1rem; }
+  .notif-head-tool-btn span { display: none; }
+  .notif-head-tool-btn, .modal-close { width: 42px; height: 42px; padding: 0; justify-content: center; }
+  .notif-status-actions { width: 100%; }
+  .notif-status-actions .tb-btn { flex: 1 1 auto; min-height: 40px; justify-content: center; }
+  .notif-tabs-bar {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+  }
+  .notif-tabs-bar::-webkit-scrollbar { display: none; }
+  .notif-tabs-bar .leave-tab-btn {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 13px;
+    white-space: nowrap;
+  }
+  .notif-utility-row { flex-direction: column; align-items: stretch; }
+  .notif-search-box { flex: 1 1 auto; width: 100%; }
+  .notif-search-input { height: 42px; }
+  .notif-utility-actions { width: 100%; justify-content: space-between; }
+  .notif-unread-toggle { flex: 1 1 auto; justify-content: center; height: 42px; }
+  .notif-card { padding: .85rem; gap: .7rem; }
+  .notif-card-leading { width: 36px; height: 36px; }
+  .notif-icon-btn { width: 40px; height: 40px; }
+  .modal-header, .modal-body, .modal-footer { padding: 1rem 1.15rem; }
+  .modal-footer { flex-wrap: wrap; }
+  .modal-btn { min-height: 44px; flex: 1 1 auto; justify-content: center; }
+  .modal-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-group, .toast { animation: none !important; }
+  * { transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="toast-stack" id="toastStack"></div>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'ตารางกำหนดการสาธารณะ',
+  pageIcon: 'bi-calendar4-week',
+  activeNav: 'home',
+  showTodayStatus: false,
+  showNotificationBtn: false
+}) %>
+
+<main class="app-main">
+  <%
+    const _todayCount = typeof totalEvents !== 'undefined' ? Number(totalEvents) : 0;
+    const _doneCount = typeof completedEvents !== 'undefined' ? Number(completedEvents) : 0;
+    const _upcomingCount = typeof upcomingEvents !== 'undefined' && Array.isArray(upcomingEvents) ? upcomingEvents.length : 0;
+    const _statusKey = _todayCount > 0 ? 'is-events' : (_doneCount > 0 ? 'is-done' : 'is-empty');
+    const _statusIcon = _todayCount > 0 ? 'bi-calendar-check-fill' : (_doneCount > 0 ? 'bi-check-circle-fill' : 'bi-calendar-x-fill');
+  %>
+  <section class="pub-status-bar <%= _statusKey %>" aria-label="สถานะวาระงานวันนี้และการแจ้งเตือน">
+    <div class="pub-today-status">
+      <div class="pub-today-icon <%= _statusKey %>" aria-hidden="true">
+        <i class="bi <%= _statusIcon %>"></i>
+      </div>
+      <div class="pub-today-text">
+        <div class="pub-today-title <%= _statusKey %>">
+          <% if (_todayCount > 0) { %>
+            วันนี้มีวาระงาน <span class="pub-today-num"><%= _todayCount %></span> รายการ
+          <% } else if (_doneCount > 0) { %>
+            วาระงานวันนี้เสร็จสิ้นแล้ว <span class="pub-today-num">(<%= _doneCount %> รายการ)</span>
+          <% } else { %>
+            ไม่มีวาระงานในวันนี้
+          <% } %>
+        </div>
+        <div class="pub-today-sub">
+          <% if (typeof currentDateThai !== 'undefined' && currentDateThai) { %>
+            <span>ประจำ<%= currentDateThai %></span>
+          <% } %>
+          <% if (_upcomingCount > 0) { %>
+            <% if (typeof currentDateThai !== 'undefined' && currentDateThai) { %><span aria-hidden="true"></span><% } %>
+          <% } else if (_todayCount === 0 && _doneCount === 0) { %>
+            <% if (typeof currentDateThai !== 'undefined' && currentDateThai) { %><span aria-hidden="true">·</span><% } %>
+            <span>ยังไม่มีกำหนดการใหม่ในระบบ</span>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <% if (groupedEvents.length > 0) { %>
+  <section class="pub-toolbar-card" aria-label="แถบค้นหาและตัวกรอง">
+    <div class="pub-search-box" id="publicSearchBox">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <input type="text" id="publicSearchInput" class="pub-search-input" placeholder="ค้นหาเรื่อง, สถานที่, ประธาน, ผู้ปฏิบัติ, หน่วยงาน..." aria-label="ค้นหาวาระงาน">
+      <span class="pub-search-kbd" aria-hidden="true">/</span>
+      <button type="button" id="publicSearchClear" class="pub-search-clear" title="ล้างคำค้นหา" aria-label="ล้างคำค้นหา">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <div class="pub-filter-controls">
+      <div class="pub-seg-control" role="tablist" aria-label="กรองช่วงวัน">
+        <button type="button" class="pub-seg-btn pub-day-btn active" data-day="all">ทั้งหมด</button>
+        <button type="button" class="pub-seg-btn pub-day-btn" data-day="today">วันนี้</button>
+        <button type="button" class="pub-seg-btn pub-day-btn" data-day="tomorrow">พรุ่งนี้</button>
+        <button type="button" class="pub-seg-btn pub-day-btn" data-day="upcoming">วันถัดไป</button>
+      </div>
+
+      <select id="publicCategoryFilter" class="pub-cat-select" aria-label="กรองประเภทภารกิจ">
+        <option value="">ทุกประเภทภารกิจ</option>
+        <% (categories || []).forEach(function(c) { %>
+          <option value="<%= c.id %>"><%= c.name %></option>
+        <% }); %>
+      </select>
+
+      <button type="button" class="pub-icon-toggle pub-reset-btn" id="publicResetFiltersBtn" onclick="resetAllPublicFilters()">
+        <i class="bi bi-arrow-counterclockwise"></i>
+        <span>ล้างตัวกรอง</span>
+      </button>
+
+      <span class="pub-result-count" id="publicResultCount">แสดง <strong><%= upcomingEvents ? upcomingEvents.length : 0 %></strong> วาระ</span>
+    </div>
+  </section>
+  <% } %>
+
+  <div class="pub-table-section">
+      <% if (groupedEvents.length === 0) { %>
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-calendar-x"></i></div>
+          <div class="empty-title">ไม่มีกิจกรรมที่กำลังจะมาถึง</div>
+          <div class="empty-sub">ระบบจะแสดงกิจกรรมที่ยังไม่เลื่อนหรือยกเลิกในที่นี้</div>
+          <%
+            const _canAddEvDesk = typeof currentUser !== 'undefined' && currentUser && typeof can === 'function' && can('create_event');
+            const _canManageDesk = typeof currentUser !== 'undefined' && currentUser && (typeof canPage === 'function' ? canPage('page_manage') : (typeof can === 'function' && can('view_manage_events')));
+          %>
+          <% if (_canAddEvDesk || _canManageDesk) { %>
+            <a href="<%= _canAddEvDesk ? '/addEvent' : '/manage' %>" class="pub-action-btn is-primary" style="margin-top:.35rem">
+              <i class="bi bi-<%= _canAddEvDesk ? 'plus-lg' : 'calendar2-week' %>"></i> <%= _canAddEvDesk ? 'เพิ่มวาระงานใหม่' : 'จัดการวาระงาน' %>
+            </a>
+          <% } %>
+        </div>
+      <% } else { groupedEvents.forEach(group => { %>
+        <section class="event-group <%= group.isToday ? 'today' : (group.isTomorrow ? 'tomorrow' : '') %>"
+                 data-group-date="<%= group.date %>"
+                 data-group-today="<%= group.isToday ? '1' : '0' %>"
+                 data-group-tomorrow="<%= group.isTomorrow ? '1' : '0' %>">
+          <div class="group-header" onclick="toggleSingleGroup(this.parentElement, event)">
+            <div class="group-date">
+              <div class="group-date-cal" aria-hidden="true">
+                <% if (group.dayNum) { %>
+                  <span class="group-date-cal-day"><%= group.dayNum %></span>
+                  <span class="group-date-cal-mon"><%= group.shortMonth %></span>
+                <% } else { %>
+                  <i class="bi bi-calendar3"></i>
+                <% } %>
+              </div>
+              <div class="group-date-text">
+                <div class="group-date-title">
+                  <span><%= group.formattedDate %></span>
+                </div>
+                <% if (group.isToday || group.isTomorrow || group.holidayName) { %>
+                  <div class="group-date-sub">
+                    <% if (group.isToday) { %>
+                      <span class="group-day-flag is-today">วันนี้</span>
+                    <% } else if (group.isTomorrow) { %>
+                      <span class="group-day-flag is-tomorrow">พรุ่งนี้</span>
+                    <% } %>
+                    <% if ((group.isToday || group.isTomorrow) && group.holidayName) { %>
+                      <span aria-hidden="true">·</span>
+                    <% } %>
+                    <% if (group.holidayName) { %>
+                      <span><%= group.holidayName %></span>
+                    <% } %>
+                  </div>
+                <% } %>
+              </div>
+            </div>
+            <%
+              const groupCats = [];
+              const seenCatKeys = new Set();
+              group.events.forEach(ev => {
+                if (!ev.category_name) return;
+                const cKey = String(ev.category_id || ev.category_name);
+                if (seenCatKeys.has(cKey)) return;
+                seenCatKeys.add(cKey);
+                groupCats.push({
+                  name: ev.category_name,
+                  color: ev.category_color || '#1e6fd9',
+                });
+              });
+            %>
+            <div class="group-meta-right">
+              <div class="group-cats-list" style="<%= groupCats.length ? '' : 'display:none;' %>">
+                <% groupCats.forEach(function(cat) { %>
+                  <span class="group-cat-item">
+                    <span class="group-cat-dot" style="background:<%= cat.color %>"></span>
+                    <span><%= cat.name %></span>
+                  </span>
+                <% }); %>
+              </div>
+              <span class="group-meta-sep" aria-hidden="true" style="<%= groupCats.length ? '' : 'display:none;' %>"></span>
+              <span class="group-count"><%= group.events.length %> วาระ</span>
+              <button type="button" class="group-collapse-btn" aria-label="ย่อหรือขยายกลุ่มวันที่" title="ย่อหรือขยาย">
+                <i class="bi bi-chevron-down"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="group-body">
+            <!-- Table View -->
+            <div class="pub-table-wrap pub-table-view">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="center">เวลา</th>
+                    <th>เรื่องและรายละเอียด</th>
+                    <th>สถานที่</th>
+                    <th>ผู้ปฏิบัติ</th>
+                    <th class="center">รายละเอียด</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% group.events.forEach(ev => { %>
+                  <%
+                    const dPubAttsRaw = (ev.attachments && ev.attachments.length > 0)
+                      ? ev.attachments
+                      : (Array.isArray(ev.file_names) && ev.file_names.length > 0
+                          ? ev.file_names.map((fp) => ({
+                              file_name: fp,
+                              file_url: uploadUrl(fp),
+                              file_display_name: uploadDisplayName(fp),
+                              file_icon: ev.fileIcon || 'bi-file-earmark',
+                              formatted_size: '',
+                            }))
+                          : (ev.file_name ? [{
+                              file_name: ev.file_name,
+                              file_url: uploadUrl(ev.file_name),
+                              file_display_name: uploadDisplayName(ev.file_name),
+                              file_icon: ev.fileIcon || 'bi-file-earmark',
+                              formatted_size: ev.formattedFileSize || '',
+                            }] : []));
+                    const dPubAtts = dPubAttsRaw
+                      .map((att) => ({
+                        ...att,
+                        resolved_url: att.file_url || (att.file_name ? uploadUrl(att.file_name) : ''),
+                      }))
+                      .filter((att) => Boolean(att.resolved_url));
+                  %>
+                  <tr class="public-event-row"
+                      tabindex="0"
+                      onclick="if(event.target && event.target.closest('a, button, .event-attachments-row')) return; openEventDetailsById(<%= ev.id %>)"
+                      onkeydown="if(event.target && event.target.closest('a, button')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault();openEventDetailsById(<%= ev.id %>);}"
+                      data-event-id="<%= ev.id %>"
+                      data-date="<%= ev.date || '' %>"
+                      data-category="<%= ev.category_id || '' %>"
+                      data-category-name="<%= ev.category_name || '' %>"
+                      data-category-color="<%= ev.category_color || '#1e6fd9' %>"
+                      data-search="<%= (ev.title + ' ' + (ev.location || '') + ' ' + (ev.description || '') + ' ' + (ev.chairman || '') + ' ' + (ev.department || '') + ' ' + (ev.category_name || '')).toLowerCase() %>">
+                    <td data-label="เวลา">
+                      <div class="time-cell">
+                        <% if (ev.timeFromShort && ev.timeFromShort !== '—') { %>
+                          <div class="time-value" title="เวลาเริ่มต้น <%= ev.timeFromShort %> น.<%= ev.timeToShort && ev.timeToShort !== ev.timeFromShort ? ' (สิ้นสุด ' + ev.timeToShort + ' น.)' : '' %>">
+                            <div class="time-main-row">
+                              <span class="time-digits"><%= ev.timeFromShort %></span>
+                              <span class="time-unit">น.</span>
+                            </div>
+                          </div>
+                        <% } else { %>
+                          <div class="time-value time-empty"><i class="bi bi-clock" aria-hidden="true"></i><span>ไม่ระบุเวลา</span></div>
+                        <% } %>
+                        <% if (group.isToday) { %>
+                          <span class="countdown-badge <%= ev.isPast ? 'active' : 'upcoming' %>"
+                                data-event-time="<%= ev.date %> <%= ev.time_from %>">
+                            <i class="bi bi-<%= ev.isPast ? 'play-circle' : 'hourglass-split' %>"></i>
+                            <%= ev.isPast ? 'กำลังดำเนินการ' : 'รอเริ่ม' %>
+                          </span>
+                        <% } %>
+                      </div>
+                    </td>
+                    <td data-label="เรื่อง">
+                      <div class="event-title-wrap">
+                        <span class="event-title"><%= ev.title %></span>
+                        <%
+                          const inlineMetaParts = [];
+                          if (ev.chairman) inlineMetaParts.push('ประธาน: ' + ev.chairman);
+                          if (ev.department) inlineMetaParts.push('หน่วยงาน: ' + ev.department);
+                          if (ev.Dress) inlineMetaParts.push('แต่งกาย: ' + ev.Dress);
+                        %>
+                        <% if (inlineMetaParts.length > 0) { %>
+                          <div class="event-inline-meta">
+                            <% inlineMetaParts.forEach(function(part, idx) { %>
+                              <% if (idx > 0) { %><span class="event-inline-sep" aria-hidden="true">·</span><% } %>
+                              <span><%= part %></span>
+                            <% }); %>
+                          </div>
+                        <% } %>
+                        <% if (dPubAtts.length > 1) { %>
+                          <div class="event-attachments-row is-multi" aria-label="เอกสารแนบ">
+                            <% dPubAtts.forEach(function(att, aIdx) {
+                              const attLabel = 'เอกสารแนบ ' + (aIdx + 1);
+                              const hasSize = Boolean(att.formatted_size && att.formatted_size !== 'ไม่ทราบขนาด');
+                              const attTitle = 'เปิด' + attLabel + (att.file_display_name ? ' (' + att.file_display_name + ')' : '') + (hasSize ? ' · ' + att.formatted_size : '');
+                            %>
+                              <a href="<%= att.resolved_url %>" target="_blank" rel="noopener noreferrer" class="event-att-link" onclick="event.stopPropagation()" title="<%= attTitle %>" aria-label="เปิด<%= attLabel %>">
+                                <i class="bi <%= att.file_icon || 'bi-file-earmark' %>" aria-hidden="true"></i>
+                                <span><%= attLabel %></span>
+                              </a>
+                            <% }); %>
+                          </div>
+                        <% } else if (dPubAtts.length === 1) { %>
+                          <div class="event-attachments-row" aria-label="เอกสารแนบ">
+                            <%
+                              const att = dPubAtts[0];
+                              const attLabel = 'เอกสารแนบ';
+                              const hasSize = Boolean(att.formatted_size && att.formatted_size !== 'ไม่ทราบขนาด');
+                              const attTitle = 'เปิด' + attLabel + (att.file_display_name ? ' (' + att.file_display_name + ')' : '') + (hasSize ? ' · ' + att.formatted_size : '');
+                            %>
+                              <a href="<%= att.resolved_url %>" target="_blank" rel="noopener noreferrer" class="file-chip" onclick="event.stopPropagation()" title="<%= attTitle %>" aria-label="เปิด<%= attLabel %>">
+                                <i class="bi <%= att.file_icon || 'bi-file-earmark' %>" aria-hidden="true"></i>
+                                <span><%= attLabel %></span>
+                                <% if (hasSize) { %><span class="file-chip-size">(<%= att.formatted_size %>)</span><% } %>
+                              </a>
+                          </div>
+                        <% } %>
+                      </div>
+                    </td>
+                    <td data-label="สถานที่"><div class="loc-cell"><%= ev.location || '—' %></div></td>
+                    <td data-label="ผู้ปฏิบัติ"><div class="assignee-cell"><%= ev.description || '—' %></div></td>
+                    <td data-label="รายละเอียด">
+                      <div class="doc-actions-cell" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;">
+                        <button type="button" class="detail-link-btn" onclick="event.stopPropagation(); openEventDetailsById(<%= ev.id %>)">
+                          <i class="bi bi-info-circle"></i> รายละเอียด
+                        </button>
+                        <%
+                          const subCount = (Array.isArray(ev.compact_sub_items) ? ev.compact_sub_items.length : 0) + (Array.isArray(ev.sub_items) ? ev.sub_items.length : 0);
+                        %>
+                        <% if (subCount > 0) { %>
+                          <span class="sub-agenda-badge" title="มีวาระย่อย <%= subCount %> รายการ">
+                            <i class="bi bi-list-nested"></i> มีวาระย่อย
+                          </span>
+                        <% } %>
+                      </div>
+                    </td>
+                  </tr>
+                  <% }); %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      <% }); } %>
+
+      <div class="empty-state" id="publicFilterEmpty" style="display:none">
+        <div class="empty-icon"><i class="bi bi-search"></i></div>
+        <div class="empty-title">ไม่พบวาระงานที่ตรงกับเงื่อนไขการค้นหา</div>
+        <div class="empty-sub">ลองเปลี่ยนคำค้นหา ช่วงวัน หรือเลือกดูวาระงานทั้งหมด</div>
+        <button type="button" class="pub-action-btn is-secondary" onclick="resetAllPublicFilters()">
+          <i class="bi bi-arrow-counterclockwise"></i> ล้างตัวกรองทั้งหมด
+        </button>
+      </div>
+  </div>
+</main>
+
+<% if (typeof currentUser !== 'undefined' && currentUser) { %>
+<% const _canViewPrivateBoard = typeof can === 'function' && can('view_private_live_board'); %>
+<!-- Floating Duty Status Dock -->
+<div class="fab-left-stack" id="dutyAlertDock">
+  <% if (_canViewPrivateBoard) { %>
+  <button type="button" class="fab fab-leave" id="leaveFabOnly"
+          onclick="showLeavePopup('leave')"
+          style="display:<%= leaveOnlyCount > 0 ? 'inline-flex' : 'none' %>">
+    <i class="bi bi-calendar-x-fill"></i>
+    <span>การลา</span>
+    <span class="badge-count" id="leaveOnlyBadge"><%= leaveOnlyCount %></span>
+  </button>
+  <% } %>
+  <button type="button" class="fab fab-travel" id="travelFabOnly"
+          onclick="showLeavePopup('travel')"
+          style="display:<%= travelOnlyCount > 0 ? 'inline-flex' : 'none' %>">
+    <i class="bi bi-geo-alt-fill"></i>
+    <span>ไปราชการ</span>
+    <span class="badge-count badge-count-travel" id="travelOnlyBadge"><%= travelOnlyCount %></span>
+  </button>
+</div>
+<% } %>
+
+<div class="modal-overlay" id="eventModal" role="dialog" aria-modal="true">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle">—</div>
+        <div class="modal-meta" id="modalMeta">—</div>
+      </div>
+      <button class="modal-close" onclick="closeEventModal()" aria-label="ปิด">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-grid" id="modalGrid"></div>
+    </div>
+    <div class="modal-footer modal-footer-spaced">
+      <div id="modalGcalSyncStatus" class="modal-footer-status" style="display:none;"></div>
+      <div class="modal-footer-actions">
+        <button class="modal-btn modal-btn-ghost" onclick="closeEventModal()">
+          <i class="bi bi-x-circle"></i> ปิด
+        </button>
+        <button class="modal-btn modal-btn-primary" id="modalEditBtn" style="display:none"
+                onclick="editEvent(currentEventId)">
+          <i class="bi bi-pencil-square"></i> แก้ไขกิจกรรม
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (typeof currentUser !== 'undefined' && currentUser) { %>
+<% const _canViewPrivateBoardModal = typeof can === 'function' && can('view_private_live_board'); %>
+<div class="modal-overlay" id="leaveModal" role="dialog" aria-modal="true" aria-labelledby="leaveModalHeading">
+  <div class="modal-sheet leave-sheet">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="leaveModalHeading">
+          <i class="bi bi-person-lines-fill me-2" style="color:var(--brand-500)"></i>
+          สถานะการปฏิบัติราชการ
+        </div>
+        <div class="modal-meta">
+          ทั้งหมด <strong id="leaveCountModal"><%= leaveCount %></strong> ราย
+          <% if (_canViewPrivateBoardModal) { %>· การลา <strong id="leaveOnlySummary"><%= leaveOnlyCount %></strong> ราย<% } %>
+          · ไปราชการ <strong id="travelOnlySummary"><%= travelOnlyCount %></strong> ราย
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeLeaveModal()" aria-label="ปิด"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="leave-tabs-bar" role="tablist" aria-label="แยกประเภทสถานะการลาและไปราชการ">
+        <button type="button" class="leave-tab-btn active" role="tab" data-tab="all" aria-selected="true" onclick="setLeaveModalTab('all')">
+          <span>ทั้งหมด</span>
+          <span class="leave-tab-num">(<span id="tabCountAll"><%= leaveCount %></span>)</span>
+        </button>
+        <% if (_canViewPrivateBoardModal) { %>
+        <button type="button" class="leave-tab-btn" role="tab" data-tab="leave" aria-selected="false" onclick="setLeaveModalTab('leave')">
+          <i class="bi bi-calendar-x"></i>
+          <span>การลา</span>
+          <span class="leave-tab-num">(<span id="tabCountLeave"><%= leaveOnlyCount %></span>)</span>
+        </button>
+        <% } %>
+        <button type="button" class="leave-tab-btn" role="tab" data-tab="travel" aria-selected="false" onclick="setLeaveModalTab('travel')">
+          <i class="bi bi-geo-alt-fill"></i>
+          <span>ไปราชการ</span>
+          <span class="leave-tab-num">(<span id="tabCountTravel"><%= travelOnlyCount %></span>)</span>
+        </button>
+      </div>
+      <div class="leave-scroll" id="leaveContainer">
+        <% if (leaveCount === 0) { %>
+          <div class="empty-state" style="padding:2rem">
+            <div class="empty-icon"><i class="bi bi-person-check"></i></div>
+            <div class="empty-title">ไม่มีข้อมูล<%= _canViewPrivateBoardModal ? 'การลาหรือ' : '' %>ไปราชการในขณะนี้</div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-btn modal-btn-ghost" onclick="closeLeaveModal()">
+        <i class="bi bi-x-circle"></i> ปิด
+      </button>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<% if (typeof currentUser !== 'undefined' && currentUser) { %>
+<div class="modal-overlay" id="notificationModal" role="dialog" aria-modal="true" aria-labelledby="notifModalHeading">
+  <div class="modal-sheet notif-sheet">
+    <div class="modal-header">
+      <div style="min-width:0;flex:1;">
+        <div class="modal-title notif-head-title-row" id="notifModalHeading">
+          <i class="bi bi-bell-fill" style="color:var(--brand-500)"></i>
+          <span>ศูนย์แจ้งเตือนวาระงาน &amp; การลา</span>
+        </div>
+        <div class="modal-meta" id="notifModalSummary">กำลังตรวจสอบรายการแจ้งเตือนล่าสุด...</div>
+      </div>
+      <div class="notif-head-actions">
+        <button type="button" class="notif-head-tool-btn" id="notifSettingsToggleBtn" onclick="toggleNotifSettingsDrawer()" aria-expanded="false" aria-controls="notifPrefsDrawer" title="ตั้งค่าแจ้งเตือนเบราว์เซอร์">
+          <i class="bi bi-sliders"></i>
+          <span>ตั้งค่า</span>
+        </button>
+        <button class="modal-close" onclick="closeNotifModal()" aria-label="ปิด"><i class="bi bi-x-lg"></i></button>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <div class="notif-control-card">
+        <div class="notif-status-banner">
+          <div class="notif-status-info">
+            <div class="notif-status-icon" id="notifPermIcon"><i class="bi bi-bell"></i></div>
+            <div style="min-width:0;">
+              <div style="font-weight:700;font-size:.86rem;color:var(--text-primary)" id="notifPermTitle">การแจ้งเตือนผ่านเบราว์เซอร์</div>
+              <div style="font-size:.75rem;color:var(--pub-muted);line-height:1.35;" id="notifPermSub">เปิดรับแจ้งเตือนล่วงหน้า 1 ชม. และเมื่อมีการเพิ่ม/เลื่อน/ยกเลิกงาน</div>
+            </div>
+          </div>
+          <div class="notif-status-actions">
+            <button type="button" class="tb-btn tb-btn-sm tb-btn-primary" id="notifSubscribeBtn" onclick="toggleBrowserPush()">
+              <i class="bi bi-bell-fill"></i> เปิดรับแจ้งเตือน
+            </button>
+            <button type="button" class="tb-btn tb-btn-sm tb-btn-ghost" id="notifTestBtn" onclick="triggerTestNotification()">
+              <i class="bi bi-send-check"></i> ทดสอบ
+            </button>
+          </div>
+        </div>
+        <div class="notif-prefs-drawer is-collapsed" id="notifPrefsDrawer">
+          <span style="font-weight:700;color:var(--text-primary);"><i class="bi bi-funnel me-1"></i> เงื่อนไขแจ้งเตือนอัตโนมัติ:</span>
+          <label class="notif-pref-item"><input type="checkbox" id="prefBefore1h" onchange="saveNotifPrefs()"> ล่วงหน้า 1 ชม.</label>
+          <label class="notif-pref-item"><input type="checkbox" id="prefBefore15m" onchange="saveNotifPrefs()"> ด่วน 15 นาที</label>
+          <label class="notif-pref-item"><input type="checkbox" id="prefOngoing" onchange="saveNotifPrefs()"> กำลังเริ่ม</label>
+          <label class="notif-pref-item"><input type="checkbox" id="prefChanges" onchange="saveNotifPrefs()"> เพิ่ม / เลื่อน / ยกเลิก</label>
+        </div>
+      </div>
+
+      <div class="notif-controls-stack">
+        <div class="notif-tabs-bar" role="tablist" aria-label="หมวดหมู่แจ้งเตือน">
+          <button type="button" class="leave-tab-btn active" role="tab" aria-selected="true" data-ntab="all" onclick="setNotifTab('all')">
+            ทั้งหมด (<span id="nCountAll">0</span>)
+          </button>
+          <button type="button" class="leave-tab-btn" role="tab" aria-selected="false" data-ntab="urgent" onclick="setNotifTab('urgent')">
+            ใกล้เริ่ม (<span id="nCountUrgent">0</span>)
+          </button>
+          <button type="button" class="leave-tab-btn" role="tab" aria-selected="false" data-ntab="changes" onclick="setNotifTab('changes')">
+            วาระงานเปลี่ยน (<span id="nCountChanges">0</span>)
+          </button>
+          <button type="button" class="leave-tab-btn" role="tab" aria-selected="false" data-ntab="duty" onclick="setNotifTab('duty')">
+            ลา / ไปราชการ (<span id="nCountDuty">0</span>)
+          </button>
+        </div>
+
+        <div class="notif-utility-row">
+          <div class="notif-search-box">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" class="notif-search-input" id="notifSearchInput" placeholder="ค้นหาเรื่อง, ชื่อบุคลากร, สถานที่..." oninput="onNotifSearchInput(this.value)">
+            <button type="button" class="notif-search-clear" id="notifSearchClearBtn" onclick="clearNotifSearch()" aria-label="ล้างคำค้นหา">
+              <i class="bi bi-x-circle-fill"></i>
+            </button>
+          </div>
+          <div class="notif-utility-actions">
+            <button type="button" class="notif-unread-toggle" id="notifUnreadToggleBtn" onclick="toggleNotifUnreadOnly()" title="แสดงเฉพาะรายการที่ยังไม่อ่าน">
+              <i class="bi bi-envelope"></i>
+              <span>ยังไม่อ่าน (<span id="notifUnreadCountInline">0</span>)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="notif-scroll" id="notifFeedContainer">
+        <div class="empty-state" style="padding:2rem">
+          <div class="empty-icon"><i class="bi bi-hourglass-split"></i></div>
+          <div class="empty-title">กำลังโหลดรายการแจ้งเตือน...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer modal-footer-spaced">
+      <div class="modal-footer-status">
+        <button type="button" class="modal-btn modal-btn-ghost" onclick="closeNotifModal(); showLeavePopup('all');" title="เปิดดูรายชื่อผู้ลา/ไปราชการทั้งหมด">
+          <i class="bi bi-person-lines-fill"></i> ดูผู้ลา/ไปราชการ
+        </button>
+        <button type="button" class="modal-btn modal-btn-ghost" id="notifMarkAllReadBtn" onclick="markAllNotifsRead()">
+          <i class="bi bi-check2-all"></i> อ่านทั้งหมด
+        </button>
+        <button type="button" class="modal-btn modal-btn-ghost" id="notifRestoreBtn" style="display:none;" onclick="restoreDismissedNotifs()">
+          <i class="bi bi-arrow-counterclockwise"></i> กู้คืนที่ซ่อน (<span id="notifDismissedCount">0</span>)
+        </button>
+        <button type="button" class="modal-btn modal-btn-ghost" id="notifDismissAllBtn" style="color:#dc2626;" onclick="dismissAllNotifs()">
+          <i class="bi bi-trash3"></i> ซ่อนทั้งหมด
+        </button>
+      </div>
+      <div class="modal-footer-actions">
+        <button type="button" class="modal-btn modal-btn-primary" onclick="closeNotifModal()">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer', { currentYearBE: currentYear, hideGlobalDutyDock: true }) %>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer crossorigin="anonymous"></script>
+<script>
+'use strict';
+const UPCOMING_EVENTS = <%- JSON.stringify(upcomingEvents).replace(/</g, '\\u003c') %>;
+const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const THAI_DAYS   = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+let currentEventId   = null;
+let activeDayFilter  = 'all';
+
+function startClock() {
+  const clockEl = document.getElementById('liveClock');
+  if (!clockEl) return;
+  const tick = () => {
+    const now = new Date();
+    clockEl.textContent = now.toLocaleTimeString('th-TH', { hour12: false });
+  };
+  tick();
+  setInterval(tick, 1000);
+}
+
+function showToast(message, type = 'info', duration = 4000) {
+  const stack = document.getElementById('toastStack');
+  if (!stack) return;
+  const iconMap = { success: 'bi-check-circle-fill', warning: 'bi-exclamation-triangle-fill', danger: 'bi-exclamation-triangle-fill', info: 'bi-bell-fill' };
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  const icon = document.createElement('i');
+  icon.className = `bi ${iconMap[type] || iconMap.info} toast-icon ${type}`;
+  const span = document.createElement('span');
+  span.textContent = String(message ?? '');
+  toast.appendChild(icon);
+  toast.appendChild(span);
+  stack.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('out');
+    setTimeout(() => toast.remove(), 300);
+  }, duration);
+}
+
+function updateCountdowns() {
+  const now = new Date();
+  document.querySelectorAll('[data-event-time]').forEach(el => {
+    const eventTime = new Date(el.dataset.eventTime.replace(' ', 'T'));
+    const diff = eventTime - now;
+    if (diff <= 0) {
+      el.className = 'countdown-badge active';
+      el.innerHTML = '<i class="bi bi-play-circle"></i> กำลังดำเนินการ';
+    } else {
+      el.className = 'countdown-badge upcoming';
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      const parts = [];
+      if (h > 0) parts.push(`${h} ชม.`);
+      if (m > 0 || h > 0) parts.push(`${m} น.`);
+      parts.push(`${s} ว.`);
+      el.innerHTML = `<i class="bi bi-hourglass-split"></i> อีก ${parts.join(' ')}`;
+    }
+  });
+}
+
+function openEventDetailsById(id) {
+  const ev = (UPCOMING_EVENTS || []).find(e => Number(e.id) === Number(id));
+  if (ev) {
+    showEventDetails(ev);
+  }
+}
+
+function showEventDetails(event) {
+  currentEventId = event.id;
+  document.getElementById('modalTitle').textContent = event.title || '—';
+  document.getElementById('modalMeta').textContent = event.date ? formatThaiDate(event.date, true, true) : '—';
+
+  const statusMap = {
+    'เลื่อน':   { cls: 'status-postponed', icon: 'bi-pause-circle' },
+    'ยกเลิก':   { cls: 'status-cancelled', icon: 'bi-x-circle'     },
+    'ปกติ':     { cls: 'status-normal',    icon: 'bi-check-circle'  }
+  };
+  const st = statusMap[event.status] || statusMap['ปกติ'];
+  const stTag = `<span class="status-tag ${st.cls}"><i class="bi ${st.icon}"></i> ${event.status || 'ปกติ'}</span>`;
+
+  let fileHtml = '<span style="color:var(--pub-muted)">ไม่มีไฟล์แนบ</span>';
+  const modalAttachments = (Array.isArray(event.attachments) && event.attachments.length > 0)
+    ? event.attachments
+    : (event.file_name ? [{
+        file_name: event.file_name,
+        file_url: event.file_url,
+        file_size: event.real_file_size || event.file_size,
+        formatted_size: formatFileSize(event.real_file_size || event.file_size),
+        file_icon: getFileIconClass(event.file_name),
+      }] : []);
+  if (modalAttachments.length > 0) {
+    fileHtml = '<div style="display:flex;flex-direction:column;gap:8px;">' + modalAttachments.map((att, idx) => {
+      const fn = att.file_name || '';
+      const iconCls = att.file_icon || getFileIconClass(fn);
+      const sizeTxt = att.formatted_size || formatFileSize(att.file_size);
+      const cleanRel = String(fn).trim().replace(/\\/g, '/').replace(/^\/+/, '').replace(/^uploads\//, '');
+      const fileHref = att.file_url || ('/uploads/' + cleanRel.split('/').filter(Boolean).map(encodeURIComponent).join('/'));
+      const fileLabel = att.file_display_name || cleanRel.split('/').pop() || cleanRel;
+      const numPrefix = modalAttachments.length > 1 ? `เอกสารแนบ ${idx + 1} · ` : '';
+      return `
+        <a href="${escapeLeaveHtml(fileHref)}" target="_blank" rel="noopener noreferrer" class="file-preview-row">
+          <i class="bi ${escapeLeaveHtml(iconCls)}"></i>
+          <div>
+            <div class="file-preview-name">${escapeLeaveHtml(numPrefix + fileLabel)}</div>
+            <div class="file-preview-size">${escapeLeaveHtml(sizeTxt)}</div>
+          </div>
+          <i class="bi bi-download file-preview-dl"></i>
+        </a>`;
+    }).join('') + '</div>';
+  }
+
+  const creatorDisplayName = String(event.created_by_name || event.created_by || '').trim();
+  const creatorAvatar = String(event.created_by_avatar || '').trim();
+  const creatorInit = escapeLeaveHtml((creatorDisplayName || 'U').charAt(0).toUpperCase());
+  const creatorAvatarHtml = creatorDisplayName
+    ? (creatorAvatar
+        ? `<img src="${escapeLeaveHtml(creatorAvatar)}" alt="${escapeLeaveHtml(creatorDisplayName)}" class="inline-avatar-xs" width="22" height="22" loading="lazy" decoding="async">`
+        : `<span class="inline-avatar-fallback" style="width:22px;height:22px;font-size:.66rem;">${creatorInit}</span>`)
+    : '';
+  const creatorHtml = creatorDisplayName
+    ? `<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">${creatorAvatarHtml}<span>${escapeLeaveHtml(creatorDisplayName)}</span></span>`
+    : '—';
+
+  const rawUpdatedBy = String(event.updated_by || '').trim();
+  const updaterDisplayName = rawUpdatedBy ? String(event.updated_by_name || rawUpdatedBy).trim() : '';
+  const updaterAvatar = rawUpdatedBy ? String(event.updated_by_avatar || '').trim() : '';
+  const updaterInit = escapeLeaveHtml((updaterDisplayName || 'U').charAt(0).toUpperCase());
+  const updaterAvatarHtml = updaterDisplayName
+    ? (updaterAvatar
+        ? `<img src="${escapeLeaveHtml(updaterAvatar)}" alt="${escapeLeaveHtml(updaterDisplayName)}" class="inline-avatar-xs" width="22" height="22" loading="lazy" decoding="async">`
+        : `<span class="inline-avatar-fallback" style="width:22px;height:22px;font-size:.66rem;">${updaterInit}</span>`)
+    : '';
+  const updaterHtml = updaterDisplayName
+    ? `<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">${updaterAvatarHtml}<span>${escapeLeaveHtml(updaterDisplayName)}</span></span>`
+    : '—';
+
+  const compactAdd = (Array.isArray(event.compact_sub_items) && event.compact_sub_items.length > 0)
+    ? event
+    : ((typeof UPCOMING_EVENTS !== 'undefined' ? UPCOMING_EVENTS : []).find(e => Number(e.id) === Number(event.id)) || event);
+
+  const subItems = Array.isArray(compactAdd.compact_sub_items) ? compactAdd.compact_sub_items : [];
+
+  let allScheduleRows = [];
+  if (subItems.length > 0) {
+    subItems.forEach(si => {
+      allScheduleRows.push({
+        time: si.time_display || '—',
+        title: si.title || '',
+        isMain: si.is_main || si.placement === 'main'
+      });
+    });
+  }
+
+  const mainTimeStr = event.time_from ? event.time_from.slice(0,5) + ' น.' : '—';
+  const mainTitleStr = event.title || '—';
+
+  const hasMainInSub = allScheduleRows.some(r => r.title === mainTitleStr || r.isMain);
+  if (!hasMainInSub) {
+    allScheduleRows.push({
+      time: mainTimeStr,
+      title: mainTitleStr,
+      isMain: true
+    });
+  }
+
+  function parseTimeToMinutes(timeStr) {
+    if (!timeStr) return 9999;
+    const clean = String(timeStr).replace(/น\./g, '').trim();
+    const parts = clean.split(/[:\.]/);
+    const h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    if (isNaN(h)) return 9999;
+    return h * 60 + (isNaN(m) ? 0 : m);
+  }
+
+  allScheduleRows.sort((a, b) => {
+    return parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time);
+  });
+
+  let subTableHtml = '';
+  if (allScheduleRows.length > 0) {
+    subTableHtml = `
+      <div class="detail-card" style="grid-column:1/-1; padding: 0; overflow: hidden; border: 1px solid var(--border-strong);">
+        <div style="padding: .75rem 1.15rem; background: var(--bg-base); border-bottom: 1px solid var(--border); font-size: .8rem; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
+          <i class="bi bi-list-nested" style="color: var(--brand-500);"></i> กำหนดการ
+        </div>
+        <table style="width: 100%; border-collapse: collapse; font-size: .88rem; text-align: left;">
+          <thead>
+            <tr style="background: var(--bg-elevated); border-bottom: 1px solid var(--border);">
+              <th style="padding: .65rem 1rem; width: 130px; font-weight: 700; color: var(--pub-muted); font-size: .78rem; text-align: center; vertical-align: middle;">เวลา</th>
+              <th style="padding: .65rem 1rem; font-weight: 700; color: var(--pub-muted); font-size: .78rem; text-align: center; vertical-align: middle;">ภารกิจ</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${allScheduleRows.map((r, idx) => `
+              <tr style="background: ${r.isMain ? 'rgba(30, 111, 217, 0.05)' : 'transparent'}; border-bottom: ${idx < allScheduleRows.length - 1 ? '1px solid var(--border)' : 'none'};">
+                <td style="padding: .7rem 1rem; font-weight: 700; color: var(--brand-600); font-variant-numeric: tabular-nums; white-space: nowrap;">
+                  <i class="bi bi-clock me-1" style="font-size: .8rem;"></i>${escapeLeaveHtml(r.time)}
+                </td>
+                <td style="padding: .7rem 1rem; color: var(--text-primary); font-weight: ${r.isMain ? '700' : '600'};">
+                  ${escapeLeaveHtml(r.title)} ${r.isMain ? '' : ''}
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function formatOperatorBadges(text) {
+    if (!text || text === '—') return '—';
+    const clean = String(text).replace(/<br\s*[\/]?>/gi, ' ');
+    const names = clean
+      .split(/[\s\+\,]+/)
+      .map(n => n.trim())
+      .filter(Boolean);
+    if (names.length === 0) return escapeLeaveHtml(text);
+    return `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">` + names.map(name => `
+      <span style="display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;font-size:.8rem;font-weight:600;background:var(--bg-base);color:var(--text-primary);border:1px solid var(--border-strong);">
+        <i class="bi bi-person-fill me-1" style="font-size:.75rem;color:var(--brand-500);"></i>${escapeLeaveHtml(name)}
+      </span>
+    `).join('') + `</div>`;
+  }
+
+  const standardCards = [
+    { icon: 'bi-geo-alt',            label: 'สถานที่',       value: event.location || '—' },
+    { icon: 'bi-person-lines-fill',  label: 'ผู้ปฏิบัติ',    value: formatOperatorBadges(event.description) },
+    { icon: 'bi-person-badge',       label: 'ประธาน',        value: event.chairman || '—' },
+    { icon: 'bi-building',           label: 'หน่วยงาน',      value: event.department || '—' },
+    { icon: 'bi-person-workspace',   label: 'การแต่งกาย',    value: event.Dress || '—' },
+    { icon: 'bi-telephone',          label: 'ผู้ประสานงาน',  value: event.coordinator_name ? `${event.coordinator_name} ${event.coordinator_phone || ''}` : '—' },
+    { icon: 'bi-flag',               label: 'สถานะ',         value: stTag },
+  ].filter(c => c.value !== '—');
+
+  const standardHtml = standardCards.map(c => `
+    <div class="detail-card">
+      <div class="detail-card-label"><i class="bi ${c.icon}"></i>${c.label}</div>
+      <div class="detail-card-value">${c.value}</div>
+    </div>`).join('');
+
+  const creatorCardHtml = `
+    <div class="detail-card" style="grid-column:1/-1;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;align-items:start;">
+        <div>
+          <div class="detail-card-label"><i class="bi bi-pencil"></i>ผู้บันทึก</div>
+          <div class="detail-card-value">${creatorHtml}</div>
+        </div>
+        <div>
+          <div class="detail-card-label"><i class="bi bi-clock-history"></i>บันทึกเมื่อ</div>
+          <div class="detail-card-value">${formatDateTimeLocal(event.created_at)}</div>
+        </div>
+      </div>
+    </div>`;
+
+  const updaterCardHtml = updaterDisplayName
+    ? `
+    <div class="detail-card" style="grid-column:1/-1;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;align-items:start;">
+        <div>
+          <div class="detail-card-label"><i class="bi bi-pencil-square"></i>ผู้แก้ไขล่าสุด</div>
+          <div class="detail-card-value">${updaterHtml}</div>
+        </div>
+        <div>
+          <div class="detail-card-label"><i class="bi bi-calendar-check"></i>แก้ไขล่าสุดเมื่อ</div>
+          <div class="detail-card-value">${formatDateTimeLocal(event.updated || event.created_at)}</div>
+        </div>
+      </div>
+    </div>`
+    : '';
+
+  const fileCardLabel = modalAttachments.length > 1 ? `ไฟล์แนบ (${modalAttachments.length} ไฟล์)` : 'ไฟล์แนบ';
+  const fileCardHtml = `
+    <div class="detail-card" style="grid-column:1/-1;">
+      <div class="detail-card-label"><i class="bi bi-paperclip"></i>${fileCardLabel}</div>
+      <div class="detail-card-value">${fileHtml}</div>
+    </div>`;
+
+  document.getElementById('modalGrid').innerHTML = subTableHtml + standardHtml + creatorCardHtml + updaterCardHtml + fileCardHtml;
+
+  const syncStatusEl = document.getElementById('modalGcalSyncStatus');
+  if (syncStatusEl) {
+    const isSynced = Boolean(event.google_calendar_event_id || event.synced === 1 || event.gcal_synced);
+    if (isSynced) {
+      syncStatusEl.innerHTML = `
+        <span class="gcal-sync-status-badge" title="ซิงค์ข้อมูลกับ Google Calendar เรียบร้อยแล้ว">
+          <i class="bi bi-google"></i>
+          <i class="bi bi-check-circle-fill"></i>
+          <span>ซิงค์ Google Calendar แล้ว</span>
+        </span>
+      `;
+      syncStatusEl.style.display = 'inline-flex';
+    } else {
+      syncStatusEl.innerHTML = '';
+      syncStatusEl.style.display = 'none';
+    }
+  }
+  const CAN_EDIT_EVENT = <%= (typeof currentUser !== 'undefined' && currentUser && typeof can === 'function' && can('edit_event')) ? 'true' : 'false' %>;
+  const CAN_VIEW_PRIVATE_BOARD = <%= (typeof currentUser !== 'undefined' && currentUser && typeof can === 'function' && can('view_private_live_board')) ? 'true' : 'false' %>;
+  const editBtn = document.getElementById('modalEditBtn');
+  if (editBtn) editBtn.style.display = (CAN_EDIT_EVENT && event.id) ? 'inline-flex' : 'none';
+  document.getElementById('eventModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeEventModal() {
+  document.getElementById('eventModal').classList.remove('open');
+  document.body.style.overflow = '';
+  currentEventId = null;
+  const syncStatusEl = document.getElementById('modalGcalSyncStatus');
+  if (syncStatusEl) {
+    syncStatusEl.innerHTML = '';
+    syncStatusEl.style.display = 'none';
+  }
+}
+function editEvent(id) {
+  const url = `/editEvent?id=${id}`;
+  window.location.href = window.__dpmpryAppendSid ? window.__dpmpryAppendSid(url) : url;
+}
+
+/* ── Group Collapse Controls ── */
+function toggleSingleGroup(groupEl, ev) {
+  if (!groupEl) return;
+  if (ev && ev.target && ev.target.closest('a')) return;
+  groupEl.classList.toggle('is-collapsed');
+}
+
+/* ── Leave & Travel Data (Modal + Dock) ── */
+let cachedDutyAwayList = <%- JSON.stringify((typeof currentUser !== 'undefined' && currentUser && typeof initialLeaves !== 'undefined' && Array.isArray(initialLeaves)) ? initialLeaves : []).replace(/</g, '\\u003c') %>;
+let activeLeaveModalTab = 'all';
+let leaveFetchInFlight = false;
+
+function escapeLeaveHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function splitDutyAwayItems(items) {
+  const travelItems = (items || []).filter(l => l.status_category === 'travel' || (!l.status_category && l.leave_type && l.leave_type.includes('ราชการ')));
+  const travelSet = new Set(travelItems);
+  const leaveItems = (items || []).filter(l => !travelSet.has(l));
+  return { leaveItems, travelItems };
+}
+
+function formatThaiDateTimeRange(str) {
+  if (!str) return '—';
+  return formatThaiDate(str);
+}
+
+function setLeaveModalTab(tab) {
+  const canViewPrivateLeaves = <%= (typeof currentUser !== 'undefined' && currentUser && typeof can === 'function' && can('view_private_live_board')) ? 'true' : 'false' %>;
+  const allowedTabs = canViewPrivateLeaves ? ['all', 'leave', 'travel'] : ['all', 'travel'];
+  activeLeaveModalTab = allowedTabs.includes(tab) ? tab : 'all';
+  document.querySelectorAll('#leaveModal .leave-tab-btn').forEach(btn => {
+    const isActive = btn.getAttribute('data-tab') === activeLeaveModalTab;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
+  renderLeaveCards(cachedDutyAwayList);
+}
+
+function showLeavePopup(initialTab = 'all') {
+  const modal = document.getElementById('leaveModal');
+  if (!modal) return;
+  setLeaveModalTab(initialTab);
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  fetchLeaveData();
+}
+function closeLeaveModal() {
+  const modal = document.getElementById('leaveModal');
+  if (!modal) return;
+  modal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+async function fetchLeaveData() {
+  leaveFetchInFlight = true;
+  try {
+    const res = await fetch('/api/leaves', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) throw new Error('Invalid JSON response');
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      cachedDutyAwayList = data;
+      updateLeaveBadge(cachedDutyAwayList);
+      renderLeaveCards(cachedDutyAwayList);
+    }
+  } catch (err) {
+    console.error('Leave fetch error:', err);
+    if (cachedDutyAwayList.length > 0) {
+      renderLeaveCards(cachedDutyAwayList);
+    }
+  } finally {
+    leaveFetchInFlight = false;
+  }
+}
+function updateLeaveBadge(items) {
+  const { leaveItems, travelItems } = splitDutyAwayItems(Array.isArray(items) ? items : []);
+  const totalCount = leaveItems.length + travelItems.length;
+
+  const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setText('leaveOnlyBadge', leaveItems.length);
+  setText('travelOnlyBadge', travelItems.length);
+  setText('leaveCountModal', totalCount);
+  setText('leaveOnlySummary', leaveItems.length);
+  setText('travelOnlySummary', travelItems.length);
+  setText('tabCountAll', totalCount);
+  setText('tabCountLeave', leaveItems.length);
+  setText('tabCountTravel', travelItems.length);
+
+  const lFab = document.getElementById('leaveFabOnly');
+  const tFab = document.getElementById('travelFabOnly');
+  if (lFab) lFab.style.display = leaveItems.length > 0 ? 'inline-flex' : 'none';
+  if (tFab) tFab.style.display = travelItems.length > 0 ? 'inline-flex' : 'none';
+}
+function renderLeaveCards(leaves) {
+  const container = document.getElementById('leaveContainer');
+  if (!container) return;
+  const { leaveItems, travelItems } = splitDutyAwayItems(leaves);
+  if (leaveItems.length + travelItems.length === 0) {
+    if (leaveFetchInFlight) {
+      container.innerHTML = `<div class="empty-state" style="padding:2rem"><div class="empty-icon"><i class="bi bi-hourglass-split"></i></div><div class="empty-title">กำลังโหลดข้อมูลการลาและไปราชการ...</div></div>`;
+      return;
+    }
+    container.innerHTML = `<div class="empty-state" style="padding:2rem"><div class="empty-icon"><i class="bi bi-person-check"></i></div><div class="empty-title">ไม่มีข้อมูลการลาหรือไปราชการในขณะนี้</div></div>`;
+    return;
+  }
+
+  const getDesktopDutyTypeClass = (typeStr, isTravel) => {
+    const t = String(typeStr || '');
+    if (isTravel || t.includes('ราชการ') || t.includes('อบรม') || t.includes('สัมมนา') || t.includes('ดูงาน') || t.includes('นอกสถานที่')) {
+      if (t.includes('ในจังหวัด')) return 'lt-travel-in';
+      if (t.includes('อบรม') || t.includes('สัมมนา') || t.includes('ดูงาน')) return 'lt-training';
+      if (t.includes('นอกสถานที่')) return 'lt-fieldwork';
+      return 'is-travel';
+    }
+    if (t.includes('ป่วย')) return 'lt-sick';
+    if (t.includes('กิจ')) return 'lt-personal';
+    if (t.includes('พักผ่อน')) return 'lt-vacation';
+    if (t.includes('คลอด') || t.includes('อุปสมบท') || t.includes('ฮัจญ์')) return 'lt-maternity';
+    return 'is-leave';
+  };
+
+  const renderCard = (l, isTravel) => {
+    const rawType = l.leave_type || (isTravel ? 'ไปราชการ' : 'ลา');
+    const typeText = escapeLeaveHtml(rawType);
+    const cls = isTravel ? 'is-travel' : 'is-leave';
+    const ltCls = getDesktopDutyTypeClass(rawType, isTravel);
+    const icon = isTravel ? 'bi-geo-alt-fill' : 'bi-calendar-x';
+    const initialChar = escapeLeaveHtml(String(l.name || 'P').trim().charAt(0).toUpperCase());
+    const avatarHtml = l.avatar
+      ? `<img src="${escapeLeaveHtml(l.avatar)}" alt="${escapeLeaveHtml(l.name)}" class="leave-card-avatar" width="38" height="38" loading="lazy" decoding="async">`
+      : `<span class="leave-card-avatar-fallback">${initialChar}</span>`;
+    const upcomingBadge = l.is_upcoming
+      ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(14,165,233,.12);color:#0369a1;margin-top:3px;"><i class="bi bi-calendar-event"></i> กำหนดการล่วงหน้า</span>`
+      : '';
+    return `
+    <div class="leave-card ${cls} ${ltCls}">
+      <div class="leave-card-head">
+        <div class="leave-card-person">
+          ${avatarHtml}
+          <div>
+            <div class="leave-card-name">${escapeLeaveHtml(l.name)}</div>
+            ${l.position ? `<div class="leave-card-pos">${escapeLeaveHtml(l.position)}</div>` : ''}
+            ${upcomingBadge}
+          </div>
+        </div>
+        <span class="leave-type-label ${cls} ${ltCls}"><i class="bi ${icon}"></i> ${typeText}</span>
+      </div>
+      ${l.location ? `<div class="leave-row"><span class="leave-row-label">${isTravel ? 'สถานที่ไปราชการ' : 'สถานที่ติดต่อ'}</span><span class="leave-row-val">${escapeLeaveHtml(l.location)}</span></div>` : ''}
+      <div class="leave-row"><span class="leave-row-label">เริ่มต้น</span><span class="leave-row-val">${escapeLeaveHtml(formatThaiDateTimeRange(l.start_datetime))}</span></div>
+      <div class="leave-row"><span class="leave-row-label">สิ้นสุด</span><span class="leave-row-val">${escapeLeaveHtml(formatThaiDateTimeRange(l.end_datetime))}</span></div>
+      ${l.details ? `<div class="leave-row"><span class="leave-row-label">${isTravel ? 'ภารกิจ / คำสั่ง' : 'หมายเหตุ'}</span><span class="leave-row-val">${escapeLeaveHtml(l.details)}</span></div>` : ''}
+    </div>`;
+  };
+
+  let html = '';
+  const showLeave = activeLeaveModalTab === 'all' || activeLeaveModalTab === 'leave';
+  const showTravel = activeLeaveModalTab === 'all' || activeLeaveModalTab === 'travel';
+
+  if (showLeave) {
+    if (leaveItems.length) {
+      html += `
+        <div class="leave-section-head is-leave">
+          <span><i class="bi bi-calendar-x me-1"></i> การลา</span>
+          <span class="leave-section-head-sub">${leaveItems.length} ราย</span>
+        </div>`;
+      html += leaveItems.map(l => renderCard(l, false)).join('');
+    } else if (activeLeaveModalTab === 'leave') {
+      html += `<div class="empty-state" style="padding:2rem"><div class="empty-icon"><i class="bi bi-calendar-check"></i></div><div class="empty-title">ไม่มีบุคลากรลางานในขณะนี้</div></div>`;
+    }
+  }
+
+  if (showTravel) {
+    if (travelItems.length) {
+      html += `
+        <div class="leave-section-head is-travel" style="margin-top:${showLeave && leaveItems.length ? '1.25rem' : '0.25rem'}">
+          <span><i class="bi bi-geo-alt-fill me-1"></i> ไปราชการ</span>
+          <span class="leave-section-head-sub">${travelItems.length} ราย</span>
+        </div>`;
+      html += travelItems.map(l => renderCard(l, true)).join('');
+    } else if (activeLeaveModalTab === 'travel') {
+      html += `<div class="empty-state" style="padding:2rem"><div class="empty-icon"><i class="bi bi-briefcase"></i></div><div class="empty-title">ไม่มีบุคลากรไปราชการในขณะนี้</div></div>`;
+    }
+  }
+
+  container.innerHTML = html;
+}
+
+function formatThaiDate(str) {
+  if (!str) return '—';
+  const d = new Date(str.replace(' ', 'T'));
+  if (isNaN(d.getTime())) return str;
+  return `วัน${THAI_DAYS[d.getDay()]}ที่ ${d.getDate()} ${THAI_MONTHS[d.getMonth()]} พ.ศ. ${d.getFullYear()+543}`;
+}
+function formatDateTimeLocal(str) {
+  if (!str) return '—';
+  const d = new Date(str.replace(' ', 'T'));
+  if (isNaN(d.getTime())) return str;
+  return d.toLocaleString('th-TH', { dateStyle:'medium', timeStyle:'short' });
+}
+function getFileIconClass(filename) {
+  if (!filename) return 'bi-file-earmark';
+  const ext = filename.split('.').pop().toLowerCase();
+  const map = {
+    pdf:'bi-filetype-pdf', jpg:'bi-file-earmark-image', jpeg:'bi-file-earmark-image',
+    png:'bi-file-earmark-image', gif:'bi-file-earmark-image',
+    doc:'bi-file-earmark-word', docx:'bi-file-earmark-word',
+    xls:'bi-file-earmark-excel', xlsx:'bi-file-earmark-excel',
+    ppt:'bi-file-earmark-ppt', pptx:'bi-file-earmark-ppt',
+    zip:'bi-file-earmark-zip', rar:'bi-file-earmark-zip'
+  };
+  return map[ext] || 'bi-file-earmark';
+}
+function formatFileSize(bytes) {
+  if (!bytes) return 'ไม่ทราบขนาด';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
+/* ── Notifications & Web Push ── */
+const NOTIF_STORAGE_SCOPE = <%- JSON.stringify((typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? ('u:' + currentUser.username) : 'guest') %>;
+const NOTIF_READ_KEY = `dpmpry_read_notifs::${NOTIF_STORAGE_SCOPE}`;
+const NOTIF_DISMISSED_KEY = `dpmpry_dismissed_notifs::${NOTIF_STORAGE_SCOPE}`;
+const NOTIF_PREFS_KEY = `dpmpry_notif_prefs::${NOTIF_STORAGE_SCOPE}`;
+const NOTIF_FIRED_KEY = `dpmpry_fired_os_notifs::${NOTIF_STORAGE_SCOPE}`;
+const NOTIF_PENDING_READ_KEY = `dpmpry_pending_read::${NOTIF_STORAGE_SCOPE}`;
+const NOTIF_PENDING_DISMISSED_KEY = `dpmpry_pending_dismissed::${NOTIF_STORAGE_SCOPE}`;
+const NOTIF_PENDING_TTL_MS = 15000;
+
+function safeLoadIdSet(scopedKey, legacyBaseKey) {
+  try {
+    let raw = localStorage.getItem(scopedKey);
+    if (!raw && legacyBaseKey) {
+      raw = localStorage.getItem(legacyBaseKey) || sessionStorage.getItem(legacyBaseKey);
+    }
+    const parsed = JSON.parse(raw || '[]');
+    return new Set(Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function loadPendingNotifMap(key) {
+  const now = Date.now();
+  const out = {};
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || '{}');
+    if (parsed && typeof parsed === 'object') {
+      for (const [id, tsRaw] of Object.entries(parsed)) {
+        const ts = Number(tsRaw || 0);
+        if (id && ts > 0 && now - ts <= NOTIF_PENDING_TTL_MS) {
+          out[id] = ts;
+        }
+      }
+    }
+    localStorage.setItem(key, JSON.stringify(out));
+  } catch {}
+  return out;
+}
+
+function markPendingNotifIds(key, ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return;
+  try {
+    const map = loadPendingNotifMap(key);
+    const now = Date.now();
+    for (const id of ids) {
+      const clean = String(id || '').trim();
+      if (clean) map[clean] = now;
+    }
+    localStorage.setItem(key, JSON.stringify(map));
+  } catch {}
+}
+
+function clearPendingNotifIds(key, ids = null) {
+  try {
+    if (!ids) {
+      localStorage.removeItem(key);
+      return;
+    }
+    const map = loadPendingNotifMap(key);
+    for (const id of ids) {
+      delete map[String(id || '').trim()];
+    }
+    localStorage.setItem(key, JSON.stringify(map));
+  } catch {}
+}
+
+let notifFeedData = null;
+let activeNotifTab = 'all';
+let notifUnreadOnly = false;
+let notifSearchQuery = '';
+let swRegistration = null;
+let currentPushSubscription = null;
+let notifPrefs = (() => {
+  try {
+    const raw = localStorage.getItem(NOTIF_PREFS_KEY) || sessionStorage.getItem('dpmpry_notif_prefs') || '{}';
+    return {
+      before1h: true,
+      before15m: true,
+      ongoing: true,
+      changes: true,
+      ...(JSON.parse(raw) || {}),
+    };
+  } catch {
+    return { before1h: true, before15m: true, ongoing: true, changes: true };
+  }
+})();
+let readNotifIds = safeLoadIdSet(NOTIF_READ_KEY, 'dpmpry_read_notifs');
+let dismissedNotifIds = safeLoadIdSet(NOTIF_DISMISSED_KEY, 'dpmpry_dismissed_notifs');
+let firedOsNotifs = safeLoadIdSet(NOTIF_FIRED_KEY, 'dpmpry_fired_os_notifs');
+let notifStateMutationSeq = 0;
+
+function applyServerNotifState(userState) {
+  if (!userState || typeof userState !== 'object') return;
+  if (Array.isArray(userState.readIds)) {
+    const serverRead = new Set(userState.readIds.map(String));
+    const pendingReadMap = loadPendingNotifMap(NOTIF_PENDING_READ_KEY);
+    const missingOnServer = [];
+    for (const id of Object.keys(pendingReadMap)) {
+      if (!serverRead.has(id)) {
+        serverRead.add(id);
+        missingOnServer.push(id);
+      } else {
+        delete pendingReadMap[id];
+      }
+    }
+    try { localStorage.setItem(NOTIF_PENDING_READ_KEY, JSON.stringify(pendingReadMap)); } catch {}
+    for (const id of serverRead) {
+      readNotifIds.add(id);
+    }
+    persistReadNotifs();
+    if (missingOnServer.length > 0) {
+      syncNotifStateToServer('mark_read', missingOnServer, null, null, true);
+    }
+  }
+  if (Array.isArray(userState.dismissedIds)) {
+    const serverDismissed = new Set(userState.dismissedIds.map(String));
+    const pendingDismissedMap = loadPendingNotifMap(NOTIF_PENDING_DISMISSED_KEY);
+    const missingDismissed = [];
+    for (const id of Object.keys(pendingDismissedMap)) {
+      if (!serverDismissed.has(id)) {
+        serverDismissed.add(id);
+        missingDismissed.push(id);
+      } else {
+        delete pendingDismissedMap[id];
+      }
+    }
+    try { localStorage.setItem(NOTIF_PENDING_DISMISSED_KEY, JSON.stringify(pendingDismissedMap)); } catch {}
+    for (const id of serverDismissed) {
+      dismissedNotifIds.add(id);
+    }
+    persistDismissedNotifs();
+    if (missingDismissed.length > 0) {
+      syncNotifStateToServer('dismiss', missingDismissed, null, null, true);
+    }
+  }
+  if (userState.prefs && typeof userState.prefs === 'object') {
+    notifPrefs = {
+      before1h: userState.prefs.before1h !== undefined ? Boolean(userState.prefs.before1h) : true,
+      before15m: userState.prefs.before15m !== undefined ? Boolean(userState.prefs.before15m) : true,
+      ongoing: userState.prefs.ongoing !== undefined ? Boolean(userState.prefs.ongoing) : true,
+      changes: userState.prefs.changes !== undefined ? Boolean(userState.prefs.changes) : true,
+    };
+    try { localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(notifPrefs)); } catch {}
+    hydrateNotifPrefsUI();
+  }
+}
+
+async function syncNotifStateToServer(action, ids = [], prefs = null, prevSnapshot = null, isReconcile = false) {
+  const mutationSeq = ++notifStateMutationSeq;
+  const cleanIds = Array.isArray(ids) ? ids.map(String).filter(Boolean) : [];
+  if (!isReconcile && (action === 'mark_read' || action === 'mark_all_read')) {
+    markPendingNotifIds(NOTIF_PENDING_READ_KEY, cleanIds);
+  } else if (!isReconcile && (action === 'dismiss' || action === 'dismiss_all')) {
+    markPendingNotifIds(NOTIF_PENDING_DISMISSED_KEY, cleanIds);
+  } else if (action === 'restore_dismissed') {
+    clearPendingNotifIds(NOTIF_PENDING_DISMISSED_KEY, cleanIds.length ? cleanIds : null);
+  }
+
+  try {
+    const body = { action };
+    if (cleanIds.length > 0) body.ids = cleanIds;
+    if (prefs && typeof prefs === 'object') body.prefs = prefs;
+    const res = await fetch('/api/notifications/state', {
+      method: 'POST',
+      credentials: 'same-origin',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify(body),
+    });
+    if (res.status === 401) return true;
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.success) {
+      throw new Error(data?.error || 'Failed to save notification state');
+    }
+    if (action === 'mark_read' || action === 'mark_all_read') {
+      clearPendingNotifIds(NOTIF_PENDING_READ_KEY, cleanIds);
+    } else if (action === 'dismiss' || action === 'dismiss_all') {
+      clearPendingNotifIds(NOTIF_PENDING_DISMISSED_KEY, cleanIds);
+    }
+    if (mutationSeq === notifStateMutationSeq && data.userState) {
+      applyServerNotifState(data.userState);
+      updateNotifBadge();
+      renderNotifFeed();
+    }
+    return true;
+  } catch (err) {
+    if (action === 'mark_read' || action === 'mark_all_read') {
+      clearPendingNotifIds(NOTIF_PENDING_READ_KEY, cleanIds);
+    } else if (action === 'dismiss' || action === 'dismiss_all') {
+      clearPendingNotifIds(NOTIF_PENDING_DISMISSED_KEY, cleanIds);
+    }
+    if (prevSnapshot && mutationSeq === notifStateMutationSeq) {
+      readNotifIds = new Set(prevSnapshot.readIds || []);
+      dismissedNotifIds = new Set(prevSnapshot.dismissedIds || []);
+      persistReadNotifs();
+      persistDismissedNotifs();
+      if (prevSnapshot.prefs) {
+        notifPrefs = { ...prevSnapshot.prefs };
+        try { localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(notifPrefs)); } catch {}
+        hydrateNotifPrefsUI();
+      }
+      updateNotifBadge();
+      renderNotifFeed();
+    }
+    if (!isReconcile) {
+      showToast('ไม่สามารถบันทึกสถานะการแจ้งเตือนลงฐานข้อมูลได้', 'warning', 2600);
+    }
+    return false;
+  }
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+function hydrateNotifPrefsUI() {
+  const b1h = document.getElementById('prefBefore1h');
+  const b15m = document.getElementById('prefBefore15m');
+  const ong = document.getElementById('prefOngoing');
+  const chg = document.getElementById('prefChanges');
+  if (b1h) b1h.checked = Boolean(notifPrefs.before1h);
+  if (b15m) b15m.checked = Boolean(notifPrefs.before15m);
+  if (ong) ong.checked = Boolean(notifPrefs.ongoing);
+  if (chg) chg.checked = Boolean(notifPrefs.changes);
+}
+
+function saveNotifPrefs() {
+  const prevSnapshot = {
+    readIds: [...readNotifIds],
+    dismissedIds: [...dismissedNotifIds],
+    prefs: { ...notifPrefs },
+  };
+  notifPrefs = {
+    before1h: document.getElementById('prefBefore1h')?.checked ?? true,
+    before15m: document.getElementById('prefBefore15m')?.checked ?? true,
+    ongoing: document.getElementById('prefOngoing')?.checked ?? true,
+    changes: document.getElementById('prefChanges')?.checked ?? true,
+  };
+  try { localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(notifPrefs)); } catch {}
+  showToast('บันทึกการตั้งค่าการแจ้งเตือนแล้ว', 'success', 2200);
+  syncNotifStateToServer('save_prefs', [], notifPrefs, prevSnapshot);
+}
+
+async function initServiceWorkerAndPush() {
+  if (!('serviceWorker' in navigator)) {
+    updatePushPermUI();
+    return;
+  }
+  try {
+    swRegistration = await navigator.serviceWorker.register('/service-worker.js');
+    if (swRegistration.pushManager) {
+      currentPushSubscription = await swRegistration.pushManager.getSubscription();
+      if (currentPushSubscription && Notification.permission === 'granted') {
+        await syncSubscriptionToServer(currentPushSubscription);
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data?.type === 'OPEN_EVENT_ID' && event.data.eventId) {
+        openEventById(Number(event.data.eventId));
+      }
+    });
+  } catch (err) {
+    console.warn('ServiceWorker init note:', err);
+  }
+  updatePushPermUI();
+}
+
+async function syncSubscriptionToServer(sub) {
+  try {
+    await fetch('/api/push-subscription', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sub.toJSON ? sub.toJSON() : sub),
+    });
+  } catch {
+    // ignore transient sync error
+  }
+}
+
+function updatePushPermUI() {
+  const iconEl = document.getElementById('notifPermIcon');
+  const titleEl = document.getElementById('notifPermTitle');
+  const subEl = document.getElementById('notifPermSub');
+  const btnEl = document.getElementById('notifSubscribeBtn');
+  if (!iconEl || !titleEl || !subEl || !btnEl) return;
+
+  if (!('Notification' in window)) {
+    iconEl.className = 'notif-status-icon blocked';
+    iconEl.innerHTML = '<i class="bi bi-bell-slash"></i>';
+    titleEl.textContent = 'เบราว์เซอร์ไม่รองรับ Web Notifications';
+    subEl.textContent = 'คุณยังสามารถดูรายการแจ้งเตือนและวาระงานใกล้เริ่มได้ในหน้านี้';
+    btnEl.style.display = 'none';
+    return;
+  }
+
+  btnEl.style.display = 'inline-flex';
+  const perm = Notification.permission;
+  const activeSubs = Number(notifFeedData?.pushStats?.active || 0);
+  if (perm === 'granted') {
+    iconEl.className = 'notif-status-icon active';
+    iconEl.innerHTML = '<i class="bi bi-bell-fill"></i>';
+    titleEl.textContent = currentPushSubscription
+      ? 'เปิดใช้งานแจ้งเตือนครบสมบูรณ์ (Web Push + หน้าจอ)'
+      : 'เปิดการแจ้งเตือนผ่านเบราว์เซอร์แล้ว';
+    subEl.textContent = currentPushSubscription
+      ? `เชื่อมต่ออุปกรณ์รับ Web Push สำเร็จ${activeSubs > 0 ? ` · อุปกรณ์เชื่อมต่อทั้งหมด ${activeSubs} เครื่อง` : ''}`
+      : 'ระบบจะแสดงแจ้งเตือนอัตโนมัติล่วงหน้า 1 ชม. และเมื่อเปิดหน้าตารางงาน';
+    btnEl.className = 'tb-btn tb-btn-sm tb-btn-ghost';
+    btnEl.innerHTML = currentPushSubscription
+      ? '<i class="bi bi-bell-slash"></i> ปิดรับ Push'
+      : '<i class="bi bi-check-circle-fill" style="color:#059669"></i> เปิดใช้งานอยู่';
+  } else if (perm === 'denied') {
+    iconEl.className = 'notif-status-icon blocked';
+    iconEl.innerHTML = '<i class="bi bi-shield-exclamation"></i>';
+    titleEl.textContent = 'เบราว์เซอร์ปิดกั้นสิทธิ์แจ้งเตือน';
+    subEl.textContent = 'กรุณากดรูปแม่กุญแจข้างแถบ URL เพื่อเปลี่ยนสิทธิ์ Notifications เป็น Allow';
+    btnEl.className = 'tb-btn tb-btn-sm tb-btn-ghost';
+    btnEl.innerHTML = '<i class="bi bi-gear"></i> วิธีปลดบล็อก';
+  } else {
+    iconEl.className = 'notif-status-icon';
+    iconEl.innerHTML = '<i class="bi bi-bell"></i>';
+    titleEl.textContent = 'ยังไม่ได้เปิดรับแจ้งเตือนบนเบราว์เซอร์';
+    subEl.textContent = 'คลิก "เปิดรับแจ้งเตือน" เพื่อรับ Pop-up แจ้งเตือนล่วงหน้า 1 ชม. และงานเร่งด่วน';
+    btnEl.className = 'tb-btn tb-btn-sm tb-btn-primary';
+    btnEl.innerHTML = '<i class="bi bi-bell-fill"></i> เปิดรับแจ้งเตือน';
+  }
+}
+
+async function toggleBrowserPush() {
+  if (!('Notification' in window)) {
+    showToast('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน', 'warning');
+    return;
+  }
+
+  if (Notification.permission === 'denied') {
+    showToast('กรุณาเปิดสิทธิ์ Notifications ที่ไอคอนแม่กุญแจข้างช่อง URL แล้วรีเฟรชหน้า', 'warning', 5500);
+    return;
+  }
+
+  if (Notification.permission === 'granted' && currentPushSubscription) {
+    try {
+      const endpoint = currentPushSubscription.endpoint;
+      await currentPushSubscription.unsubscribe();
+      await fetch('/api/push-unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ endpoint }),
+      });
+      currentPushSubscription = null;
+      updatePushPermUI();
+      showToast('ปิดรับการแจ้งเตือน Web Push บนอุปกรณ์นี้แล้ว', 'info');
+    } catch {
+      showToast('ไม่สามารถยกเลิกการรับ Push ได้', 'warning');
+    }
+    return;
+  }
+
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') {
+    updatePushPermUI();
+    showToast('ไม่ได้รับอนุญาตการแจ้งเตือน กรุณาอนุญาตในเบราว์เซอร์', 'warning');
+    return;
+  }
+
+  if (swRegistration && swRegistration.pushManager) {
+    try {
+      const keyRes = await fetch('/api/push/vapid-public-key');
+      const keyData = await keyRes.json();
+      if (keyData.publicKey) {
+        currentPushSubscription = await swRegistration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyData.publicKey),
+        });
+        await syncSubscriptionToServer(currentPushSubscription);
+      }
+    } catch (err) {
+      console.warn('Web Push subscribe fallback:', err);
+    }
+  }
+
+  updatePushPermUI();
+  showToast('เปิดใช้งานระบบแจ้งเตือนเรียบร้อยแล้ว', 'success');
+  await fetchNotificationsFeed(true);
+}
+
+async function displayBrowserNotification(title, body, url = '/', tag = 'dpmpry-alert', eventId = null) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+  const opts = {
+    body,
+    icon: '/images/icon-192x192.png',
+    badge: '/images/icon-72x72.png',
+    tag,
+    data: { url, eventId },
+  };
+  try {
+    if (swRegistration && typeof swRegistration.showNotification === 'function') {
+      await swRegistration.showNotification(title, opts);
+      return true;
+    }
+    const n = new Notification(title, opts);
+    n.onclick = () => {
+      window.focus();
+      if (eventId) openEventById(Number(eventId));
+      n.close();
+    };
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function triggerTestNotification() {
+  const btn = document.getElementById('notifTestBtn');
+  if (btn) btn.disabled = true;
+  try {
+    if ('Notification' in window && Notification.permission === 'default') {
+      await toggleBrowserPush();
+    }
+    const res = await fetch('/api/notifications/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'self',
+        endpoint: currentPushSubscription ? currentPushSubscription.endpoint : undefined,
+      }),
+    });
+    const data = await res.json();
+    const payload = data.samplePayload || {
+      title: '🔔 ทดสอบการแจ้งเตือน <%= typeof siteBrand !== 'undefined' ? siteBrand.shortSubtitle : 'สนง.ปภ.จังหวัดระยอง' %>',
+      body: 'ระบบแจ้งเตือนวาระงานและปฏิทินพร้อมใช้งานสมบูรณ์',
+      url: '/',
+    };
+
+    showToast(`${payload.title}: ${payload.body}`, 'success', 4500);
+
+    if (!data.webPushSent && 'Notification' in window && Notification.permission === 'granted') {
+      await displayBrowserNotification(payload.title, payload.body, payload.url, 'dpmpry-test');
+    }
+  } catch {
+    showToast('ทดสอบแสดงการแจ้งเตือนในหน้าจอสำเร็จ', 'info');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function toggleNotifSettingsDrawer() {
+  const drawer = document.getElementById('notifPrefsDrawer');
+  const btn = document.getElementById('notifSettingsToggleBtn');
+  if (!drawer) return;
+  const collapsed = drawer.classList.toggle('is-collapsed');
+  if (btn) {
+    btn.classList.toggle('active', !collapsed);
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
+}
+
+function openNotifModal() {
+  const modal = document.getElementById('notificationModal');
+  if (!modal) return;
+  hydrateNotifPrefsUI();
+  updatePushPermUI();
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  fetchNotificationsFeed(false);
+}
+
+function closeNotifModal() {
+  document.getElementById('notificationModal')?.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function setNotifTab(tab) {
+  activeNotifTab = ['all', 'urgent', 'changes', 'duty'].includes(tab) ? tab : 'all';
+  document.querySelectorAll('#notificationModal .notif-tabs-bar .leave-tab-btn').forEach(btn => {
+    const isActive = btn.getAttribute('data-ntab') === activeNotifTab;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
+  renderNotifFeed();
+}
+
+function toggleNotifUnreadOnly() {
+  notifUnreadOnly = !notifUnreadOnly;
+  const btn = document.getElementById('notifUnreadToggleBtn');
+  if (btn) btn.classList.toggle('active', notifUnreadOnly);
+  renderNotifFeed();
+}
+
+function onNotifSearchInput(val) {
+  notifSearchQuery = String(val || '').trim();
+  const clearBtn = document.getElementById('notifSearchClearBtn');
+  if (clearBtn) clearBtn.classList.toggle('visible', notifSearchQuery.length > 0);
+  renderNotifFeed();
+}
+
+function clearNotifSearch() {
+  const input = document.getElementById('notifSearchInput');
+  if (input) input.value = '';
+  onNotifSearchInput('');
+}
+
+function resetNotifFilters() {
+  notifUnreadOnly = false;
+  const btn = document.getElementById('notifUnreadToggleBtn');
+  if (btn) btn.classList.remove('active');
+  const input = document.getElementById('notifSearchInput');
+  if (input) input.value = '';
+  notifSearchQuery = '';
+  const clearBtn = document.getElementById('notifSearchClearBtn');
+  if (clearBtn) clearBtn.classList.remove('visible');
+  setNotifTab('all');
+}
+
+function persistReadNotifs() {
+  try {
+    localStorage.setItem(NOTIF_READ_KEY, JSON.stringify([...readNotifIds].slice(-500)));
+  } catch {}
+}
+
+function persistDismissedNotifs() {
+  try {
+    localStorage.setItem(NOTIF_DISMISSED_KEY, JSON.stringify([...dismissedNotifIds].slice(-500)));
+  } catch {}
+}
+
+function markSingleNotifRead(encodedAlertId, event) {
+  if (event) event.stopPropagation();
+  const alertId = decodeURIComponent(String(encodedAlertId || ''));
+  if (!alertId) return;
+  const prevSnapshot = { readIds: [...readNotifIds], dismissedIds: [...dismissedNotifIds] };
+  readNotifIds.add(alertId);
+  persistReadNotifs();
+  updateNotifBadge();
+  renderNotifFeed();
+  syncNotifStateToServer('mark_read', [alertId], null, prevSnapshot);
+}
+
+function markAllNotifsRead() {
+  const alerts = (notifFeedData?.alerts || []).filter(a => !dismissedNotifIds.has(a.id));
+  const ids = alerts.map(a => a.id).filter(Boolean);
+  const prevSnapshot = { readIds: [...readNotifIds], dismissedIds: [...dismissedNotifIds] };
+  ids.forEach(id => readNotifIds.add(id));
+  persistReadNotifs();
+  updateNotifBadge();
+  renderNotifFeed();
+  showToast('ทำเครื่องหมายอ่านแล้วทั้งหมดเรียบร้อย', 'success', 2200);
+  syncNotifStateToServer('mark_all_read', ids, null, prevSnapshot);
+}
+
+async function openEventById(id) {
+  if (!id) return;
+  const localEv = (UPCOMING_EVENTS || []).find(e => Number(e.id) === Number(id));
+  if (localEv) {
+    closeNotifModal();
+    showEventDetails(localEv);
+    return;
+  }
+  try {
+    const res = await fetch(`/api/events/${id}`);
+    if (res.ok) {
+      const ev = await res.json();
+      closeNotifModal();
+      showEventDetails(ev);
+    } else {
+      showToast('ไม่พบข้อมูลวาระงานนี้ในระบบ', 'warning');
+    }
+  } catch {
+    showToast('ไม่สามารถเปิดรายละเอียดวาระงานได้', 'warning');
+  }
+}
+
+function handleAlertClick(encodedAlertId) {
+  const alertId = decodeURIComponent(String(encodedAlertId || ''));
+  const alertItem = (notifFeedData?.alerts || []).find(a => a.id === alertId);
+  if (!alertItem) return;
+  const wasUnread = !readNotifIds.has(alertItem.id);
+  const prevSnapshot = { readIds: [...readNotifIds], dismissedIds: [...dismissedNotifIds] };
+  readNotifIds.add(alertItem.id);
+  persistReadNotifs();
+  updateNotifBadge();
+  renderNotifFeed();
+  if (wasUnread) {
+    syncNotifStateToServer('mark_read', [alertItem.id], null, prevSnapshot);
+  }
+
+  if (alertItem.event) {
+    closeNotifModal();
+    showEventDetails(alertItem.event);
+  } else if (alertItem.eventId) {
+    openEventById(Number(alertItem.eventId));
+  } else if (alertItem.kind === 'event_deleted') {
+    showToast(`วาระงาน "${alertItem.title}" ถูกลบออกจากระบบแล้ว`, 'info', 3500);
+  } else if (
+    alertItem.category === 'leave_due' ||
+    alertItem.dutyCategory ||
+    String(alertItem.kind || '').startsWith('leave_') ||
+    alertItem.kind === 'duty_leave' ||
+    alertItem.kind === 'duty_travel'
+  ) {
+    closeNotifModal();
+    const targetTab = alertItem.dutyCategory === 'travel' || alertItem.kind === 'duty_travel' ? 'travel' : 'leave';
+    showLeavePopup(targetTab);
+  }
+}
+
+function dismissNotif(encodedAlertId, event) {
+  if (event) event.stopPropagation();
+  const alertId = decodeURIComponent(String(encodedAlertId || ''));
+  if (!alertId) return;
+  const prevSnapshot = { readIds: [...readNotifIds], dismissedIds: [...dismissedNotifIds] };
+  dismissedNotifIds.add(alertId);
+  persistDismissedNotifs();
+  updateNotifBadge();
+  renderNotifFeed();
+  showToast('ซ่อนรายการแจ้งเตือนนี้แล้ว', 'success', 2000);
+  syncNotifStateToServer('dismiss', [alertId], null, prevSnapshot);
+}
+
+function dismissAllNotifs() {
+  const alerts = notifFeedData?.alerts || [];
+  const ids = alerts.map(a => a.id).filter(Boolean);
+  const prevSnapshot = { readIds: [...readNotifIds], dismissedIds: [...dismissedNotifIds] };
+  ids.forEach(id => dismissedNotifIds.add(id));
+  persistDismissedNotifs();
+  updateNotifBadge();
+  renderNotifFeed();
+  showToast('ซ่อนรายการแจ้งเตือนทั้งหมดแล้ว', 'success', 2200);
+  syncNotifStateToServer('dismiss_all', ids, null, prevSnapshot);
+}
+
+function restoreDismissedNotifs() {
+  const prevSnapshot = { readIds: [...readNotifIds], dismissedIds: [...dismissedNotifIds] };
+  dismissedNotifIds.clear();
+  persistDismissedNotifs();
+  updateNotifBadge();
+  renderNotifFeed();
+  showToast('กู้คืนรายการแจ้งเตือนที่ซ่อนทั้งหมดแล้ว', 'success', 2200);
+  syncNotifStateToServer('restore_dismissed', [], null, prevSnapshot);
+}
+
+function updateNotifBadge() {
+  const rawAlerts = notifFeedData?.alerts || [];
+  const alerts = rawAlerts.filter(a => !dismissedNotifIds.has(a.id));
+  const unreadCount = alerts.filter(a => !readNotifIds.has(a.id)).length;
+
+  const badgeEl = document.getElementById('notifBadge');
+  const hdrBadgeEl = document.getElementById('globalHeaderNotifBadge');
+  const notifBtnEl = document.getElementById('notificationBtn');
+  if (badgeEl) {
+    badgeEl.textContent = unreadCount;
+    badgeEl.classList.toggle('is-zero', unreadCount === 0);
+  }
+  if (hdrBadgeEl) {
+    hdrBadgeEl.textContent = unreadCount;
+    hdrBadgeEl.classList.toggle('is-zero', unreadCount === 0);
+  }
+  if (notifBtnEl) {
+    notifBtnEl.classList.toggle('has-unread', unreadCount > 0);
+  }
+  const inlineUnreadEl = document.getElementById('notifUnreadCountInline');
+  if (inlineUnreadEl) {
+    inlineUnreadEl.textContent = unreadCount;
+  }
+}
+
+function classifyDesktopNotifCategory(a) {
+  if (a.category === 'urgent' || a.kind === 'starting_soon' || a.kind === 'ongoing') return 'urgent';
+  if (
+    a.category === 'event_change' ||
+    ['event_created', 'event_updated', 'event_deleted', 'changed'].includes(a.kind)
+  ) return 'changes';
+  if (
+    a.category === 'leave_due' ||
+    a.dutyCategory ||
+    String(a.kind || '').startsWith('leave_') ||
+    a.kind === 'duty_leave' ||
+    a.kind === 'duty_travel'
+  ) return 'duty';
+  return 'changes';
+}
+
+function getNotifLeadingIcon(item) {
+  switch (item.kind) {
+    case 'starting_soon': return 'bi-alarm-fill';
+    case 'ongoing': return 'bi-broadcast';
+    case 'event_created': return 'bi-calendar-plus-fill';
+    case 'event_deleted': return 'bi-calendar-x-fill';
+    case 'changed':
+    case 'event_updated': return 'bi-pencil-square';
+    case 'leave_due_start':
+    case 'leave_due_end':
+    case 'leave_expired':
+    case 'leave_tomorrow':
+    case 'leave_changed':
+      return item.dutyCategory === 'travel' ? 'bi-briefcase-fill' : 'bi-person-badge-fill';
+    default: return 'bi-bell-fill';
+  }
+}
+
+function renderNotifFeed() {
+  const container = document.getElementById('notifFeedContainer');
+  const summaryEl = document.getElementById('notifModalSummary');
+  if (!container || !notifFeedData) return;
+
+  const rawAlerts = notifFeedData.alerts || [];
+  const alerts = rawAlerts.filter(a => !dismissedNotifIds.has(a.id));
+  const dismissedActiveCount = rawAlerts.length - alerts.length;
+  const unreadTotal = alerts.filter(a => !readNotifIds.has(a.id)).length;
+
+  const urgentList = alerts.filter(a => classifyDesktopNotifCategory(a) === 'urgent');
+  const changesList = alerts.filter(a => classifyDesktopNotifCategory(a) === 'changes');
+  const dutyList = alerts.filter(a => classifyDesktopNotifCategory(a) === 'duty');
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt('nCountAll', alerts.length);
+  setTxt('nCountUrgent', urgentList.length);
+  setTxt('nCountChanges', changesList.length);
+  setTxt('nCountDuty', dutyList.length);
+  setTxt('notifUnreadCountInline', unreadTotal);
+
+  const restoreBtn = document.getElementById('notifRestoreBtn');
+  if (restoreBtn) {
+    restoreBtn.style.display = dismissedActiveCount > 0 ? 'inline-flex' : 'none';
+    setTxt('notifDismissedCount', dismissedActiveCount);
+  }
+  const markAllBtn = document.getElementById('notifMarkAllReadBtn');
+  if (markAllBtn) {
+    markAllBtn.style.display = unreadTotal > 0 ? 'inline-flex' : 'none';
+  }
+  const dismissAllBtn = document.getElementById('notifDismissAllBtn');
+  if (dismissAllBtn) {
+    dismissAllBtn.style.display = alerts.length > 0 ? 'inline-flex' : 'none';
+  }
+
+  const s = notifFeedData.summary || {};
+  const nowHm = String(notifFeedData.nowHMS || '').slice(0, 5);
+  const awayCount = (s.leaves || 0) + (s.travels || 0);
+  if (summaryEl) {
+    const unreadPart = unreadTotal > 0 ? `ยังไม่อ่าน ${unreadTotal} รายการ` : 'อ่านครบแล้ว';
+    summaryEl.textContent = `อัปเดต ${nowHm ? nowHm + ' น.' : 'วันนี้'} · ทั้งหมด ${alerts.length} รายการ · ${unreadPart} · ลา/ไปราชการขณะนี้ ${awayCount} ราย`;
+  }
+
+  let list = alerts;
+  if (activeNotifTab === 'urgent') list = urgentList;
+  else if (activeNotifTab === 'changes') list = changesList;
+  else if (activeNotifTab === 'duty') list = dutyList;
+
+  if (notifUnreadOnly) {
+    list = list.filter(a => !readNotifIds.has(a.id));
+  }
+
+  if (notifSearchQuery) {
+    const q = notifSearchQuery.toLowerCase();
+    list = list.filter(a => {
+      const hay = `${a.title || ''} ${a.subtitle || ''} ${a.badgeText || ''} ${a.location || ''} ${a.actorName || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  if (list.length === 0) {
+    const hasHiddenByFilter = alerts.length > 0;
+    container.innerHTML = `
+      <div class="empty-state" style="padding:2.4rem 1.25rem">
+        <div class="empty-icon"><i class="bi ${hasHiddenByFilter ? 'bi-funnel' : 'bi-bell-slash'}"></i></div>
+        <div class="empty-title">${hasHiddenByFilter ? 'ไม่พบรายการแจ้งเตือนตามตัวกรองที่เลือก' : 'ไม่มีรายการแจ้งเตือนในขณะนี้'}</div>
+        ${hasHiddenByFilter
+          ? `<button type="button" class="tb-btn tb-btn-sm tb-btn-ghost" style="margin-top:.75rem;" onclick="resetNotifFilters()"><i class="bi bi-arrow-clockwise"></i> แสดงทั้งหมด (${alerts.length})</button>`
+          : dismissedActiveCount > 0
+            ? `<button type="button" class="tb-btn tb-btn-sm tb-btn-ghost" style="margin-top:.75rem;" onclick="restoreDismissedNotifs()"><i class="bi bi-arrow-counterclockwise"></i> กู้คืนรายการที่ซ่อน (${dismissedActiveCount})</button>`
+            : ''}
+      </div>`;
+    return;
+  }
+
+  function getDesktopNotifThemeClass(a) {
+    const kind = String((a && a.kind) || '').toLowerCase();
+    const sev = String((a && a.severity) || '').toLowerCase();
+    const txt = String((a && a.badgeText) || '');
+    const isTravelAlert = (a && a.dutyCategory === 'travel') || txt.includes('ไปราชการ');
+    if (kind === 'ongoing' || txt.includes('กำลังดำเนินการ')) return 'nt-ongoing';
+    if (kind === 'starting_soon') return sev === 'urgent' ? 'nt-soon-urgent' : 'nt-soon';
+    if (kind === 'event_created' || sev === 'added' || txt.includes('เพิ่มงานใหม่')) return 'nt-created';
+    if (kind === 'event_deleted' || txt.includes('ยกเลิก') || txt.includes('ลบวาระงาน')) return 'nt-cancelled';
+    if (kind === 'changed') return sev === 'danger' ? 'nt-cancelled' : 'nt-postponed';
+    if (kind === 'event_updated') return txt.includes('คืนสถานะ') ? 'nt-restored' : 'nt-updated';
+    if (kind === 'leave_due_end' || txt.includes('วันสุดท้าย') || txt.includes('ครบกำหนดกลับ')) return 'nt-leave-end';
+    if (kind === 'leave_expired' || txt.includes('ครบกำหนดแล้ว')) return 'nt-leave-expired';
+    if (kind === 'leave_due_start') return isTravelAlert ? 'nt-travel-start' : 'nt-leave-info';
+    if (kind === 'leave_tomorrow') return isTravelAlert ? 'nt-travel-tomorrow' : 'nt-leave-tomorrow';
+    if (kind === 'leave_changed') {
+      if (sev === 'danger') return 'nt-cancelled';
+      if (sev === 'added') return 'nt-created';
+      return isTravelAlert ? 'nt-travel-changed' : 'nt-leave-changed';
+    }
+    if (sev === 'urgent' || sev === 'danger') return 'nt-cancelled';
+    if (sev === 'warning') return 'nt-updated';
+    return 'nt-info';
+  }
+
+  container.innerHTML = list.map(item => {
+    const isUnread = !readNotifIds.has(item.id);
+    const sevCls = `sev-${escapeLeaveHtml(item.severity || 'info')}`;
+    const themeCls = getDesktopNotifThemeClass(item);
+    const safeEncId = encodeURIComponent(String(item.id || ''));
+    const isDuty = classifyDesktopNotifCategory(item) === 'duty';
+    const itemAv = String(item.avatar || '').trim();
+    const itemInit = escapeLeaveHtml(String(item.title || 'U').trim().charAt(0).toUpperCase());
+    const leadingHtml = itemAv
+      ? `<img src="${escapeLeaveHtml(itemAv)}" alt="${escapeLeaveHtml(item.title)}" class="inline-avatar-md" width="40" height="40" loading="lazy" decoding="async" style="width:40px;height:40px;flex-shrink:0;">`
+      : isDuty
+        ? `<span class="inline-avatar-fallback" style="width:40px;height:40px;font-size:.9rem;flex-shrink:0;">${itemInit}</span>`
+        : `<div class="notif-card-leading ${sevCls} ${themeCls}"><i class="bi ${getNotifLeadingIcon(item)}"></i></div>`;
+
+    const metaParts = [];
+    if (item.dateLabel) metaParts.push(`<span><i class="bi bi-calendar3 me-1"></i>${escapeLeaveHtml(item.dateLabel)}</span>`);
+    if (item.timeLabel) metaParts.push(`<span><i class="bi bi-clock me-1"></i>${escapeLeaveHtml(item.timeLabel)}</span>`);
+    if (item.location && item.location !== '—') metaParts.push(`<span><i class="bi bi-geo-alt me-1"></i>${escapeLeaveHtml(item.location)}</span>`);
+
+    const relLabel = item.activityTimeLabel ? `<span class="notif-kicker-sep" aria-hidden="true">·</span><span class="notif-kicker-time">${escapeLeaveHtml(item.activityTimeLabel)}</span>` : '';
+
+    return `
+      <div class="notif-card ${sevCls} ${themeCls} ${isUnread ? 'is-unread' : 'is-read'}" onclick="handleAlertClick('${safeEncId}')">
+        ${leadingHtml}
+        <div class="notif-card-body">
+          <div class="notif-card-kicker-row">
+            <div class="notif-card-kicker">
+              ${isUnread ? `<span class="notif-unread-dot ${themeCls}" aria-label="ยังไม่อ่าน"></span>` : ''}
+              <span class="notif-status-text ${sevCls} ${themeCls}">${escapeLeaveHtml(item.badgeText)}</span>
+              ${relLabel}
+            </div>
+            <div class="notif-card-actions">
+              ${isUnread ? `
+                <button type="button" class="notif-icon-btn" title="ทำเครื่องหมายอ่านแล้ว" aria-label="ทำเครื่องหมายอ่านแล้ว" onclick="markSingleNotifRead('${safeEncId}', event)">
+                  <i class="bi bi-check2"></i>
+                </button>` : ''}
+              <button type="button" class="notif-icon-btn is-danger" title="ซ่อนรายการแจ้งเตือนนี้" aria-label="ซ่อนรายการแจ้งเตือนนี้" onclick="dismissNotif('${safeEncId}', event)">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+          </div>
+          <div class="notif-card-title">${escapeLeaveHtml(item.title)}</div>
+          <div class="notif-card-sub">${escapeLeaveHtml(item.subtitle)}</div>
+          ${metaParts.length ? `<div class="notif-card-meta">${metaParts.join('<span aria-hidden="true">·</span>')}</div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function fetchNotificationsFeed(triggerOsPopup = true) {
+  const fetchSeq = notifStateMutationSeq;
+  try {
+    const res = await fetch('/api/notifications', { cache: 'no-store', credentials: 'same-origin' });
+    if (!res.ok) return;
+    notifFeedData = await res.json();
+    if (fetchSeq === notifStateMutationSeq && notifFeedData?.userState) {
+      applyServerNotifState(notifFeedData.userState);
+    }
+    updateNotifBadge();
+    updatePushPermUI();
+    renderNotifFeed();
+
+    if (triggerOsPopup && 'Notification' in window && Notification.permission === 'granted') {
+      const todayKey = notifFeedData.today || '';
+      for (const a of (notifFeedData.alerts || [])) {
+        if (dismissedNotifIds.has(a.id) || readNotifIds.has(a.id)) continue;
+        let shouldFire = false;
+        if (a.kind === 'starting_soon') {
+          if (a.minutesUntil !== null && a.minutesUntil <= 15 && notifPrefs.before15m) shouldFire = true;
+          else if (notifPrefs.before1h) shouldFire = true;
+        } else if (a.kind === 'ongoing' && notifPrefs.ongoing) {
+          shouldFire = true;
+        } else if (['changed', 'event_created', 'event_updated', 'event_deleted'].includes(a.kind) && notifPrefs.changes) {
+          shouldFire = true;
+        }
+        const fireKey = `${todayKey}_${a.id}`;
+        if (shouldFire && !firedOsNotifs.has(fireKey)) {
+          firedOsNotifs.add(fireKey);
+          try { localStorage.setItem(NOTIF_FIRED_KEY, JSON.stringify([...firedOsNotifs].slice(-120))); } catch {}
+          await displayBrowserNotification(
+            `${a.badgeText}: ${a.title}`,
+            `${a.timeLabel}${a.location && a.location !== '—' ? ' · ' + a.location : ''}`,
+            a.eventId ? `/?eventId=${a.eventId}` : '/',
+            fireKey,
+            a.eventId
+          );
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Notifications fetch error:', err);
+  }
+}
+
+/* ── Search, Day & Category Filtering ── */
+function resetAllPublicFilters() {
+  const searchEl = document.getElementById('publicSearchInput');
+  const catEl = document.getElementById('publicCategoryFilter');
+  if (searchEl) searchEl.value = '';
+  if (catEl) catEl.value = '';
+  activeDayFilter = 'all';
+  document.querySelectorAll('.pub-day-btn').forEach(b => b.classList.toggle('active', b.dataset.day === 'all'));
+  applyPublicFilter();
+}
+
+function applyPublicFilter() {
+  const searchEl = document.getElementById('publicSearchInput');
+  const catEl = document.getElementById('publicCategoryFilter');
+  const searchBox = document.getElementById('publicSearchBox');
+  const clearBtn = document.getElementById('publicSearchClear');
+  const resultCountEl = document.getElementById('publicResultCount');
+  const resetBtn = document.getElementById('publicResetFiltersBtn');
+  if (!searchEl || !catEl) return;
+
+  const q = searchEl.value.trim().toLowerCase();
+  const cat = catEl.value;
+  if (clearBtn) clearBtn.classList.toggle('visible', q.length > 0);
+  if (searchBox) searchBox.classList.toggle('has-value', q.length > 0);
+
+  const hasAnyFilter = Boolean(q || cat || activeDayFilter !== 'all');
+  if (resetBtn) resetBtn.classList.toggle('visible', hasAnyFilter);
+
+  let totalVisible = 0;
+
+  document.querySelectorAll('.event-group').forEach(group => {
+    const isTodayGroup = group.dataset.groupToday === '1';
+    const isTomorrowGroup = group.dataset.groupTomorrow === '1';
+    let dayAllowed = true;
+
+    if (activeDayFilter === 'today') {
+      dayAllowed = isTodayGroup;
+    } else if (activeDayFilter === 'tomorrow') {
+      dayAllowed = isTomorrowGroup;
+    } else if (activeDayFilter === 'upcoming') {
+      dayAllowed = !isTodayGroup;
+    }
+
+    let groupVisible = 0;
+    const visibleCats = [];
+    const seenCatKeys = new Set();
+    group.querySelectorAll('.public-event-row').forEach(row => {
+      const text = (row.dataset.search || '').toLowerCase();
+      const rowCat = row.dataset.category || '';
+      const match = dayAllowed && (!q || text.includes(q)) && (!cat || rowCat === cat);
+      row.style.display = match ? '' : 'none';
+      if (match) {
+        groupVisible++;
+        const cName = row.dataset.categoryName || '';
+        if (cName) {
+          const cKey = rowCat || cName;
+          if (!seenCatKeys.has(cKey)) {
+            seenCatKeys.add(cKey);
+            visibleCats.push({ name: cName, color: row.dataset.categoryColor || '#1e6fd9' });
+          }
+        }
+      }
+    });
+
+    group.style.display = groupVisible > 0 ? '' : 'none';
+    const catsListEl = group.querySelector('.group-cats-list');
+    const metaSepEl = group.querySelector('.group-meta-sep');
+    if (catsListEl) {
+      if (visibleCats.length > 0) {
+        catsListEl.innerHTML = visibleCats.map(c =>
+          `<span class="group-cat-item"><span class="group-cat-dot" style="background:${escapeLeaveHtml(c.color)}"></span><span>${escapeLeaveHtml(c.name)}</span></span>`
+        ).join('');
+        catsListEl.style.display = '';
+      } else {
+        catsListEl.innerHTML = '';
+        catsListEl.style.display = 'none';
+      }
+    }
+    if (metaSepEl) metaSepEl.style.display = visibleCats.length > 0 ? '' : 'none';
+    const countEl = group.querySelector('.group-count');
+    if (countEl) countEl.textContent = `${groupVisible} วาระ`;
+    totalVisible += groupVisible;
+  });
+
+  if (resultCountEl) {
+    resultCountEl.innerHTML = `แสดง <strong>${totalVisible}</strong> วาระ`;
+  }
+  const emptyEl = document.getElementById('publicFilterEmpty');
+  if (emptyEl) emptyEl.style.display = totalVisible === 0 ? 'flex' : 'none';
+}
+
+document.getElementById('notificationBtn')?.addEventListener('click', openNotifModal);
+document.getElementById('eventModal')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeEventModal(); });
+document.getElementById('leaveModal')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeLeaveModal(); });
+document.getElementById('notificationModal')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeNotifModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeEventModal();
+    closeLeaveModal();
+    closeNotifModal();
+    return;
+  }
+  if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')) {
+    const searchEl = document.getElementById('publicSearchInput');
+    if (searchEl) {
+      e.preventDefault();
+      searchEl.focus();
+    }
+  }
+});
+
+if (document.getElementById('notificationBtn') || document.getElementById('globalHeaderNotifBtn')) {
+  window.__USE_PAGE_NOTIF_CENTER = true;
+  window.openGlobalNotifCenter = openNotifModal;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  startClock();
+  updateCountdowns();
+  setInterval(updateCountdowns, 1000);
+  if (document.getElementById('dutyAlertDock')) {
+    fetchLeaveData();
+    setInterval(fetchLeaveData, 30000);
+  }
+  if (document.getElementById('notificationBtn') || document.getElementById('globalHeaderNotifBtn')) {
+    window.__USE_PAGE_NOTIF_CENTER = true;
+    window.openGlobalNotifCenter = openNotifModal;
+    updateNotifBadge();
+    initServiceWorkerAndPush();
+    fetchNotificationsFeed(true);
+    setInterval(() => fetchNotificationsFeed(true), 30000);
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const deepEventId = Number(urlParams.get('eventId') || 0);
+  if (deepEventId > 0) {
+    openEventById(deepEventId);
+  }
+
+  const searchEl = document.getElementById('publicSearchInput');
+  const catEl = document.getElementById('publicCategoryFilter');
+  const clearBtn = document.getElementById('publicSearchClear');
+  if (searchEl) searchEl.addEventListener('input', applyPublicFilter);
+  if (catEl) catEl.addEventListener('change', applyPublicFilter);
+  if (clearBtn && searchEl) {
+    clearBtn.addEventListener('click', () => {
+      searchEl.value = '';
+      applyPublicFilter();
+      searchEl.focus();
+    });
+  }
+  document.querySelectorAll('.pub-day-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeDayFilter = btn.dataset.day || 'all';
+      document.querySelectorAll('.pub-day-btn').forEach(b => b.classList.toggle('active', b === btn));
+      applyPublicFilter();
+    });
+  });
+});
+</script>
+</body>
+</html>

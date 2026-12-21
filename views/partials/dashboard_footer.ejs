@@ -1,0 +1,2249 @@
+<%
+  const _footerVersion = typeof currentVersion !== 'undefined' ? currentVersion : '1.0';
+  const _genTime = typeof generationTime !== 'undefined' ? generationTime : null;
+  const _rawYear = Number(typeof currentYearBE !== 'undefined' ? currentYearBE : new Date().getFullYear());
+  const _year = Number.isFinite(_rawYear) ? (_rawYear < 2400 ? _rawYear + 543 : _rawYear) : (new Date().getFullYear() + 543);
+  const _footerOrgText = (typeof siteBrand !== 'undefined' && siteBrand && siteBrand.footerText)
+    ? siteBrand.footerText
+    : ('© ' + _year + ' สำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง');
+%>
+<footer class="app-footer">
+  <span class="footer-org" style="font-weight:400;"><%= _footerOrgText %></span><br>
+  <span class="perf">
+    <i class="bi bi-lightning-charge-fill"></i>
+    <% if (_genTime) { %><span>สร้างหน้าในเวลา <%= _genTime %> วินาที</span><% } %><button type="button" class="footer-cache-icon-btn" id="footerCacheConsentBtn" onclick="window.openCacheConsentModal()" title="จัดการความยินยอมการจัดเก็บแคช" aria-label="จัดการความยินยอมการจัดเก็บแคช">
+      <i class="bi bi-shield-lock" id="footerCacheConsentIcon"></i>
+    </button><span>เวอร์ชัน <%= _footerVersion %></span>
+  </span>
+  <div class="footer-legal">
+    <a href="/privacy">นโยบายคุ้มครองข้อมูลส่วนบุคคล</a>
+    <span aria-hidden="true">·</span>
+    <a href="/terms">ข้อกำหนดการใช้งาน</a>
+    <span aria-hidden="true">·</span>
+    <a href="/cookie">ประกาศการใช้คุกกี้</a>
+  </div>
+</footer>
+
+<script>
+(function() {
+  var thaiMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  var thaiDays = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+  function tickClock() {
+    var now = new Date();
+    var el = document.getElementById('liveClock');
+    if (el) {
+      el.textContent = now.toLocaleTimeString('th-TH', { hour12: false });
+    }
+    var dateEl = document.getElementById('liveDate');
+    if (dateEl && !dateEl.textContent.trim()) {
+      dateEl.textContent = 'วัน' + thaiDays[now.getDay()] + 'ที่ ' + now.getDate() + ' ' + thaiMonths[now.getMonth()] + ' พ.ศ. ' + (now.getFullYear() + 543);
+    }
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+})();
+
+// ── Floating Dock Collision Avoidance (Stops flush above footer, never overlaps) ──
+(function() {
+  function adjustFloatingDocksAboveFooter() {
+    var footer = document.querySelector('footer.app-footer') || document.querySelector('.app-footer');
+    var docks = document.querySelectorAll('.sys-save-dock, .perm-save-dock, [data-dock-above-footer]');
+    if (!docks || docks.length === 0) return;
+
+    var overlap = 0;
+    if (footer) {
+      var rect = footer.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      if (rect.top < vh) {
+        overlap = Math.max(0, Math.ceil(vh - rect.top));
+      }
+    }
+
+    for (var i = 0; i < docks.length; i++) {
+      var dock = docks[i];
+      if (dock.offsetParent === null && window.getComputedStyle(dock).display === 'none') {
+        continue;
+      }
+      var dockH = dock.offsetHeight || 0;
+      if (dock.classList.contains('perm-save-dock')) {
+        dock.style.bottom = 'calc(max(14px, env(safe-area-inset-bottom, 0px)) + ' + overlap + 'px)';
+        if (dockH > 0) {
+          var permMain = dock.closest('.perm-main') || document.querySelector('.perm-main');
+          if (permMain) permMain.style.setProperty('--perm-dock-h', (dockH + 14) + 'px');
+        }
+      } else {
+        dock.style.bottom = overlap + 'px';
+        if (dock.classList.contains('sys-save-dock') && dockH > 0) {
+          var sysShell = dock.closest('.sys-shell') || document.querySelector('.sys-shell');
+          if (sysShell) sysShell.style.setProperty('--sys-dock-h', dockH + 'px');
+        }
+      }
+    }
+  }
+
+  var scheduled = false;
+  function requestAdjust() {
+    if (scheduled) return;
+    scheduled = true;
+    window.requestAnimationFrame(function() {
+      scheduled = false;
+      adjustFloatingDocksAboveFooter();
+    });
+  }
+
+  window.addEventListener('scroll', requestAdjust, { passive: true });
+  window.addEventListener('resize', requestAdjust, { passive: true });
+  window.addEventListener('orientationchange', requestAdjust, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', requestAdjust);
+    window.visualViewport.addEventListener('scroll', requestAdjust);
+  }
+  if (typeof ResizeObserver === 'function') {
+    var ro = new ResizeObserver(requestAdjust);
+    document.querySelectorAll('.sys-save-dock, .perm-save-dock, [data-dock-above-footer]').forEach(function(el) {
+      ro.observe(el);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', requestAdjust);
+  window.addEventListener('load', requestAdjust);
+
+  window.adjustFloatingDocksAboveFooter = adjustFloatingDocksAboveFooter;
+  requestAdjust();
+})();
+
+if (typeof window.showToast !== 'function') {
+  window.showToast = function(msg, type) {
+    type = type || 'info';
+    if (type === 'error') type = 'danger';
+    var icons = {
+      success: 'bi-check-circle-fill',
+      danger: 'bi-exclamation-triangle-fill',
+      info: 'bi-info-circle-fill'
+    };
+    var container = document.getElementById('toast-container');
+    if (!container) return;
+    var el = document.createElement('div');
+    el.className = 'toast-item ' + type;
+    el.innerHTML = '<i class="bi ' + (icons[type] || icons.info) + ' toast-icon ' + type + '"></i><span></span>';
+    el.querySelector('span').textContent = msg;
+    container.appendChild(el);
+    setTimeout(function() {
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(100%)';
+      el.style.transition = 'all .35s';
+      setTimeout(function() { el.remove(); }, 350);
+    }, 4500);
+  };
+}
+</script>
+
+<% if (!(typeof isLoginPage !== 'undefined' && isLoginPage)) { %>
+<div class="global-avatar-lightbox-backdrop" id="globalAvatarLightbox" role="dialog" aria-modal="true" aria-label="รูปโปรไฟล์ขนาดใหญ่" onclick="if(event.target===this) closeGlobalAvatarLightbox()">
+  <button type="button" class="global-avatar-lightbox-close" onclick="closeGlobalAvatarLightbox()" aria-label="ปิดรูปภาพ">
+    <i class="bi bi-x-lg"></i>
+  </button>
+  <div class="global-avatar-lightbox-frame" onclick="if(event.target===this) closeGlobalAvatarLightbox()">
+    <img id="globalAvatarLightboxImg" src="" alt="รูปโปรไฟล์ขนาดใหญ่">
+  </div>
+  <div class="global-avatar-lightbox-caption">
+    <div class="global-avatar-lightbox-name" id="globalAvatarLightboxName"></div>
+    <div class="global-avatar-lightbox-role" id="globalAvatarLightboxRole"></div>
+  </div>
+</div>
+<% } %>
+
+<script>
+(function() {
+  var AVATAR_SELECTOR = [
+    'img.header-user-avatar',
+    'img.inline-avatar-xs',
+    'img.inline-avatar-sm',
+    'img.inline-avatar-md',
+    'img.person-card-avatar',
+    'img.chip-avatar-img',
+    'img.user-card-avatar',
+    'img.setting-edit-avatar',
+    'img.leave-card-avatar',
+    'img.m-leave-avatar',
+    '.obs-avatar img',
+    '.person-avatar img',
+    'img.gov-avatar',
+    'img.oa-bot-avatar',
+    '.ro-avatar-circle:not(#roAvatarPreviewWrap) img',
+    'img[data-avatar-zoom]'
+  ].join(', ');
+
+  function resolveAvatarCaption(img) {
+    var name = (img.getAttribute('data-avatar-name') || '').trim();
+    var role = (img.getAttribute('data-avatar-role') || '').trim();
+
+    if (!name) {
+      var userCard = img.closest('.user-card');
+      if (userCard) {
+        var ucNameEl = userCard.querySelector('.user-meta-val.fw-semibold');
+        if (ucNameEl) name = ucNameEl.textContent.trim();
+      }
+    }
+    if (!name) {
+      var personCard = img.closest('.person-card');
+      if (personCard) {
+        var pcNameEl = personCard.querySelector('.person-name > span');
+        if (pcNameEl) name = pcNameEl.textContent.trim();
+      }
+    }
+    if (!name) {
+      var leaveCard = img.closest('.leave-card');
+      if (leaveCard) {
+        var lcNameEl = leaveCard.querySelector('.leave-card-name > span:first-of-type, .leave-card-name');
+        if (lcNameEl) name = lcNameEl.textContent.trim();
+      }
+    }
+    if (!name) {
+      var pickItem = img.closest('.member-pick-item');
+      if (pickItem) {
+        var pkNameEl = pickItem.querySelector('.member-pick-name');
+        if (pkNameEl) name = pkNameEl.textContent.trim();
+      }
+    }
+    if (!name) {
+      var listItem = img.closest('.person-list-item');
+      if (listItem) {
+        var liSpan = listItem.querySelector('span');
+        if (liSpan) name = liSpan.textContent.trim();
+      }
+    }
+    if (!name) {
+      var alt = (img.getAttribute('alt') || '').trim();
+      if (alt && alt !== 'โปรไฟล์' && alt !== 'รูปโปรไฟล์' && alt !== 'Avatar') {
+        name = alt;
+      }
+    }
+    if (!name) {
+      name = (img.getAttribute('title') || '').trim();
+    }
+
+    if (!role) {
+      var userCard2 = img.closest('.user-card');
+      if (userCard2) {
+        var roleEl = userCard2.querySelector('.role-pill, .user-role-badge');
+        if (roleEl) role = roleEl.textContent.trim();
+      }
+    }
+    if (!role) {
+      var leaveCard2 = img.closest('.leave-card');
+      if (leaveCard2) {
+        var posEl = leaveCard2.querySelector('.leave-card-pos');
+        if (posEl) role = posEl.textContent.trim();
+      }
+    }
+    if (!role) {
+      var pickItem2 = img.closest('.member-pick-item');
+      if (pickItem2) {
+        var pkMeta = pickItem2.querySelector('.member-pick-meta');
+        if (pkMeta) role = pkMeta.textContent.trim();
+      }
+    }
+    if (!role) {
+      var listItem2 = img.closest('.person-list-item');
+      if (listItem2) {
+        var spans = listItem2.querySelectorAll('span');
+        if (spans.length > 1) role = spans[1].textContent.trim();
+      }
+    }
+    if (!role) {
+      var personCard2 = img.closest('.person-card');
+      if (personCard2) {
+        var posRow = personCard2.querySelector('.person-details .detail-row span');
+        if (posRow) {
+          var posText = posRow.textContent.trim();
+          if (posText && posText !== 'ไม่ระบุตำแหน่ง') role = posText;
+        }
+      }
+    }
+    return { name: name, role: role };
+  }
+
+  window.openGlobalAvatarLightbox = function(src, name, role) {
+    if (!src) return;
+    var lb = document.getElementById('globalAvatarLightbox');
+    var lbImg = document.getElementById('globalAvatarLightboxImg');
+    var lbName = document.getElementById('globalAvatarLightboxName');
+    var lbRole = document.getElementById('globalAvatarLightboxRole');
+    if (!lb || !lbImg) return;
+    lbImg.src = src;
+    lbImg.alt = name || 'รูปโปรไฟล์ขนาดใหญ่';
+    if (lbName) {
+      lbName.textContent = name || '';
+      lbName.style.display = name ? 'block' : 'none';
+    }
+    if (lbRole) {
+      lbRole.textContent = role || '';
+      lbRole.style.display = role ? 'block' : 'none';
+    }
+    lb.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.closeGlobalAvatarLightbox = function() {
+    var lb = document.getElementById('globalAvatarLightbox');
+    if (!lb || !lb.classList.contains('open')) return;
+    lb.classList.remove('open');
+    document.body.style.overflow = '';
+  };
+
+  document.addEventListener('click', function(e) {
+    var target = e.target;
+    if (!target || !target.closest) return;
+    if (target.closest('#globalAvatarLightbox') || target.closest('#avatarLightbox')) return;
+    if (target.closest('#roAvatarTrigger') || target.closest('#mobileAvatarBtn')) return;
+    var img = target.closest(AVATAR_SELECTOR);
+    if (!img) return;
+    var src = img.getAttribute('src') || img.src || '';
+    if (!src) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof window.closeHeaderUserMenu === 'function') {
+      window.closeHeaderUserMenu();
+    }
+    var info = resolveAvatarCaption(img);
+    window.openGlobalAvatarLightbox(src, info.name, info.role);
+  }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      window.closeGlobalAvatarLightbox();
+    }
+  });
+})();
+</script>
+<script type="module" src="/webp-upload.js?v=20261218" crossorigin="anonymous"></script>
+<script>
+(function() {
+  var REFRESH_KEY = 'app_last_manual_refresh_ts';
+  var THRESHOLD_MS = 2500; // 2.5 seconds debounce limit for rapid F5 / reload
+
+  document.addEventListener('keydown', function(e) {
+    var isF5 = (e.key === 'F5');
+    var isCtrlR = (e.ctrlKey || e.metaKey) && (e.key === 'r' || e.key === 'R');
+    if (isF5 || isCtrlR) {
+      var now = Date.now();
+      var last = Number(sessionStorage.getItem(REFRESH_KEY) || 0);
+      if (last && (now - last < THRESHOLD_MS)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.showToast === 'function') {
+          window.showToast('คุณรีเฟรชหน้าเว็บไซต์เร็วเกินไป กรุณารอสักครู่', 'danger');
+        }
+        return false;
+      }
+      sessionStorage.setItem(REFRESH_KEY, String(now));
+    }
+  }, true);
+})();
+</script>
+<% if (typeof currentUser !== 'undefined' && currentUser) { %>
+<style>
+.gnotif-backdrop {
+  position: fixed; inset: 0; z-index: 1260;
+  background: var(--vc-overlay-bg, rgba(0, 0, 0, 0.56)); backdrop-filter: blur(4px);
+  display: none; align-items: flex-start; justify-content: flex-end;
+  padding: 64px 16px 16px;
+}
+.gnotif-backdrop.open { display: flex; }
+@media (max-width: 640px) {
+  .gnotif-backdrop { align-items: flex-end; justify-content: center; padding: 12px 10px 10px; }
+}
+.gnotif-panel {
+  width: min(440px, 100%); max-height: min(78vh, 620px);
+  background: var(--vc-surface, #ffffff); color: var(--vc-text, #0a0a0a);
+  border: 1px solid var(--vc-border, #eaeaea);
+  border-radius: var(--vc-radius-lg, 12px); box-shadow: var(--vc-shadow-lg, 0 16px 40px rgba(0,0,0,0.18));
+  display: flex; flex-direction: column; overflow: hidden;
+  font-family: var(--vc-font-sans, 'Anuphan', sans-serif);
+}
+.gnotif-head {
+  padding: 13px 16px; border-bottom: 1px solid var(--vc-border, #eaeaea);
+  background: var(--vc-surface-subtle, #fafafa);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.gnotif-title { font-size: .95rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.gnotif-title i { color: var(--vc-danger, #dc2626); }
+.gnotif-head-actions { display: inline-flex; align-items: center; gap: 6px; }
+.gnotif-btn-sm {
+  border: 1px solid var(--vc-border-strong, #d4d4d8);
+  background: var(--vc-surface, #ffffff); color: var(--vc-text, #0a0a0a);
+  border-radius: var(--vc-radius-sm, 6px); padding: 5px 10px; font-size: .74rem; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.gnotif-btn-sm:hover { border-color: var(--vc-text, #0a0a0a); background: var(--vc-surface-hover, #f4f4f5); }
+.gnotif-close {
+  width: 30px; height: 30px; border-radius: var(--vc-radius-sm, 6px); border: 1px solid var(--vc-border-strong, #d4d4d8);
+  background: var(--vc-surface, #ffffff); color: var(--vc-text-muted, #52525b); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: .9rem;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.gnotif-close:hover { background: var(--vc-surface-hover, #f4f4f5); color: var(--vc-text, #0a0a0a); border-color: var(--vc-border-hover, #a1a1aa); }
+.gnotif-tabs {
+  display: flex; gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--vc-border, #eaeaea);
+  background: var(--vc-surface-subtle, #fafafa);
+}
+.gnotif-tab {
+  flex: 1; padding: 6px 10px; border-radius: var(--vc-radius-sm, 6px); border: 1px solid transparent;
+  background: transparent; color: var(--vc-text-muted, #52525b);
+  font-size: .78rem; font-weight: 600; cursor: pointer; text-align: center;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.gnotif-tab:hover { color: var(--vc-text, #0a0a0a); background: var(--vc-surface-hover, #f4f4f5); }
+.gnotif-tab.active {
+  background: var(--vc-primary-bg, #0a0a0a); color: var(--vc-primary-text, #ffffff); border-color: var(--vc-primary-bg, #0a0a0a);
+}
+.gnotif-body { flex: 1 1 auto; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.gnotif-card {
+  border: 1px solid var(--vc-border, #eaeaea); border-radius: var(--vc-radius-md, 8px);
+  padding: 10px 12px; background: var(--vc-surface, #ffffff);
+  display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: border-color .15s, background .15s, opacity .15s;
+}
+.gnotif-card.is-unread {
+  border-color: var(--vc-border-strong, #d4d4d8); background: var(--vc-surface-subtle, #fafafa);
+}
+.gnotif-card.is-read { opacity: .86; }
+.gnotif-card.nt-ongoing       { border-color: rgba(2,132,199,0.34); background: rgba(14,165,233,0.075); }
+.gnotif-card.nt-soon-urgent   { border-color: rgba(220,38,38,0.38); background: rgba(220,38,38,0.065); }
+.gnotif-card.nt-soon          { border-color: rgba(234,88,12,0.34); background: rgba(234,88,12,0.07); }
+.gnotif-card.nt-updated       { border-color: rgba(217,119,6,0.35); background: rgba(217,119,6,0.075); }
+.gnotif-card.nt-created       { border-color: rgba(5,150,105,0.34); background: rgba(5,150,105,0.07); }
+.gnotif-card.nt-postponed     { border-color: rgba(124,58,237,0.34); background: rgba(124,58,237,0.065); }
+.gnotif-card.nt-cancelled     { border-color: rgba(225,29,72,0.38); background: rgba(225,29,72,0.065); }
+.gnotif-card.nt-restored      { border-color: rgba(13,148,136,0.34); background: rgba(13,148,136,0.07); }
+.gnotif-card.nt-leave-info     { border-color: rgba(79,70,229,0.34); background: rgba(79,70,229,0.065); }
+.gnotif-card.nt-leave-tomorrow { border-color: rgba(37,99,235,0.34); background: rgba(37,99,235,0.065); }
+.gnotif-card.nt-travel-start   { border-color: rgba(8,145,178,0.34); background: rgba(8,145,178,0.07); }
+.gnotif-card.nt-travel-tomorrow{ border-color: rgba(217,119,6,0.34); background: rgba(217,119,6,0.07); }
+.gnotif-card.nt-leave-end      { border-color: rgba(219,39,119,0.34); background: rgba(219,39,119,0.065); }
+.gnotif-card.nt-leave-expired  { border-color: rgba(100,116,139,0.32); background: rgba(100,116,139,0.07); }
+.gnotif-card.nt-leave-changed  { border-color: rgba(168,85,247,0.34); background: rgba(168,85,247,0.065); }
+.gnotif-card.nt-travel-changed { border-color: rgba(2,132,199,0.34); background: rgba(2,132,199,0.065); }
+.gnotif-card.nt-leave-away,
+.gnotif-card.is-leave          { border-color: rgba(225,29,72,0.34); background: rgba(225,29,72,0.06); }
+.gnotif-card.nt-leave-travel,
+.gnotif-card.is-travel         { border-color: rgba(217,119,6,0.36); background: rgba(217,119,6,0.07); }
+.gnotif-card.lt-sick           { border-color: rgba(220,38,38,0.36); background: rgba(220,38,38,0.06); }
+.gnotif-card.lt-personal       { border-color: rgba(124,58,237,0.34); background: rgba(124,58,237,0.06); }
+.gnotif-card.lt-vacation       { border-color: rgba(13,148,136,0.34); background: rgba(13,148,136,0.065); }
+.gnotif-card.lt-maternity      { border-color: rgba(219,39,119,0.34); background: rgba(219,39,119,0.06); }
+.gnotif-card.lt-travel-in      { border-color: rgba(2,132,199,0.34); background: rgba(14,165,233,0.07); }
+.gnotif-card.lt-training       { border-color: rgba(79,70,229,0.34); background: rgba(79,70,229,0.06); }
+.gnotif-card.lt-fieldwork      { border-color: rgba(5,150,105,0.34); background: rgba(5,150,105,0.065); }
+[data-theme="dark"] .gnotif-card.nt-ongoing       { border-color: rgba(56,189,248,0.42); background: rgba(56,189,248,0.12); }
+[data-theme="dark"] .gnotif-card.nt-soon-urgent   { border-color: rgba(248,113,113,0.44); background: rgba(248,113,113,0.13); }
+[data-theme="dark"] .gnotif-card.nt-soon          { border-color: rgba(251,146,60,0.42); background: rgba(251,146,60,0.13); }
+[data-theme="dark"] .gnotif-card.nt-updated       { border-color: rgba(251,191,36,0.42); background: rgba(251,191,36,0.12); }
+[data-theme="dark"] .gnotif-card.nt-created       { border-color: rgba(52,211,153,0.42); background: rgba(52,211,153,0.12); }
+[data-theme="dark"] .gnotif-card.nt-postponed     { border-color: rgba(167,139,250,0.42); background: rgba(167,139,250,0.13); }
+[data-theme="dark"] .gnotif-card.nt-cancelled     { border-color: rgba(251,113,133,0.44); background: rgba(251,113,133,0.13); }
+[data-theme="dark"] .gnotif-card.nt-restored      { border-color: rgba(45,212,191,0.42); background: rgba(45,212,191,0.12); }
+[data-theme="dark"] .gnotif-card.nt-leave-info     { border-color: rgba(129,140,248,0.42); background: rgba(129,140,248,0.13); }
+[data-theme="dark"] .gnotif-card.nt-leave-tomorrow { border-color: rgba(96,165,250,0.42); background: rgba(96,165,250,0.12); }
+[data-theme="dark"] .gnotif-card.nt-travel-start   { border-color: rgba(34,211,238,0.42); background: rgba(34,211,238,0.12); }
+[data-theme="dark"] .gnotif-card.nt-travel-tomorrow{ border-color: rgba(251,191,36,0.42); background: rgba(251,191,36,0.12); }
+[data-theme="dark"] .gnotif-card.nt-leave-end      { border-color: rgba(244,114,182,0.42); background: rgba(244,114,182,0.12); }
+[data-theme="dark"] .gnotif-card.nt-leave-expired  { border-color: rgba(148,163,184,0.38); background: rgba(148,163,184,0.12); }
+[data-theme="dark"] .gnotif-card.nt-leave-changed  { border-color: rgba(192,132,252,0.42); background: rgba(192,132,252,0.12); }
+[data-theme="dark"] .gnotif-card.nt-travel-changed { border-color: rgba(56,189,248,0.42); background: rgba(56,189,248,0.12); }
+[data-theme="dark"] .gnotif-card.nt-leave-away,
+[data-theme="dark"] .gnotif-card.is-leave          { border-color: rgba(251,113,133,0.42); background: rgba(251,113,133,0.12); }
+[data-theme="dark"] .gnotif-card.nt-leave-travel,
+[data-theme="dark"] .gnotif-card.is-travel         { border-color: rgba(251,191,36,0.42); background: rgba(251,191,36,0.12); }
+[data-theme="dark"] .gnotif-card.lt-sick           { border-color: rgba(248,113,113,0.42); background: rgba(248,113,113,0.12); }
+[data-theme="dark"] .gnotif-card.lt-personal       { border-color: rgba(167,139,250,0.42); background: rgba(167,139,250,0.12); }
+[data-theme="dark"] .gnotif-card.lt-vacation       { border-color: rgba(45,212,191,0.42); background: rgba(45,212,191,0.12); }
+[data-theme="dark"] .gnotif-card.lt-maternity      { border-color: rgba(244,114,182,0.42); background: rgba(244,114,182,0.12); }
+[data-theme="dark"] .gnotif-card.lt-travel-in      { border-color: rgba(56,189,248,0.42); background: rgba(56,189,248,0.12); }
+[data-theme="dark"] .gnotif-card.lt-training       { border-color: rgba(129,140,248,0.42); background: rgba(129,140,248,0.12); }
+[data-theme="dark"] .gnotif-card.lt-fieldwork      { border-color: rgba(52,211,153,0.42); background: rgba(52,211,153,0.12); }
+.gnotif-card:hover { border-color: var(--vc-border-hover, #a1a1aa); background: var(--vc-surface-hover, #f4f4f5); }
+.gnotif-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .72rem; }
+.gnotif-badge {
+  display: inline-flex; align-items: center; gap: 4px; font-weight: 600;
+  padding: 2px 8px; border-radius: var(--vc-radius-full, 999px);
+  background: var(--vc-surface-subtle, #f4f4f5); color: var(--vc-text-secondary, #27272a);
+  border: 1px solid var(--vc-border, #eaeaea);
+}
+.gnotif-badge.sev-urgent, .gnotif-badge.sev-danger { background: rgba(220,38,38,0.14); color: #dc2626; }
+.gnotif-badge.sev-warning { background: rgba(217,119,6,0.16); color: #b45309; }
+.gnotif-badge.sev-added { background: rgba(5,150,105,0.14); color: #059669; }
+.gnotif-badge.is-leave  { background: rgba(225,29,72,0.14); color: #be123c; }
+.gnotif-badge.is-travel { background: rgba(217,119,6,0.16); color: #b45309; }
+.gnotif-badge.lt-sick      { background: rgba(220,38,38,0.14); color: #dc2626; }
+.gnotif-badge.lt-personal  { background: rgba(124,58,237,0.14); color: #6d28d9; }
+.gnotif-badge.lt-vacation  { background: rgba(13,148,136,0.14); color: #0f766e; }
+.gnotif-badge.lt-maternity { background: rgba(219,39,119,0.14); color: #be185d; }
+.gnotif-badge.lt-travel-in { background: rgba(2,132,199,0.14); color: #0369a1; }
+.gnotif-badge.lt-training  { background: rgba(79,70,229,0.14); color: #4338ca; }
+.gnotif-badge.lt-fieldwork { background: rgba(5,150,105,0.14); color: #047857; }
+.gnotif-badge.nt-ongoing       { background: rgba(2,132,199,0.15); color: #0369a1; }
+.gnotif-badge.nt-soon-urgent   { background: rgba(220,38,38,0.15); color: #dc2626; }
+.gnotif-badge.nt-soon          { background: rgba(234,88,12,0.15); color: #c2410c; }
+.gnotif-badge.nt-updated       { background: rgba(217,119,6,0.16); color: #b45309; }
+.gnotif-badge.nt-created       { background: rgba(5,150,105,0.15); color: #047857; }
+.gnotif-badge.nt-postponed     { background: rgba(124,58,237,0.15); color: #6d28d9; }
+.gnotif-badge.nt-cancelled     { background: rgba(225,29,72,0.15); color: #be123c; }
+.gnotif-badge.nt-restored      { background: rgba(13,148,136,0.15); color: #0f766e; }
+.gnotif-badge.nt-leave-info     { background: rgba(79,70,229,0.14); color: #4338ca; }
+.gnotif-badge.nt-leave-tomorrow { background: rgba(37,99,235,0.14); color: #1d4ed8; }
+.gnotif-badge.nt-travel-start   { background: rgba(8,145,178,0.15); color: #0e7490; }
+.gnotif-badge.nt-travel-tomorrow{ background: rgba(217,119,6,0.16); color: #b45309; }
+.gnotif-badge.nt-leave-end      { background: rgba(219,39,119,0.15); color: #be185d; }
+.gnotif-badge.nt-leave-expired  { background: rgba(100,116,139,0.16); color: #475569; }
+.gnotif-badge.nt-leave-changed  { background: rgba(168,85,247,0.15); color: #7e22ce; }
+.gnotif-badge.nt-travel-changed { background: rgba(2,132,199,0.15); color: #0369a1; }
+[data-theme="dark"] .gnotif-badge.sev-urgent,
+[data-theme="dark"] .gnotif-badge.sev-danger { color: #fca5a5; }
+[data-theme="dark"] .gnotif-badge.sev-warning { color: #fcd34d; }
+[data-theme="dark"] .gnotif-badge.sev-added { color: #6ee7b7; }
+[data-theme="dark"] .gnotif-badge.is-leave  { background: rgba(251,113,133,0.20); color: #fda4af; }
+[data-theme="dark"] .gnotif-badge.is-travel { background: rgba(251,191,36,0.20); color: #fcd34d; }
+[data-theme="dark"] .gnotif-badge.lt-sick      { background: rgba(248,113,113,0.22); color: #fca5a5; }
+[data-theme="dark"] .gnotif-badge.lt-personal  { background: rgba(167,139,250,0.20); color: #c4b5fd; }
+[data-theme="dark"] .gnotif-badge.lt-vacation  { background: rgba(45,212,191,0.20); color: #5eead4; }
+[data-theme="dark"] .gnotif-badge.lt-maternity { background: rgba(244,114,182,0.20); color: #f9a8d4; }
+[data-theme="dark"] .gnotif-badge.lt-travel-in { background: rgba(56,189,248,0.20); color: #7dd3fc; }
+[data-theme="dark"] .gnotif-badge.lt-training  { background: rgba(129,140,248,0.20); color: #a5b4fc; }
+[data-theme="dark"] .gnotif-badge.lt-fieldwork { background: rgba(52,211,153,0.20); color: #6ee7b7; }
+[data-theme="dark"] .gnotif-badge.nt-ongoing       { background: rgba(56,189,248,0.20); color: #7dd3fc; }
+[data-theme="dark"] .gnotif-badge.nt-soon-urgent   { background: rgba(248,113,113,0.22); color: #fca5a5; }
+[data-theme="dark"] .gnotif-badge.nt-soon          { background: rgba(251,146,60,0.20); color: #fdba74; }
+[data-theme="dark"] .gnotif-badge.nt-updated       { background: rgba(251,191,36,0.20); color: #fcd34d; }
+[data-theme="dark"] .gnotif-badge.nt-created       { background: rgba(52,211,153,0.20); color: #6ee7b7; }
+[data-theme="dark"] .gnotif-badge.nt-postponed     { background: rgba(167,139,250,0.20); color: #c4b5fd; }
+[data-theme="dark"] .gnotif-badge.nt-cancelled     { background: rgba(251,113,133,0.22); color: #fda4af; }
+[data-theme="dark"] .gnotif-badge.nt-restored      { background: rgba(45,212,191,0.20); color: #5eead4; }
+[data-theme="dark"] .gnotif-badge.nt-leave-info     { background: rgba(129,140,248,0.20); color: #a5b4fc; }
+[data-theme="dark"] .gnotif-badge.nt-leave-tomorrow { background: rgba(96,165,250,0.20); color: #93c5fd; }
+[data-theme="dark"] .gnotif-badge.nt-travel-start   { background: rgba(34,211,238,0.20); color: #67e8f9; }
+[data-theme="dark"] .gnotif-badge.nt-travel-tomorrow{ background: rgba(251,191,36,0.20); color: #fcd34d; }
+[data-theme="dark"] .gnotif-badge.nt-leave-end      { background: rgba(244,114,182,0.20); color: #f9a8d4; }
+[data-theme="dark"] .gnotif-badge.nt-leave-expired  { background: rgba(148,163,184,0.20); color: #cbd5e1; }
+[data-theme="dark"] .gnotif-badge.nt-leave-changed  { background: rgba(192,132,252,0.20); color: #d8b4fe; }
+[data-theme="dark"] .gnotif-badge.nt-travel-changed { background: rgba(56,189,248,0.20); color: #7dd3fc; }
+.gnotif-person-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+.gnotif-avatar {
+  width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  border: 1px solid var(--vc-border-strong, #d4d4d8); background: var(--vc-surface-subtle, #f4f4f5); cursor: zoom-in;
+}
+.gnotif-avatar-fallback {
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--vc-primary-bg, #0a0a0a);
+  color: var(--vc-primary-text, #ffffff); font-weight: 700; font-size: .86rem;
+}
+.gnotif-person-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gnotif-card-title { font-size: .84rem; font-weight: 700; line-height: 1.38; color: var(--vc-text, #0a0a0a); }
+.gnotif-card-sub { font-size: .75rem; color: var(--vc-text-muted, #52525b); line-height: 1.4; }
+.gnotif-empty { text-align: center; padding: 32px 12px; color: var(--vc-text-muted, #52525b); font-size: .82rem; }
+</style>
+
+<div class="gnotif-backdrop" id="globalNotifModal" role="dialog" aria-modal="true" aria-labelledby="globalNotifTitle">
+  <div class="gnotif-panel">
+    <div class="gnotif-head">
+      <div class="gnotif-title" id="globalNotifTitle">
+        <i class="bi bi-bell-fill" aria-hidden="true"></i>
+        <span>ศูนย์แจ้งเตือนวาระงานและการลา</span>
+      </div>
+      <div class="gnotif-head-actions">
+        <button type="button" class="gnotif-btn-sm" id="globalNotifMarkAllBtn" title="ทำเครื่องหมายว่าอ่านแล้วทั้งหมด">
+          <i class="bi bi-check2-all"></i> อ่านแล้ว
+        </button>
+        <button type="button" class="gnotif-close" id="globalNotifCloseBtn" aria-label="ปิดหน้าต่างแจ้งเตือน">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+    <div class="gnotif-tabs" role="tablist">
+      <button type="button" class="gnotif-tab active" id="globalNotifTabAlerts">แจ้งเตือน (<span id="globalNotifAlertsCount">0</span>)</button>
+      <button type="button" class="gnotif-tab" id="globalNotifTabLeaves">ลา / ไปราชการ (<span id="globalNotifLeavesCount">0</span>)</button>
+    </div>
+    <div class="gnotif-body" id="globalNotifBody">
+      <div class="gnotif-empty">กำลังโหลดรายการแจ้งเตือน...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var pingTimer = null;
+  function sendPresencePing() {
+    try {
+      if (typeof fetch !== 'function') return;
+      var vis = document.visibilityState || 'visible';
+      fetch('/api/presence/ping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibility: vis }),
+        keepalive: true
+      }).catch(function() {});
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', sendPresencePing);
+  window.addEventListener('focus', sendPresencePing);
+  window.addEventListener('blur', sendPresencePing);
+  window.addEventListener('pagehide', sendPresencePing);
+  pingTimer = setInterval(function() {
+    if (document.visibilityState === 'visible') {
+      sendPresencePing();
+    }
+  }, 15000);
+})();
+
+(function() {
+  var NOTIF_SCOPE = <%- JSON.stringify((typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? ('u:' + currentUser.username) : 'guest') %>;
+  var READ_KEY = 'dpmpry_read_notifs::' + NOTIF_SCOPE;
+  var DISMISSED_KEY = 'dpmpry_dismissed_notifs::' + NOTIF_SCOPE;
+  var PENDING_READ_KEY = 'dpmpry_pending_read::' + NOTIF_SCOPE;
+  var PENDING_DISMISSED_KEY = 'dpmpry_pending_dismissed::' + NOTIF_SCOPE;
+  var PENDING_TTL_MS = 15000;
+
+  function loadIdSet(scopedKey, legacyBaseKey) {
+    try {
+      var raw = localStorage.getItem(scopedKey);
+      if (!raw && legacyBaseKey) {
+        raw = localStorage.getItem(legacyBaseKey) || sessionStorage.getItem(legacyBaseKey);
+      }
+      var arr = JSON.parse(raw || '[]');
+      return new Set(Array.isArray(arr) ? arr.map(String).filter(Boolean) : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function saveIdSet(scopedKey, idSet) {
+    try {
+      localStorage.setItem(scopedKey, JSON.stringify(Array.from(idSet).slice(-500)));
+    } catch (e) {}
+  }
+
+  function loadPendingMap(key) {
+    var now = Date.now();
+    var out = {};
+    try {
+      var parsed = JSON.parse(localStorage.getItem(key) || '{}');
+      if (parsed && typeof parsed === 'object') {
+        Object.keys(parsed).forEach(function(id) {
+          var ts = Number(parsed[id] || 0);
+          if (id && ts > 0 && now - ts <= PENDING_TTL_MS) {
+            out[id] = ts;
+          }
+        });
+      }
+      localStorage.setItem(key, JSON.stringify(out));
+    } catch (e) {}
+    return out;
+  }
+
+  function markPendingIds(key, ids) {
+    if (!Array.isArray(ids) || !ids.length) return;
+    try {
+      var map = loadPendingMap(key);
+      var now = Date.now();
+      ids.forEach(function(id) {
+        var clean = String(id || '').trim();
+        if (clean) map[clean] = now;
+      });
+      localStorage.setItem(key, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  function clearPendingIds(key, ids) {
+    try {
+      if (!ids) {
+        localStorage.removeItem(key);
+        return;
+      }
+      var map = loadPendingMap(key);
+      ids.forEach(function(id) { delete map[String(id || '').trim()]; });
+      localStorage.setItem(key, JSON.stringify(map));
+    } catch (e) {}
+  }
+
+  var feed = null;
+  var readIds = loadIdSet(READ_KEY, 'dpmpry_read_notifs');
+  var dismissedIds = loadIdSet(DISMISSED_KEY, 'dpmpry_dismissed_notifs');
+  var activeTab = 'alerts';
+  var mutationSeq = 0;
+
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function applyState(st) {
+    if (!st || typeof st !== 'object') return;
+    if (Array.isArray(st.readIds)) {
+      var serverRead = new Set(st.readIds.map(String));
+      var pendingReadMap = loadPendingMap(PENDING_READ_KEY);
+      var missingOnServer = [];
+      Object.keys(pendingReadMap).forEach(function(id) {
+        if (!serverRead.has(id)) {
+          serverRead.add(id);
+          missingOnServer.push(id);
+        } else {
+          delete pendingReadMap[id];
+        }
+      });
+      try { localStorage.setItem(PENDING_READ_KEY, JSON.stringify(pendingReadMap)); } catch (e) {}
+      serverRead.forEach(function(id) { readIds.add(id); });
+      saveIdSet(READ_KEY, readIds);
+      if (missingOnServer.length > 0) {
+        syncState('mark_read', missingOnServer, true);
+      }
+    }
+    if (Array.isArray(st.dismissedIds)) {
+      var serverDismissed = new Set(st.dismissedIds.map(String));
+      var pendingDismissMap = loadPendingMap(PENDING_DISMISSED_KEY);
+      Object.keys(pendingDismissMap).forEach(function(id) {
+        if (!serverDismissed.has(id)) serverDismissed.add(id);
+      });
+      serverDismissed.forEach(function(id) { dismissedIds.add(id); });
+      saveIdSet(DISMISSED_KEY, dismissedIds);
+    }
+  }
+
+  function updateHeaderBadge() {
+    if (window.__USE_PAGE_NOTIF_CENTER) return;
+    var raw = (feed && Array.isArray(feed.alerts)) ? feed.alerts : [];
+    var alerts = raw.filter(function(a) { return !dismissedIds.has(a.id); });
+    var unread = alerts.filter(function(a) { return !readIds.has(a.id); }).length;
+    var badge = document.getElementById('globalHeaderNotifBadge');
+    if (badge) {
+      badge.textContent = unread;
+      badge.classList.toggle('is-zero', unread === 0);
+    }
+    var ac = document.getElementById('globalNotifAlertsCount');
+    if (ac) ac.textContent = alerts.length;
+    var lc = document.getElementById('globalNotifLeavesCount');
+    var duty = (feed && Array.isArray(feed.dutyAway)) ? feed.dutyAway : [];
+    if (lc) lc.textContent = duty.length;
+  }
+
+  function syncState(action, ids, isReconcile) {
+    var seq = ++mutationSeq;
+    var cleanIds = Array.isArray(ids) ? ids.map(String).filter(Boolean) : [];
+    if (!isReconcile && (action === 'mark_read' || action === 'mark_all_read')) {
+      markPendingIds(PENDING_READ_KEY, cleanIds);
+    } else if (!isReconcile && (action === 'dismiss' || action === 'dismiss_all')) {
+      markPendingIds(PENDING_DISMISSED_KEY, cleanIds);
+    } else if (action === 'restore_dismissed') {
+      clearPendingIds(PENDING_DISMISSED_KEY, cleanIds.length ? cleanIds : null);
+    }
+
+    fetch('/api/notifications/state', {
+      method: 'POST',
+      credentials: 'same-origin',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+      body: JSON.stringify({ action: action, ids: cleanIds })
+    })
+      .then(function(r) {
+        if (r.status === 401) return null;
+        return r.ok ? r.json() : null;
+      })
+      .then(function(data) {
+        if (!data || !data.success) return;
+        if (action === 'mark_read' || action === 'mark_all_read') {
+          clearPendingIds(PENDING_READ_KEY, cleanIds);
+        } else if (action === 'dismiss' || action === 'dismiss_all') {
+          clearPendingIds(PENDING_DISMISSED_KEY, cleanIds);
+        }
+        if (seq === mutationSeq && data.userState) {
+          applyState(data.userState);
+          updateHeaderBadge();
+          var modal = document.getElementById('globalNotifModal');
+          if (modal && modal.classList.contains('open')) renderModalBody();
+        }
+      })
+      .catch(function() {});
+  }
+
+  function renderModalBody() {
+    var body = document.getElementById('globalNotifBody');
+    if (!body) return;
+    if (!feed) {
+      body.innerHTML = '<div class="gnotif-empty">กำลังโหลดรายการแจ้งเตือน...</div>';
+      return;
+    }
+    function fmtShortThaiDT(dtStr) {
+      var s = String(dtStr || '').trim();
+      if (!s) return '';
+      var m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}))?/);
+      if (!m) return s;
+      var months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+      var yBE = Number(m[1]) + 543;
+      var mon = months[Math.max(0, Number(m[2]) - 1)] || m[2];
+      var day = Number(m[3]);
+      return day + ' ' + mon + ' ' + yBE + (m[4] ? ' ' + m[4] : '');
+    }
+
+    function fmtDutyRange(d) {
+      if (d.dateRangeLabel) return d.dateRangeLabel;
+      var s = d.start_datetime || d.start_date || d.date_from || '';
+      var e = d.end_datetime || d.end_date || d.date_to || '';
+      var fs = fmtShortThaiDT(s);
+      var fe = fmtShortThaiDT(e);
+      var fsDate = fs.replace(/\s\d{2}:\d{2}$/, '');
+      var feDate = fe.replace(/\s\d{2}:\d{2}$/, '');
+      if (fs && fe && fsDate === feDate) {
+        var sm = String(s).match(/(\d{2}:\d{2})/);
+        var em = String(e).match(/(\d{2}:\d{2})/);
+        if (sm && em) {
+          return fsDate + ' · ' + sm[1] + '–' + em[1] + ' น.';
+        }
+        return fs;
+      }
+      return [fs, fe].filter(Boolean).join(' – ');
+    }
+
+    function getDutyTypeThemeClass(typeLabel, isTravel) {
+      var t = String(typeLabel || '');
+      if (isTravel || t.indexOf('ราชการ') !== -1 || t.indexOf('อบรม') !== -1 || t.indexOf('สัมมนา') !== -1 || t.indexOf('ดูงาน') !== -1 || t.indexOf('นอกสถานที่') !== -1) {
+        if (t.indexOf('ในจังหวัด') !== -1) return 'lt-travel-in';
+        if (t.indexOf('อบรม') !== -1 || t.indexOf('สัมมนา') !== -1 || t.indexOf('ดูงาน') !== -1) return 'lt-training';
+        if (t.indexOf('นอกสถานที่') !== -1) return 'lt-fieldwork';
+        return 'is-travel';
+      }
+      if (t.indexOf('ป่วย') !== -1) return 'lt-sick';
+      if (t.indexOf('กิจ') !== -1) return 'lt-personal';
+      if (t.indexOf('พักผ่อน') !== -1) return 'lt-vacation';
+      if (t.indexOf('คลอด') !== -1 || t.indexOf('อุปสมบท') !== -1 || t.indexOf('ฮัจญ์') !== -1) return 'lt-maternity';
+      return 'is-leave';
+    }
+
+    if (activeTab === 'leaves') {
+      var duty = Array.isArray(feed.dutyAway) ? feed.dutyAway : [];
+      if (!duty.length) {
+        body.innerHTML = '<div class="gnotif-empty"><i class="bi bi-check-circle d-block fs-3 mb-2 opacity-50"></i>ไม่มีบุคลากรลาหรือไปราชการในขณะนี้</div>';
+        return;
+      }
+      body.innerHTML = duty.map(function(d) {
+        var personName = d.person_name || d.name || '-';
+        var isTravel = d.status_category === 'travel';
+        var typeLabel = d.leave_type || d.type_label || d.status_type || d.category_label || (isTravel ? 'ไปราชการ' : 'ลางาน');
+        var baseCls = isTravel ? 'is-travel' : 'is-leave';
+        var ltCls = getDutyTypeThemeClass(typeLabel, isTravel);
+        var dates = fmtDutyRange(d);
+        var avSrc = String(d.avatar || d.profile_image || '').trim();
+        var initial = esc(String(personName).trim().charAt(0).toUpperCase() || 'U');
+        var avatarHtml = avSrc
+          ? '<img src="' + esc(avSrc) + '" alt="' + esc(personName) + '" class="m-leave-avatar gnotif-avatar" data-avatar-name="' + esc(personName) + '" data-avatar-role="' + esc(typeLabel) + '">'
+          : '<span class="gnotif-avatar-fallback">' + initial + '</span>';
+        var subText = [d.location, d.details || d.detail || d.reason].filter(Boolean).join(' · ');
+        return '<div class="gnotif-card ' + baseCls + ' ' + ltCls + '">' +
+          '<div class="gnotif-card-top">' +
+            '<span class="gnotif-badge ' + baseCls + ' ' + ltCls + '">● ' + esc(typeLabel) + '</span>' +
+            '<span class="text-muted">' + esc(dates) + '</span>' +
+          '</div>' +
+          '<div class="gnotif-person-row">' +
+            avatarHtml +
+            '<div class="gnotif-person-info">' +
+              '<div class="gnotif-card-title">' + esc(personName) + '</div>' +
+              (subText ? '<div class="gnotif-card-sub">' + esc(subText) + '</div>' : '') +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      return;
+    }
+
+    function getStatusThemeClass(a) {
+      var kind = String((a && a.kind) || '').toLowerCase();
+      var sev = String((a && a.severity) || '').toLowerCase();
+      var txt = String((a && a.badgeText) || '');
+      var isTravelAlert = (a && a.dutyCategory === 'travel') || txt.indexOf('ไปราชการ') !== -1;
+      if (kind === 'ongoing' || txt.indexOf('กำลังดำเนินการ') !== -1) return 'nt-ongoing';
+      if (kind === 'starting_soon') return sev === 'urgent' ? 'nt-soon-urgent' : 'nt-soon';
+      if (kind === 'event_created' || sev === 'added' || txt.indexOf('เพิ่มงานใหม่') !== -1) return 'nt-created';
+      if (kind === 'event_deleted' || txt.indexOf('ยกเลิก') !== -1 || txt.indexOf('ลบวาระงาน') !== -1) return 'nt-cancelled';
+      if (kind === 'changed') return sev === 'danger' ? 'nt-cancelled' : 'nt-postponed';
+      if (kind === 'event_updated') return txt.indexOf('คืนสถานะ') !== -1 ? 'nt-restored' : 'nt-updated';
+      if (kind === 'leave_due_end' || txt.indexOf('วันสุดท้าย') !== -1 || txt.indexOf('ครบกำหนดกลับ') !== -1) return 'nt-leave-end';
+      if (kind === 'leave_expired' || txt.indexOf('ครบกำหนดแล้ว') !== -1) return 'nt-leave-expired';
+      if (kind === 'leave_due_start') return isTravelAlert ? 'nt-travel-start' : 'nt-leave-info';
+      if (kind === 'leave_tomorrow') return isTravelAlert ? 'nt-travel-tomorrow' : 'nt-leave-tomorrow';
+      if (kind === 'leave_changed') {
+        if (sev === 'danger') return 'nt-cancelled';
+        if (sev === 'added') return 'nt-created';
+        return isTravelAlert ? 'nt-travel-changed' : 'nt-leave-changed';
+      }
+      if (sev === 'urgent' || sev === 'danger') return 'nt-cancelled';
+      if (sev === 'warning') return 'nt-updated';
+      return 'nt-info';
+    }
+
+    var alerts = (Array.isArray(feed.alerts) ? feed.alerts : []).filter(function(a) { return !dismissedIds.has(a.id); });
+    if (!alerts.length) {
+      body.innerHTML = '<div class="gnotif-empty"><i class="bi bi-bell-slash d-block fs-3 mb-2 opacity-50"></i>ไม่มีการแจ้งเตือนใหม่ในขณะนี้</div>';
+      return;
+    }
+    body.innerHTML = alerts.map(function(a) {
+      var unread = !readIds.has(a.id);
+      var sev = a.severity ? ('sev-' + a.severity) : '';
+      var themeCls = getStatusThemeClass(a);
+      var avSrc = String(a.avatar || '').trim();
+      var subHtml = a.subtitle || a.location
+        ? '<div class="gnotif-card-sub">' + esc([a.subtitle, a.location && a.location !== '—' ? a.location : ''].filter(Boolean).join(' · ')) + '</div>'
+        : '';
+      var bodyContent = avSrc
+        ? '<div class="gnotif-person-row">' +
+            '<img src="' + esc(avSrc) + '" alt="' + esc(a.title || '-') + '" class="m-leave-avatar gnotif-avatar" data-avatar-name="' + esc(a.title || '') + '" data-avatar-role="' + esc(a.badgeText || '') + '">' +
+            '<div class="gnotif-person-info"><div class="gnotif-card-title">' + esc(a.title || '-') + '</div>' + subHtml + '</div>' +
+          '</div>'
+        : '<div class="gnotif-card-title">' + esc(a.title || '-') + '</div>' + subHtml;
+      return '<div class="gnotif-card ' + esc(themeCls) + ' ' + (unread ? 'is-unread' : 'is-read') + '" data-alert-id="' + esc(a.id) + '" data-event-id="' + esc(a.eventId || '') + '">' +
+        '<div class="gnotif-card-top">' +
+          '<span class="gnotif-badge ' + esc(sev) + ' ' + esc(themeCls) + '">' + (unread ? '● ' : '') + esc(a.badgeText || 'แจ้งเตือน') + '</span>' +
+          '<span class="text-muted">' + esc(a.timeLabel || '') + '</span>' +
+        '</div>' +
+        bodyContent +
+      '</div>';
+    }).join('');
+
+    body.querySelectorAll('.gnotif-card[data-alert-id]').forEach(function(card) {
+      card.addEventListener('click', function() {
+        var aid = card.getAttribute('data-alert-id');
+        var eid = Number(card.getAttribute('data-event-id') || 0);
+        if (aid && !readIds.has(aid)) {
+          readIds.add(aid);
+          saveIdSet(READ_KEY, readIds);
+          updateHeaderBadge();
+          card.classList.remove('is-unread');
+          card.classList.add('is-read');
+          syncState('mark_read', [aid]);
+        }
+        if (eid > 0) {
+          var targetBase = window.innerWidth <= 991 ? '/mobile' : '/desktop';
+          window.location.href = targetBase + '?eventId=' + eid;
+        }
+      });
+    });
+  }
+
+  function fetchFeed() {
+    if (window.__USE_PAGE_NOTIF_CENTER) return;
+    var fetchSeq = mutationSeq;
+    fetch('/api/notifications', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (!data || window.__USE_PAGE_NOTIF_CENTER) return;
+        feed = data;
+        if (fetchSeq === mutationSeq && data.userState) applyState(data.userState);
+        updateHeaderBadge();
+        var modal = document.getElementById('globalNotifModal');
+        if (modal && modal.classList.contains('open')) renderModalBody();
+      })
+      .catch(function() {});
+  }
+
+  function openFallbackModal() {
+    var modal = document.getElementById('globalNotifModal');
+    if (!modal) return;
+    if (modal.parentElement !== document.body) {
+      document.body.appendChild(modal);
+    }
+    modal.classList.add('open');
+    renderModalBody();
+    fetchFeed();
+  }
+
+  function closeFallbackModal() {
+    var modal = document.getElementById('globalNotifModal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  if (!window.__USE_PAGE_NOTIF_CENTER && typeof window.openGlobalNotifCenter !== 'function') {
+    window.openGlobalNotifCenter = openFallbackModal;
+  }
+
+  function initGlobalNotifFallback() {
+    if (window.__USE_PAGE_NOTIF_CENTER) return;
+    if (typeof window.openGlobalNotifCenter !== 'function') {
+      window.openGlobalNotifCenter = openFallbackModal;
+    }
+    var modal = document.getElementById('globalNotifModal');
+    if (modal && modal.parentElement !== document.body) {
+      document.body.appendChild(modal);
+    }
+    var closeBtn = document.getElementById('globalNotifCloseBtn');
+    var markAllBtn = document.getElementById('globalNotifMarkAllBtn');
+    var tabAlerts = document.getElementById('globalNotifTabAlerts');
+    var tabLeaves = document.getElementById('globalNotifTabLeaves');
+
+    if (closeBtn) closeBtn.addEventListener('click', closeFallbackModal);
+    if (modal) modal.addEventListener('click', function(e) { if (e.target === modal) closeFallbackModal(); });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeFallbackModal(); });
+    if (tabAlerts) tabAlerts.addEventListener('click', function() {
+      activeTab = 'alerts';
+      tabAlerts.classList.add('active');
+      if (tabLeaves) tabLeaves.classList.remove('active');
+      renderModalBody();
+    });
+    if (tabLeaves) tabLeaves.addEventListener('click', function() {
+      activeTab = 'leaves';
+      tabLeaves.classList.add('active');
+      if (tabAlerts) tabAlerts.classList.remove('active');
+      renderModalBody();
+    });
+    if (markAllBtn) markAllBtn.addEventListener('click', function() {
+      var alerts = (feed && Array.isArray(feed.alerts)) ? feed.alerts : [];
+      var ids = alerts.map(function(a) { return a.id; }).filter(Boolean);
+      ids.forEach(function(id) { readIds.add(id); });
+      saveIdSet(READ_KEY, readIds);
+      updateHeaderBadge();
+      renderModalBody();
+      syncState('mark_all_read', ids);
+    });
+
+    fetchFeed();
+    setInterval(fetchFeed, 30000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initGlobalNotifFallback);
+  } else {
+    initGlobalNotifFallback();
+  }
+})();
+</script>
+<% } %>
+
+<% const _showGlobalDutyDock = Boolean(typeof currentUser !== 'undefined' && currentUser && !(typeof isLoginPage !== 'undefined' && isLoginPage) && !(typeof hideGlobalDutyDock !== 'undefined' && hideGlobalDutyDock) && !(typeof isMobile !== 'undefined' && isMobile)); %>
+<% if (_showGlobalDutyDock) { %>
+<%
+  const _dutySum = (typeof globalDutySummary !== 'undefined' && globalDutySummary) ? globalDutySummary : { leaveCount: 0, travelCount: 0, totalCount: 0 };
+  const _gdLeaveCount = Number(_dutySum.leaveCount) || 0;
+  const _gdTravelCount = Number(_dutySum.travelCount) || 0;
+  const _gdTotalCount = _gdLeaveCount + _gdTravelCount;
+%>
+<style>
+.global-duty-dock {
+  position: fixed;
+  bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
+  left: 1.2rem;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  z-index: 1040;
+  max-width: calc(100vw - 2.4rem);
+}
+.global-duty-fab {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+  border-radius: var(--vc-radius-md, 8px); font-size: .82rem; font-weight: 600;
+  font-family: var(--vc-font-sans, 'Anuphan', sans-serif);
+  color: #fff; text-decoration: none; border: 1px solid rgba(255, 255, 255, .14);
+  cursor: pointer; white-space: nowrap;
+  box-shadow: var(--vc-shadow-md, 0 8px 24px rgba(0,0,0,.16));
+  transition: transform .15s ease, filter .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.global-duty-fab:hover { transform: translateY(-1px); filter: brightness(1.06); color: #fff; }
+.global-duty-fab:focus-visible { outline: 2px solid var(--vc-text, #0a0a0a); outline-offset: 2px; }
+.global-duty-fab i { font-size: .95rem; flex-shrink: 0; }
+.global-duty-fab--leave { background: var(--vc-danger-solid, #dc2626); }
+.global-duty-fab--travel { background: var(--vc-warning-solid, #b45309); }
+.global-duty-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 21px; height: 21px; padding: 0 6px;
+  background: #fff; color: #b91c1c; border-radius: var(--vc-radius-xs, 4px);
+  font-size: .72rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1;
+}
+.global-duty-badge--travel { color: #92400e; }
+
+.gduty-overlay {
+  position: fixed; inset: 0; background: var(--vc-overlay-bg, rgba(0, 0, 0, .6));
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2050; padding: 1.25rem; opacity: 0; visibility: hidden;
+  transition: opacity .2s, visibility .2s;
+}
+.gduty-overlay.open { opacity: 1; visibility: visible; }
+.gduty-sheet {
+  background: var(--vc-surface, #ffffff); color: var(--vc-text, #0a0a0a);
+  border-radius: var(--vc-radius-lg, 12px); width: 100%; max-width: 760px; max-height: 88vh;
+  overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: var(--vc-shadow-lg, 0 20px 50px rgba(0,0,0,.28));
+  border: 1px solid var(--vc-border, #eaeaea);
+  transform: translateY(12px) scale(.99); transition: transform .22s ease;
+  font-family: var(--vc-font-sans, 'Anuphan', sans-serif);
+}
+.gduty-overlay.open .gduty-sheet { transform: translateY(0) scale(1); }
+.gduty-head {
+  padding: 1.05rem 1.35rem; border-bottom: 1px solid var(--vc-border, #eaeaea);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+  background: var(--vc-surface-subtle, #fafafa); flex-shrink: 0;
+}
+.gduty-title { font-size: 1.08rem; font-weight: 700; line-height: 1.35; display: flex; align-items: center; gap: 8px; }
+.gduty-meta { font-size: .8rem; color: var(--vc-text-muted, #52525b); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.gduty-close {
+  width: 34px; height: 34px; border-radius: var(--vc-radius-sm, 6px);
+  border: 1px solid var(--vc-border-strong, #d4d4d8); background: var(--vc-surface, #ffffff);
+  color: var(--vc-text-secondary, #27272a); display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: .95rem; flex-shrink: 0; transition: background .15s, color .15s, border-color .15s;
+}
+.gduty-close:hover { background: var(--vc-surface-hover, #f4f4f5); color: var(--vc-text, #0a0a0a); border-color: var(--vc-border-hover, #a1a1aa); }
+.gduty-body { padding: 1.15rem 1.35rem; overflow-y: auto; flex: 1; }
+.gduty-tabs {
+  display: flex; align-items: center; gap: 4px; padding: 4px;
+  background: var(--vc-surface-subtle, #fafafa); border: 1px solid var(--vc-border, #eaeaea);
+  border-radius: var(--vc-radius-md, 8px); margin-bottom: 1rem; flex-wrap: wrap;
+}
+.gduty-tab {
+  flex: 1; min-width: 100px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 7px 12px; border-radius: var(--vc-radius-sm, 6px); border: none; background: transparent;
+  color: var(--vc-text-muted, #52525b); font-family: var(--vc-font-sans, 'Anuphan', sans-serif);
+  font-size: .82rem; font-weight: 600; cursor: pointer; transition: background .15s, color .15s;
+}
+.gduty-tab:hover { color: var(--vc-text, #0a0a0a); background: var(--vc-surface-hover, #f4f4f5); }
+.gduty-tab.active { background: var(--vc-primary-bg, #0a0a0a); color: var(--vc-primary-text, #ffffff); }
+.gduty-tab-num { font-variant-numeric: tabular-nums; font-size: .78rem; opacity: .9; }
+.gduty-scroll { display: flex; flex-direction: column; gap: .65rem; }
+.gduty-sec-head {
+  display: flex; align-items: center; justify-content: space-between; padding: 5px 10px;
+  margin-bottom: 2px; border-radius: var(--vc-radius-sm, 6px); font-size: .8rem; font-weight: 700;
+}
+.gduty-sec-head.is-leave { background: var(--vc-danger-bg, #fef2f2); color: var(--vc-danger, #b91c1c); border: 1px solid var(--vc-danger-border, #fecaca); }
+.gduty-sec-head.is-travel { background: var(--vc-warning-bg, #fffbeb); color: var(--vc-warning, #b45309); border: 1px solid var(--vc-warning-border, #fde68a); }
+.gduty-card {
+  padding: .9rem 1rem; background: var(--vc-surface, #ffffff);
+  border-radius: var(--vc-radius-md, 8px); border: 1px solid var(--vc-border, #eaeaea);
+  transition: border-color .15s, background .15s;
+}
+.gduty-card.is-leave     { border-color: rgba(225,29,72,.34); background: rgba(225,29,72,.055); }
+.gduty-card.is-travel    { border-color: rgba(217,119,6,.36); background: rgba(217,119,6,.065); }
+.gduty-card.lt-sick      { border-color: rgba(220,38,38,.36); background: rgba(220,38,38,.055); }
+.gduty-card.lt-personal  { border-color: rgba(124,58,237,.34); background: rgba(124,58,237,.055); }
+.gduty-card.lt-vacation  { border-color: rgba(13,148,136,.34); background: rgba(13,148,136,.06); }
+.gduty-card.lt-maternity { border-color: rgba(219,39,119,.34); background: rgba(219,39,119,.055); }
+.gduty-card.lt-travel-in { border-color: rgba(2,132,199,.34); background: rgba(14,165,233,.065); }
+.gduty-card.lt-training  { border-color: rgba(79,70,229,.34); background: rgba(79,70,229,.055); }
+.gduty-card.lt-fieldwork { border-color: rgba(5,150,105,.34); background: rgba(5,150,105,.06); }
+[data-theme="dark"] .gduty-card { background: var(--vc-surface-elevated, #111113); border-color: var(--vc-border, #222226); }
+[data-theme="dark"] .gduty-card.is-leave     { border-color: rgba(251,113,133,.42); background: rgba(251,113,133,.12); }
+[data-theme="dark"] .gduty-card.is-travel    { border-color: rgba(251,191,36,.42); background: rgba(251,191,36,.12); }
+[data-theme="dark"] .gduty-card.lt-sick      { border-color: rgba(248,113,113,.42); background: rgba(248,113,113,.12); }
+[data-theme="dark"] .gduty-card.lt-personal  { border-color: rgba(167,139,250,.42); background: rgba(167,139,250,.12); }
+[data-theme="dark"] .gduty-card.lt-vacation  { border-color: rgba(45,212,191,.42); background: rgba(45,212,191,.12); }
+[data-theme="dark"] .gduty-card.lt-maternity { border-color: rgba(244,114,182,.42); background: rgba(244,114,182,.12); }
+[data-theme="dark"] .gduty-card.lt-travel-in { border-color: rgba(56,189,248,.42); background: rgba(56,189,248,.12); }
+[data-theme="dark"] .gduty-card.lt-training  { border-color: rgba(129,140,248,.42); background: rgba(129,140,248,.12); }
+[data-theme="dark"] .gduty-card.lt-fieldwork { border-color: rgba(52,211,153,.42); background: rgba(52,211,153,.12); }
+.gduty-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .6rem;
+  padding-bottom: .5rem;
+  border-bottom: 1px solid var(--border, rgba(0,0,0,.08));
+  flex-wrap: wrap;
+}
+.gduty-person { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+.gduty-avatar-fallback {
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--vc-primary-bg, #0a0a0a); color: var(--vc-primary-text, #ffffff);
+  font-weight: 700; font-size: .88rem;
+}
+.gduty-name { font-size: .92rem; font-weight: 700; color: var(--vc-text, #0a0a0a); }
+.gduty-pos { font-size: .76rem; color: var(--vc-text-muted, #52525b); margin-top: 1px; }
+.gduty-type-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gduty-type-tag.is-leave     { background: rgba(225,29,72,.14); color: #be123c; }
+.gduty-type-tag.is-travel    { background: rgba(217,119,6,.16); color: #b45309; }
+.gduty-type-tag.lt-sick      { background: rgba(220,38,38,.14); color: #dc2626; }
+.gduty-type-tag.lt-personal  { background: rgba(124,58,237,.14); color: #6d28d9; }
+.gduty-type-tag.lt-vacation  { background: rgba(13,148,136,.14); color: #0f766e; }
+.gduty-type-tag.lt-maternity { background: rgba(219,39,119,.14); color: #be185d; }
+.gduty-type-tag.lt-travel-in { background: rgba(2,132,199,.14); color: #0369a1; }
+.gduty-type-tag.lt-training  { background: rgba(79,70,229,.14); color: #4338ca; }
+.gduty-type-tag.lt-fieldwork { background: rgba(5,150,105,.14); color: #047857; }
+[data-theme="dark"] .gduty-type-tag.is-leave     { background: rgba(251,113,133,.22); color: #fda4af; }
+[data-theme="dark"] .gduty-type-tag.is-travel    { background: rgba(251,191,36,.22); color: #fcd34d; }
+[data-theme="dark"] .gduty-type-tag.lt-sick      { background: rgba(248,113,113,.22); color: #fca5a5; }
+[data-theme="dark"] .gduty-type-tag.lt-personal  { background: rgba(167,139,250,.22); color: #c4b5fd; }
+[data-theme="dark"] .gduty-type-tag.lt-vacation  { background: rgba(45,212,191,.22); color: #5eead4; }
+[data-theme="dark"] .gduty-type-tag.lt-maternity { background: rgba(244,114,182,.22); color: #f9a8d4; }
+[data-theme="dark"] .gduty-type-tag.lt-travel-in { background: rgba(56,189,248,.22); color: #7dd3fc; }
+[data-theme="dark"] .gduty-type-tag.lt-training  { background: rgba(129,140,248,.22); color: #a5b4fc; }
+[data-theme="dark"] .gduty-type-tag.lt-fieldwork { background: rgba(52,211,153,.22); color: #6ee7b7; }
+.gduty-row {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 8px;
+  font-size: .82rem;
+  line-height: 1.45;
+  padding: 2px 0;
+}
+.gduty-row-label { color: var(--text-muted, #64748b); font-weight: 600; }
+.gduty-row-val { color: var(--vc-text, #0a0a0a); word-break: normal; overflow-wrap: break-word; }
+.gduty-empty { text-align: center; padding: 2rem 1rem; color: var(--text-muted, #64748b); font-size: .88rem; }
+.gduty-empty i { display: block; font-size: 2rem; margin-bottom: .5rem; opacity: .55; }
+.gduty-foot {
+  padding: .9rem 1.35rem; border-top: 1px solid var(--vc-border, #eaeaea);
+  display: flex; justify-content: flex-end; gap: .65rem;
+  background: var(--vc-surface-subtle, #fafafa); flex-shrink: 0;
+}
+.gduty-btn-close {
+  padding: 7px 16px; border-radius: var(--vc-radius-sm, 6px); font-size: .84rem; font-weight: 600;
+  font-family: var(--vc-font-sans, 'Anuphan', sans-serif); cursor: pointer;
+  background: var(--vc-surface, #ffffff); color: var(--vc-text, #0a0a0a);
+  border: 1px solid var(--vc-border-strong, #d4d4d8);
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: background .15s, border-color .15s;
+}
+.gduty-btn-close:hover { background: var(--vc-surface-hover, #f4f4f5); border-color: var(--vc-border-hover, #a1a1aa); }
+@media (max-width: 900px) {
+  .global-duty-dock { display: none !important; }
+}
+@media (max-width: 560px) {
+  .gduty-row { grid-template-columns: 1fr; gap: 2px; }
+}
+@media print {
+  .global-duty-dock, .gduty-overlay { display: none !important; }
+}
+</style>
+
+<div class="global-duty-dock" id="globalDutyAlertDock">
+  <button type="button" class="global-duty-fab global-duty-fab--leave" id="globalLeaveFabOnly"
+          onclick="window.showGlobalDutyPopup('leave')"
+          style="display:<%= _gdLeaveCount > 0 ? 'inline-flex' : 'none' %>">
+    <i class="bi bi-calendar-x-fill" aria-hidden="true"></i>
+    <span>การลา</span>
+    <span class="global-duty-badge" id="globalLeaveOnlyBadge"><%= _gdLeaveCount %></span>
+  </button>
+  <button type="button" class="global-duty-fab global-duty-fab--travel" id="globalTravelFabOnly"
+          onclick="window.showGlobalDutyPopup('travel')"
+          style="display:<%= _gdTravelCount > 0 ? 'inline-flex' : 'none' %>">
+    <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+    <span>ไปราชการ</span>
+    <span class="global-duty-badge global-duty-badge--travel" id="globalTravelOnlyBadge"><%= _gdTravelCount %></span>
+  </button>
+</div>
+
+<div class="gduty-overlay" id="globalDutyModal" role="dialog" aria-modal="true" aria-labelledby="globalDutyModalHeading">
+  <div class="gduty-sheet">
+    <div class="gduty-head">
+      <div>
+        <div class="gduty-title" id="globalDutyModalHeading">
+          <i class="bi bi-person-lines-fill" style="color:var(--vc-text)"></i>
+          <span>สถานะการปฏิบัติราชการ</span>
+        </div>
+        <div class="gduty-meta">
+          ทั้งหมด <strong id="globalDutyTotalSummary"><%= _gdTotalCount %></strong> ราย
+          · การลา <strong id="globalDutyLeaveSummary"><%= _gdLeaveCount %></strong> ราย
+          · ไปราชการ <strong id="globalDutyTravelSummary"><%= _gdTravelCount %></strong> ราย
+        </div>
+      </div>
+      <button type="button" class="gduty-close" onclick="window.closeGlobalDutyModal()" aria-label="ปิด">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div class="gduty-body">
+      <div class="gduty-tabs" role="tablist" aria-label="แยกประเภทสถานะการลาและไปราชการ">
+        <button type="button" class="gduty-tab active" role="tab" data-gduty-tab="all" aria-selected="true" onclick="window.setGlobalDutyModalTab('all')">
+          <span>ทั้งหมด</span>
+          <span class="gduty-tab-num">(<span id="globalDutyTabAllCount"><%= _gdTotalCount %></span>)</span>
+        </button>
+        <button type="button" class="gduty-tab" role="tab" data-gduty-tab="leave" aria-selected="false" onclick="window.setGlobalDutyModalTab('leave')">
+          <i class="bi bi-calendar-x"></i>
+          <span>การลา</span>
+          <span class="gduty-tab-num">(<span id="globalDutyTabLeaveCount"><%= _gdLeaveCount %></span>)</span>
+        </button>
+        <button type="button" class="gduty-tab" role="tab" data-gduty-tab="travel" aria-selected="false" onclick="window.setGlobalDutyModalTab('travel')">
+          <i class="bi bi-geo-alt-fill"></i>
+          <span>ไปราชการ</span>
+          <span class="gduty-tab-num">(<span id="globalDutyTabTravelCount"><%= _gdTravelCount %></span>)</span>
+        </button>
+      </div>
+      <div class="gduty-scroll" id="globalDutyContainer">
+        <div class="gduty-empty"><i class="bi bi-hourglass-split"></i>กำลังโหลดข้อมูลการลาและไปราชการ...</div>
+      </div>
+    </div>
+    <div class="gduty-foot">
+      <button type="button" class="gduty-btn-close" onclick="window.closeGlobalDutyModal()">
+        <i class="bi bi-x-circle"></i> ปิด
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var cachedDutyList = null;
+  var activeTab = 'all';
+  var fetchInFlight = false;
+  var THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  var THAI_DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+
+  function esc(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatThaiDateStr(str) {
+    if (!str) return '—';
+    var d = new Date(String(str).replace(' ', 'T'));
+    if (isNaN(d.getTime())) return str;
+    return 'วัน' + THAI_DAYS[d.getDay()] + 'ที่ ' + d.getDate() + ' ' + THAI_MONTHS[d.getMonth()] + ' พ.ศ. ' + (d.getFullYear() + 543);
+  }
+
+  function splitItems(items) {
+    var list = Array.isArray(items) ? items : [];
+    var travelItems = list.filter(function(l) {
+      return l.status_category === 'travel' || (!l.status_category && l.leave_type && l.leave_type.indexOf('ราชการ') !== -1);
+    });
+    var travelSet = new Set(travelItems);
+    var leaveItems = list.filter(function(l) { return !travelSet.has(l); });
+    return { leaveItems: leaveItems, travelItems: travelItems };
+  }
+
+  function setTxt(id, val) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  }
+
+  function updateDockAndCounts(items) {
+    var split = splitItems(items);
+    var leaveN = split.leaveItems.length;
+    var travelN = split.travelItems.length;
+    var totalN = leaveN + travelN;
+
+    setTxt('globalLeaveOnlyBadge', leaveN);
+    setTxt('globalTravelOnlyBadge', travelN);
+    setTxt('globalDutyTotalSummary', totalN);
+    setTxt('globalDutyLeaveSummary', leaveN);
+    setTxt('globalDutyTravelSummary', travelN);
+    setTxt('globalDutyTabAllCount', totalN);
+    setTxt('globalDutyTabLeaveCount', leaveN);
+    setTxt('globalDutyTabTravelCount', travelN);
+
+    var lFab = document.getElementById('globalLeaveFabOnly');
+    var tFab = document.getElementById('globalTravelFabOnly');
+    if (lFab) lFab.style.display = leaveN > 0 ? 'inline-flex' : 'none';
+    if (tFab) tFab.style.display = travelN > 0 ? 'inline-flex' : 'none';
+  }
+
+  function renderCards() {
+    var container = document.getElementById('globalDutyContainer');
+    if (!container) return;
+    if (!Array.isArray(cachedDutyList)) {
+      container.innerHTML = '<div class="gduty-empty"><i class="bi bi-hourglass-split"></i>กำลังโหลดข้อมูลการลาและไปราชการ...</div>';
+      return;
+    }
+    var split = splitItems(cachedDutyList);
+    var leaveItems = split.leaveItems;
+    var travelItems = split.travelItems;
+    if (leaveItems.length + travelItems.length === 0) {
+      container.innerHTML = '<div class="gduty-empty"><i class="bi bi-person-check"></i>ไม่มีข้อมูลการลาหรือไปราชการในขณะนี้</div>';
+      return;
+    }
+
+    function getDutyThemeClass(typeStr, isTravel) {
+      var t = String(typeStr || '');
+      if (isTravel || t.indexOf('ราชการ') !== -1 || t.indexOf('อบรม') !== -1 || t.indexOf('สัมมนา') !== -1 || t.indexOf('ดูงาน') !== -1 || t.indexOf('นอกสถานที่') !== -1) {
+        if (t.indexOf('ในจังหวัด') !== -1) return 'lt-travel-in';
+        if (t.indexOf('อบรม') !== -1 || t.indexOf('สัมมนา') !== -1 || t.indexOf('ดูงาน') !== -1) return 'lt-training';
+        if (t.indexOf('นอกสถานที่') !== -1) return 'lt-fieldwork';
+        return 'is-travel';
+      }
+      if (t.indexOf('ป่วย') !== -1) return 'lt-sick';
+      if (t.indexOf('กิจ') !== -1) return 'lt-personal';
+      if (t.indexOf('พักผ่อน') !== -1) return 'lt-vacation';
+      if (t.indexOf('คลอด') !== -1 || t.indexOf('อุปสมบท') !== -1 || t.indexOf('ฮัจญ์') !== -1) return 'lt-maternity';
+      return 'is-leave';
+    }
+
+    function renderCard(l, isTravel) {
+      var rawType = l.leave_type || (isTravel ? 'ไปราชการ' : 'ลา');
+      var typeText = esc(rawType);
+      var cls = isTravel ? 'is-travel' : 'is-leave';
+      var ltCls = getDutyThemeClass(rawType, isTravel);
+      var icon = isTravel ? 'bi-geo-alt-fill' : 'bi-calendar-x';
+      var initialChar = esc(String(l.name || 'P').trim().charAt(0).toUpperCase());
+      var avatarHtml = l.avatar
+        ? '<img src="' + esc(l.avatar) + '" alt="' + esc(l.name) + '" class="leave-card-avatar" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;cursor:zoom-in;" data-avatar-name="' + esc(l.name || '') + '" data-avatar-role="' + esc(l.position || typeText) + '" loading="lazy" decoding="async">'
+        : '<span class="gduty-avatar-fallback">' + initialChar + '</span>';
+      var upcomingBadge = l.is_upcoming
+        ? '<span style="display:inline-flex;align-items:center;gap:4px;font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(14,165,233,.12);color:#0369a1;margin-top:3px;"><i class="bi bi-calendar-event"></i> กำหนดการล่วงหน้า</span>'
+        : '';
+      return '<div class="gduty-card ' + cls + ' ' + ltCls + '">' +
+        '<div class="gduty-card-head">' +
+          '<div class="gduty-person">' +
+            avatarHtml +
+            '<div>' +
+              '<div class="gduty-name">' + esc(l.name) + '</div>' +
+              (l.position ? '<div class="gduty-pos">' + esc(l.position) + '</div>' : '') +
+              upcomingBadge +
+            '</div>' +
+          '</div>' +
+          '<span class="gduty-type-tag ' + cls + ' ' + ltCls + '"><i class="bi ' + icon + '"></i> ' + typeText + '</span>' +
+        '</div>' +
+        (l.location ? '<div class="gduty-row"><span class="gduty-row-label">' + (isTravel ? 'สถานที่ไปราชการ' : 'สถานที่ติดต่อ') + '</span><span class="gduty-row-val">' + esc(l.location) + '</span></div>' : '') +
+        '<div class="gduty-row"><span class="gduty-row-label">เริ่มต้น</span><span class="gduty-row-val">' + esc(formatThaiDateStr(l.start_datetime)) + '</span></div>' +
+        '<div class="gduty-row"><span class="gduty-row-label">สิ้นสุด</span><span class="gduty-row-val">' + esc(formatThaiDateStr(l.end_datetime)) + '</span></div>' +
+        (l.details ? '<div class="gduty-row"><span class="gduty-row-label">' + (isTravel ? 'ภารกิจ / คำสั่ง' : 'หมายเหตุ') + '</span><span class="gduty-row-val">' + esc(l.details) + '</span></div>' : '') +
+      '</div>';
+    }
+
+    var html = '';
+    var showLeave = activeTab === 'all' || activeTab === 'leave';
+    var showTravel = activeTab === 'all' || activeTab === 'travel';
+
+    if (showLeave) {
+      if (leaveItems.length) {
+        html += '<div class="gduty-sec-head is-leave"><span><i class="bi bi-calendar-x me-1"></i> การลา</span><span>' + leaveItems.length + ' ราย</span></div>';
+        html += leaveItems.map(function(l) { return renderCard(l, false); }).join('');
+      } else if (activeTab === 'leave') {
+        html += '<div class="gduty-empty"><i class="bi bi-calendar-check"></i>ไม่มีบุคลากรลางานในขณะนี้</div>';
+      }
+    }
+
+    if (showTravel) {
+      if (travelItems.length) {
+        html += '<div class="gduty-sec-head is-travel" style="margin-top:' + (showLeave && leaveItems.length ? '1rem' : '0.15rem') + '"><span><i class="bi bi-geo-alt-fill me-1"></i> ไปราชการ</span><span>' + travelItems.length + ' ราย</span></div>';
+        html += travelItems.map(function(l) { return renderCard(l, true); }).join('');
+      } else if (activeTab === 'travel') {
+        html += '<div class="gduty-empty"><i class="bi bi-briefcase"></i>ไม่มีบุคลากรไปราชการในขณะนี้</div>';
+      }
+    }
+
+    container.innerHTML = html;
+  }
+
+  function fetchDutyLeaves() {
+    if (fetchInFlight) return;
+    fetchInFlight = true;
+    fetch('/api/leaves', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' }
+    })
+      .then(function(res) { return res.ok ? res.json() : null; })
+      .then(function(data) {
+        if (!Array.isArray(data)) return;
+        cachedDutyList = data;
+        updateDockAndCounts(cachedDutyList);
+        var modal = document.getElementById('globalDutyModal');
+        if (modal && modal.classList.contains('open')) {
+          renderCards();
+        }
+      })
+      .catch(function() {})
+      .finally(function() { fetchInFlight = false; });
+  }
+
+  window.setGlobalDutyModalTab = function(tab) {
+    activeTab = (tab === 'leave' || tab === 'travel') ? tab : 'all';
+    document.querySelectorAll('#globalDutyModal .gduty-tab').forEach(function(btn) {
+      var isAct = btn.getAttribute('data-gduty-tab') === activeTab;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    renderCards();
+  };
+
+  window.showGlobalDutyPopup = function(initialTab) {
+    var modal = document.getElementById('globalDutyModal');
+    if (!modal) return;
+    if (modal.parentElement !== document.body) {
+      document.body.appendChild(modal);
+    }
+    window.setGlobalDutyModalTab(initialTab || 'all');
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    fetchDutyLeaves();
+  };
+
+  window.closeGlobalDutyModal = function() {
+    var modal = document.getElementById('globalDutyModal');
+    if (!modal || !modal.classList.contains('open')) return;
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+  };
+
+  function initGlobalDutyDock() {
+    var dock = document.getElementById('globalDutyAlertDock');
+    var modal = document.getElementById('globalDutyModal');
+    if (dock && dock.parentElement !== document.body) {
+      document.body.appendChild(dock);
+    }
+    if (modal) {
+      if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+      modal.addEventListener('click', function(e) {
+        if (e.target === modal) window.closeGlobalDutyModal();
+      });
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') window.closeGlobalDutyModal();
+    });
+    fetchDutyLeaves();
+    setInterval(fetchDutyLeaves, 30000);
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible') fetchDutyLeaves();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initGlobalDutyDock);
+  } else {
+    initGlobalDutyDock();
+  }
+})();
+</script>
+<% } %>
+
+<% const _cacheConsentMsg = typeof cacheConsentText !== 'undefined' && cacheConsentText ? cacheConsentText : 'เว็บไซต์นี้มีการจัดเก็บแคชและคุกกี้เพื่อเพิ่มประสิทธิภาพการใช้งานและความรวดเร็วในการแสดงผล คุณสามารถเลือกกด ยอมรับ เพื่อเปิดใช้งานแคช หรือ ไม่ยอมรับ เพื่อปิดการจัดเก็บแคชได้'; %>
+<style>
+.cache-consent-banner {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 10900;
+  background: var(--vc-surface, #ffffff); color: var(--vc-text, #0a0a0a);
+  border-top: 1px solid var(--vc-border, #eaeaea);
+  box-shadow: var(--vc-shadow-md, 0 -4px 16px rgba(0,0,0,0.08));
+  padding: 10px 16px; font-family: var(--vc-font-sans, 'Anuphan', sans-serif);
+}
+.cache-consent-inner {
+  max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap;
+}
+.cache-consent-icon {
+  font-size: 1.05rem; color: var(--vc-text, #0a0a0a); flex-shrink: 0; display: flex; align-items: center;
+}
+.cache-consent-text { flex: 1 1 auto; min-width: 0; font-size: .78rem; line-height: 1.4; color: var(--vc-text-secondary, #27272a); }
+.cache-consent-actions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.cache-consent-btn {
+  border-radius: var(--vc-radius-sm, 6px); padding: 5px 12px; font-size: .75rem; font-weight: 600;
+  cursor: pointer; transition: background .15s, color .15s, border-color .15s; border: 1px solid transparent; white-space: nowrap;
+}
+.cache-consent-btn.decline {
+  background: var(--vc-surface, #ffffff); color: var(--vc-text-secondary, #27272a); border-color: var(--vc-border-strong, #d4d4d8);
+}
+.cache-consent-btn.decline:hover { background: var(--vc-surface-hover, #f4f4f5); color: var(--vc-text, #0a0a0a); border-color: var(--vc-border-hover, #a1a1aa); }
+.cache-consent-btn.accept {
+  background: var(--vc-primary-bg, #0a0a0a); color: var(--vc-primary-text, #ffffff); border-color: var(--vc-primary-bg, #0a0a0a);
+}
+.cache-consent-btn.accept:hover { background: var(--vc-primary-hover, #27272a); }
+@media (max-width: 640px) {
+  .cache-consent-banner { padding: 10px 12px; }
+  .cache-consent-inner { flex-direction: column; align-items: stretch; gap: 8px; }
+  .cache-consent-actions { display: flex; justify-content: flex-end; gap: 6px; }
+  .cache-consent-btn { padding: 5px 10px; font-size: .74rem; flex: 1; text-align: center; }
+  .cache-consent-text { font-size: .75rem; }
+}
+
+.footer-cache-icon-btn {
+  background: transparent;
+  border: 0;
+  color: var(--vc-text-muted, #52525b);
+  border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.85rem; padding: 0 3px; margin: 0 2px; cursor: pointer;
+  transition: color .15s, opacity .15s;
+  vertical-align: middle; line-height: 1;
+}
+.footer-cache-icon-btn:hover {
+  color: var(--vc-text, #0a0a0a);
+  opacity: 0.85;
+}
+.footer-cache-icon-btn:focus-visible { outline: 2px solid var(--vc-text, #0a0a0a); outline-offset: 2px; }
+.footer-cache-icon-btn.is-accepted {
+  color: var(--vc-success, #047857); background: transparent; border-color: transparent;
+}
+.footer-cache-icon-btn.is-accepted:hover { opacity: 0.8; color: var(--vc-success, #047857); }
+.footer-cache-icon-btn.is-declined {
+  color: var(--vc-danger, #b91c1c); background: transparent; border-color: transparent;
+}
+.footer-cache-icon-btn.is-declined:hover { opacity: 0.8; color: var(--vc-danger, #b91c1c); }
+
+.cache-modal-backdrop {
+  position: fixed; inset: 0; background: var(--vc-overlay-bg, rgba(0, 0, 0, 0.56));
+  z-index: 10950; display: none; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.cache-manage-modal {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  z-index: 10960; width: 92%; max-width: 480px;
+  background: var(--vc-surface, #ffffff); color: var(--vc-text, #0a0a0a);
+  border-radius: var(--vc-radius-lg, 12px); border: 1px solid var(--vc-border, #eaeaea);
+  box-shadow: var(--vc-shadow-lg, 0 16px 40px rgba(0,0,0,0.22)); display: none;
+  font-family: var(--vc-font-sans, 'Anuphan', sans-serif); overflow: hidden;
+}
+.cache-manage-head {
+  padding: 14px 18px; border-bottom: 1px solid var(--vc-border, #eaeaea);
+  background: var(--vc-surface-subtle, #fafafa);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.cache-manage-body { padding: 16px 18px; font-size: .84rem; line-height: 1.45; }
+.cache-manage-foot {
+  padding: 12px 18px; border-top: 1px solid var(--vc-border, #eaeaea);
+  background: var(--vc-surface-subtle, #fafafa);
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+}
+</style>
+
+<!-- Main Compact Cache Consent Banner -->
+<div id="cacheConsentBanner" class="cache-consent-banner" style="display:none;" role="dialog" aria-modal="false" aria-label="แจ้งเตือนการเก็บแคชและคุกกี้">
+  <div class="cache-consent-inner">
+    <div class="cache-consent-icon"><i class="bi bi-shield-lock-fill"></i></div>
+    <div class="cache-consent-text">
+      <div class="fw-bold mb-1" style="color:var(--vc-text,#0a0a0a);font-size:.82rem;">ความยินยอมการจัดเก็บแคชและคุกกี้</div>
+      <div><%= _cacheConsentMsg %></div>
+    </div>
+    <div class="cache-consent-actions">
+      <button type="button" class="cache-consent-btn decline" id="cacheConsentDeclineBtn">ปฏิเสธทั้งหมด</button>
+      <button type="button" class="cache-consent-btn accept" id="cacheConsentAcceptBtn">ยอมรับทั้งหมด</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- Cache Consent Manage / Revoke Modal -->
+<div id="cacheManageBackdrop" class="cache-modal-backdrop" onclick="window.closeCacheConsentModal()"></div>
+<div id="cacheManageModal" class="cache-manage-modal" role="dialog" aria-modal="true" aria-labelledby="cacheManageModalTitle">
+  <div class="cache-manage-head">
+    <div class="d-flex align-items-center gap-2" style="font-weight:700;font-size:1rem" id="cacheManageModalTitle">
+      <i class="bi bi-shield-lock-fill text-warning fs-5"></i>
+      <span>การตั้งค่าความเป็นส่วนตัว &amp; แคช</span>
+    </div>
+    <button type="button" class="btn-close" onclick="window.closeCacheConsentModal()" aria-label="ปิด"></button>
+  </div>
+  <div class="cache-manage-body">
+    <!-- Current status visual banner -->
+    <div id="cacheManageStatusBox" class="p-3 rounded mb-3" style="border: 1px solid var(--border);"></div>
+
+    <div class="text-muted mb-3" style="font-size:.82rem;line-height:1.5;">
+      <i class="bi bi-info-circle me-1"></i>
+      การเปิดใช้งานแคช (Cache) จะช่วยให้ระบบโหลดข้อมูลวาระงาน ปฏิทิน และรูปภาพได้รวดเร็วขึ้น หากเลือกปฏิเสธหรือถอนความยินยอม ระบบจะลบข้อมูลแคชออกจากเบราว์เซอร์นี้ทันที
+    </div>
+
+    <div class="d-flex flex-column gap-2.5">
+      <button type="button" class="btn btn-dark d-flex align-items-center justify-content-center gap-2 py-2.5 fw-bold" id="modalAcceptConsentBtn" style="font-size:.86rem;border-radius:10px;background:#18181b;color:#fff;border:none;">
+        <i class="bi bi-check-circle-fill text-success"></i>
+        <span>ยอมรับการจัดเก็บแคช (เปิดใช้งาน)</span>
+      </button>
+      <button type="button" class="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2 py-2.5 fw-semibold" id="modalDeclineConsentBtn" style="font-size:.86rem;border-radius:10px;">
+        <i class="bi bi-x-circle-fill text-danger"></i>
+        <span>ไม่ยอมรับการจัดเก็บแคช (ปิดการจัดเก็บ)</span>
+      </button>
+      <button type="button" class="btn btn-outline-danger d-flex align-items-center justify-content-center gap-2 py-2.5 fw-semibold mt-1" id="modalRevokeConsentBtn" style="font-size:.86rem;border-radius:10px;">
+        <i class="bi bi-arrow-counterclockwise"></i>
+        <span>ถอนความยินยอม (Revoke Consent) &amp; ล้างแคช</span>
+      </button>
+    </div>
+  </div>
+  <div class="cache-manage-foot">
+    <button type="button" class="btn btn-sm btn-light border px-4 py-2" onclick="window.closeCacheConsentModal()" style="font-size:.82rem;border-radius:8px;">ปิด</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  var CONSENT_KEY = 'dpmpry_cache_consent';
+  var CLIENT_ID_KEY = 'dpmpry_consent_client_id';
+
+  function getConsentClientId() {
+    var cid = localStorage.getItem(CLIENT_ID_KEY);
+    if (!cid) {
+      cid = 'cid_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
+      localStorage.setItem(CLIENT_ID_KEY, cid);
+    }
+    return cid;
+  }
+
+  function reportConsentToServer(status) {
+    try {
+      fetch('/api/cache-consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_id: getConsentClientId(),
+          status: status
+        })
+      }).catch(function() {});
+    } catch(e) {}
+  }
+
+  function updateFooterConsentIcon(choice) {
+    var btn = document.getElementById('footerCacheConsentBtn');
+    var icon = document.getElementById('footerCacheConsentIcon');
+    if (!btn || !icon) return;
+    btn.classList.remove('is-accepted', 'is-declined');
+    if (choice === 'accepted') {
+      btn.classList.add('is-accepted');
+      icon.className = 'bi bi-shield-check';
+      btn.title = 'จัดการความยินยอมการจัดเก็บแคช (สถานะ: ยอมรับแล้ว - คลิกเพื่อแก้ไขหรือถอนความยินยอม)';
+    } else if (choice === 'declined') {
+      btn.classList.add('is-declined');
+      icon.className = 'bi bi-shield-x';
+      btn.title = 'จัดการความยินยอมการจัดเก็บแคช (สถานะ: ไม่ยอมรับ - คลิกเพื่อแก้ไขหรือเปิดใช้งาน)';
+    } else {
+      icon.className = 'bi bi-shield-lock';
+      btn.title = 'จัดการความยินยอมการจัดเก็บแคชและคุกกี้';
+    }
+  }
+
+  function checkConsent() {
+    var banner = document.getElementById('cacheConsentBanner');
+    var choice = localStorage.getItem(CONSENT_KEY);
+    if (!choice) {
+      if (banner) banner.style.display = 'block';
+      updateFooterConsentIcon(null);
+    } else {
+      if (banner) banner.style.display = 'none';
+      updateFooterConsentIcon(choice);
+    }
+  }
+
+  window.openCacheConsentModal = function() {
+    var backdrop = document.getElementById('cacheManageBackdrop');
+    var modal = document.getElementById('cacheManageModal');
+    var box = document.getElementById('cacheManageStatusBox');
+    if (!modal || !backdrop) return;
+
+    var choice = localStorage.getItem(CONSENT_KEY);
+    if (box) {
+      if (choice === 'accepted') {
+        box.style.background = 'rgba(16,185,129,0.1)';
+        box.style.borderColor = 'rgba(16,185,129,0.3)';
+        box.innerHTML = '<div class="d-flex align-items-center gap-2 text-success fw-bold"><i class="bi bi-check-circle-fill fs-5"></i><span>สถานะปัจจุบัน: ยอมรับการจัดเก็บแคชแล้ว</span></div><div class="text-muted small mt-1">ระบบเปิดใช้งานการจัดเก็บแคชเพื่อความรวดเร็วในการแสดงผล</div>';
+      } else if (choice === 'declined') {
+        box.style.background = 'rgba(239,68,68,0.1)';
+        box.style.borderColor = 'rgba(239,68,68,0.3)';
+        box.innerHTML = '<div class="d-flex align-items-center gap-2 text-danger fw-bold"><i class="bi bi-x-circle-fill fs-5"></i><span>สถานะปัจจุบัน: ไม่ยอมรับการจัดเก็บแคช</span></div><div class="text-muted small mt-1">ระบบปิดการจัดเก็บแคชบนอุปกรณ์นี้</div>';
+      } else {
+        box.style.background = 'rgba(245,158,11,0.1)';
+        box.style.borderColor = 'rgba(245,158,11,0.3)';
+        box.innerHTML = '<div class="d-flex align-items-center gap-2 text-warning fw-bold" style="color:#b45309!important;"><i class="bi bi-exclamation-circle-fill fs-5"></i><span>สถานะปัจจุบัน: ยังไม่ได้ระบุ หรือถอนความยินยอมแล้ว</span></div><div class="text-muted small mt-1">คุณสามารถเลือกความยินยอมได้จากปุ่มด้านล่างนี้</div>';
+      }
+    }
+
+    backdrop.style.display = 'block';
+    modal.style.display = 'block';
+  };
+
+  window.closeCacheConsentModal = function() {
+    var backdrop = document.getElementById('cacheManageBackdrop');
+    var modal = document.getElementById('cacheManageModal');
+    if (backdrop) backdrop.style.display = 'none';
+    if (modal) modal.style.display = 'none';
+  };
+
+  document.addEventListener('DOMContentLoaded', function() {
+    checkConsent();
+
+    var acceptBtn = document.getElementById('cacheConsentAcceptBtn');
+    var declineBtn = document.getElementById('cacheConsentDeclineBtn');
+    var modalAcceptBtn = document.getElementById('modalAcceptConsentBtn');
+    var modalDeclineBtn = document.getElementById('modalDeclineConsentBtn');
+    var modalRevokeBtn = document.getElementById('modalRevokeConsentBtn');
+
+    function applyAccept() {
+      localStorage.setItem(CONSENT_KEY, 'accepted');
+      var banner = document.getElementById('cacheConsentBanner');
+      if (banner) banner.style.display = 'none';
+      updateFooterConsentIcon('accepted');
+      window.closeCacheConsentModal();
+      reportConsentToServer('accepted');
+      if (typeof window.showToast === 'function') {
+        window.showToast('บันทึกการยอมรับการจัดเก็บแคชเรียบร้อยแล้ว', 'success');
+      }
+    }
+
+    function applyDecline() {
+      localStorage.setItem(CONSENT_KEY, 'declined');
+      var banner = document.getElementById('cacheConsentBanner');
+      if (banner) banner.style.display = 'none';
+      updateFooterConsentIcon('declined');
+      window.closeCacheConsentModal();
+      reportConsentToServer('declined');
+      if ('caches' in window) {
+        window.caches.keys().then(function(keys) {
+          keys.forEach(function(k) { window.caches.delete(k); });
+        }).catch(function(){});
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast('คุณปฏิเสธการจัดเก็บแคช ระบบจะไม่บันทึกแคชบนอุปกรณ์นี้', 'info');
+      }
+    }
+
+    function applyRevoke() {
+      localStorage.removeItem(CONSENT_KEY);
+      window.closeCacheConsentModal();
+      reportConsentToServer('revoked');
+      if ('caches' in window) {
+        window.caches.keys().then(function(keys) {
+          keys.forEach(function(k) { window.caches.delete(k); });
+        }).catch(function(){});
+      }
+      updateFooterConsentIcon(null);
+      var banner = document.getElementById('cacheConsentBanner');
+      if (banner) banner.style.display = 'block';
+      if (typeof window.showToast === 'function') {
+        window.showToast('ถอนความยินยอมการเก็บแคชเรียบร้อยแล้ว แถบเลือกจะแสดงใหม่อีกครั้ง', 'warning');
+      }
+    }
+
+    if (acceptBtn) acceptBtn.addEventListener('click', applyAccept);
+    if (modalAcceptBtn) modalAcceptBtn.addEventListener('click', applyAccept);
+    if (declineBtn) declineBtn.addEventListener('click', applyDecline);
+    if (modalDeclineBtn) modalDeclineBtn.addEventListener('click', applyDecline);
+    if (modalRevokeBtn) modalRevokeBtn.addEventListener('click', applyRevoke);
+  });
+})();
+</script>
+
+<% if (typeof currentUser !== 'undefined' && currentUser) { %>
+<style>
+.totp-modal-backdrop {
+  position: fixed; inset: 0; background: var(--vc-overlay-bg, rgba(0, 0, 0, 0.56));
+  backdrop-filter: blur(4px); z-index: 10002; display: none;
+}
+.totp-manage-modal {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(460px, 94vw); max-height: 90vh; overflow-y: auto;
+  background: var(--vc-surface, #ffffff); color: var(--vc-text, #0a0a0a);
+  border: 1px solid var(--vc-border, #eaeaea);
+  border-radius: var(--vc-radius-lg, 12px); box-shadow: var(--vc-shadow-lg, 0 20px 50px rgba(0, 0, 0, 0.25));
+  z-index: 10003; display: none; font-family: var(--vc-font-sans, 'Anuphan', sans-serif);
+}
+.totp-manage-head {
+  padding: 14px 18px; border-bottom: 1px solid var(--vc-border, #eaeaea);
+  background: var(--vc-surface-subtle, #fafafa);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.totp-manage-body { padding: 16px 18px; font-size: 0.85rem; line-height: 1.5; }
+.totp-qr-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px; border-radius: var(--vc-radius-md, 8px); border: 1px solid var(--vc-border, #eaeaea);
+  background: var(--vc-surface-subtle, #fafafa); text-align: center;
+}
+.totp-qr-img-box {
+  background: #ffffff; padding: 10px; border-radius: var(--vc-radius-md, 8px); display: inline-block;
+  border: 1px solid var(--vc-border, #eaeaea);
+}
+.totp-qr-img-box img { width: 176px; height: 176px; display: block; }
+.totp-secret-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
+  font-weight: 700; word-break: break-all; padding: 5px 10px; border-radius: var(--vc-radius-sm, 6px);
+  background: var(--vc-surface-hover, #f4f4f5); border: 1px solid var(--vc-border, #eaeaea);
+}
+.totp-backup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.totp-backup-chip {
+  padding: 7px 10px; border-radius: var(--vc-radius-sm, 6px); text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--vc-border, #eaeaea); background: var(--vc-surface-subtle, #fafafa);
+}
+</style>
+
+<div id="totpManageBackdrop" class="totp-modal-backdrop" onclick="window.closeTotpManageModal()"></div>
+<div id="totpManageModal" class="totp-manage-modal" role="dialog" aria-modal="true" aria-labelledby="totpManageTitle">
+  <div class="totp-manage-head">
+    <div class="d-flex align-items-center gap-2 fw-bold" id="totpManageTitle" style="font-size:0.95rem;">
+      <i class="bi bi-qr-code-scan text-primary fs-5"></i>
+      <span>ยืนยันตัวตน 2 ขั้นตอน (Google Authenticator)</span>
+    </div>
+    <button type="button" class="btn-close" onclick="window.closeTotpManageModal()" aria-label="ปิด"></button>
+  </div>
+  <div class="totp-manage-body">
+    <div id="totpModalLoading" class="text-center py-4 text-muted">
+      <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>กำลังตรวจสอบสถานะ 2FA...
+    </div>
+
+    <div id="totpModalAlert" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
+
+    <!-- System disabled or Permission denied notice -->
+    <div id="totpModalBlocked" class="d-none">
+      <div class="p-3 rounded border bg-body-tertiary text-center">
+        <i class="bi bi-shield-slash fs-3 text-warning d-block mb-2"></i>
+        <div class="fw-bold mb-1" id="totpModalBlockedTitle">ไม่สามารถตั้งค่า 2FA ได้</div>
+        <div class="small text-muted" id="totpModalBlockedDesc"></div>
+      </div>
+    </div>
+
+    <!-- Step: Not enabled yet -->
+    <div id="totpStateDisabled" class="d-none">
+      <div class="p-3 rounded border mb-3" style="background:rgba(148,163,184,0.08);">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="fw-bold">สถานะปัจจุบัน</span>
+          <span class="badge bg-secondary rounded-pill">ยังไม่เปิดใช้งาน 2FA</span>
+        </div>
+        <div class="small text-muted">
+          เพิ่มความปลอดภัยให้บัญชีของคุณด้วยรหัส 6 หลักแบบเปลี่ยนทุก 30 วินาทีจากแอป Google Authenticator
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary w-100 fw-semibold" id="totpBeginSetupBtn">
+        <i class="bi bi-qr-code me-1"></i> เริ่มตั้งค่า Google Authenticator
+      </button>
+    </div>
+
+    <!-- Step: QR Setup & Verify -->
+    <div id="totpStateSetup" class="d-none">
+      <div class="small text-muted mb-2">1. สแกน QR Code นี้ด้วยแอป <strong>Google Authenticator</strong> หรือกรอกรหัส Secret ด้วยตนเอง</div>
+      <div class="totp-qr-wrap mb-3">
+        <div class="totp-qr-img-box"><img id="totpSetupQrImg" src="" alt="Google Authenticator QR Code"></div>
+        <div class="d-flex align-items-center gap-2 flex-wrap justify-content-center">
+          <span class="totp-secret-code" id="totpSetupSecretText"></span>
+          <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" id="totpCopySecretBtn">คัดลอก</button>
+        </div>
+      </div>
+      <form id="totpSetupVerifyForm">
+        <label class="form-label fw-semibold small" for="totpSetupCodeInput">2. กรอกรหัส 6 หลักที่แสดงในแอปเพื่อเปิดใช้งาน</label>
+        <div class="input-group mb-2">
+          <input type="text" class="form-control text-center fw-bold" id="totpSetupCodeInput" maxlength="6" inputmode="numeric" placeholder="000000" style="letter-spacing:5px; font-size:1.15rem;" required>
+          <button type="submit" class="btn btn-success fw-semibold" id="totpConfirmSetupBtn">ยืนยันเปิดใช้</button>
+        </div>
+      </form>
+      <button type="button" class="btn btn-link btn-sm text-muted p-0" id="totpCancelSetupBtn">ยกเลิกการตั้งค่า</button>
+    </div>
+
+    <!-- Step: Backup codes reveal -->
+    <div id="totpStateBackupReveal" class="d-none">
+      <div class="p-3 rounded border border-success-subtle mb-3" style="background:rgba(16,185,129,0.08);">
+        <div class="fw-bold text-success mb-1"><i class="bi bi-check-circle-fill me-1"></i> กรุณาบันทึกรหัสสำรอง (Backup Codes)</div>
+        <div class="small text-muted">ใช้รหัสเหล่านี้แทนรหัสจากแอปได้ครั้งละ 1 รหัส หากทำมือถือหายหรือเปลี่ยนเครื่อง</div>
+      </div>
+      <div id="totpBackupCodesGrid" class="totp-backup-grid mb-3"></div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary flex-fill btn-sm fw-semibold" id="totpCopyAllBackupBtn">
+          <i class="bi bi-clipboard me-1"></i> คัดลอกทั้งหมด
+        </button>
+        <button type="button" class="btn btn-outline-secondary flex-fill btn-sm fw-semibold" id="totpDownloadBackupBtn">
+          <i class="bi bi-download me-1"></i> ดาวน์โหลด .txt
+        </button>
+      </div>
+      <button type="button" class="btn btn-primary w-100 mt-3 fw-semibold" id="totpFinishBackupBtn">ฉันบันทึกรหัสไว้เรียบร้อยแล้ว</button>
+    </div>
+
+    <!-- Step: Enabled State -->
+    <div id="totpStateEnabled" class="d-none">
+      <div class="p-3 rounded border border-success-subtle mb-3" style="background:rgba(16,185,129,0.08);">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="fw-bold text-success"><i class="bi bi-shield-fill-check me-1"></i> เปิดใช้งาน 2FA แล้ว</span>
+          <span class="badge bg-success rounded-pill">ปลอดภัย</span>
+        </div>
+        <div class="small text-muted" id="totpEnabledMetaText"></div>
+      </div>
+
+      <div id="totpRegenSection" class="p-3 rounded border mb-3">
+        <div class="fw-semibold small mb-1"><i class="bi bi-key-fill text-primary me-1"></i> สร้างชุดรหัสสำรอง (Backup Codes) ใหม่</div>
+        <div class="small text-muted mb-2" id="totpBackupCountText"></div>
+        <form id="totpRegenForm" class="d-flex gap-2">
+          <input type="password" class="form-control form-control-sm" id="totpRegenPasswordInput" placeholder="กรอกรหัสผ่านปัจจุบันเพื่อสร้างใหม่" required>
+          <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap fw-semibold" id="totpRegenBtn">สร้างรหัสใหม่</button>
+        </form>
+      </div>
+
+      <div id="totpDisableSection" class="p-3 rounded border border-danger-subtle">
+        <div class="fw-semibold small text-danger mb-1"><i class="bi bi-shield-x me-1"></i> ปิดการใช้งาน Google Authenticator</div>
+        <div id="totpEnforcedNotice" class="small text-muted d-none">
+          นโยบายระบบบังคับให้บทบาทของคุณต้องเปิดใช้งาน 2FA ไม่สามารถปิดด้วยตนเองได้
+        </div>
+        <form id="totpDisableForm" class="d-flex gap-2 mt-2">
+          <input type="password" class="form-control form-control-sm" id="totpDisablePasswordInput" placeholder="รหัสผ่านปัจจุบัน" required>
+          <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap fw-semibold" id="totpDisableBtn">ปิดใช้งาน 2FA</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var lastGeneratedCodes = [];
+
+  window.__syncTotpUiState = function(enabled) {
+    document.querySelectorAll('[data-totp-status-pill]').forEach(function(el) {
+      el.classList.remove('bg-success', 'bg-secondary');
+      el.classList.add(enabled ? 'bg-success' : 'bg-secondary');
+      if (el.closest('#headerUserDropdown') || el.closest('.m-menu-item')) {
+        el.textContent = enabled ? 'เปิด' : 'ปิด';
+      } else {
+        el.textContent = enabled ? 'เปิดใช้งาน 2FA' : 'ยังไม่เปิด 2FA';
+      }
+    });
+  };
+
+  function showModalAlert(msg, type) {
+    var el = document.getElementById('totpModalAlert');
+    if (!el) return;
+    if (!msg) {
+      el.className = 'alert d-none py-2 px-3 small mb-3';
+      el.textContent = '';
+      return;
+    }
+    el.className = 'alert alert-' + (type || 'danger') + ' py-2 px-3 small mb-3';
+    el.textContent = msg;
+  }
+
+  function showPane(paneId) {
+    ['totpModalLoading', 'totpModalBlocked', 'totpStateDisabled', 'totpStateSetup', 'totpStateBackupReveal', 'totpStateEnabled'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.toggle('d-none', id !== paneId);
+    });
+  }
+
+  async function refreshTotpStatus() {
+    showModalAlert('');
+    showPane('totpModalLoading');
+    try {
+      var res = await fetch('/api/2fa/status', { cache: 'no-store', headers: { 'Accept': 'application/json' } });
+      var data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.message || 'ไม่สามารถโหลดสถานะ 2FA ได้');
+
+      window.__syncTotpUiState(Boolean(data.enabled));
+
+      if (!data.systemEnabled) {
+        document.getElementById('totpModalBlockedTitle').textContent = 'ฟังก์ชัน 2FA ถูกปิดใช้งานชั่วคราว';
+        document.getElementById('totpModalBlockedDesc').textContent = 'ผู้ดูแลระบบได้ปิดการใช้งาน Google Authenticator สำหรับทั้งระบบ';
+        showPane('totpModalBlocked');
+        return;
+      }
+      if (!data.canUse2fa) {
+        document.getElementById('totpModalBlockedTitle').textContent = 'ไม่มีสิทธิ์ตั้งค่า 2FA';
+        document.getElementById('totpModalBlockedDesc').textContent = 'บทบาทบัญชีของคุณไม่ได้รับอนุญาตให้ตั้งค่าหรือปรับเปลี่ยน Google Authenticator';
+        showPane('totpModalBlocked');
+        return;
+      }
+
+      if (data.enabled) {
+        var meta = data.verifiedAt ? ('เปิดใช้งานเมื่อ: ' + data.verifiedAt) : 'บัญชีของคุณได้รับการปกป้องด้วย 2FA แล้ว';
+        document.getElementById('totpEnabledMetaText').textContent = meta;
+        var regenSec = document.getElementById('totpRegenSection');
+        if (regenSec) regenSec.classList.toggle('d-none', !data.allowBackupCodes);
+        document.getElementById('totpBackupCountText').textContent =
+          'รหัสสำรองคงเหลือ: ' + (data.backupCodesRemaining || 0) + ' รหัส (สร้างใหม่จะยกเลิกชุดเดิม)';
+        var enfNotice = document.getElementById('totpEnforcedNotice');
+        var disForm = document.getElementById('totpDisableForm');
+        if (enfNotice && disForm) {
+          enfNotice.classList.toggle('d-none', !data.enforcedForUser);
+          disForm.classList.toggle('d-none', Boolean(data.enforcedForUser));
+        }
+        document.getElementById('totpRegenPasswordInput').value = '';
+        document.getElementById('totpDisablePasswordInput').value = '';
+        showPane('totpStateEnabled');
+      } else {
+        showPane('totpStateDisabled');
+      }
+    } catch (err) {
+      showModalAlert((err && err.message) || 'เกิดข้อผิดพลาดในการโหลดข้อมูล', 'danger');
+      showPane('totpModalBlocked');
+    }
+  }
+
+  function renderBackupCodesReveal(codes) {
+    lastGeneratedCodes = Array.isArray(codes) ? codes : [];
+    var grid = document.getElementById('totpBackupCodesGrid');
+    if (grid) {
+      grid.textContent = '';
+      lastGeneratedCodes.forEach(function(code) {
+        var chip = document.createElement('div');
+        chip.className = 'totp-backup-chip';
+        chip.textContent = code;
+        grid.appendChild(chip);
+      });
+    }
+    showPane('totpStateBackupReveal');
+  }
+
+  window.openTotpManageModal = function() {
+    var bd = document.getElementById('totpManageBackdrop');
+    var md = document.getElementById('totpManageModal');
+    if (!bd || !md) return;
+    bd.style.display = 'block';
+    md.style.display = 'block';
+    refreshTotpStatus();
+  };
+
+  window.closeTotpManageModal = function() {
+    var bd = document.getElementById('totpManageBackdrop');
+    var md = document.getElementById('totpManageModal');
+    if (bd) bd.style.display = 'none';
+    if (md) md.style.display = 'none';
+  };
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var beginBtn = document.getElementById('totpBeginSetupBtn');
+    var cancelSetupBtn = document.getElementById('totpCancelSetupBtn');
+    var verifyForm = document.getElementById('totpSetupVerifyForm');
+    var copySecretBtn = document.getElementById('totpCopySecretBtn');
+    var copyAllBackupBtn = document.getElementById('totpCopyAllBackupBtn');
+    var dlBackupBtn = document.getElementById('totpDownloadBackupBtn');
+    var finishBackupBtn = document.getElementById('totpFinishBackupBtn');
+    var regenForm = document.getElementById('totpRegenForm');
+    var disableForm = document.getElementById('totpDisableForm');
+
+    if (beginBtn) {
+      beginBtn.addEventListener('click', async function() {
+        showModalAlert('');
+        beginBtn.disabled = true;
+        try {
+          var res = await fetch('/api/2fa/setup/begin', { method: 'POST', headers: { 'Accept': 'application/json' } });
+          var data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.message || 'ไม่สามารถสร้าง QR Code ได้');
+          document.getElementById('totpSetupQrImg').src = data.qrDataUrl || '';
+          document.getElementById('totpSetupSecretText').textContent = data.manualSecret || '';
+          document.getElementById('totpSetupCodeInput').value = '';
+          showPane('totpStateSetup');
+          setTimeout(function() { document.getElementById('totpSetupCodeInput').focus(); }, 60);
+        } catch (err) {
+          showModalAlert((err && err.message) || 'เกิดข้อผิดพลาด', 'danger');
+        } finally {
+          beginBtn.disabled = false;
+        }
+      });
+    }
+
+    if (cancelSetupBtn) {
+      cancelSetupBtn.addEventListener('click', refreshTotpStatus);
+    }
+
+    if (copySecretBtn) {
+      copySecretBtn.addEventListener('click', function() {
+        var txt = (document.getElementById('totpSetupSecretText').textContent || '').replace(/\s+/g, '');
+        if (navigator.clipboard && txt) {
+          navigator.clipboard.writeText(txt).then(function() {
+            copySecretBtn.textContent = 'คัดลอกแล้ว';
+            setTimeout(function() { copySecretBtn.textContent = 'คัดลอก'; }, 1600);
+          }).catch(function() {});
+        }
+      });
+    }
+
+    if (verifyForm) {
+      verifyForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        showModalAlert('');
+        var code = document.getElementById('totpSetupCodeInput').value.trim();
+        var btn = document.getElementById('totpConfirmSetupBtn');
+        btn.disabled = true;
+        try {
+          var res = await fetch('/api/2fa/setup/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ code: code })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.message || 'รหัสไม่ถูกต้อง');
+          window.__syncTotpUiState(true);
+          if (typeof window.showToast === 'function') window.showToast(data.message || 'เปิดใช้งาน 2FA สำเร็จ', 'success');
+          if (Array.isArray(data.backupCodes) && data.backupCodes.length > 0) {
+            renderBackupCodesReveal(data.backupCodes);
+          } else {
+            refreshTotpStatus();
+          }
+        } catch (err) {
+          showModalAlert((err && err.message) || 'ยืนยันไม่สำเร็จ', 'danger');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    if (copyAllBackupBtn) {
+      copyAllBackupBtn.addEventListener('click', function() {
+        if (navigator.clipboard && lastGeneratedCodes.length) {
+          navigator.clipboard.writeText(lastGeneratedCodes.join('\n')).then(function() {
+            if (typeof window.showToast === 'function') window.showToast('คัดลอกรหัสสำรองทั้งหมดแล้ว', 'success');
+          }).catch(function() {});
+        }
+      });
+    }
+
+    if (dlBackupBtn) {
+      dlBackupBtn.addEventListener('click', function() {
+        if (!lastGeneratedCodes.length) return;
+        var blob = new Blob(['Google Authenticator Backup Codes\n\n' + lastGeneratedCodes.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = '2fa-backup-codes.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    if (finishBackupBtn) {
+      finishBackupBtn.addEventListener('click', refreshTotpStatus);
+    }
+
+    if (regenForm) {
+      regenForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        showModalAlert('');
+        var pw = document.getElementById('totpRegenPasswordInput').value;
+        var btn = document.getElementById('totpRegenBtn');
+        btn.disabled = true;
+        try {
+          var res = await fetch('/api/2fa/backup-codes/regenerate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ current_password: pw })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.message || 'ไม่สามารถสร้างรหัสใหม่ได้');
+          if (typeof window.showToast === 'function') window.showToast(data.message || 'สร้างชุดรหัสสำรองใหม่แล้ว', 'success');
+          renderBackupCodesReveal(data.backupCodes || []);
+        } catch (err) {
+          showModalAlert((err && err.message) || 'เกิดข้อผิดพลาด', 'danger');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    if (disableForm) {
+      disableForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        showModalAlert('');
+        var pw = document.getElementById('totpDisablePasswordInput').value;
+        var btn = document.getElementById('totpDisableBtn');
+        btn.disabled = true;
+        try {
+          var res = await fetch('/api/2fa/disable', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ current_password: pw })
+          });
+          var data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.message || 'ไม่สามารถปิด 2FA ได้');
+          window.__syncTotpUiState(false);
+          if (typeof window.showToast === 'function') window.showToast(data.message || 'ปิดใช้งาน 2FA แล้ว', 'info');
+          refreshTotpStatus();
+        } catch (err) {
+          showModalAlert((err && err.message) || 'เกิดข้อผิดพลาด', 'danger');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+  });
+})();
+</script>
+<% } %>
+

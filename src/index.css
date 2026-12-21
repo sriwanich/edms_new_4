@@ -1,0 +1,288 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Official Thai Government Document Fonts (strictly preserved for A4 official letters / PDFs) */
+@font-face {
+  font-family: 'TH Sarabun New';
+  src: local('TH Sarabun New'), local('THSarabunNew'),
+       url('/saraban/fonts/THSarabunNew.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'TH Sarabun New';
+  src: local('TH Sarabun New Bold'), local('THSarabunNew-Bold'),
+       url('/saraban/fonts/THSarabunNew-Bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'TH SarabunPSK';
+  src: local('TH SarabunPSK'), local('THSarabunPSK'), local('TH Sarabun New'),
+       url('/saraban/fonts/THSarabunNew.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'TH SarabunPSK';
+  src: local('TH SarabunPSK Bold'), local('THSarabunPSK-Bold'), local('TH Sarabun New Bold'),
+       url('/saraban/fonts/THSarabunNew-Bold.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* =============================================================================
+   UNIFIED DESIGN SYSTEM — Inherited from DDPM Rayong Schedule Platform
+   Light (default): #fafafa / #ffffff / #0a0a0a
+   Obsidian Dark:   #000000 / #0a0a0b / #ededed
+   ============================================================================= */
+:root,
+[data-theme="light"],
+.light {
+  color-scheme: light;
+
+  /* Schedule Design System Tokens (--vc-*) */
+  --vc-font-sans: 'Anuphan', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --vc-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --vc-font-doc: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', 'Anuphan', sans-serif;
+
+  --vc-bg: #fafafa;
+  --vc-surface: #ffffff;
+  --vc-surface-subtle: #f4f4f5;
+  --vc-surface-elevated: #ffffff;
+  --vc-surface-hover: #f4f4f5;
+  --vc-border: #eaeaea;
+  --vc-border-strong: #d4d4d8;
+  --vc-border-hover: #a1a1aa;
+  --vc-text: #0a0a0a;
+  --vc-text-secondary: #3f3f46;
+  --vc-text-muted: #52525b;
+  --vc-primary-bg: #0a0a0a;
+  --vc-primary-hover: #27272a;
+  --vc-primary-text: #ffffff;
+
+  /* Mapped onto ALL Saraban component CSS variables (zero Saraban theme colors!) */
+  --bg-base: var(--vc-bg);
+  --bg-canvas: var(--vc-bg);
+  --bg-surface: var(--vc-surface);
+  --bg-card: var(--vc-surface);
+  --bg-secondary: var(--vc-surface-subtle);
+  --bg-elevated: var(--vc-surface-subtle);
+  --bg-overlay: rgba(9, 9, 11, 0.56);
+
+  --border-lighter: #f4f4f5;
+  --border-light: var(--vc-border);
+  --border-medium: var(--vc-border-strong);
+  --border-strong: var(--vc-border-hover);
+
+  --text-primary: var(--vc-text);
+  --text-secondary: var(--vc-text-secondary);
+  --text-muted: var(--vc-text-muted);
+
+  --primary-color: var(--vc-primary-bg);
+  --primary-hover: var(--vc-primary-hover);
+  --primary-foreground: var(--vc-primary-text);
+  --accent-color: #0a0a0a;
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --vc-bg: #000000;
+  --vc-surface: #0a0a0b;
+  --vc-surface-subtle: #111113;
+  --vc-surface-elevated: #141417;
+  --vc-surface-hover: #1a1a1e;
+  --vc-border: #222226;
+  --vc-border-strong: #323238;
+  --vc-border-hover: #52525b;
+  --vc-text: #ededed;
+  --vc-text-secondary: #b4b4bc;
+  --vc-text-muted: #a1a1aa;
+  --vc-primary-bg: #ededed;
+  --vc-primary-hover: #ffffff;
+  --vc-primary-text: #0a0a0a;
+
+  --bg-base: var(--vc-bg);
+  --bg-canvas: var(--vc-bg);
+  --bg-surface: var(--vc-surface);
+  --bg-card: var(--vc-surface);
+  --bg-secondary: var(--vc-surface-subtle);
+  --bg-elevated: var(--vc-surface-elevated);
+  --bg-overlay: rgba(0, 0, 0, 0.78);
+
+  --border-lighter: #18181b;
+  --border-light: var(--vc-border);
+  --border-medium: var(--vc-border-strong);
+  --border-strong: var(--vc-border-hover);
+
+  --text-primary: var(--vc-text);
+  --text-secondary: var(--vc-text-secondary);
+  --text-muted: var(--vc-text-muted);
+
+  --primary-color: var(--vc-primary-bg);
+  --primary-hover: var(--vc-primary-hover);
+  --primary-foreground: var(--vc-primary-text);
+  --accent-color: #ededed;
+}
+
+html,
+body {
+  font-family: var(--vc-font-sans);
+  background-color: var(--vc-bg);
+  color: var(--vc-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html[lang="th"],
+html[lang="th"] body {
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-break: auto;
+  hyphens: none;
+}
+
+/* Official Government Document Typography (A4 print/preview fidelity) */
+.official-thai-doc {
+  font-family: 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif;
+  font-size: 16pt;
+  line-height: 1.25;
+  color: #000000;
+  font-feature-settings: 'liga' 1;
+  text-rendering: optimizeLegibility;
+}
+
+.official-paragraph {
+  text-indent: 2.5cm;
+  text-align: justify;
+}
+
+/* Tabular numerals matching Schedule design system — consistent alignment everywhere */
+table,
+th,
+td,
+time,
+code,
+pre,
+input[type="number"],
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Crisp Vercel-inspired table rhythm inside Saraban (does not affect Schedule tables or A4 print docs) */
+#saraban-root table:not(.official-doc-table) thead th {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--vc-text-muted);
+  border-bottom: 1px solid var(--vc-border);
+}
+
+#saraban-root table:not(.official-doc-table) tbody tr {
+  border-color: var(--vc-border);
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Crisp keyboard focus rings matching monochrome design system */
+#saraban-root :focus-visible {
+  outline: 2px solid var(--vc-border-hover);
+  outline-offset: 2px;
+}
+
+/* Obsidian-safe native select dropdown popups */
+.dark select option,
+[data-theme="dark"] select option {
+  background-color: #0a0a0b;
+  color: #ededed;
+}
+
+/* Reusable Vercel monochrome primitives */
+.vc-card {
+  background-color: var(--vc-surface);
+  border: 1px solid var(--vc-border);
+  border-radius: 10px;
+}
+
+.vc-btn-primary {
+  background-color: var(--vc-primary-bg);
+  color: var(--vc-primary-text);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vc-btn-primary:hover {
+  background-color: var(--vc-primary-hover);
+}
+
+.vc-btn-secondary {
+  background-color: var(--vc-surface);
+  color: var(--vc-text);
+  border: 1px solid var(--vc-border);
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.vc-btn-secondary:hover {
+  background-color: var(--vc-surface-hover);
+  border-color: var(--vc-border-strong);
+}
+
+/* Restrained scrollbar matching Schedule design system */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--vc-border-strong);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--vc-border-hover);
+}
+
+/* Subtle fade-in animation used by Saraban modals/banners */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  :root, .dark, [data-theme="dark"] {
+    color-scheme: light !important;
+    --vc-bg: #ffffff !important;
+    --vc-surface: #ffffff !important;
+    --vc-text: #000000 !important;
+    --bg-base: #ffffff !important;
+    --bg-card: #ffffff !important;
+    --text-primary: #000000 !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

@@ -1,0 +1,31 @@
+[
+  {
+    "id": 3,
+    "createdAt": "2026-12-20 19:36:56",
+    "category": "update",
+    "level": "info",
+    "action": "CHECK_FOR_UPDATES",
+    "actor": "auto-scheduler",
+    "releaseId": "rel-3.13.1-mxvtyxaf",
+    "version": "3.13.1",
+    "detail": "พบไฟล์เปลี่ยนแปลง 24 ไฟล์ (Release rel-3.13.1-mxvtyxaf)"
+  },
+  {
+    "id": 2,
+    "createdAt": "2026-12-19 21:55:39",
+    "category": "deployment",
+    "level": "success",
+    "action": "MIGRATIONS_APPLIED",
+    "actor": "admin",
+    "detail": "ดำเนินการ Migration สำเร็จ 2 รายการ: 20261219_00_smart_update_baseline, 20261219_01_enterprise_integrity_and_indexes"
+  },
+  {
+    "id": 1,
+    "createdAt": "2026-12-19 21:54:47",
+    "category": "update",
+    "level": "success",
+    "action": "GITHUB_CONNECTED",
+    "actor": "admin",
+    "detail": "เชื่อมต่อ GitHub sriwanich/saraban70_new_10 (main) สำเร็จ"
+  }
+]

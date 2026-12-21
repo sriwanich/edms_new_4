@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จัดการข้อมูลตำแหน่ง — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/admin_page_styles') %>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'จัดการข้อมูลตำแหน่ง',
+  pageIcon: 'bi-briefcase-fill',
+  activeNav: 'positions'
+}) %>
+
+<%
+  const _posList = Array.isArray(positionList) ? positionList : [];
+  const _usageCounts = (typeof positionUsageCounts !== 'undefined' && positionUsageCounts) ? positionUsageCounts : {};
+  const _activePosCount = _posList.filter(function(p) { return Number(_usageCounts[p.name] || 0) > 0; }).length;
+  const _assignedPersonnelTotal = _posList.reduce(function(sum, p) { return sum + Number(_usageCounts[p.name] || 0); }, 0);
+  const _canPosEdit = typeof can === 'function' ? can('manage_positions') : true;
+  const _canPagePersons = typeof canPage === 'function' ? canPage('page_persons') : true;
+%>
+
+<main class="app-main adm-main adm-main-narrow">
+  <header class="adm-head">
+    <div class="adm-head-body">
+      <div class="adm-kicker"><i class="bi bi-database-fill-gear" aria-hidden="true"></i> ข้อมูลหลักบุคลากร · <%= typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สนง.ปภ.จ.ระยอง' %></div>
+      <h1 class="adm-title"><i class="bi bi-briefcase-fill" aria-hidden="true"></i> ข้อมูลตำแหน่งบุคลากรในระบบ</h1>
+      <p class="adm-desc">กำหนดรายการตำแหน่งข้าราชการและเจ้าหน้าที่ เพื่อใช้เป็นตัวเลือกมาตรฐานในทะเบียนบุคลากร</p>
+    </div>
+    <% if (_canPagePersons || _canPosEdit) { %>
+    <div class="adm-head-actions">
+      <% if (_canPagePersons) { %>
+      <a href="/persons" class="tb-btn tb-btn-ghost">
+        <i class="bi bi-person-badge"></i> จัดการบุคลากร
+      </a>
+      <% } %>
+      <% if (_canPosEdit) { %>
+      <button type="button" class="tb-btn tb-btn-primary" onclick="showAddModal()">
+        <i class="bi bi-plus-circle-fill"></i> เพิ่มตำแหน่งใหม่
+      </button>
+      <% } %>
+    </div>
+    <% } %>
+  </header>
+
+  <% if (!_canPosEdit) { %>
+  <div class="adm-alert is-info" role="status">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-eye-fill"></i></div>
+      <div>
+        <div class="adm-alert-title">โหมดดูข้อมูลอย่างเดียว</div>
+        <div class="adm-alert-sub">บทบาทของคุณสามารถดูรายชื่อตำแหน่งบุคลากรได้ แต่ไม่มีสิทธิ์เพิ่ม แก้ไข หรือลบตำแหน่ง</div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <section class="adm-panel" aria-label="รายชื่อตำแหน่งในระบบ">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title"><i class="bi bi-list-ul" aria-hidden="true"></i> รายชื่อตำแหน่งในระบบ</h2>
+      <span class="adm-panel-meta">ทั้งหมด <%= _posList.length %> ตำแหน่ง</span>
+    </div>
+
+    <% if (!_posList.length) { %>
+      <div class="empty-state">
+        <i class="bi bi-inbox"></i>
+        <h5>ยังไม่มีรายการตำแหน่ง</h5>
+        <p>กดปุ่มเพิ่มตำแหน่งใหม่เพื่อเริ่มบันทึกข้อมูลตำแหน่งบุคลากร</p>
+      </div>
+    <% } else { %>
+      <!-- Desktop Table View -->
+      <div class="adm-desktop-table">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th class="center" style="width:78px">ลำดับ</th>
+              <th>ชื่อตำแหน่ง</th>
+              <th class="center" style="width:120px">รหัส</th>
+              <% if (_canPosEdit) { %><th class="right" style="width:185px">จัดการ</th><% } %>
+            </tr>
+          </thead>
+          <tbody>
+            <% _posList.forEach(function(pos, index) {
+                 const usedCount = Number(_usageCounts[pos.name] || 0);
+            %>
+            <tr>
+              <td class="center"><span class="adm-row-num"><%= String(index + 1).padStart(2, '0') %></span></td>
+              <td>
+                <div class="adm-item-name">
+                  <%= pos.name %>
+                  <% if (usedCount > 0) { %>
+                    <span class="adm-meta-inline ms-2">· บุคลากร <%= usedCount %> ราย</span>
+                  <% } %>
+                </div>
+              </td>
+              <td class="center"><span class="adm-id-code">#<%= pos.id %></span></td>
+              <% if (_canPosEdit) { %>
+              <td class="right">
+                <div class="adm-row-actions">
+                  <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editPosition(<%= pos.id %>, <%= JSON.stringify(pos.name) %>)">
+                    <i class="bi bi-pencil"></i> แก้ไข
+                  </button>
+                  <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="deletePosition(<%= pos.id %>, <%= JSON.stringify(pos.name) %>)">
+                    <i class="bi bi-trash"></i> ลบ
+                  </button>
+                </div>
+              </td>
+              <% } %>
+            </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile List View -->
+      <div class="adm-mobile-list">
+        <% _posList.forEach(function(pos, index) {
+             const usedCount = Number(_usageCounts[pos.name] || 0);
+        %>
+        <div class="adm-mobile-item">
+          <div class="adm-mobile-top">
+            <div style="min-width:0;flex:1">
+              <div class="adm-mobile-title"><%= pos.name %></div>
+              <div class="adm-mobile-meta">ลำดับที่ <%= index + 1 %> · รหัส #<%= pos.id %><%= usedCount > 0 ? ' · บุคลากร ' + usedCount + ' ราย' : '' %></div>
+            </div>
+          </div>
+          <% if (_canPosEdit) { %>
+          <div class="adm-mobile-actions">
+            <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" onclick="editPosition(<%= pos.id %>, <%= JSON.stringify(pos.name) %>)">
+              <i class="bi bi-pencil"></i> แก้ไข
+            </button>
+            <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="deletePosition(<%= pos.id %>, <%= JSON.stringify(pos.name) %>)">
+              <i class="bi bi-trash"></i> ลบ
+            </button>
+          </div>
+          <% } %>
+        </div>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
+</main>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  <% if (actionMessage) { %>
+    Swal.fire({
+      icon: '<%= actionType %>',
+      title: '<%= actionType === "success" ? "สำเร็จ!" : "เกิดข้อผิดพลาด!" %>',
+      text: <%- JSON.stringify(actionMessage) %>,
+      confirmButtonColor: '#18181b',
+      confirmButtonText: 'ตกลง',
+      timer: 2200
+    });
+  <% } %>
+});
+
+function submitPositionForm(fields) {
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = '/positions';
+  Object.keys(fields).forEach(function(k) {
+    const inp = document.createElement('input');
+    inp.type = 'hidden';
+    inp.name = k;
+    inp.value = String(fields[k]);
+    form.appendChild(inp);
+  });
+  document.body.appendChild(form);
+  form.submit();
+}
+
+function showAddModal() {
+  Swal.fire({
+    title: '<i class="bi bi-plus-circle me-2"></i>เพิ่มตำแหน่งใหม่',
+    html: '<div class="text-start"><label class="form-label" for="position_name">ชื่อตำแหน่ง</label><input type="text" id="position_name" class="form-control" placeholder="กรุณากรอกชื่อตำแหน่ง" required></div>',
+    showCancelButton: true,
+    confirmButtonText: '<i class="bi bi-check-circle me-1"></i>เพิ่มข้อมูล',
+    cancelButtonText: '<i class="bi bi-x-circle me-1"></i>ยกเลิก',
+    confirmButtonColor: '#18181b',
+    cancelButtonColor: '#64748b',
+    preConfirm: function() {
+      const name = (document.getElementById('position_name').value || '').trim();
+      if (!name) {
+        Swal.showValidationMessage('กรุณากรอกชื่อตำแหน่ง');
+        return false;
+      }
+      return { name: name };
+    }
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      submitPositionForm({ action: 'add', name: result.value.name });
+    }
+  });
+}
+
+function editPosition(id, currentName) {
+  Swal.fire({
+    title: '<i class="bi bi-pencil-square me-2"></i>แก้ไขข้อมูลตำแหน่ง',
+    html: '<div class="text-start"><label class="form-label" for="position_name">ชื่อตำแหน่ง</label><input type="text" id="position_name" class="form-control" required></div>',
+    didOpen: function() {
+      document.getElementById('position_name').value = currentName || '';
+    },
+    showCancelButton: true,
+    confirmButtonText: '<i class="bi bi-check-circle me-1"></i>บันทึกข้อมูล',
+    cancelButtonText: '<i class="bi bi-x-circle me-1"></i>ยกเลิก',
+    confirmButtonColor: '#e8a020',
+    cancelButtonColor: '#64748b',
+    preConfirm: function() {
+      const name = (document.getElementById('position_name').value || '').trim();
+      if (!name) {
+        Swal.showValidationMessage('กรุณากรอกชื่อตำแหน่ง');
+        return false;
+      }
+      return { name: name };
+    }
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      submitPositionForm({ action: 'edit', id: id, name: result.value.name });
+    }
+  });
+}
+
+function deletePosition(id, name) {
+  Swal.fire({
+    title: 'ยืนยันการลบข้อมูล?',
+    html: 'คุณต้องการลบตำแหน่ง<br><strong id="deletePosTargetName"></strong><br>ใช่หรือไม่?',
+    didOpen: function() {
+      const el = document.getElementById('deletePosTargetName');
+      if (el) el.textContent = name || '';
+    },
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: '<i class="bi bi-trash me-1"></i>ลบข้อมูล',
+    cancelButtonText: '<i class="bi bi-x-circle me-1"></i>ยกเลิก',
+    confirmButtonColor: '#e05252',
+    cancelButtonColor: '#64748b',
+    reverseButtons: true
+  }).then(function(result) {
+    if (result.isConfirmed) {
+      submitPositionForm({ action: 'delete', id: id });
+    }
+  });
+}
+</script>
+</body>
+</html>

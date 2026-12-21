@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ออฟไลน์ — ระบบปฏิทินและนัดหมาย</title>
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    (function () {
+      try {
+        var m = sessionStorage.getItem('appTheme') || localStorage.getItem('appTheme') || 'light';
+        var h = new Date().getHours();
+        var t = m === 'auto' ? (h >= 6 && h < 18 ? 'light' : 'dark') : (m === 'dark' ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --border: #eaeaea;
+      --text: #0a0a0a;
+      --muted: #52525b;
+      --btn-bg: #0a0a0a;
+      --btn-text: #ffffff;
+      --btn-hover: #27272a;
+      --icon-bg: #f4f4f5;
+    }
+    [data-theme="dark"] {
+      --bg: #000000;
+      --surface: #0a0a0b;
+      --border: #222226;
+      --text: #ededed;
+      --muted: #a1a1aa;
+      --btn-bg: #ededed;
+      --btn-text: #0a0a0a;
+      --btn-hover: #ffffff;
+      --icon-bg: #141417;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Anuphan', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .offline-card {
+      width: min(420px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px 28px;
+      text-align: center;
+    }
+    .offline-icon {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 16px;
+      border-radius: 10px;
+      background: var(--icon-bg);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+    }
+    p {
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 6px;
+      border: 1px solid var(--btn-bg);
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      font: 500 0.875rem/1 inherit;
+      cursor: pointer;
+    }
+    button:hover { background: var(--btn-hover); border-color: var(--btn-hover); }
+  </style>
+</head>
+<body>
+  <main class="offline-card">
+    <div class="offline-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="2" y1="2" x2="22" y2="22"></line>
+        <path d="M8.5 16.429a5 5 0 0 1 7 0"></path>
+        <path d="M3.27 6.96c4.29-4.02 10.67-4.53 15.51-1.52"></path>
+        <path d="M12 20h.01"></path>
+        <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+        <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+      </svg>
+    </div>
+    <h1>ไม่สามารถเชื่อมต่ออินเทอร์เน็ตได้</h1>
+    <p>ขณะนี้คุณกำลังออฟไลน์ กรุณาตรวจสอบการเชื่อมต่อเครือข่ายแล้วลองโหลดหน้าใหม่อีกครั้ง</p>
+    <button type="button" onclick="window.location.reload()">ลองอีกครั้ง</button>
+  </main>
+</body>
+</html>

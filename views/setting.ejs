@@ -1,0 +1,2934 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>จัดการผู้ใช้งานระบบ — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %></title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261218" data-page-mode="<%= (typeof isMobile !== 'undefined' && isMobile) ? 'mobile' : 'desktop' %>" crossorigin="anonymous"></script>
+<%- include('partials/dashboard_styles') %>
+<%- include('partials/admin_page_styles') %>
+<style>
+.setting-main.has-mobile-menu {
+  padding-bottom: 1cm;
+}
+.setting-form-card .form-label {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: .35rem;
+}
+.setting-submit-btn {
+  min-height: 42px;
+  padding: 8px 16px;
+}
+
+.user-directory-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.25rem;
+  flex-wrap: nowrap;
+  margin-bottom: 0;
+}
+.user-directory-bar .adm-panel-title {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.user-directory-filters {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+}
+.user-directory-search-wrap {
+  position: relative;
+  flex: 1 1 200px;
+  max-width: 260px;
+  min-width: 150px;
+}
+.user-directory-search-icon {
+  position: absolute;
+  left: .72rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: .82rem;
+  color: var(--text-muted);
+  pointer-events: none;
+  z-index: 2;
+}
+.user-directory-search-wrap .form-control {
+  padding-left: 2.05rem;
+  width: 100%;
+}
+.user-directory-filters .form-control,
+.user-directory-filters .form-select {
+  height: 40px;
+  min-height: 40px;
+  font-size: .84rem;
+  border-radius: 10px;
+}
+.user-directory-select-role {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 135px;
+  max-width: 175px;
+}
+.user-directory-select-report {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 150px;
+  max-width: 190px;
+}
+
+.users-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.user-card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.user-card-head {
+  padding: .9rem 1.05rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(15, 23, 42, .02);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+}
+[data-theme="dark"] .user-card-head {
+  background: rgba(255, 255, 255, .025);
+}
+.user-card-identity {
+  display: flex;
+  align-items: center;
+  gap: .72rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.user-card-title-group {
+  min-width: 0;
+  flex: 1;
+}
+.user-card-fullname {
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+.user-card-username {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-card-actions {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  flex-shrink: 0;
+}
+.user-card-actions .tb-btn {
+  min-height: 34px;
+  min-width: 34px;
+}
+.user-card-body {
+  padding: .75rem 1.05rem .95rem;
+  flex: 1;
+}
+.user-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  padding: .48rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .83rem;
+}
+.user-meta-row:last-child {
+  border-bottom: none;
+  padding-bottom: .1rem;
+}
+.user-meta-label {
+  color: var(--text-muted);
+  font-size: .77rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.user-meta-val {
+  color: var(--text-primary);
+  font-size: .82rem;
+  font-weight: 500;
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.report-mode-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .45rem;
+  margin: 0;
+  padding-left: 0;
+}
+.report-mode-switch-wrap .form-check-input {
+  margin-left: 0;
+  float: none;
+  cursor: pointer;
+  width: 2.35rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+.report-mode-switch-wrap .form-check-input:checked {
+  background-color: #d97706;
+  border-color: #d97706;
+}
+.report-mode-switch-label {
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.report-mode-switch-label.is-compact-only {
+  color: #b45309;
+}
+[data-theme="dark"] .report-mode-switch-label.is-compact-only {
+  color: #fbbf24;
+}
+.report-mode-option-box {
+  border: 1px solid var(--border-strong);
+  background: rgba(15, 23, 42, .02);
+  border-radius: 10px;
+  padding: .62rem .85rem;
+}
+[data-theme="dark"] .report-mode-option-box {
+  background: rgba(255, 255, 255, .03);
+}
+.setting-toast-floating {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1085;
+  min-width: 260px;
+  max-width: min(420px, calc(100vw - 2rem));
+  padding: .75rem 1rem;
+  border-radius: 12px;
+  font-size: .84rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, .2);
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  color: #fff;
+  background: #0f766e;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.setting-toast-floating.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.setting-toast-floating.is-error {
+  background: #dc2626;
+}
+
+.user-card-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--border-strong);
+  flex-shrink: 0;
+}
+.user-card-avatar-fallback {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 111, 217, .12);
+  color: var(--brand-600);
+  font-weight: 700;
+  font-size: .98rem;
+  border: 1px solid rgba(30, 111, 217, .24);
+}
+[data-theme="dark"] .user-card-avatar-fallback {
+  background: rgba(56, 194, 255, .14);
+  color: var(--accent-sky);
+  border-color: rgba(56, 194, 255, .28);
+}
+
+.linked-person-preview-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem;
+  padding: .7rem .95rem;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, .07);
+  border: 1px solid rgba(16, 185, 129, .24);
+  flex-wrap: wrap;
+}
+[data-theme="dark"] .linked-person-preview-box {
+  background: rgba(16, 185, 129, .12);
+  border-color: rgba(52, 211, 153, .3);
+}
+.linked-person-preview-main {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.linked-person-preview-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #10b981;
+  flex-shrink: 0;
+}
+.linked-person-preview-fallback {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 185, 129, .16);
+  color: #059669;
+  font-weight: 700;
+  font-size: .96rem;
+  border: 2px solid #10b981;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .linked-person-preview-fallback { color: #34d399; }
+.linked-person-preview-info { min-width: 0; }
+.linked-person-preview-name {
+  font-size: .88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.linked-person-preview-meta {
+  font-size: .78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.setting-edit-avatar {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--brand-600);
+  flex-shrink: 0;
+}
+.setting-edit-modal .modal-dialog { max-width: 640px; }
+.setting-edit-modal .modal-dialog-scrollable { max-height: calc(100dvh - 1.5rem); }
+.setting-edit-modal .modal-content { background: var(--vc-surface); max-height: calc(100dvh - 1.5rem); }
+.setting-edit-modal .modal-header,
+.setting-edit-modal .modal-footer { flex-shrink: 0; }
+.setting-edit-modal .modal-body { overflow-y: auto; min-height: 0; }
+
+.pw-toggle-btn {
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+  background: var(--bg-surface);
+}
+.pw-toggle-btn:hover,
+.pw-toggle-btn:focus {
+  border-color: var(--brand-500);
+  color: var(--brand-500);
+  background: rgba(30, 111, 217, .08);
+}
+[data-theme="dark"] .pw-toggle-btn {
+  background: rgba(10, 22, 40, .65);
+  border-color: rgba(255, 255, 255, .16);
+  color: #cbd5e1;
+}
+.pw-match-hint {
+  font-size: .76rem;
+  margin-top: .28rem;
+  min-height: 1.15em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+.pw-match-hint.is-match { color: #059669; }
+.pw-match-hint.is-mismatch { color: #dc2626; }
+[data-theme="dark"] .pw-match-hint.is-match { color: #34d399; }
+[data-theme="dark"] .pw-match-hint.is-mismatch { color: #f87171; }
+
+@media (max-width: 1179px) {
+  .users-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .95rem;
+  }
+}
+@media (max-width: 991.98px) {
+  .user-directory-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .7rem;
+  }
+  .user-directory-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: .45rem;
+    flex: none;
+    width: 100%;
+    justify-content: stretch;
+  }
+  .user-directory-search-wrap,
+  .user-directory-select-role,
+  .user-directory-select-report,
+  .user-directory-filters .form-control,
+  .user-directory-filters .form-select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
+@media (max-width: 768px) {
+  .adm-head-actions.cols-3-head .tb-btn:first-child {
+    grid-column: 1 / -1;
+  }
+  .users-cards-grid {
+    grid-template-columns: 1fr;
+    gap: .85rem;
+  }
+  .user-card-actions .tb-btn {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+@media (max-width: 575.98px) {
+  .user-directory-filters {
+    gap: .35rem;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.94fr) minmax(0, 1.1fr);
+  }
+  .user-directory-filters .form-control,
+  .user-directory-filters .form-select {
+    height: 38px;
+    min-height: 38px;
+    font-size: .74rem;
+    border-radius: 9px;
+  }
+  .user-directory-search-icon {
+    left: .55rem;
+    font-size: .75rem;
+  }
+  .user-directory-search-wrap .form-control {
+    padding-left: 1.7rem;
+    padding-right: .45rem;
+  }
+  .user-directory-filters .form-select {
+    padding-left: .48rem;
+    padding-right: 1.45rem;
+    background-position: right .42rem center;
+    background-size: 11px 9px;
+  }
+}
+@media (max-width: 359.98px) {
+  .user-directory-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .user-directory-search-wrap {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 340px) {
+  .user-meta-row {
+    flex-wrap: wrap;
+  }
+  .user-meta-val {
+    text-align: left;
+  }
+}
+/* Social OAuth Login Settings Panel */
+.social-summary-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+.social-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--vc-border, #e4e4e7);
+  background: var(--vc-surface-subtle, #f4f4f5);
+  color: var(--vc-text, #18181b);
+}
+.social-summary-pill.is-ok {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.08);
+  color: #15803d;
+}
+html.dark .social-summary-pill.is-ok { color: #4ade80; }
+.social-my-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.social-my-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--vc-border, #e4e4e7);
+  background: var(--vc-surface, #fff);
+  transition: border-color 0.15s ease;
+}
+.social-my-card.is-linked {
+  border-color: rgba(22, 163, 74, 0.45);
+  background: rgba(22, 163, 74, 0.03);
+}
+.social-my-top {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.social-my-status {
+  font-size: 0.74rem;
+  color: var(--vc-text-muted, #71717a);
+}
+.social-my-card.is-linked .social-my-status {
+  color: #15803d;
+  font-weight: 600;
+}
+html.dark .social-my-card.is-linked .social-my-status { color: #4ade80; }
+.social-cfg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.95rem;
+}
+.social-cfg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  padding: 1.05rem;
+  border-radius: 12px;
+  border: 1px solid var(--vc-border, #e4e4e7);
+  background: var(--vc-surface, #fff);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.social-cfg-card.is-enabled {
+  border-color: var(--vc-border-strong, #71717a);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+.social-cfg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.social-cfg-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.social-cfg-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--vc-border, #e4e4e7);
+  background: var(--vc-surface-subtle, #f4f4f5);
+}
+.social-cfg-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.social-cfg-icon--line { color: #06C755; }
+.social-cfg-icon--facebook { color: #1877F2; }
+.social-cfg-icon--github { color: var(--vc-text, #18181b); }
+.social-cfg-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--vc-text, #0a0a0a);
+  line-height: 1.25;
+}
+.social-cfg-subtitle {
+  font-size: 0.71rem;
+  color: var(--vc-text-muted, #71717a);
+  font-family: var(--vc-font-mono, monospace);
+  word-break: break-word;
+}
+.social-cfg-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.social-cfg-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--vc-text-muted, #71717a);
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--vc-border, #e4e4e7);
+}
+.social-cfg-meta-row code {
+  font-size: 0.7rem;
+  background: var(--vc-surface-subtle, #f4f4f5);
+  color: var(--vc-text, #18181b);
+  padding: 0.08rem 0.38rem;
+  border-radius: 5px;
+}
+.social-cfg-missing-hint {
+  font-size: 0.74rem;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem;
+}
+html.dark .social-cfg-missing-hint { color: #fbbf24; }
+.social-cfg-callback-box {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--vc-border, #e4e4e7);
+  background: var(--vc-surface-subtle, #f4f4f5);
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+.social-cfg-callback-box code {
+  flex: 1 1 240px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--vc-text, #18181b);
+  word-break: break-all;
+  background: transparent;
+  padding: 0;
+}
+.social-cfg-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.09);
+  color: #92400e;
+  font-size: 0.79rem;
+  margin-bottom: 0.9rem;
+}
+html.dark .social-cfg-warn { color: #fcd34d; }
+.social-preview-box {
+  margin-top: 0.95rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 1px dashed var(--vc-border-strong, #d4d4d8);
+  background: var(--vc-surface-subtle, #f4f4f5);
+}
+.social-preview-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--vc-text-muted, #71717a);
+  margin-bottom: 0.55rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.social-preview-grid {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  padding: 0.25rem 0;
+}
+.social-preview-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+}
+.social-preview-logo svg { width: 30px; height: 30px; display: block; }
+.social-preview-logo--line svg { color: #06C755; }
+.social-preview-logo--facebook svg { color: #1877F2; }
+.social-preview-logo--github svg { color: var(--vc-text, #18181b); }
+.social-cfg-secret-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.social-cfg-secret-wrap .form-control {
+  padding-right: 2.5rem;
+}
+.social-cfg-eye {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--vc-text-muted, #71717a);
+  padding: 0.2rem 0.35rem;
+  cursor: pointer;
+}
+.social-cfg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--vc-border, #e4e4e7);
+}
+.social-link-logos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.social-link-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--vc-text, #18181b);
+  flex-shrink: 0;
+  transition: transform 0.16s ease, opacity 0.16s ease, filter 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+button.social-link-logo {
+  cursor: pointer;
+}
+button.social-link-logo:hover:not(:disabled) {
+  transform: scale(1.12);
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.12));
+}
+button.social-link-logo:active:not(:disabled) {
+  transform: scale(0.94);
+}
+button.social-link-logo:focus-visible {
+  outline: none;
+  box-shadow: var(--vc-ring-focus, 0 0 0 2px rgba(24, 24, 27, 0.35));
+}
+button.social-link-logo:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+.social-link-logo svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+.social-link-logo--line { color: #06C755; }
+.social-link-logo--facebook { color: #1877F2; }
+.social-link-logo--github { color: var(--vc-text, #18181b); }
+.passkey-my-toolbar {
+  display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 0.85rem;
+}
+.passkey-my-name-input {
+  flex: 1 1 220px; max-width: 320px; min-height: 40px;
+}
+.passkey-my-add-btn {
+  min-height: 40px;
+}
+.passkey-my-list {
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.passkey-my-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+  padding: 0.7rem 0.85rem; border-radius: 10px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--bg-surface, #ffffff);
+}
+[data-theme="dark"] .passkey-my-row {
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.passkey-my-row-main {
+  display: flex; align-items: center; gap: 0.7rem; min-width: 0; flex: 1 1 240px;
+}
+.passkey-my-icon {
+  width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border-strong, #cbd5e1);
+  color: var(--text-primary, #0f172a);
+  background: var(--bg-subtle, #f8fafc);
+}
+[data-theme="dark"] .passkey-my-icon {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+.passkey-my-info { min-width: 0; flex: 1 1 auto; }
+.passkey-my-title {
+  font-size: 0.88rem; font-weight: 700; color: var(--text-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.passkey-my-meta {
+  font-size: 0.75rem; color: var(--text-muted); font-variant-numeric: tabular-nums;
+}
+.passkey-my-actions {
+  display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0;
+}
+@media (pointer: coarse) {
+  .passkey-my-name-input, .passkey-my-add-btn { min-height: 44px; }
+}
+@media (max-width: 1100px) {
+  .social-my-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .social-cfg-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 575.98px) {
+  .social-my-grid {
+    grid-template-columns: 1fr;
+  }
+  .social-cfg-card {
+    padding: 0.85rem;
+  }
+  .social-cfg-footer .tb-btn-primary {
+    width: 100%;
+    justify-content: center;
+  }
+}
+</style>
+</head>
+<body>
+
+<%- include('partials/dashboard_header', {
+  pageTitle: 'จัดการผู้ใช้งานระบบ',
+  pageIcon: 'bi-people-fill',
+  activeNav: 'setting'
+}) %>
+
+<%
+  const adminCount = users.filter(u => u.role === 'admin').length;
+  const editorCount = users.filter(u => u.role === 'editor').length;
+  const userCount = users.filter(u => u.role === 'user').length;
+  const selectablePersons = (typeof responsible_persons !== 'undefined' ? responsible_persons : []).filter(function(p) {
+    const n = String(p.name || '').trim();
+    const pos = String(p.position || '').trim();
+    if (!n) return false;
+    if (
+      n.includes('ทุกท่าน') ||
+      n.startsWith('เจ้าหน้าที่กลุ่ม') ||
+      n.startsWith('เจ้าหน้าที่ฝ่าย') ||
+      n.startsWith('ชุดพิธี') ||
+      n.startsWith('ชุดเวรพิธี') ||
+      n.startsWith('กลุ่มคณะทำงาน') ||
+      n.startsWith('คณะทำงาน') ||
+      n === 'อิสระ'
+    ) return false;
+    if (
+      pos.startsWith('กลุ่มคณะทำงาน') ||
+      pos.startsWith('ชุดเวรพิธีการ') ||
+      pos.startsWith('รวมบุคลากร') ||
+      pos.startsWith('รวมข้าราชการ') ||
+      pos.startsWith('รวมพนักงาน')
+    ) return false;
+    return true;
+  });
+
+  const _isMobSet = typeof isMobile !== 'undefined' && isMobile;
+  const _sysSetUrl = _isMobSet ? '/m_system_settings' : '/system-settings';
+  const _setUrl = _isMobSet ? '/m_setting' : '/setting';
+  const _permUrl = _isMobSet ? '/m_permissions' : '/permissions';
+  const _actorIsAdmin = Boolean(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
+  const _canSysSet = typeof canPage === 'function'
+    ? canPage('page_system_settings')
+    : (typeof can === 'function' ? (can('manage_system_settings') || can('manage_legal_documents') || can('manage_fail2ban') || can('manage_system_totp')) : Boolean(currentUser && currentUser.role === 'admin'));
+  const _canPermSet = typeof canPage === 'function'
+    ? canPage('page_permissions')
+    : (typeof can === 'function' ? can('manage_permissions') : Boolean(currentUser && currentUser.role === 'admin'));
+  const _canAuditSet = typeof canPage === 'function'
+    ? canPage('page_audit')
+    : (typeof can === 'function' ? can('view_audit_log') : Boolean(currentUser && currentUser.role === 'admin'));
+  const _canUsersSet = typeof can === 'function' ? can('manage_users_permissions') : Boolean(currentUser && currentUser.role === 'admin');
+  const _canUsersTotp = typeof can === 'function' ? can('manage_users_totp') : Boolean(currentUser && currentUser.role === 'admin');
+  const _startOpenAddUser = _canUsersSet && (!users.length || Boolean(flashError));
+%>
+
+<main class="app-main adm-main adm-main-wide setting-main<%= _isMobSet ? ' has-mobile-menu' : '' %>">
+  <header class="adm-head">
+    <div class="adm-head-body">
+      <div class="adm-kicker"><i class="bi bi-shield-lock" aria-hidden="true"></i> การบริหารบัญชีและความปลอดภัย · <%= typeof siteBrand !== 'undefined' ? siteBrand.subtitle : 'สนง.ปภ.จ.ระยอง' %></div>
+      <h1 class="adm-title"><i class="bi bi-people-fill" aria-hidden="true"></i> จัดการผู้ใช้งานระบบ</h1>
+      <p class="adm-desc">สร้าง แก้ไข และเชื่อมโยงบัญชีผู้ใช้งานเข้ากับทะเบียนบุคลากร พร้อมกำหนดบทบาทสิทธิ์การเข้าถึง</p>
+    </div>
+    <div class="adm-head-actions cols-3-head">
+      <% if (_canUsersSet) { %>
+      <button type="button" class="tb-btn tb-btn-primary" onclick="toggleAddUserPanel(true)">
+        <i class="bi bi-person-plus-fill"></i> เพิ่มผู้ใช้งานใหม่
+      </button>
+      <% } %>
+      <% if (_canPermSet) { %>
+      <a href="<%= _permUrl %>" class="tb-btn tb-btn-ghost"><i class="bi bi-shield-check"></i> กำหนดสิทธิ์ผู้ใช้งาน</a>
+      <% } %>
+      <% if (_canAuditSet) { %>
+      <a href="<%= _isMobSet ? '/m_audit' : '/audit' %>" class="tb-btn tb-btn-ghost"><i class="bi bi-journal-check"></i> ประวัติระบบ</a>
+      <% } %>
+    </div>
+  </header>
+
+  <% if (_canSysSet || _canPermSet) { %>
+  <nav class="adm-subnav" aria-label="สลับหมวดหมู่การตั้งค่า">
+    <% if (_canSysSet) { %>
+    <a href="<%= _sysSetUrl %>" class="adm-subnav-link">
+      <i class="bi bi-sliders2-vertical"></i> ตั้งค่าระบบ
+    </a>
+    <% } %>
+    <a href="<%= _setUrl %>" class="adm-subnav-link active">
+      <i class="bi bi-people-fill"></i> จัดการผู้ใช้งานระบบ
+    </a>
+    <% if (_canPermSet) { %>
+    <a href="<%= _permUrl %>" class="adm-subnav-link">
+      <i class="bi bi-shield-check"></i> กำหนดสิทธิ์ผู้ใช้งาน
+    </a>
+    <% } %>
+  </nav>
+  <% } %>
+
+  <% if (flashSuccess) { %>
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      <i class="bi bi-check-circle me-1"></i> <%= flashSuccess %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+  <% if (flashError) { %>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+      <i class="bi bi-exclamation-triangle me-1"></i> <%= flashError %>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  <% } %>
+
+  <% if (_canUsersSet) { %>
+  <section class="adm-panel setting-form-card<%= _startOpenAddUser ? '' : ' is-collapsed' %>" id="addUserPanel" aria-label="เพิ่มบัญชีผู้ใช้งานใหม่">
+    <div class="adm-panel-head">
+      <h2 class="adm-panel-title"><i class="bi bi-person-plus-fill" aria-hidden="true"></i> เพิ่มบัญชีผู้ใช้งานใหม่</h2>
+      <div class="adm-panel-actions">
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="toggleAddUserPanel()">
+          <i class="bi bi-chevron-<%= _startOpenAddUser ? 'up' : 'down' %>" id="addUserChevron"></i>
+          <span id="addUserToggleText"><%= _startOpenAddUser ? 'ซ่อนแบบฟอร์ม' : 'เปิดแบบฟอร์มเพิ่มผู้ใช้' %></span>
+        </button>
+      </div>
+    </div>
+    <div class="adm-panel-body">
+      <form id="addUserForm" method="POST" action="<%= _setUrl %>" enctype="multipart/form-data" class="row g-3 align-items-start" onsubmit="return validateAddUserForm(this)">
+        <input type="hidden" name="add_user" value="1">
+        <div class="col-12 col-md-6 col-lg-4">
+          <label class="form-label">เชื่อมโยงข้อมูลบุคลากร</label>
+          <select name="person_id" id="addUserPersonSelect" class="form-select" onchange="onAddPersonSelect(this)">
+            <option value="">-- เลือกบุคลากรเพื่อดึงข้อมูลอัตโนมัติ --</option>
+            <% selectablePersons.forEach(function(p) { %>
+              <% const _sPersonOptName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson(p) : '') || p.name; %>
+              <option value="<%= p.id %>"><%= _sPersonOptName %> (<%= p.position || 'ไม่ระบุตำแหน่ง' %>)</option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-4">
+          <label class="form-label">ชื่อผู้ใช้งาน (Username)</label>
+          <input type="text" name="username" id="addUserUsername" class="form-control" placeholder="เช่น somchai.p" required>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-4">
+          <label class="form-label">บทบาท / สิทธิ์</label>
+          <select name="role" class="form-select" required>
+            <option value="user">ผู้ใช้งานทั่วไป (User)</option>
+            <option value="editor">ผู้แก้ไขข้อมูล (Editor)</option>
+            <% if (_actorIsAdmin) { %>
+            <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+            <% } %>
+          </select>
+        </div>
+        <div id="addUserLinkedPreview" class="col-12 d-none"></div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <label class="form-label">ชื่อจริง</label>
+          <input type="text" name="first_name" class="form-control" placeholder="ชื่อจริง" required>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <label class="form-label">นามสกุล</label>
+          <input type="text" name="last_name" class="form-control" placeholder="นามสกุล" required>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <label class="form-label">ตำแหน่ง</label>
+          <input type="text" name="position" class="form-control" placeholder="เช่น นักวิเคราะห์นโยบายฯ">
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <label class="form-label">อีเมลราชการ</label>
+          <input type="email" name="email" class="form-control" placeholder="name@dpm.go.th" required>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <label class="form-label">รหัสผ่าน</label>
+          <div class="input-group">
+            <input type="password" name="password" id="addUserPassword" class="form-control" placeholder="อย่างน้อย 6 ตัวอักษร" minlength="6" required oninput="syncPasswordMatch('addUserPassword', 'addUserConfirmPassword', 'addUserPwHint', true)">
+            <button type="button" class="btn btn-outline-secondary pw-toggle-btn" onclick="togglePwVisibility('addUserPassword', this)" aria-label="แสดงหรือซ่อนรหัสผ่าน"><i class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <label class="form-label">ยืนยันรหัสผ่าน</label>
+          <div class="input-group">
+            <input type="password" name="confirm_password" id="addUserConfirmPassword" class="form-control" placeholder="พิมพ์รหัสผ่านอีกครั้ง" minlength="6" required oninput="syncPasswordMatch('addUserPassword', 'addUserConfirmPassword', 'addUserPwHint', true)">
+            <button type="button" class="btn btn-outline-secondary pw-toggle-btn" onclick="togglePwVisibility('addUserConfirmPassword', this)" aria-label="แสดงหรือซ่อนยืนยันรหัสผ่าน"><i class="bi bi-eye"></i></button>
+          </div>
+          <div id="addUserPwHint" class="pw-match-hint"></div>
+          <div class="form-text"><i class="bi bi-shield-lock-fill text-success me-1"></i>เข้ารหัสด้วย Argon2id อัตโนมัติ</div>
+        </div>
+        <div class="col-12 col-md-7 col-lg-5">
+          <label class="form-label">รูปโปรไฟล์ <span class="text-muted fw-normal">(ไม่บังคับ — ดึงจากบุคลากรที่เชื่อมโยงอัตโนมัติ)</span></label>
+          <input type="file" name="profile_image" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif,image/*">
+        </div>
+        <div class="col-12 col-md-5 col-lg-4">
+          <label class="form-label">เมนูพิมพ์รายงาน</label>
+          <div class="report-mode-option-box">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" name="report_compact_only" value="1" id="addReportCompactOnly">
+              <label class="form-check-label fw-semibold small" for="addReportCompactOnly">แสดงเฉพาะเวอร์ชั่นย่อเท่านั้น</label>
+            </div>
+            <div class="form-text mt-1 mb-0">เปิดเพื่อให้บัญชีนี้ดูได้เฉพาะรายงานเวอร์ชั่นย่อ 7 วัน (ต้องเปิดสิทธิ์ <code>view_report_compact</code> ให้บทบาทด้วย)</div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-3 align-self-end" style="padding-bottom:1.15rem">
+          <button type="submit" class="tb-btn tb-btn-primary w-100 justify-content-center setting-submit-btn text-nowrap">
+            <i class="bi bi-plus-circle-fill"></i> เพิ่มผู้ใช้
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+  <% } else { %>
+  <div class="adm-alert is-info" role="status">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-eye-fill"></i></div>
+      <div>
+        <div class="adm-alert-title">โหมดดูข้อมูลผู้ใช้งานอย่างเดียว</div>
+        <div class="adm-alert-sub">บทบาทของคุณสามารถดูรายชื่อบัญชีผู้ใช้ได้ แต่ไม่มีสิทธิ์สร้าง แก้ไข หรือลบบัญชีผู้ใช้</div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <% if (_canPermSet) { %>
+  <div class="adm-alert is-info">
+    <div class="adm-alert-info">
+      <div class="adm-alert-icon"><i class="bi bi-shield-check"></i></div>
+      <div>
+        <div class="adm-alert-title">การกำหนดสิทธิ์ผู้ใช้งาน ย้ายไปที่เมนูข้อมูลหลัก (Master Data)</div>
+        <div class="adm-alert-sub">ตารางควบคุมสิทธิ์ทุกฟังก์ชันสำหรับ Admin / Editor / User จัดสรรเป็นหมวดหมู่ข้อมูลหลักเรียบร้อยแล้ว</div>
+      </div>
+    </div>
+    <div class="adm-alert-actions">
+      <a href="<%= _permUrl %>" class="tb-btn tb-btn-primary tb-btn-sm">
+        <i class="bi bi-sliders2"></i> ไปที่หน้ากำหนดสิทธิ์ผู้ใช้งาน
+      </a>
+    </div>
+  </div>
+  <% } %>
+
+  <section aria-label="บัญชีผู้ใช้งานทั้งหมด">
+    <div class="adm-panel" style="margin-bottom:1rem">
+      <div class="adm-panel-head" style="border-bottom:none">
+        <div class="user-directory-bar w-100 m-0">
+          <h2 class="adm-panel-title">
+            <i class="bi bi-person-vcard" aria-hidden="true"></i>
+            <span>บัญชีผู้ใช้งานทั้งหมด</span>
+            <span class="adm-panel-meta" id="userVisibleCountLabel">· <%= users.length %> บัญชี</span>
+          </h2>
+          <div class="user-directory-filters">
+            <div class="user-directory-search-wrap">
+              <i class="bi bi-search user-directory-search-icon" aria-hidden="true"></i>
+              <input type="search" id="userFilterInput" class="form-control" placeholder="ค้นหาชื่อ, username, อีเมล..." oninput="filterUserCards()" aria-label="ค้นหาผู้ใช้งาน">
+            </div>
+            <select id="userRoleFilter" class="form-select user-directory-select-role" onchange="filterUserCards()" aria-label="กรองตามบทบาท">
+              <option value="all">ทุกบทบาท (<%= users.length %>)</option>
+              <option value="admin">Admin (<%= adminCount %>)</option>
+              <option value="editor">Editor (<%= editorCount %>)</option>
+              <option value="user">User (<%= userCount %>)</option>
+            </select>
+            <select id="userReportFilter" class="form-select user-directory-select-report" onchange="filterUserCards()" aria-label="กรองตามโหมดพิมพ์รายงาน">
+              <option value="all">รายงาน: ทุกโหมด</option>
+              <option value="compact">เฉพาะเวอร์ชั่นย่อ</option>
+              <option value="standard">แสดงทุกรูปแบบ</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="users-cards-grid" id="usersCardsGrid">
+      <% users.forEach(function(user) { %>
+        <%
+          let linkedPersonObj = null;
+          let linkedPersonFull = '';
+          let linkedPersonPos = '';
+          let linkedPersonName = '';
+          if (user.person_id && typeof responsible_persons !== 'undefined') {
+            linkedPersonObj = responsible_persons.find(p => Number(p.id) === Number(user.person_id)) || null;
+            if (linkedPersonObj) {
+              linkedPersonFull = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson(linkedPersonObj) : '') || linkedPersonObj.name;
+              linkedPersonPos = linkedPersonObj.position || '';
+              linkedPersonName = linkedPersonFull + (linkedPersonPos ? ' (' + linkedPersonPos + ')' : '');
+            }
+          }
+          const _uCardAvatar =
+            user.profile_image ||
+            user.avatar ||
+            (linkedPersonObj && (linkedPersonObj.resolvedAvatar || linkedPersonObj.profile_image || linkedPersonObj.avatar)) ||
+            user.resolvedAvatar ||
+            (typeof getAvatarForUsername === 'function' ? getAvatarForUsername(user.username) : '') ||
+            '';
+          const _uResolvedPos =
+            (user.position && user.position !== 'ไม่ระบุตำแหน่ง')
+              ? user.position
+              : (linkedPersonPos || 'ไม่ระบุตำแหน่ง');
+          const _uAvatarInitial = (user.first_name || user.username || 'U').charAt(0).toUpperCase();
+          const _uFullName = (`${user.first_name || ''} ${user.last_name || ''}`).trim() || user.username || 'โปรไฟล์';
+          const _uRoleCaption = user.role === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : (user.role === 'editor' ? 'ผู้แก้ไขข้อมูล (Editor)' : 'ผู้ใช้งานทั่วไป (User)');
+          const _uSearchText = [user.username, _uFullName, _uResolvedPos, user.groupName, user.email, user.role].filter(Boolean).join(' ').toLowerCase();
+        %>
+        <article class="user-card" data-role="<%= user.role %>" data-compact-only="<%= user.report_compact_only ? '1' : '0' %>" data-search="<%= _uSearchText %>">
+          <div class="user-card-head">
+            <div class="user-card-identity">
+              <% if (_uCardAvatar) { %>
+                <img src="<%= _uCardAvatar %>" alt="<%= _uFullName %>" class="user-card-avatar" data-avatar-name="<%= _uFullName %>" data-avatar-role="<%= _uRoleCaption %>">
+              <% } else { %>
+                <span class="user-card-avatar-fallback"><%= _uAvatarInitial %></span>
+              <% } %>
+              <div class="user-card-title-group">
+                <div class="user-card-fullname" title="<%= _uFullName %>"><%= _uFullName %></div>
+                <div class="user-card-username" title="<%= user.username %>">@<%= user.username %></div>
+              </div>
+            </div>
+            <%
+              const _canModifyThisUser = _canUsersSet && (_actorIsAdmin || user.role !== 'admin');
+              const _canDeleteThisUser = _canModifyThisUser && (!currentUser || currentUser.id !== user.id) && (user.role !== 'admin' || adminCount > 1);
+            %>
+            <div class="user-card-actions">
+              <% if (_canModifyThisUser) { %>
+              <button type="button" class="tb-btn tb-btn-gold tb-btn-sm" data-bs-toggle="modal" data-bs-target="#editModal<%= user.id %>" title="แก้ไขข้อมูล" aria-label="แก้ไขข้อมูล <%= user.username %>">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <% } else if (_canUsersSet) { %>
+              <span class="adm-tag adm-tag-neutral" title="เฉพาะ Admin เท่านั้นที่แก้ไขบัญชี Admin ได้"><i class="bi bi-lock-fill"></i></span>
+              <% } %>
+              <% if (_canDeleteThisUser) { %>
+              <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" onclick="openDeleteUserModal(<%= user.id %>, <%= JSON.stringify(user.username) %>)" title="ลบผู้ใช้งาน" aria-label="ลบผู้ใช้งาน <%= user.username %>">
+                <i class="bi bi-trash"></i>
+              </button>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="user-card-body">
+            <div class="user-meta-row">
+              <span class="user-meta-label">สิทธิ์การใช้งาน</span>
+              <span class="adm-tag <%= user.role === 'admin' ? 'adm-tag-danger' : (user.role === 'editor' ? 'adm-tag-warning' : 'adm-tag-neutral') %>">
+                <i class="bi bi-<%= user.role === 'admin' ? 'shield-lock' : (user.role === 'editor' ? 'pencil-square' : 'person') %>"></i>
+                <%= user.role === 'user' ? 'ผู้ใช้งานทั่วไป' : (user.role === 'editor' ? 'ผู้แก้ไขข้อมูล' : 'ผู้ดูแลระบบ') %>
+              </span>
+            </div>
+            <div class="user-meta-row">
+              <span class="user-meta-label">ตำแหน่ง</span>
+              <span class="user-meta-val" title="<%= _uResolvedPos %>"><%= _uResolvedPos %></span>
+            </div>
+            <div class="user-meta-row">
+              <span class="user-meta-label">กลุ่ม / ฝ่าย</span>
+              <span class="user-meta-val" title="<%= user.groupName || 'ไม่ระบุกลุ่ม / ฝ่าย' %>"><%= user.groupName || 'ไม่ระบุกลุ่ม / ฝ่าย' %></span>
+            </div>
+            <div class="user-meta-row">
+              <span class="user-meta-label">ชุดเวรพิธี</span>
+              <span class="user-meta-val" title="<%= user.ceremonialTeam || 'ไม่มีชุดเวรพิธี' %>"><%= user.ceremonialTeam || 'ไม่มีชุดเวรพิธี' %></span>
+            </div>
+            <div class="user-meta-row">
+              <span class="user-meta-label">อีเมล</span>
+              <span class="user-meta-val tabular-nums" title="<%= user.email %>"><%= user.email %></span>
+            </div>
+            <div class="user-meta-row">
+              <span class="user-meta-label">ความปลอดภัย</span>
+              <% if (user.isArgon2id) { %>
+                <span class="adm-tag adm-tag-success" title="รหัสผ่านเข้ารหัสด้วย Argon2id">
+                  <i class="bi bi-shield-lock-fill"></i> Argon2id
+                </span>
+              <% } else { %>
+                <span class="adm-tag adm-tag-neutral" title="ระบบจะอัปเกรดเป็น Argon2id อัตโนมัติเมื่อผู้ใช้เข้าสู่ระบบครั้งถัดไป">
+                  <i class="bi bi-arrow-repeat"></i> อัปเกรดเมื่อล็อกอิน
+                </span>
+              <% } %>
+            </div>
+            <div class="user-meta-row">
+              <span class="user-meta-label">เชื่อมโยงบุคลากร</span>
+              <% if (linkedPersonName) { %>
+                <span class="adm-tag adm-tag-success" title="เชื่อมโยงกับ <%= linkedPersonName %>">
+                  <i class="bi bi-check-circle-fill" aria-hidden="true"></i> เชื่อมโยงแล้ว
+                </span>
+              <% } else { %>
+                <span class="adm-tag adm-tag-neutral">
+                  <i class="bi bi-dash-circle" aria-hidden="true"></i> ยังไม่เชื่อมโยง
+                </span>
+              <% } %>
+            </div>
+            <div class="user-meta-row">
+              <span class="user-meta-label">เมนูพิมพ์รายงาน</span>
+              <% if (_canModifyThisUser) { %>
+                <div class="form-check form-switch report-mode-switch-wrap">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    role="switch"
+                    id="cardReportCompact<%= user.id %>"
+                    <%= user.report_compact_only ? 'checked' : '' %>
+                    onchange="toggleUserCompactReport(<%= user.id %>, this)"
+                    aria-label="กำหนดให้ <%= user.username %> พิมพ์รายงานเฉพาะเวอร์ชั่นย่อเท่านั้น"
+                  >
+                  <label
+                    class="form-check-label report-mode-switch-label<%= user.report_compact_only ? ' is-compact-only' : '' %>"
+                    for="cardReportCompact<%= user.id %>"
+                    id="cardReportCompactLabel<%= user.id %>"
+                  >
+                    <%= user.report_compact_only ? 'เวอร์ชั่นย่อเท่านั้น' : 'ทุกรูปแบบ' %>
+                  </label>
+                </div>
+              <% } else { %>
+                <span class="adm-tag <%= user.report_compact_only ? 'adm-tag-warning' : 'adm-tag-neutral' %>">
+                  <i class="bi bi-printer"></i> <%= user.report_compact_only ? 'เวอร์ชั่นย่อเท่านั้น' : 'ทุกรูปแบบ' %>
+                </span>
+              <% } %>
+            </div>
+            <div class="user-meta-row">
+              <span class="user-meta-label">Google Authenticator</span>
+              <span class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end" id="userTotpCell<%= user.id %>">
+                <% if (user.totp_enabled) { %>
+                  <span class="adm-tag adm-tag-success" title="เปิดใช้งาน 2FA แล้ว<%= user.totp_verified_at ? ' (' + user.totp_verified_at + ')' : '' %>">
+                    <i class="bi bi-qr-code-scan"></i> เปิดใช้งาน 2FA
+                  </span>
+                  <% if (_canUsersTotp && _canModifyThisUser) { %>
+                    <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" style="padding:2px 8px; font-size:0.72rem;" onclick="resetUserTotp(<%= user.id %>, <%= JSON.stringify(user.username) %>, this)" title="สั่งปิด/รีเซ็ต 2FA ของผู้ใช้นี้">
+                      <i class="bi bi-arrow-counterclockwise"></i> รีเซ็ต 2FA
+                    </button>
+                  <% } %>
+                <% } else { %>
+                  <span class="adm-tag adm-tag-neutral">
+                    <i class="bi bi-dash-circle"></i> ยังไม่เปิด 2FA
+                  </span>
+                <% } %>
+              </span>
+            </div>
+            <%
+              const _uPasskeysCount = Array.isArray(user.passkeys) ? user.passkeys.length : 0;
+            %>
+            <div class="user-meta-row">
+              <span class="user-meta-label">Passkey (Face ID)</span>
+              <span class="d-inline-flex align-items-center gap-2 flex-wrap justify-content-end tabular-nums" id="userPasskeyCell<%= user.id %>">
+                <% if (_uPasskeysCount > 0) { %>
+                  <span class="user-meta-val" title="ลงทะเบียน Passkey แล้ว <%= _uPasskeysCount %> อุปกรณ์"><%= _uPasskeysCount %> อุปกรณ์</span>
+                  <% if (_canUsersSet && _canModifyThisUser) { %>
+                    <button type="button" class="tb-btn tb-btn-danger tb-btn-sm" style="padding:2px 8px; font-size:0.72rem;" onclick="clearUserPasskeys(<%= user.id %>, <%= JSON.stringify(user.username) %>, this)" title="ลบ Passkey ทั้งหมดของผู้ใช้นี้">
+                      <i class="bi bi-trash3"></i> ล้าง Passkey
+                    </button>
+                  <% } %>
+                <% } else { %>
+                  <span class="text-muted small">ยังไม่ลงทะเบียน</span>
+                <% } %>
+              </span>
+            </div>
+            <%
+              const _linkedSocials = [];
+              if (user.oauth_google_id) _linkedSocials.push({ key: 'google', label: 'Google' });
+              if (user.oauth_line_id) _linkedSocials.push({ key: 'line', label: 'LINE' });
+              if (user.oauth_facebook_id) _linkedSocials.push({ key: 'facebook', label: 'Facebook' });
+              if (user.oauth_github_id) _linkedSocials.push({ key: 'github', label: 'GitHub' });
+            %>
+            <% if (_linkedSocials.length > 0) { %>
+            <div class="user-meta-row" id="userSocialRow<%= user.id %>">
+              <span class="user-meta-label">บัญชีภายนอกที่ผูก</span>
+              <span class="social-link-logos" id="userSocialCell<%= user.id %>" role="group" aria-label="บัญชีภายนอกที่เชื่อมโยง">
+                <% _linkedSocials.forEach(function(soc) { %>
+                <% if (_canUsersSet && _canModifyThisUser) { %>
+                <button
+                  type="button"
+                  class="social-link-logo social-link-logo--<%= soc.key %>"
+                  data-soc-chip="<%= user.id %>-<%= soc.key %>"
+                  title="<%= soc.label %> (คลิกเพื่อยกเลิกการเชื่อมโยง)"
+                  aria-label="<%= soc.label %> — คลิกเพื่อยกเลิกการเชื่อมโยง"
+                  onclick="unlinkUserSocial(<%= user.id %>, '<%= soc.key %>', '<%= soc.label %>', <%= JSON.stringify(user.username) %>, this)"
+                >
+                  <% if (soc.key === 'line') { %>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.25c-5.38 0-9.75 3.55-9.75 7.93 0 3.92 3.47 7.21 8.15 7.83.32.07.75.21.86.49.1.25.06.64.03.89l-.14.84c-.04.25-.2.97.85.53 1.05-.44 5.66-3.33 7.72-5.71 1.42-1.56 2.03-3.15 2.03-4.87 0-4.38-4.37-7.93-9.75-7.93Zm-3.1 10.6H6.7a.55.55 0 0 1-.55-.55V8.05a.55.55 0 1 1 1.1 0v3.7H8.9a.55.55 0 0 1 0 1.1Zm1.74-.55a.55.55 0 0 1-1.1 0V8.05a.55.55 0 1 1 1.1 0Zm4.66 0a.55.55 0 0 1-.99.33l-2.16-2.94v2.61a.55.55 0 0 1-1.1 0V8.05a.55.55 0 0 1 .99-.33l2.16 2.94V8.05a.55.55 0 1 1 1.1 0Zm3.18-2.67a.55.55 0 0 1 0 1.1h-1.6v.97h1.6a.55.55 0 0 1 0 1.1h-2.15a.55.55 0 0 1-.55-.55V8.05a.55.55 0 0 1 .55-.55h2.15a.55.55 0 0 1 0 1.1h-1.6v1.03Z"/></svg>
+                  <% } else if (soc.key === 'facebook') { %>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.5-3.91 3.77-3.91 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94Z"/></svg>
+                  <% } else if (soc.key === 'google') { %>
+                  <svg viewBox="-2.6 -2.6 29.2 29.2" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.19v3.15C3.17 21.36 7.23 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.27a7.22 7.22 0 0 1 0-4.54V6.58H1.19a11.96 11.96 0 0 0 0 10.84l4.09-3.15Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.64 1.19 6.58l4.09 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"/></svg>
+                  <% } else { %>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+                  <% } %>
+                </button>
+                <% } else { %>
+                <span
+                  class="social-link-logo social-link-logo--<%= soc.key %>"
+                  data-soc-chip="<%= user.id %>-<%= soc.key %>"
+                  title="<%= soc.label %>"
+                  aria-label="<%= soc.label %>"
+                >
+                  <% if (soc.key === 'line') { %>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.25c-5.38 0-9.75 3.55-9.75 7.93 0 3.92 3.47 7.21 8.15 7.83.32.07.75.21.86.49.1.25.06.64.03.89l-.14.84c-.04.25-.2.97.85.53 1.05-.44 5.66-3.33 7.72-5.71 1.42-1.56 2.03-3.15 2.03-4.87 0-4.38-4.37-7.93-9.75-7.93Zm-3.1 10.6H6.7a.55.55 0 0 1-.55-.55V8.05a.55.55 0 1 1 1.1 0v3.7H8.9a.55.55 0 0 1 0 1.1Zm1.74-.55a.55.55 0 0 1-1.1 0V8.05a.55.55 0 1 1 1.1 0Zm4.66 0a.55.55 0 0 1-.99.33l-2.16-2.94v2.61a.55.55 0 0 1-1.1 0V8.05a.55.55 0 0 1 .99-.33l2.16 2.94V8.05a.55.55 0 1 1 1.1 0Zm3.18-2.67a.55.55 0 0 1 0 1.1h-1.6v.97h1.6a.55.55 0 0 1 0 1.1h-2.15a.55.55 0 0 1-.55-.55V8.05a.55.55 0 0 1 .55-.55h2.15a.55.55 0 0 1 0 1.1h-1.6v1.03Z"/></svg>
+                  <% } else if (soc.key === 'facebook') { %>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.5-3.91 3.77-3.91 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94Z"/></svg>
+                  <% } else if (soc.key === 'google') { %>
+                  <svg viewBox="-2.6 -2.6 29.2 29.2" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.19v3.15C3.17 21.36 7.23 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.27a7.22 7.22 0 0 1 0-4.54V6.58H1.19a11.96 11.96 0 0 0 0 10.84l4.09-3.15Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.64 1.19 6.58l4.09 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"/></svg>
+                  <% } else { %>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+                  <% } %>
+                </span>
+                <% } %>
+                <% }); %>
+              </span>
+            </div>
+            <% } %>
+          </div>
+        </article>
+
+        <% if (_canModifyThisUser) { %>
+        <div class="modal fade setting-edit-modal" id="editModal<%= user.id %>" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <form method="POST" action="<%= _setUrl %>" enctype="multipart/form-data" class="modal-content" onsubmit="return validateEditUserForm(this, <%= user.id %>)">
+              <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>แก้ไขข้อมูลผู้ใช้งาน: <%= user.username %></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <input type="hidden" name="edit_user" value="1">
+                <input type="hidden" name="id" value="<%= user.id %>">
+                <div class="mb-3 d-flex align-items-center gap-3 flex-wrap">
+                  <div id="editAvatarPreviewWrap<%= user.id %>" data-original-avatar="<%= _uCardAvatar %>" data-initial="<%= _uAvatarInitial %>" style="flex-shrink:0">
+                  <% if (_uCardAvatar) { %>
+                    <img src="<%= _uCardAvatar %>" alt="<%= _uFullName %>" class="setting-edit-avatar" data-avatar-name="<%= _uFullName %>" data-avatar-role="<%= _uRoleCaption %>">
+                  <% } else { %>
+                    <div class="profile-avatar-circle" style="width:74px;height:74px;font-size:1.55rem">
+                      <%= _uAvatarInitial %>
+                    </div>
+                  <% } %>
+                  </div>
+                  <div class="flex-fill" style="min-width:200px">
+                    <label class="form-label mb-1">รูปโปรไฟล์</label>
+                    <input type="file" name="profile_image" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" onchange="previewEditUserAvatar(this, <%= user.id %>)">
+                    <% if (user.profile_image) { %>
+                    <div class="form-check mt-1">
+                      <input class="form-check-input" type="checkbox" name="remove_profile_image" value="1" id="removeUserImg<%= user.id %>">
+                      <label class="form-check-label small text-danger" for="removeUserImg<%= user.id %>">ลบรูปโปรไฟล์ปัจจุบัน</label>
+                    </div>
+                    <% } %>
+                  </div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label">ชื่อผู้ใช้งาน</label>
+                    <input type="text" name="username" class="form-control" value="<%= user.username %>" required>
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label">ตำแหน่ง</label>
+                    <input type="text" name="position" class="form-control" value="<%= _uResolvedPos !== 'ไม่ระบุตำแหน่ง' ? _uResolvedPos : '' %>" placeholder="เช่น นักวิเคราะห์นโยบายและแผนฯ">
+                  </div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label">ชื่อจริง</label>
+                    <input type="text" name="first_name" class="form-control" value="<%= user.first_name %>" required>
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label">นามสกุล</label>
+                    <input type="text" name="last_name" class="form-control" value="<%= user.last_name %>" required>
+                  </div>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label">อีเมล</label>
+                  <input type="email" name="email" class="form-control" value="<%= user.email %>" required>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label">กลุ่ม / ฝ่าย</label>
+                    <input type="text" name="department" class="form-control" value="<%= user.department || (user.groupName && user.groupName !== 'ไม่ระบุกลุ่ม / ฝ่าย' ? user.groupName : '') %>" placeholder="เช่น ฝ่ายยุทธศาสตร์ฯ">
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label">ชุดเวรพิธี</label>
+                    <input type="text" name="ceremonial_team" class="form-control" value="<%= user.ceremonial_team || (user.ceremonialTeam !== 'ไม่มีชุดเวรพิธี' ? user.ceremonialTeam : '') %>" placeholder="เช่น ชุดเวรที่ 1">
+                  </div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label">รหัสผ่านใหม่ (เว้นว่างหากไม่เปลี่ยน)</label>
+                    <div class="input-group">
+                      <input type="password" name="new_password" id="editPw<%= user.id %>" class="form-control" placeholder="อย่างน้อย 6 ตัวอักษร" oninput="syncPasswordMatch('editPw<%= user.id %>', 'editConfirmPw<%= user.id %>', 'editPwHint<%= user.id %>', false)">
+                      <button type="button" class="btn btn-outline-secondary pw-toggle-btn" onclick="togglePwVisibility('editPw<%= user.id %>', this)" aria-label="แสดงหรือซ่อนรหัสผ่านใหม่"><i class="bi bi-eye"></i></button>
+                    </div>
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <label class="form-label">ยืนยันรหัสผ่านใหม่</label>
+                    <div class="input-group">
+                      <input type="password" name="confirm_new_password" id="editConfirmPw<%= user.id %>" class="form-control" placeholder="พิมพ์รหัสผ่านใหม่อีกครั้ง" oninput="syncPasswordMatch('editPw<%= user.id %>', 'editConfirmPw<%= user.id %>', 'editPwHint<%= user.id %>', false)">
+                      <button type="button" class="btn btn-outline-secondary pw-toggle-btn" onclick="togglePwVisibility('editConfirmPw<%= user.id %>', this)" aria-label="แสดงหรือซ่อนยืนยันรหัสผ่านใหม่"><i class="bi bi-eye"></i></button>
+                    </div>
+                  </div>
+                  <div class="col-12">
+                    <div id="editPwHint<%= user.id %>" class="pw-match-hint"></div>
+                    <div class="form-text"><i class="bi bi-shield-lock-fill text-success me-1"></i>หากกรอกรหัสผ่านใหม่ ระบบจะเข้ารหัสด้วย Argon2id ทันที</div>
+                  </div>
+                </div>
+                <div class="row g-2 mb-1">
+                  <div class="col-12 col-sm-5">
+                    <label class="form-label">บทบาท / สิทธิ์</label>
+                    <select name="role" class="form-select" required>
+                      <option value="user" <%= user.role === 'user' ? 'selected' : '' %>>ผู้ใช้งานทั่วไป (User)</option>
+                      <option value="editor" <%= user.role === 'editor' ? 'selected' : '' %>>ผู้แก้ไขข้อมูล (Editor)</option>
+                      <% if (_actorIsAdmin) { %>
+                      <option value="admin" <%= user.role === 'admin' ? 'selected' : '' %>>ผู้ดูแลระบบ (Admin)</option>
+                      <% } %>
+                    </select>
+                  </div>
+                  <div class="col-12 col-sm-7">
+                    <label class="form-label">เชื่อมโยงข้อมูลบุคลากร</label>
+                    <select name="person_id" class="form-select" onchange="onEditPersonSelect(this, <%= user.id %>)">
+                      <option value="">-- ไม่เชื่อมโยง --</option>
+                      <% selectablePersons.forEach(function(p) { %>
+                        <% const _sEditPersonOptName = (typeof getFullNameForPerson === 'function' ? getFullNameForPerson(p) : '') || p.name; %>
+                        <option value="<%= p.id %>" <%= Number(user.person_id) === Number(p.id) ? 'selected' : '' %>><%= _sEditPersonOptName %> (<%= p.position || 'ไม่ระบุตำแหน่ง' %>)</option>
+                      <% }); %>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <div class="form-text">เมื่อเชื่อมโยงบุคลากร ระบบจะดึงตำแหน่งและรูปโปรไฟล์ (กรณีไม่มีรูปเฉพาะบัญชี) มาแสดงอัตโนมัติ</div>
+                  </div>
+                  <div class="col-12 mt-2">
+                    <div class="report-mode-option-box">
+                      <div class="form-check form-switch mb-0">
+                        <input
+                          class="form-check-input"
+                          type="checkbox"
+                          role="switch"
+                          name="report_compact_only"
+                          value="1"
+                          id="editReportCompactOnly<%= user.id %>"
+                          <%= user.report_compact_only ? 'checked' : '' %>
+                        >
+                        <label class="form-check-label fw-semibold" for="editReportCompactOnly<%= user.id %>">
+                          จำกัดเมนู "พิมพ์รายงาน" ให้แสดงเฉพาะเวอร์ชั่นย่อเท่านั้น
+                        </label>
+                      </div>
+                      <div class="form-text mt-1 mb-0">
+                        เมื่อเลือก บัญชีนี้จะเห็นและเปิดได้เฉพาะรายงานเวอร์ชั่นย่อ 7 วันเท่านั้น และไม่สามารถสลับเป็นเวอร์ชั่นเต็ม (A4) ได้ (ขึ้นอยู่กับสิทธิ์ <code>view_report_compact</code> ของบทบาท)
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="submit" class="tb-btn tb-btn-primary"><i class="bi bi-check-lg"></i> บันทึกข้อมูล</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <% } %>
+      <% }); %>
+    </div>
+    <div id="usersEmptyFilterState" class="adm-panel d-none">
+      <div class="empty-state">
+        <i class="bi bi-search"></i>
+        <h5>ไม่พบบัญชีผู้ใช้งานที่ตรงกับเงื่อนไข</h5>
+        <p>ลองเปลี่ยนคำค้นหาหรือตัวกรองบทบาทผู้ใช้งาน</p>
+      </div>
+    </div>
+  </section>
+
+  <%
+    const _socAllowed = typeof canManageSocialLogin !== 'undefined' ? Boolean(canManageSocialLogin) : (_canUsersSet || _actorIsAdmin);
+    const _socStatus = (typeof socialOAuthStatus !== 'undefined' && socialOAuthStatus) ? socialOAuthStatus : null;
+    const _socMyUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+    const _socDefs = [
+      {
+        key: 'google',
+        title: 'Google OAuth',
+        shortLabel: 'Google',
+        envHint: 'GOOGLE_OAUTH_CLIENT_ID / SECRET',
+        idLabel: 'Client ID',
+        secretLabel: 'Client Secret',
+        idPlaceholder: 'เช่น ...apps.googleusercontent.com',
+        docsUrl: 'https://console.cloud.google.com/apis/credentials',
+        docsLabel: 'Google Cloud Console',
+        linked: Boolean(_socMyUser && _socMyUser.oauth_google_id),
+        data: _socStatus ? _socStatus.providers.google : null,
+      },
+      {
+        key: 'line',
+        title: 'LINE Login',
+        shortLabel: 'LINE',
+        envHint: 'LINE_LOGIN_CHANNEL_ID / SECRET',
+        idLabel: 'Channel ID',
+        secretLabel: 'Channel Secret',
+        idPlaceholder: 'เช่น 2000123456',
+        docsUrl: 'https://developers.line.biz/console/',
+        docsLabel: 'LINE Developers Console',
+        linked: Boolean(_socMyUser && _socMyUser.oauth_line_id),
+        data: _socStatus ? _socStatus.providers.line : null,
+      },
+      {
+        key: 'facebook',
+        title: 'Facebook Login',
+        shortLabel: 'Facebook',
+        envHint: 'FACEBOOK_CLIENT_ID / SECRET',
+        idLabel: 'App ID (Client ID)',
+        secretLabel: 'App Secret (Client Secret)',
+        idPlaceholder: 'เช่น 123456789012345',
+        docsUrl: 'https://developers.facebook.com/apps/',
+        docsLabel: 'Meta for Developers',
+        linked: Boolean(_socMyUser && _socMyUser.oauth_facebook_id),
+        data: _socStatus ? _socStatus.providers.facebook : null,
+      },
+      {
+        key: 'github',
+        title: 'GitHub OAuth',
+        shortLabel: 'GitHub',
+        envHint: 'GITHUB_CLIENT_ID / SECRET',
+        idLabel: 'Client ID',
+        secretLabel: 'Client Secret',
+        idPlaceholder: 'เช่น Ov23li...',
+        docsUrl: 'https://github.com/settings/developers',
+        docsLabel: 'GitHub Developer Settings',
+        linked: Boolean(_socMyUser && _socMyUser.oauth_github_id),
+        data: _socStatus ? _socStatus.providers.github : null,
+      },
+    ];
+  %>
+
+  <% if (_socMyUser) { %>
+  <section class="adm-panel mt-3" id="mySocialAccountsPanel" aria-label="บัญชีภายนอกที่เชื่อมโยงกับบัญชีของฉัน">
+    <div class="adm-panel-head">
+      <div>
+        <h2 class="adm-panel-title"><i class="bi bi-person-badge" aria-hidden="true"></i> บัญชีภายนอกของฉัน (@<%= _socMyUser.username %>)</h2>
+        <div class="adm-panel-meta mt-1">เชื่อมโยงบัญชี Google, LINE, Facebook หรือ GitHub เพื่อเข้าสู่ระบบได้สะดวกและรวดเร็วขึ้น</div>
+      </div>
+    </div>
+    <div class="adm-panel-body">
+      <div class="social-my-grid">
+        <% _socDefs.forEach(function(p) {
+          const isConfigured = Boolean(p.data && p.data.configured);
+        %>
+        <div class="social-my-card<%= p.linked ? ' is-linked' : '' %>" data-my-social-card="<%= p.key %>">
+          <div class="social-my-top">
+            <span class="social-cfg-icon social-cfg-icon--<%= p.key %>" aria-hidden="true">
+              <% if (p.key === 'line') { %>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.25c-5.38 0-9.75 3.55-9.75 7.93 0 3.92 3.47 7.21 8.15 7.83.32.07.75.21.86.49.1.25.06.64.03.89l-.14.84c-.04.25-.2.97.85.53 1.05-.44 5.66-3.33 7.72-5.71 1.42-1.56 2.03-3.15 2.03-4.87 0-4.38-4.37-7.93-9.75-7.93Zm-3.1 10.6H6.7a.55.55 0 0 1-.55-.55V8.05a.55.55 0 1 1 1.1 0v3.7H8.9a.55.55 0 0 1 0 1.1Zm1.74-.55a.55.55 0 0 1-1.1 0V8.05a.55.55 0 1 1 1.1 0Zm4.66 0a.55.55 0 0 1-.99.33l-2.16-2.94v2.61a.55.55 0 0 1-1.1 0V8.05a.55.55 0 0 1 .99-.33l2.16 2.94V8.05a.55.55 0 1 1 1.1 0Zm3.18-2.67a.55.55 0 0 1 0 1.1h-1.6v.97h1.6a.55.55 0 0 1 0 1.1h-2.15a.55.55 0 0 1-.55-.55V8.05a.55.55 0 0 1 .55-.55h2.15a.55.55 0 0 1 0 1.1h-1.6v1.03Z"/></svg>
+              <% } else if (p.key === 'facebook') { %>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.5-3.91 3.77-3.91 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94Z"/></svg>
+              <% } else if (p.key === 'google') { %>
+              <svg viewBox="-2.6 -2.6 29.2 29.2"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.19v3.15C3.17 21.36 7.23 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.27a7.22 7.22 0 0 1 0-4.54V6.58H1.19a11.96 11.96 0 0 0 0 10.84l4.09-3.15Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.64 1.19 6.58l4.09 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"/></svg>
+              <% } else { %>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+              <% } %>
+            </span>
+            <div>
+              <div class="social-cfg-title"><%= p.shortLabel %></div>
+              <div class="social-my-status" id="mySocialStatus_<%= p.key %>"><%= p.linked ? 'เชื่อมโยงแล้ว' : (isConfigured ? 'ยังไม่เชื่อมโยง' : 'ยังไม่ตั้งค่าคีย์') %></div>
+            </div>
+          </div>
+          <div id="mySocialActions_<%= p.key %>">
+            <% if (p.linked) { %>
+            <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm w-100 justify-content-center" onclick="unlinkMySocial('<%= p.key %>', '<%= p.shortLabel %>', this)">
+              <i class="bi bi-link-45deg"></i> ยกเลิกการเชื่อมโยง
+            </button>
+            <% } else if (isConfigured) { %>
+            <button type="button" class="tb-btn tb-btn-primary tb-btn-sm w-100 justify-content-center" onclick="linkMySocial('<%= p.key %>', '<%= p.shortLabel %>', this)">
+              <i class="bi bi-box-arrow-up-right"></i> เชื่อมโยง <%= p.shortLabel %>
+            </button>
+            <% } else { %>
+            <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm w-100 justify-content-center" disabled>
+              ยังไม่ได้ตั้งค่าคีย์
+            </button>
+            <% } %>
+          </div>
+        </div>
+        <% }); %>
+      </div>
+    </div>
+  </section>
+
+  <section class="adm-panel mt-3" id="myPasskeysPanel" aria-label="Passkey และ Face ID ของฉัน">
+    <div class="adm-panel-head">
+      <div>
+        <h2 class="adm-panel-title"><i class="bi bi-person-bounding-box" aria-hidden="true"></i> Passkey และ Face ID ของฉัน (@<%= _socMyUser.username %>)</h2>
+        <div class="adm-panel-meta mt-1">ลงทะเบียน Face ID บน iPhone, Touch ID บน Mac/iPad หรือ Windows Hello เพื่อเข้าสู่ระบบได้ทันทีโดยไม่ต้องกรอกรหัสผ่าน</div>
+      </div>
+    </div>
+    <div class="adm-panel-body">
+      <div class="passkey-my-toolbar">
+        <input type="text" id="settingPasskeyDeviceName" class="form-control form-control-sm passkey-my-name-input" maxlength="60" placeholder="ชื่ออุปกรณ์ (ไม่บังคับ เช่น iPhone ของฉัน)" autocomplete="off">
+        <button type="button" class="tb-btn tb-btn-primary passkey-my-add-btn" id="settingPasskeyAddBtn" onclick="addMyPasskey(this)">
+          <i class="bi bi-plus-circle"></i> เพิ่ม Passkey อุปกรณ์นี้
+        </button>
+      </div>
+      <div id="settingPasskeySupportHint" class="small text-muted mb-2 d-none"></div>
+      <div id="settingPasskeysList" class="passkey-my-list"></div>
+    </div>
+  </section>
+  <% } %>
+
+  <% if (_socAllowed && _socStatus) { %>
+  <section class="adm-panel mt-3" id="socialLoginSettingsPanel" aria-label="ตั้งค่าการเข้าสู่ระบบผ่านบัญชีภายนอก">
+    <div class="adm-panel-head">
+      <div>
+        <h2 class="adm-panel-title"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> ตั้งค่าเข้าสู่ระบบผ่านบัญชีภายนอก (Social Login)</h2>
+        <div class="adm-panel-meta mt-1">จัดการการเชื่อมต่อ Google, LINE, Facebook และ GitHub สำหรับหน้าเข้าสู่ระบบ (ค่า Secret เข้ารหัสแบบ AES-256-GCM ฝั่งเซิร์ฟเวอร์)</div>
+        <div class="social-summary-strip">
+          <span class="social-summary-pill<%= _socStatus.activeProviders.length > 0 ? ' is-ok' : '' %>" id="socialSummaryActive">
+            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+            พร้อมใช้งาน <%= _socStatus.activeProviders.length %> / 4 ผู้ให้บริการ
+          </span>
+          <span class="social-summary-pill" id="socialSummaryLinked">
+            <i class="bi bi-people-fill" aria-hidden="true"></i>
+            ผู้ใช้ที่เชื่อมโยงแล้ว <%= _socStatus.totalLinkedUsers || 0 %> บัญชี
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="adm-panel-body">
+      <div class="social-cfg-callback-box">
+        <span class="small fw-semibold text-nowrap"><i class="bi bi-link-45deg"></i> Callback URL ที่ใช้งานจริง:</span>
+        <code id="socialCallbackUrlText"><%= _socStatus.callbackUrl %></code>
+        <button type="button" class="tb-btn tb-btn-ghost tb-btn-sm" onclick="copySocialCallbackUrl(this)">
+          <i class="bi bi-clipboard"></i> คัดลอก URL
+        </button>
+      </div>
+      <% if (_socStatus.callbackOriginMismatch) { %>
+      <div class="social-cfg-warn" id="socialCallbackWarn">
+        <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+        <div><strong>หมายเหตุโดเมน:</strong> Callback URL ที่กำหนดเองต่างจากโดเมนปัจจุบัน (<code><%= _socStatus.detectedCallbackUrl %></code>) กรุณาตรวจสอบให้แน่ใจว่าตรงกับโดเมนที่ผู้ใช้งานเปิดจริงเพื่อป้องกันข้อผิดพลาด redirect_uri_mismatch</div>
+      </div>
+      <% } %>
+
+      <form id="socialLoginConfigForm" onsubmit="return saveSocialLoginSettings(event)">
+        <div class="mb-3">
+          <label class="form-label small mb-1" for="socCustomCallbackUrl">
+            กำหนด Callback URL เอง <span class="text-muted">(ไม่บังคับ — เว้นว่างเพื่อให้ระบบใช้โดเมนอัตโนมัติ)</span>
+          </label>
+          <input
+            type="url"
+            class="form-control form-control-sm"
+            id="socCustomCallbackUrl"
+            value="<%= _socStatus.customCallbackUrl || '' %>"
+            placeholder="เช่น <%= _socStatus.detectedCallbackUrl || 'https://schedule.dpmpry.online/auth/callback' %>"
+            autocomplete="off"
+          >
+          <div class="form-text small">นำ URL ด้านบนไปลงทะเบียนใน Google / LINE / Facebook / GitHub ให้ตรงทุกตัวอักษร (ไม่มี <code>/</code> ปิดท้าย)</div>
+        </div>
+
+        <div class="social-cfg-grid">
+          <% _socDefs.forEach(function(p) {
+            const pd = p.data || {};
+            let badgeCls = 'adm-tag-neutral';
+            let badgeTxt = 'ปิดใช้งาน';
+            if (pd.activeOnLogin) {
+              badgeCls = 'adm-tag-success';
+              badgeTxt = (pd.clientIdSource === 'env' && pd.secretSource === 'env') ? 'พร้อมใช้งาน (.env)' : 'พร้อมใช้งาน';
+            } else if (pd.enabled && !pd.configured) {
+              badgeCls = 'adm-tag-warning';
+              badgeTxt = 'เปิดอยู่ (รอตั้งค่าคีย์)';
+            } else if (pd.configured) {
+              badgeCls = 'adm-tag-neutral';
+              badgeTxt = 'ตั้งค่าแล้ว (ปิดอยู่)';
+            }
+          %>
+          <article class="social-cfg-card<%= pd.enabled ? ' is-enabled' : '' %>" data-provider-card="<%= p.key %>">
+            <div class="social-cfg-head">
+              <div class="social-cfg-brand">
+                <span class="social-cfg-icon social-cfg-icon--<%= p.key %>" aria-hidden="true">
+                  <% if (p.key === 'line') { %>
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.25c-5.38 0-9.75 3.55-9.75 7.93 0 3.92 3.47 7.21 8.15 7.83.32.07.75.21.86.49.1.25.06.64.03.89l-.14.84c-.04.25-.2.97.85.53 1.05-.44 5.66-3.33 7.72-5.71 1.42-1.56 2.03-3.15 2.03-4.87 0-4.38-4.37-7.93-9.75-7.93Zm-3.1 10.6H6.7a.55.55 0 0 1-.55-.55V8.05a.55.55 0 1 1 1.1 0v3.7H8.9a.55.55 0 0 1 0 1.1Zm1.74-.55a.55.55 0 0 1-1.1 0V8.05a.55.55 0 1 1 1.1 0Zm4.66 0a.55.55 0 0 1-.99.33l-2.16-2.94v2.61a.55.55 0 0 1-1.1 0V8.05a.55.55 0 0 1 .99-.33l2.16 2.94V8.05a.55.55 0 1 1 1.1 0Zm3.18-2.67a.55.55 0 0 1 0 1.1h-1.6v.97h1.6a.55.55 0 0 1 0 1.1h-2.15a.55.55 0 0 1-.55-.55V8.05a.55.55 0 0 1 .55-.55h2.15a.55.55 0 0 1 0 1.1h-1.6v1.03Z"/></svg>
+                  <% } else if (p.key === 'facebook') { %>
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.5-3.91 3.77-3.91 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94Z"/></svg>
+                  <% } else if (p.key === 'google') { %>
+                  <svg viewBox="-2.6 -2.6 29.2 29.2"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.19v3.15C3.17 21.36 7.23 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.27a7.22 7.22 0 0 1 0-4.54V6.58H1.19a11.96 11.96 0 0 0 0 10.84l4.09-3.15Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.64 1.19 6.58l4.09 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"/></svg>
+                  <% } else { %>
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+                  <% } %>
+                </span>
+                <div>
+                  <div class="social-cfg-title"><%= p.title %></div>
+                  <div class="social-cfg-subtitle"><%= p.envHint %></div>
+                </div>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  role="switch"
+                  id="socEnabled_<%= p.key %>"
+                  data-soc-enabled="<%= p.key %>"
+                  <%= pd.enabled ? 'checked' : '' %>
+                  onchange="onSocialToggleChange('<%= p.key %>', this.checked)"
+                  aria-label="เปิดใช้งาน <%= p.title %>"
+                >
+              </div>
+            </div>
+
+            <div class="social-cfg-status-row">
+              <div class="d-inline-flex align-items-center gap-1 flex-wrap">
+                <span class="adm-tag <%= badgeCls %>" id="socStatusBadge_<%= p.key %>"><%= badgeTxt %></span>
+                <span class="adm-tag adm-tag-neutral" id="socLinkedCount_<%= p.key %>">ผูกแล้ว <%= pd.linkedCount || 0 %></span>
+              </div>
+              <a href="<%= p.docsUrl %>" target="_blank" rel="noopener noreferrer" class="small text-decoration-none">
+                <%= p.docsLabel %> <i class="bi bi-box-arrow-up-right"></i>
+              </a>
+            </div>
+
+            <div class="social-cfg-missing-hint<%= (pd.enabled && !pd.configured && pd.missingReason) ? '' : ' d-none' %>" id="socMissingHint_<%= p.key %>">
+              <i class="bi bi-info-circle me-1"></i><span><%= pd.missingReason || '' %></span>
+            </div>
+
+            <div>
+              <label class="form-label small mb-1" for="socClientId_<%= p.key %>">
+                <%= p.idLabel %>
+                <% if (pd.envClientIdPresent) { %><span class="text-muted"> (ใช้ค่าจาก .env)</span><% } %>
+              </label>
+              <input
+                type="text"
+                class="form-control form-control-sm"
+                id="socClientId_<%= p.key %>"
+                value="<%= pd.envClientIdPresent ? '' : (pd.clientId || '') %>"
+                placeholder="<%= pd.envClientIdPresent ? 'กำหนดไว้ใน .env แล้ว' : p.idPlaceholder %>"
+                autocomplete="off"
+                <%= pd.envClientIdPresent ? 'disabled' : '' %>
+              >
+            </div>
+
+            <div>
+              <label class="form-label small mb-1" for="socSecret_<%= p.key %>">
+                <%= p.secretLabel %>
+                <% if (pd.envSecretPresent) { %><span class="text-muted"> (ใช้ค่าจาก .env)</span><% } %>
+              </label>
+              <div class="social-cfg-secret-wrap">
+                <input
+                  type="password"
+                  class="form-control form-control-sm"
+                  id="socSecret_<%= p.key %>"
+                  data-secret-label="<%= p.secretLabel %>"
+                  value=""
+                  placeholder="<%= pd.envSecretPresent ? 'กำหนดไว้ใน .env แล้ว' : (pd.hasSavedSecret ? 'บันทึกไว้แล้ว (เว้นว่างเพื่อคงค่าเดิม)' : 'กรอก ' + p.secretLabel) %>"
+                  autocomplete="new-password"
+                  <%= pd.envSecretPresent ? 'disabled' : '' %>
+                >
+                <% if (!pd.envSecretPresent) { %>
+                <button type="button" class="social-cfg-eye" onclick="togglePwVisibility('socSecret_<%= p.key %>', this)" aria-label="แสดง/ซ่อน Secret">
+                  <i class="bi bi-eye"></i>
+                </button>
+                <% } %>
+              </div>
+              <% if (!pd.envSecretPresent) { %>
+              <div class="form-check mt-1<%= pd.hasSavedSecret ? '' : ' d-none' %>" id="socClearWrap_<%= p.key %>">
+                <input class="form-check-input" type="checkbox" id="socClearSecret_<%= p.key %>">
+                <label class="form-check-label small text-muted" for="socClearSecret_<%= p.key %>">ล้างค่า Secret ที่บันทึกไว้</label>
+              </div>
+              <% } %>
+            </div>
+
+            <div class="social-cfg-meta-row">
+              <span>Scope: <code><%= pd.scopes || '' %></code></span>
+              <span><%= pd.configured ? 'PKCE / State / Nonce พร้อม' : 'รอข้อมูลเชื่อมต่อ' %></span>
+            </div>
+          </article>
+          <% }); %>
+        </div>
+
+        <div class="social-preview-box" id="socialLoginPreviewBox">
+          <div class="social-preview-label">
+            <i class="bi bi-eye" aria-hidden="true"></i>
+            ตัวอย่างปุ่มบนหน้าเข้าสู่ระบบ (เฉพาะผู้ให้บริการที่พร้อมใช้งาน)
+          </div>
+          <div id="socialLoginPreviewArea"></div>
+        </div>
+
+        <div class="social-cfg-footer">
+          <div class="form-check form-switch mb-0">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="socAutoRegister"
+              <%= _socStatus.autoRegister ? 'checked' : '' %>
+            >
+            <label class="form-check-label small" for="socAutoRegister">
+              <strong>สร้างบัญชีใหม่อัตโนมัติหากไม่พบผู้ใช้ในระบบ</strong>
+              <span class="text-muted d-block">ค่าเริ่มต้นปิดไว้เพื่อความปลอดภัย (แนะนำให้จับคู่กับอีเมลบัญชีที่มีอยู่แล้ว)</span>
+            </label>
+          </div>
+          <button type="submit" class="tb-btn tb-btn-primary" id="socialCfgSaveBtn">
+            <i class="bi bi-check-lg"></i> บันทึกข้อมูล
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+  <% } %>
+</main>
+
+<% if (_canUsersSet) { %>
+<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-danger">
+        <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>ยืนยันการลบผู้ใช้งาน</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        คุณต้องการลบบัญชีผู้ใช้งาน <strong id="delUserName"></strong> ออกจากระบบใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="tb-btn tb-btn-ghost" data-bs-dismiss="modal">ยกเลิก</button>
+        <a href="#" id="delUserConfirmBtn" class="tb-btn tb-btn-danger"><i class="bi bi-trash"></i> ยืนยันลบ</a>
+      </div>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<script>
+  const personsData = <%- JSON.stringify(selectablePersons) %>;
+
+  function toggleAddUserPanel(forceOpen) {
+    const panel = document.getElementById('addUserPanel');
+    if (!panel) return;
+    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('is-collapsed');
+    panel.classList.toggle('is-collapsed', !shouldOpen);
+    const toggleText = document.getElementById('addUserToggleText');
+    const chevron = document.getElementById('addUserChevron');
+    if (toggleText) toggleText.textContent = shouldOpen ? 'ซ่อนแบบฟอร์ม' : 'เปิดแบบฟอร์มเพิ่มผู้ใช้';
+    if (chevron) chevron.className = shouldOpen ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+    if (shouldOpen) {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const uname = document.getElementById('addUserUsername');
+      if (uname) setTimeout(function() { uname.focus(); }, 180);
+    }
+  }
+
+  function filterUserCards() {
+    const q = (document.getElementById('userFilterInput')?.value || '').trim().toLowerCase();
+    const role = document.getElementById('userRoleFilter')?.value || 'all';
+    const reportFilter = document.getElementById('userReportFilter')?.value || 'all';
+    const cards = document.querySelectorAll('#usersCardsGrid .user-card');
+    let visible = 0;
+    cards.forEach(function(card) {
+      const matchRole = role === 'all' || card.getAttribute('data-role') === role;
+      const isCompact = card.getAttribute('data-compact-only') === '1';
+      const matchReport =
+        reportFilter === 'all' ||
+        (reportFilter === 'compact' && isCompact) ||
+        (reportFilter === 'standard' && !isCompact);
+      const matchText = !q || (card.getAttribute('data-search') || '').includes(q);
+      const show = matchRole && matchReport && matchText;
+      card.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    const countLabel = document.getElementById('userVisibleCountLabel');
+    if (countLabel) countLabel.textContent = '· ' + visible + ' บัญชี';
+    const emptyEl = document.getElementById('usersEmptyFilterState');
+    if (emptyEl) emptyEl.classList.toggle('d-none', visible > 0 || cards.length === 0);
+  }
+
+  let settingToastTimer = null;
+  function showSettingToast(message, isError) {
+    let el = document.getElementById('settingFloatingToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'settingFloatingToast';
+      el.className = 'setting-toast-floating';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.className = 'setting-toast-floating' + (isError ? ' is-error' : '');
+    el.textContent = '';
+    const ic = document.createElement('i');
+    ic.className = isError ? 'bi bi-exclamation-triangle-fill' : 'bi bi-check-circle-fill';
+    ic.setAttribute('aria-hidden', 'true');
+    const txt = document.createElement('span');
+    txt.textContent = message;
+    el.appendChild(ic);
+    el.appendChild(txt);
+    void el.offsetWidth;
+    el.classList.add('is-visible');
+    if (settingToastTimer) clearTimeout(settingToastTimer);
+    settingToastTimer = setTimeout(function() {
+      el.classList.remove('is-visible');
+    }, 3200);
+  }
+
+  async function toggleUserCompactReport(userId, checkbox) {
+    if (!checkbox) return;
+    const desired = Boolean(checkbox.checked);
+    const prev = !desired;
+    checkbox.disabled = true;
+    try {
+      const resp = await fetch('/api/users/' + encodeURIComponent(userId) + '/report-compact-only', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ report_compact_only: desired })
+      });
+      const json = await resp.json().catch(function() { return {}; });
+      if (!resp.ok || !json.ok) {
+        throw new Error(json.message || 'ไม่สามารถบันทึกการตั้งค่าเมนูพิมพ์รายงานได้');
+      }
+      const actual = Boolean(json.report_compact_only);
+      checkbox.checked = actual;
+      const lbl = document.getElementById('cardReportCompactLabel' + userId);
+      if (lbl) {
+        lbl.textContent = actual ? 'เวอร์ชั่นย่อเท่านั้น' : 'ทุกรูปแบบ';
+        lbl.classList.toggle('is-compact-only', actual);
+      }
+      const card = checkbox.closest('.user-card');
+      if (card) card.setAttribute('data-compact-only', actual ? '1' : '0');
+      const modalSwitch = document.getElementById('editReportCompactOnly' + userId);
+      if (modalSwitch) modalSwitch.checked = actual;
+      filterUserCards();
+      showSettingToast(json.message || 'บันทึกโหมดพิมพ์รายงานเรียบร้อยแล้ว', false);
+    } catch (err) {
+      checkbox.checked = prev;
+      showSettingToast((err && err.message) ? err.message : 'เกิดข้อผิดพลาดในการบันทึก', true);
+    } finally {
+      checkbox.disabled = false;
+    }
+  }
+
+  async function resetUserTotp(userId, username, btn) {
+    if (!confirm('ต้องการปิดและรีเซ็ต Google Authenticator (2FA) ของบัญชี @' + username + ' หรือไม่? ผู้ใช้จะต้องสแกน QR Code ผูกใหม่อีกครั้ง')) {
+      return;
+    }
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="bi bi-hourglass-split"></i>';
+    }
+    try {
+      const resp = await fetch('/api/users/' + encodeURIComponent(userId) + '/totp-reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const json = await resp.json().catch(function() { return {}; });
+      if (!resp.ok || !json.ok) {
+        throw new Error(json.message || 'ไม่สามารถรีเซ็ต 2FA ได้');
+      }
+      const cell = document.getElementById('userTotpCell' + userId);
+      if (cell) {
+        cell.innerHTML = '<span class="adm-tag adm-tag-neutral"><i class="bi bi-dash-circle"></i> ยังไม่เปิด 2FA</span>';
+      }
+      showSettingToast(json.message || 'รีเซ็ต 2FA เรียบร้อยแล้ว', false);
+    } catch (err) {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+      showSettingToast((err && err.message) ? err.message : 'เกิดข้อผิดพลาดในการรีเซ็ต 2FA', true);
+    }
+  }
+
+  function openDeleteUserModal(id, username) {
+    document.getElementById('delUserName').textContent = username;
+    const baseSettingUrl = '<%= typeof isMobile !== "undefined" && isMobile ? "/m_setting" : "/setting" %>';
+    document.getElementById('delUserConfirmBtn').href = baseSettingUrl + '?delete_user=' + encodeURIComponent(id);
+    new bootstrap.Modal(document.getElementById('deleteUserModal')).show();
+  }
+  function renderAvatarNode(wrap, avatarUrl, initialText, imgClass, fallbackClass, fallbackStyle) {
+    if (!wrap) return;
+    wrap.textContent = '';
+    if (avatarUrl) {
+      const img = document.createElement('img');
+      img.src = avatarUrl;
+      img.alt = initialText || 'โปรไฟล์';
+      img.className = imgClass;
+      wrap.appendChild(img);
+    } else {
+      const fb = document.createElement('span');
+      fb.className = fallbackClass;
+      if (fallbackStyle) fb.style.cssText = fallbackStyle;
+      fb.textContent = (initialText || 'U').charAt(0).toUpperCase();
+      wrap.appendChild(fb);
+    }
+  }
+  function onAddPersonSelect(sel) {
+    const pId = sel.value;
+    const form = sel.closest('form') || document;
+    const fnInput = form.querySelector('input[name="first_name"]');
+    const lnInput = form.querySelector('input[name="last_name"]');
+    const posInput = form.querySelector('input[name="position"]');
+    const emailInput = form.querySelector('input[name="email"]');
+    const previewWrap = document.getElementById('addUserLinkedPreview');
+
+    if (!pId) {
+      if (previewWrap) {
+        previewWrap.textContent = '';
+        previewWrap.classList.add('d-none');
+      }
+      return;
+    }
+
+    const p = personsData.find(function(x) { return String(x.id) === String(pId); });
+    if (!p) return;
+    let firstName = String(p.first_name || '').trim();
+    let lastName = String(p.last_name || '').trim();
+    if (!firstName && p.name) {
+      const cleanName = String(p.name).trim();
+      const parts = cleanName.split(/\s+/);
+      firstName = parts[0] || '';
+      lastName = parts.slice(1).join(' ');
+    }
+    if (fnInput) fnInput.value = firstName;
+    if (lnInput) lnInput.value = lastName;
+    if (posInput) posInput.value = String(p.position || '').trim();
+    if (emailInput && p.email) {
+      emailInput.value = String(p.email).trim().split(/[\s,;]+/)[0];
+    }
+
+    if (previewWrap) {
+      previewWrap.textContent = '';
+      const resolvedAvatar = (p.resolvedAvatar || p.profile_image || p.avatar || '').trim();
+      const fullName = ((firstName + ' ' + lastName).trim()) || String(p.name || 'บุคลากร');
+      if (resolvedAvatar || fullName) {
+        const box = document.createElement('div');
+        box.className = 'linked-person-preview-box';
+
+        const main = document.createElement('div');
+        main.className = 'linked-person-preview-main';
+        const avatarWrap = document.createElement('span');
+        renderAvatarNode(
+          avatarWrap,
+          resolvedAvatar,
+          fullName,
+          'linked-person-preview-avatar',
+          'linked-person-preview-fallback'
+        );
+        const info = document.createElement('div');
+        info.className = 'linked-person-preview-info';
+        const title = document.createElement('div');
+        title.className = 'linked-person-preview-name';
+        title.textContent = fullName;
+        const meta = document.createElement('div');
+        meta.className = 'linked-person-preview-meta';
+        meta.textContent = [p.position || 'ไม่ระบุตำแหน่ง', p.groupName || ''].filter(Boolean).join(' · ');
+        info.appendChild(title);
+        info.appendChild(meta);
+        main.appendChild(avatarWrap);
+        main.appendChild(info);
+
+        const badge = document.createElement('span');
+        badge.className = 'adm-tag adm-tag-success';
+        const icon = document.createElement('i');
+        icon.className = 'bi bi-check-circle-fill';
+        icon.setAttribute('aria-hidden', 'true');
+        const txt = document.createElement('span');
+        txt.textContent = resolvedAvatar ? 'พร้อมดึงรูปโปรไฟล์และข้อมูลบุคลากรอัตโนมัติ' : 'เชื่อมโยงข้อมูลบุคลากรแล้ว (ยังไม่มีรูปโปรไฟล์)';
+        badge.appendChild(icon);
+        badge.appendChild(txt);
+
+        box.appendChild(main);
+        box.appendChild(badge);
+        previewWrap.appendChild(box);
+        previewWrap.classList.remove('d-none');
+      }
+    }
+  }
+  function onEditPersonSelect(sel, userId) {
+    const modal = document.getElementById('editModal' + userId);
+    if (!modal) return;
+    const posInput = modal.querySelector('input[name="position"]');
+    const deptInput = modal.querySelector('input[name="department"]');
+    const fileInput = modal.querySelector('input[name="profile_image"]');
+    const wrap = document.getElementById('editAvatarPreviewWrap' + userId);
+    const pId = sel.value;
+    const hasPendingUpload = Boolean(fileInput && fileInput.files && fileInput.files.length > 0);
+
+    if (!pId) {
+      if (!hasPendingUpload && wrap) {
+        const origAvatar = wrap.getAttribute('data-original-avatar') || '';
+        const initChar = wrap.getAttribute('data-initial') || 'U';
+        renderAvatarNode(
+          wrap,
+          origAvatar,
+          initChar,
+          'setting-edit-avatar',
+          'profile-avatar-circle',
+          'width:74px;height:74px;font-size:1.55rem'
+        );
+      }
+      return;
+    }
+
+    const p = personsData.find(function(x) { return String(x.id) === String(pId); });
+    if (!p) return;
+    if (posInput && p.position) posInput.value = String(p.position).trim();
+    if (deptInput && p.groupName && (!deptInput.value.trim() || deptInput.value.trim() === 'ไม่ระบุกลุ่ม / ฝ่าย')) {
+      deptInput.value = String(p.groupName).trim();
+    }
+    if (!hasPendingUpload && wrap) {
+      const personAvatar = (p.resolvedAvatar || p.profile_image || p.avatar || '').trim();
+      const fallbackAvatar = personAvatar || wrap.getAttribute('data-original-avatar') || '';
+      const initChar = wrap.getAttribute('data-initial') || p.name || 'U';
+      renderAvatarNode(
+        wrap,
+        fallbackAvatar,
+        initChar,
+        'setting-edit-avatar',
+        'profile-avatar-circle',
+        'width:74px;height:74px;font-size:1.55rem'
+      );
+    }
+  }
+  function setPwHint(hintEl, state, msg) {
+    if (!hintEl) return;
+    hintEl.textContent = '';
+    hintEl.classList.remove('is-match', 'is-mismatch');
+    if (!msg) return;
+    hintEl.classList.add(state === 'match' ? 'is-match' : 'is-mismatch');
+    const ic = document.createElement('i');
+    ic.className = state === 'match' ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-circle-fill';
+    ic.setAttribute('aria-hidden', 'true');
+    const span = document.createElement('span');
+    span.textContent = msg;
+    hintEl.appendChild(ic);
+    hintEl.appendChild(span);
+  }
+  function togglePwVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const nextType = input.type === 'password' ? 'text' : 'password';
+    input.type = nextType;
+    if (btn) {
+      btn.textContent = '';
+      const ic = document.createElement('i');
+      ic.className = nextType === 'text' ? 'bi bi-eye-slash' : 'bi bi-eye';
+      btn.appendChild(ic);
+    }
+  }
+  function syncPasswordMatch(pwId, confirmId, hintId, isRequired) {
+    const pwEl = document.getElementById(pwId);
+    const cfEl = document.getElementById(confirmId);
+    const hintEl = document.getElementById(hintId);
+    if (!pwEl || !cfEl) return true;
+    const pw = pwEl.value || '';
+    const cf = cfEl.value || '';
+    pwEl.setCustomValidity('');
+    cfEl.setCustomValidity('');
+
+    if (!isRequired && !pw && !cf) {
+      setPwHint(hintEl, '', '');
+      return true;
+    }
+    if (!pw && isRequired) {
+      setPwHint(hintEl, '', '');
+      return false;
+    }
+    if (pw.length > 0 && pw.length < 6) {
+      pwEl.setCustomValidity('รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร');
+      setPwHint(hintEl, 'mismatch', 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร');
+      return false;
+    }
+    if (!cf) {
+      if (!isRequired && pw) {
+        cfEl.setCustomValidity('กรุณายืนยันรหัสผ่านใหม่');
+        setPwHint(hintEl, 'mismatch', 'กรุณายืนยันรหัสผ่านใหม่อีกครั้ง');
+        return false;
+      }
+      setPwHint(hintEl, '', '');
+      return false;
+    }
+    if (pw !== cf) {
+      cfEl.setCustomValidity('รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน');
+      setPwHint(hintEl, 'mismatch', 'รหัสผ่านและยืนยันรหัสผ่านไม่ตรงกัน');
+      return false;
+    }
+    setPwHint(hintEl, 'match', 'รหัสผ่านตรงกัน');
+    return true;
+  }
+  function validateAddUserForm(form) {
+    const ok = syncPasswordMatch('addUserPassword', 'addUserConfirmPassword', 'addUserPwHint', true);
+    if (!ok) {
+      if (form && typeof form.reportValidity === 'function') form.reportValidity();
+      return false;
+    }
+    return true;
+  }
+  function validateEditUserForm(form, userId) {
+    const ok = syncPasswordMatch('editPw' + userId, 'editConfirmPw' + userId, 'editPwHint' + userId, false);
+    if (!ok) {
+      if (form && typeof form.reportValidity === 'function') form.reportValidity();
+      return false;
+    }
+    return true;
+  }
+  function previewEditUserAvatar(input, userId) {
+    if (!input || !input.files || !input.files[0]) return;
+    const file = input.files[0];
+    if (!file.type || !file.type.startsWith('image/')) return;
+    const wrap = document.getElementById('editAvatarPreviewWrap' + userId);
+    if (!wrap) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      if (e.target && e.target.result) {
+        wrap.textContent = '';
+        const img = document.createElement('img');
+        img.src = String(e.target.result);
+        img.alt = 'โปรไฟล์';
+        img.className = 'setting-edit-avatar';
+        wrap.appendChild(img);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+  document.addEventListener('error', function(e) {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (
+      !img.classList.contains('user-card-avatar') &&
+      !img.classList.contains('setting-edit-avatar') &&
+      !img.classList.contains('linked-person-preview-avatar')
+    ) return;
+    const altName = (img.getAttribute('alt') || 'U').trim();
+    const fallback = document.createElement('span');
+    if (img.classList.contains('user-card-avatar')) {
+      fallback.className = 'user-card-avatar-fallback';
+    } else if (img.classList.contains('linked-person-preview-avatar')) {
+      fallback.className = 'linked-person-preview-fallback';
+    } else {
+      fallback.className = 'profile-avatar-circle';
+      fallback.style.width = '74px';
+      fallback.style.height = '74px';
+      fallback.style.fontSize = '1.55rem';
+    }
+    fallback.textContent = altName ? altName.charAt(0).toUpperCase() : 'U';
+    if (img.parentNode) {
+      img.parentNode.replaceChild(fallback, img);
+    }
+  }, true);
+
+  const SOCIAL_PREVIEW_ORDER = [
+    { key: 'google', label: 'Google', svg: '<svg viewBox="-2.6 -2.6 29.2 29.2"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.19v3.15C3.17 21.36 7.23 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.27a7.22 7.22 0 0 1 0-4.54V6.58H1.19a11.96 11.96 0 0 0 0 10.84l4.09-3.15Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.23 0 3.17 2.64 1.19 6.58l4.09 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"/></svg>' },
+    { key: 'line', label: 'LINE', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.25c-5.38 0-9.75 3.55-9.75 7.93 0 3.92 3.47 7.21 8.15 7.83.32.07.75.21.86.49.1.25.06.64.03.89l-.14.84c-.04.25-.2.97.85.53 1.05-.44 5.66-3.33 7.72-5.71 1.42-1.56 2.03-3.15 2.03-4.87 0-4.38-4.37-7.93-9.75-7.93Zm-3.1 10.6H6.7a.55.55 0 0 1-.55-.55V8.05a.55.55 0 1 1 1.1 0v3.7H8.9a.55.55 0 0 1 0 1.1Zm1.74-.55a.55.55 0 0 1-1.1 0V8.05a.55.55 0 1 1 1.1 0Zm4.66 0a.55.55 0 0 1-.99.33l-2.16-2.94v2.61a.55.55 0 0 1-1.1 0V8.05a.55.55 0 0 1 .99-.33l2.16 2.94V8.05a.55.55 0 1 1 1.1 0Zm3.18-2.67a.55.55 0 0 1 0 1.1h-1.6v.97h1.6a.55.55 0 0 1 0 1.1h-2.15a.55.55 0 0 1-.55-.55V8.05a.55.55 0 0 1 .55-.55h2.15a.55.55 0 0 1 0 1.1h-1.6v1.03Z"/></svg>' },
+    { key: 'facebook', label: 'Facebook', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.5-3.91 3.77-3.91 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22c4.78-.76 8.44-4.92 8.44-9.94Z"/></svg>' },
+    { key: 'github', label: 'GitHub', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>' },
+  ];
+  let _lastSocialStatus = <%- JSON.stringify(_socStatus || null).replace(/</g, '\\u003c') %>;
+
+  function renderSocialLoginPreview(status) {
+    const area = document.getElementById('socialLoginPreviewArea');
+    if (!area) return;
+    const active = SOCIAL_PREVIEW_ORDER.filter(function(item) {
+      if (status && status.providers && status.providers[item.key]) {
+        return Boolean(status.providers[item.key].activeOnLogin);
+      }
+      const tog = document.getElementById('socEnabled_' + item.key);
+      return Boolean(tog && tog.checked);
+    });
+    if (!active.length) {
+      area.innerHTML = '<span class="small text-muted">ยังไม่มีผู้ให้บริการที่พร้อมแสดงบนหน้าเข้าสู่ระบบ (เปิดสวิตช์และตั้งค่า Client ID / Secret ให้ครบ)</span>';
+      return;
+    }
+    area.innerHTML = '<div class="social-preview-grid">' + active.map(function(item) {
+      return '<span class="social-preview-logo social-preview-logo--' + item.key + '" title="' + item.label + '">' + item.svg + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function onSocialToggleChange(provider, checked) {
+    const card = document.querySelector('[data-provider-card="' + provider + '"]');
+    if (card) card.classList.toggle('is-enabled', Boolean(checked));
+    if (_lastSocialStatus && _lastSocialStatus.providers && _lastSocialStatus.providers[provider]) {
+      const pd = _lastSocialStatus.providers[provider];
+      pd.enabled = Boolean(checked);
+      pd.activeOnLogin = Boolean(checked && pd.configured);
+      renderSocialLoginPreview(_lastSocialStatus);
+    }
+  }
+
+  function applySocialStatusToUi(status) {
+    if (!status || !status.providers) return;
+    _lastSocialStatus = status;
+    const cbEl = document.getElementById('socialCallbackUrlText');
+    if (cbEl && status.callbackUrl) cbEl.textContent = status.callbackUrl;
+    const customCbEl = document.getElementById('socCustomCallbackUrl');
+    if (customCbEl && typeof status.customCallbackUrl === 'string') {
+      customCbEl.value = status.customCallbackUrl;
+    }
+    const autoEl = document.getElementById('socAutoRegister');
+    if (autoEl) autoEl.checked = Boolean(status.autoRegister);
+
+    const activeCount = Array.isArray(status.activeProviders) ? status.activeProviders.length : 0;
+    const sumActive = document.getElementById('socialSummaryActive');
+    if (sumActive) {
+      sumActive.classList.toggle('is-ok', activeCount > 0);
+      sumActive.innerHTML = '<i class="bi bi-check-circle-fill" aria-hidden="true"></i> พร้อมใช้งาน ' + activeCount + ' / 4 ผู้ให้บริการ';
+    }
+    const sumLinked = document.getElementById('socialSummaryLinked');
+    if (sumLinked) {
+      sumLinked.innerHTML = '<i class="bi bi-people-fill" aria-hidden="true"></i> ผู้ใช้ที่เชื่อมโยงแล้ว ' + (status.totalLinkedUsers || 0) + ' บัญชี';
+    }
+
+    ['line', 'facebook', 'github', 'google'].forEach(function(key) {
+      const pd = status.providers[key];
+      if (!pd) return;
+      const tog = document.getElementById('socEnabled_' + key);
+      if (tog) tog.checked = Boolean(pd.enabled);
+      const card = document.querySelector('[data-provider-card="' + key + '"]');
+      if (card) card.classList.toggle('is-enabled', Boolean(pd.enabled));
+
+      const badge = document.getElementById('socStatusBadge_' + key);
+      if (badge) {
+        badge.className = 'adm-tag ' + (pd.activeOnLogin ? 'adm-tag-success' : (pd.enabled && !pd.configured ? 'adm-tag-warning' : 'adm-tag-neutral'));
+        if (pd.activeOnLogin) {
+          badge.textContent = (pd.clientIdSource === 'env' && pd.secretSource === 'env') ? 'พร้อมใช้งาน (.env)' : 'พร้อมใช้งาน';
+        } else if (pd.enabled && !pd.configured) {
+          badge.textContent = 'เปิดอยู่ (รอตั้งค่าคีย์)';
+        } else if (pd.configured) {
+          badge.textContent = 'ตั้งค่าแล้ว (ปิดอยู่)';
+        } else {
+          badge.textContent = 'ปิดใช้งาน';
+        }
+      }
+
+      const linkedBadge = document.getElementById('socLinkedCount_' + key);
+      if (linkedBadge) linkedBadge.textContent = 'ผูกแล้ว ' + (pd.linkedCount || 0);
+
+      const missingHint = document.getElementById('socMissingHint_' + key);
+      if (missingHint) {
+        const showHint = Boolean(pd.enabled && !pd.configured && pd.missingReason);
+        missingHint.classList.toggle('d-none', !showHint);
+        const span = missingHint.querySelector('span');
+        if (span) span.textContent = pd.missingReason || '';
+      }
+
+      const secretInp = document.getElementById('socSecret_' + key);
+      if (secretInp && !pd.envSecretPresent) {
+        const secLabel = secretInp.getAttribute('data-secret-label') || 'Secret';
+        secretInp.value = '';
+        secretInp.placeholder = pd.hasSavedSecret
+          ? 'บันทึกไว้แล้ว (เว้นว่างเพื่อคงค่าเดิม)'
+          : ('กรอก ' + secLabel);
+      }
+      const clearChk = document.getElementById('socClearSecret_' + key);
+      if (clearChk) clearChk.checked = false;
+      const clearWrap = document.getElementById('socClearWrap_' + key);
+      if (clearWrap) clearWrap.classList.toggle('d-none', !pd.hasSavedSecret);
+    });
+    renderSocialLoginPreview(status);
+  }
+
+  function copySocialCallbackUrl(btn) {
+    const el = document.getElementById('socialCallbackUrlText');
+    const txt = el ? el.textContent.trim() : (window.location.origin + '/auth/callback');
+    function done() {
+      showSettingToast('คัดลอก Callback URL แล้ว');
+      if (btn) {
+        const prev = btn.innerHTML;
+        btn.textContent = 'คัดลอกแล้ว';
+        setTimeout(function() { btn.innerHTML = prev; }, 1600);
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(function() {
+        fallbackCopyText(txt, done);
+      });
+    } else {
+      fallbackCopyText(txt, done);
+    }
+  }
+
+  function fallbackCopyText(txt, onDone) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok && onDone) {
+        onDone();
+      } else {
+        showSettingToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาคัดลอกเอง', true);
+      }
+    } catch (_) {
+      showSettingToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาคัดลอกเอง', true);
+    }
+  }
+
+  async function saveSocialLoginSettings(event) {
+    if (event) event.preventDefault();
+    const saveBtn = document.getElementById('socialCfgSaveBtn');
+    const prevHtml = saveBtn ? saveBtn.innerHTML : '';
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'กำลังบันทึก...';
+    }
+    const providers = {};
+    ['line', 'facebook', 'github', 'google'].forEach(function(key) {
+      const enEl = document.getElementById('socEnabled_' + key);
+      const idEl = document.getElementById('socClientId_' + key);
+      const scEl = document.getElementById('socSecret_' + key);
+      const clEl = document.getElementById('socClearSecret_' + key);
+      const item = { enabled: Boolean(enEl && enEl.checked) };
+      if (idEl && !idEl.disabled) item.clientId = idEl.value.trim();
+      if (scEl && !scEl.disabled && scEl.value.trim() !== '') item.clientSecret = scEl.value.trim();
+      if (clEl && clEl.checked) item.clearSecret = true;
+      providers[key] = item;
+    });
+    const autoRegEl = document.getElementById('socAutoRegister');
+    const customCbEl = document.getElementById('socCustomCallbackUrl');
+    try {
+      const resp = await fetch('/api/settings/social-login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({
+          autoRegister: Boolean(autoRegEl && autoRegEl.checked),
+          callbackUrl: customCbEl ? customCbEl.value.trim() : '',
+          providers: providers,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        showSettingToast(data.message || 'บันทึกการตั้งค่าไม่สำเร็จ', true);
+        return false;
+      }
+      applySocialStatusToUi(data.status);
+      showSettingToast(data.message || 'บันทึกการตั้งค่าเรียบร้อยแล้ว');
+    } catch (_) {
+      showSettingToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', true);
+    } finally {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = prevHtml;
+      }
+    }
+    return false;
+  }
+
+  async function unlinkUserSocial(userId, provider, providerLabel, username, btn) {
+    if (!confirm('ต้องการยกเลิกการเชื่อมโยงบัญชี ' + (providerLabel || provider) + ' ของ @' + username + ' หรือไม่?')) {
+      return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch('/api/settings/social-login/unlink-user', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({ user_id: userId, provider: provider }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        showSettingToast(data.message || 'ยกเลิกการเชื่อมโยงไม่สำเร็จ', true);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      const chip = document.querySelector('[data-soc-chip="' + userId + '-' + provider + '"]');
+      if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
+      const cell = document.getElementById('userSocialCell' + userId);
+      if (cell && cell.querySelectorAll('[data-soc-chip]').length === 0) {
+        const row = document.getElementById('userSocialRow' + userId);
+        if (row && row.parentNode) row.parentNode.removeChild(row);
+      }
+      showSettingToast(data.message || ('ยกเลิกการเชื่อมโยง ' + (providerLabel || provider) + ' ของ @' + username + ' แล้ว'));
+    } catch (_) {
+      showSettingToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', true);
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  let _myLinkPopup = null;
+  let _myLinkPoll = null;
+  function stopMyLinkPoll() {
+    if (_myLinkPoll) {
+      clearInterval(_myLinkPoll);
+      _myLinkPoll = null;
+    }
+  }
+
+  async function refreshMySocialAccounts() {
+    try {
+      const resp = await fetch('/api/auth/social/my-accounts', {
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (!data || !data.ok || !data.linked) return;
+      SOCIAL_PREVIEW_ORDER.forEach(function(p) {
+        const isLinked = Boolean(data.linked[p.key]);
+        const isAvail = Boolean(data.available && data.available[p.key]);
+        const card = document.querySelector('[data-my-social-card="' + p.key + '"]');
+        if (card) card.classList.toggle('is-linked', isLinked);
+        const st = document.getElementById('mySocialStatus_' + p.key);
+        if (st) st.textContent = isLinked ? 'เชื่อมโยงแล้ว' : (isAvail ? 'ยังไม่เชื่อมโยง' : 'ยังไม่ตั้งค่าคีย์');
+        const act = document.getElementById('mySocialActions_' + p.key);
+        if (act) {
+          act.textContent = '';
+          const btnEl = document.createElement('button');
+          btnEl.type = 'button';
+          if (isLinked) {
+            btnEl.className = 'tb-btn tb-btn-ghost tb-btn-sm w-100 justify-content-center';
+            const icon = document.createElement('i');
+            icon.className = 'bi bi-link-45deg';
+            btnEl.appendChild(icon);
+            btnEl.appendChild(document.createTextNode(' ยกเลิกการเชื่อมโยง'));
+            btnEl.addEventListener('click', function() { unlinkMySocial(p.key, p.label, btnEl); });
+          } else if (isAvail) {
+            btnEl.className = 'tb-btn tb-btn-primary tb-btn-sm w-100 justify-content-center';
+            const icon = document.createElement('i');
+            icon.className = 'bi bi-box-arrow-up-right';
+            btnEl.appendChild(icon);
+            btnEl.appendChild(document.createTextNode(' เชื่อมโยง ' + p.label));
+            btnEl.addEventListener('click', function() { linkMySocial(p.key, p.label, btnEl); });
+          } else {
+            btnEl.className = 'tb-btn tb-btn-ghost tb-btn-sm w-100 justify-content-center';
+            btnEl.disabled = true;
+            btnEl.textContent = 'ยังไม่ได้ตั้งค่าคีย์';
+          }
+          act.appendChild(btnEl);
+        }
+      });
+    } catch (_) {}
+  }
+
+  const _OAUTH_CHANNEL_NAME = 'dpmpry_oauth_channel';
+  const _OAUTH_EVENT_KEY = 'dpmpry_oauth_event';
+  const _OAUTH_ACK_KEY = 'dpmpry_oauth_ack';
+  const _handledLinkAcks = new Set();
+  let _oauthLinkChannel = null;
+
+  function sendLinkOAuthAck(ackId) {
+    if (!ackId) return;
+    try {
+      if (_oauthLinkChannel) _oauthLinkChannel.postMessage({ type: 'OAUTH_CALLBACK_ACK', _ackId: ackId });
+    } catch (_) {}
+    try {
+      localStorage.setItem(_OAUTH_ACK_KEY, String(ackId));
+      localStorage.removeItem(_OAUTH_EVENT_KEY);
+    } catch (_) {}
+  }
+
+  function handleSocialLinkMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (!_myLinkPopup) return;
+    if (msg._ts && (Date.now() - Number(msg._ts) > 15000)) return;
+    if (msg._ackId && _handledLinkAcks.has(msg._ackId)) return;
+    if (msg.type !== 'OAUTH_LINK_SUCCESS' && msg.type !== 'OAUTH_LINK_ERROR') return;
+
+    if (msg._ackId) {
+      _handledLinkAcks.add(msg._ackId);
+      sendLinkOAuthAck(msg._ackId);
+    }
+
+    const popupRef = _myLinkPopup;
+    stopMyLinkPoll();
+    _myLinkPopup = null;
+    try { if (popupRef && !popupRef.closed) popupRef.close(); } catch (_) {}
+    try { window.focus(); } catch (_) {}
+
+    if (msg.type === 'OAUTH_LINK_SUCCESS') {
+      showSettingToast('เชื่อมโยงบัญชีภายนอกเรียบร้อยแล้ว');
+      refreshMySocialAccounts();
+    } else if (msg.type === 'OAUTH_LINK_ERROR') {
+      showSettingToast(msg.error || 'เชื่อมโยงบัญชีไม่สำเร็จ', true);
+    }
+  }
+
+  window.addEventListener('message', function(event) {
+    if (event.origin !== window.location.origin) return;
+    if (!_myLinkPopup || event.source !== _myLinkPopup) return;
+    handleSocialLinkMessage(event.data);
+  });
+
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      _oauthLinkChannel = new BroadcastChannel(_OAUTH_CHANNEL_NAME);
+      _oauthLinkChannel.onmessage = function(event) {
+        handleSocialLinkMessage(event && event.data);
+      };
+    }
+  } catch (_) {}
+
+  window.addEventListener('storage', function(event) {
+    if (!event || event.key !== _OAUTH_EVENT_KEY || !event.newValue) return;
+    try {
+      handleSocialLinkMessage(JSON.parse(event.newValue));
+    } catch (_) {}
+  });
+
+  async function linkMySocial(provider, label, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch('/api/auth/social/' + encodeURIComponent(provider) + '/link-url?return=' + encodeURIComponent(window.location.pathname), {
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok || !data.url) {
+        showSettingToast(data.message || 'ไม่สามารถเริ่มการเชื่อมโยงได้', true);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      const w = 560, h = 680;
+      const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - w) / 2));
+      const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - h) / 2));
+      const popup = window.open(data.url, 'dpmpry_oauth_link', 'width=' + w + ',height=' + h + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes');
+      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+        showSettingToast('เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป กรุณาอนุญาต Pop-up', true);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      _myLinkPopup = popup;
+      stopMyLinkPoll();
+      _myLinkPoll = setInterval(function() {
+        if (!_myLinkPopup || _myLinkPopup.closed) {
+          stopMyLinkPoll();
+          _myLinkPopup = null;
+          if (btn) btn.disabled = false;
+          refreshMySocialAccounts();
+        }
+      }, 500);
+    } catch (_) {
+      showSettingToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', true);
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function unlinkMySocial(provider, label, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch('/api/auth/social/' + encodeURIComponent(provider) + '/unlink', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        showSettingToast(data.message || 'ยกเลิกการเชื่อมโยงไม่สำเร็จ', true);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      showSettingToast(data.message || ('ยกเลิกการเชื่อมโยง ' + label + ' แล้ว'));
+      refreshMySocialAccounts();
+    } catch (_) {
+      showSettingToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', true);
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  renderSocialLoginPreview(_lastSocialStatus);
+</script>
+<script src="/passkey-client.js"></script>
+<script>
+  function formatPasskeyMeta(item) {
+    const parts = [];
+    if (item.created_at) parts.push('เพิ่มเมื่อ ' + String(item.created_at).slice(0, 16));
+    if (item.last_used_at) parts.push('ใช้ล่าสุด ' + String(item.last_used_at).slice(0, 16));
+    if (item.matchesCurrentRp === false && item.rpId) parts.push('โดเมนอื่น: ' + item.rpId);
+    else if (item.rpId) parts.push(item.rpId);
+    return parts.join(' · ') || 'พร้อมใช้งาน';
+  }
+
+  function renderMyPasskeysList(items) {
+    const listEl = document.getElementById('settingPasskeysList');
+    if (!listEl) return;
+    const arr = Array.isArray(items) ? items : [];
+    listEl.textContent = '';
+    if (arr.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'small text-muted py-2';
+      empty.textContent = 'ยังไม่มี Passkey ในบัญชีของคุณ กดปุ่ม "เพิ่ม Passkey อุปกรณ์นี้" ด้านบนเพื่อผูก Face ID / ลายนิ้วมือ';
+      listEl.appendChild(empty);
+      return;
+    }
+    arr.forEach(function(item) {
+      const row = document.createElement('div');
+      row.className = 'passkey-my-row';
+
+      const main = document.createElement('div');
+      main.className = 'passkey-my-row-main';
+
+      const iconBox = document.createElement('span');
+      iconBox.className = 'passkey-my-icon';
+      iconBox.setAttribute('aria-hidden', 'true');
+      const ic = document.createElement('i');
+      ic.className = 'bi bi-person-bounding-box';
+      iconBox.appendChild(ic);
+
+      const info = document.createElement('div');
+      info.className = 'passkey-my-info';
+
+      const title = document.createElement('div');
+      title.className = 'passkey-my-title';
+      title.textContent = item.name || 'Passkey Device';
+
+      const meta = document.createElement('div');
+      meta.className = 'passkey-my-meta';
+      meta.textContent = formatPasskeyMeta(item);
+
+      info.appendChild(title);
+      info.appendChild(meta);
+      main.appendChild(iconBox);
+      main.appendChild(info);
+
+      const actions = document.createElement('div');
+      actions.className = 'passkey-my-actions';
+
+      const renameBtn = document.createElement('button');
+      renameBtn.type = 'button';
+      renameBtn.className = 'tb-btn tb-btn-ghost tb-btn-sm';
+      const rIc = document.createElement('i');
+      rIc.className = 'bi bi-pencil';
+      renameBtn.appendChild(rIc);
+      renameBtn.appendChild(document.createTextNode(' เปลี่ยนชื่อ'));
+      renameBtn.addEventListener('click', function() {
+        if (info.querySelector('.passkey-inline-rename')) return;
+        const editWrap = document.createElement('div');
+        editWrap.className = 'd-flex align-items-center gap-2 mt-2 passkey-inline-rename';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.maxLength = 60;
+        inp.className = 'form-control form-control-sm';
+        inp.style.maxWidth = '240px';
+        inp.value = item.name || '';
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'tb-btn tb-btn-primary tb-btn-sm';
+        saveBtn.textContent = 'บันทึกข้อมูล';
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'tb-btn tb-btn-ghost tb-btn-sm';
+        cancelBtn.textContent = 'ยกเลิก';
+        editWrap.appendChild(inp);
+        editWrap.appendChild(saveBtn);
+        editWrap.appendChild(cancelBtn);
+        info.appendChild(editWrap);
+        inp.focus();
+
+        cancelBtn.addEventListener('click', function() { editWrap.remove(); });
+        saveBtn.addEventListener('click', async function() {
+          const nextName = inp.value.trim();
+          if (!nextName || !window.DpmPasskey) return;
+          saveBtn.disabled = true;
+          try {
+            const res = await window.DpmPasskey.rename(item.id, nextName);
+            renderMyPasskeysList(res.passkeys);
+            showSettingToast(res.message || 'เปลี่ยนชื่อ Passkey แล้ว');
+            if (typeof window.__refreshProfilePasskeys === 'function') window.__refreshProfilePasskeys();
+          } catch (err) {
+            showSettingToast((err && err.message) ? err.message : 'เปลี่ยนชื่อ Passkey ไม่สำเร็จ', true);
+            saveBtn.disabled = false;
+          }
+        });
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'tb-btn tb-btn-danger tb-btn-sm';
+      const dIc = document.createElement('i');
+      dIc.className = 'bi bi-trash3';
+      delBtn.appendChild(dIc);
+      delBtn.appendChild(document.createTextNode(' ลบ'));
+      delBtn.addEventListener('click', async function() {
+        if (!confirm('ต้องการลบ Passkey "' + (item.name || 'Passkey') + '" ออกหรือไม่?')) return;
+        if (!window.DpmPasskey) return;
+        delBtn.disabled = true;
+        try {
+          const res = await window.DpmPasskey.remove(item.id);
+          renderMyPasskeysList(res.passkeys);
+          showSettingToast(res.message || 'ลบ Passkey แล้ว');
+          if (typeof window.__refreshProfilePasskeys === 'function') window.__refreshProfilePasskeys();
+        } catch (err) {
+          showSettingToast((err && err.message) ? err.message : 'ลบ Passkey ไม่สำเร็จ', true);
+          delBtn.disabled = false;
+        }
+      });
+
+      actions.appendChild(renameBtn);
+      actions.appendChild(delBtn);
+      row.appendChild(main);
+      row.appendChild(actions);
+      listEl.appendChild(row);
+    });
+  }
+
+  async function refreshMyPasskeys() {
+    if (!document.getElementById('myPasskeysPanel') || !window.DpmPasskey) return;
+    const hintEl = document.getElementById('settingPasskeySupportHint');
+    const addBtn = document.getElementById('settingPasskeyAddBtn');
+    if (!window.DpmPasskey.isSupported()) {
+      if (hintEl) {
+        hintEl.textContent = 'เบราว์เซอร์นี้ยังไม่รองรับ Passkey หรือไม่ได้เปิดผ่าน HTTPS';
+        hintEl.classList.remove('d-none');
+      }
+      if (addBtn) addBtn.disabled = true;
+    }
+    try {
+      const data = await window.DpmPasskey.list();
+      renderMyPasskeysList(data.passkeys);
+    } catch (_) {}
+  }
+  window.refreshMyPasskeys = refreshMyPasskeys;
+
+  async function addMyPasskey(btn) {
+    if (!window.DpmPasskey) return;
+    const nameInput = document.getElementById('settingPasskeyDeviceName');
+    const customName = (nameInput && nameInput.value.trim()) || window.DpmPasskey.suggestDeviceName();
+    const prevHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'กำลังยืนยัน Face ID / Passkey...';
+    }
+    try {
+      const res = await window.DpmPasskey.register(customName);
+      if (nameInput) nameInput.value = '';
+      renderMyPasskeysList(res.passkeys);
+      showSettingToast(res.message || 'ลงทะเบียน Passkey เรียบร้อยแล้ว');
+      if (typeof window.__refreshProfilePasskeys === 'function') window.__refreshProfilePasskeys();
+    } catch (err) {
+      showSettingToast((err && err.message) ? err.message : 'ไม่สามารถสร้าง Passkey ได้', true);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+      }
+    }
+  }
+
+  async function clearUserPasskeys(userId, username, btn) {
+    if (!confirm('ต้องการลบ Passkey ทั้งหมดของบัญชี @' + username + ' หรือไม่? ผู้ใช้จะต้องเพิ่ม Passkey ใหม่บนอุปกรณ์')) {
+      return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+      const headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      };
+      try {
+        const sid = sessionStorage.getItem('dpmpry_sid');
+        if (sid) headers['X-Session-Id'] = sid;
+      } catch (_) {}
+      const resp = await fetch('/api/settings/passkey/clear-user', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: headers,
+        body: JSON.stringify({ user_id: userId }),
+      });
+      const data = await resp.json().catch(function() { return {}; });
+      if (!resp.ok || !data.ok) {
+        showSettingToast(data.message || 'ล้าง Passkey ไม่สำเร็จ', true);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      const cell = document.getElementById('userPasskeyCell' + userId);
+      if (cell) {
+        cell.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'text-muted small';
+        span.textContent = 'ยังไม่ลงทะเบียน';
+        cell.appendChild(span);
+      }
+      showSettingToast(data.message || ('ล้าง Passkey ของ @' + username + ' แล้ว'));
+      refreshMyPasskeys();
+    } catch (_) {
+      showSettingToast('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้', true);
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', refreshMyPasskeys);
+  if (document.readyState !== 'loading') refreshMyPasskeys();
+</script>
+</body>
+</html>
