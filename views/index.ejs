@@ -572,7 +572,7 @@
             <div class="progress-meta">
                 <span class="progress-meta__label">
                     <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-                    <span>กำลังตรวจสอบสิทธิ์</span>
+                    <span>กำลังเข้าสู่ระบบหลัก EDMS</span>
                 </span>
                 <span class="progress-meta__pct" id="js-pct">0%</span>
             </div>
@@ -642,7 +642,7 @@
                 params.delete('vp');
             }
             const qs = params.toString();
-            const base = useMobile ? '/mobile' : '/desktop';
+            const base = useMobile ? '/m_core' : '/core';
             return qs ? (base + '?' + qs) : base;
         }
 

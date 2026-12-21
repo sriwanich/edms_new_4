@@ -115,12 +115,13 @@
 </head>
 <body class="edms-page">
 <%- include('partials/dashboard_header', {
-  pageTitle: 'ระบบสารบรรณอิเล็กทรอนิกส์',
+  pageTitle: 'ระบบย่อย: ระบบสารบรรณอิเล็กทรอนิกส์',
   pageIcon: 'bi-journal-text',
-  activeNav: 'edms'
+  activeNav: 'edms',
+  activeSubsystem: 'saraban'
 }) %>
 
-<main class="edms-shell-main" aria-label="ระบบสารบรรณอิเล็กทรอนิกส์ (EDMS)">
+<main class="edms-shell-main" aria-label="ระบบย่อยสารบรรณอิเล็กทรอนิกส์ ภายใต้ระบบหลัก EDMS">
   <script>
     window.__sarabanNativeFetch = window.__sarabanNativeFetch || (typeof window.fetch === 'function' ? window.fetch.bind(window) : undefined);
     window.__SARABAN_SSO_BOOTSTRAP__ = <%- typeof sarabanBootstrapJson !== 'undefined' ? sarabanBootstrapJson : 'null' %>;

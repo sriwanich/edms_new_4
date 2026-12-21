@@ -2,15 +2,17 @@ import { Router, Request, Response, NextFunction } from 'express';
 import fs from 'fs';
 import path from 'path';
 import express from 'express';
-import { createServer as createViteServer } from 'vite';
 import { store } from '../db/store.ts';
 import {
   appendDeviceQuery,
+  hasPermission,
   isEffectiveMobile,
   redirectIfWrongDevice,
   requireAuth,
 } from '../middleware/auth.ts';
-import { initSarabanSubApp } from '../saraban/server.ts';
+import { getActiveLoggedInUsersCount } from '../middleware/session.ts';
+import { getSarabanCoreSummary, getSarabanDbStatus, initSarabanSubApp } from '../saraban/server.ts';
+import { formatYMD, getBangkokNow } from '../utils/thai.ts';
 
 interface ViteManifestEntry {
   file?: string;
@@ -239,7 +241,7 @@ export async function createEdmsRouter({
             success: false,
             authenticated: false,
             loginUrl: '/login',
-            error: 'กรุณาเข้าสู่ระบบผ่านระบบหลัก (ปฏิทินนัดหมาย)',
+            error: 'กรุณาเข้าสู่ระบบผ่านระบบหลัก EDMS',
           });
           return;
         }
@@ -251,7 +253,85 @@ export async function createEdmsRouter({
     console.error('[Saraban] Failed to initialize Saraban sub-app:', err?.message || err);
   }
 
-  // Native Unified EDMS Shell (desktop: /edms, /saraban-system | mobile: /m_edms)
+  // Primary EDMS Core Portal Hub (desktop: /core, /edms-core | mobile: /m_core)
+  const renderEdmsCorePortal = (expectedDevice: 'desktop' | 'mobile') => async (req: Request, res: Response): Promise<void> => {
+    const startMs = Date.now();
+    const pairedPath = expectedDevice === 'desktop' ? '/m_core' : '/core';
+    if (redirectIfWrongDevice(req, res, expectedDevice, pairedPath)) return;
+
+    await store.ensureSynced().catch(() => undefined);
+    const data = store.getData();
+    const now = getBangkokNow();
+    const today = formatYMD(now);
+    const currentUser = res.locals.currentUser || null;
+    const canViewPrivate = Boolean(
+      currentUser && hasPermission(currentUser.role, 'view_private_live_board')
+    );
+
+    const activeEvents = (data.events || []).filter((ev: any) => {
+      if (ev.is_deleted) return false;
+      if (!canViewPrivate && Number(ev.is_private) === 1) return false;
+      return true;
+    });
+    const todayEventsCount = activeEvents.filter(
+      (ev: any) => ev.date === today && ev.status !== 'ยกเลิก' && ev.status !== 'เลื่อน'
+    ).length;
+    const upcomingEventsCount = activeEvents.filter(
+      (ev: any) => (ev.date || '') >= today && ev.status !== 'ยกเลิก' && ev.status !== 'เลื่อน'
+    ).length;
+
+    const sarabanSummary = currentUser
+      ? await getSarabanCoreSummary()
+      : {
+          inboxCount: 0,
+          unreadInboxCount: 0,
+          outboxCount: 0,
+          adminDocsCount: 0,
+          circularCount: 0,
+          internalCount: 0,
+          totalDocs: 0,
+          workflowCount: 0,
+          folderCount: 0,
+          mode: getSarabanDbStatus().mode,
+        };
+
+    const scheduleMysql = store.getMysqlStatus();
+    const sarabanDb = getSarabanDbStatus();
+    const recentChangelogs = [...(data.changelog || [])]
+      .sort((a: any, b: any) => String(b.created_at || b.date || '').localeCompare(String(a.created_at || a.date || '')))
+      .slice(0, 3);
+    const activeDutyRecords = [...(data.person_leaves || []), ...(data.person_travels || [])].filter(
+      (rec) => String(rec.end_datetime || '').slice(0, 10) >= today
+    );
+
+    res.render('edms_core', {
+      isMobile: expectedDevice === 'mobile',
+      coreStats: {
+        personnelCount: (data.responsible_persons || []).length,
+        departmentsCount: (data.department_options || []).length,
+        usersCount: (data.users || []).length,
+        onlineUsersCount: getActiveLoggedInUsersCount(),
+        dbMode: scheduleMysql.connected || sarabanDb.online ? 'unified_mysql' : 'local_json',
+        dbOnline: Boolean(scheduleMysql.connected || sarabanDb.online),
+        dbName: scheduleMysql.database || sarabanDb.database || 'local_store',
+        ssoEnabled: true,
+      },
+      sarabanSummary,
+      scheduleSummary: {
+        todayEventsCount,
+        upcomingEventsCount,
+        totalEventsCount: activeEvents.length,
+        dutyActiveCount: activeDutyRecords.length,
+      },
+      recentChangelogs,
+      generationTime: ((Date.now() - startMs) / 1000).toFixed(3),
+    });
+  };
+
+  router.get(['/core', '/edms-core'], renderEdmsCorePortal('desktop'));
+  router.get('/m_core', renderEdmsCorePortal('mobile'));
+
+  // Unified Shell hosting the Saraban Subsystem (desktop: /edms, /saraban-system | mobile: /m_edms)
   const renderUnifiedEdms = (expectedDevice: 'desktop' | 'mobile') => (req: Request, res: Response): void => {
     const startMs = Date.now();
     const pairedPath = expectedDevice === 'desktop' ? '/m_edms' : '/edms';
@@ -284,6 +364,7 @@ export async function createEdmsRouter({
   };
 
   if (useViteDev) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'custom',

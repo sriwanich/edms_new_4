@@ -1498,7 +1498,7 @@ app.get('/api/health', async (req, res) => {
 
   res.json({
     status: 'ok',
-    app: 'EDMS — ระบบสารบรรณ',
+    app: 'EDMS — ระบบย่อยสารบรรณ',
     version: await getLatestAppVersion(),
     uptime: Math.floor(process.uptime()),
     onlineUsers: getActiveLoggedInUsersCount(),
@@ -9747,7 +9747,7 @@ app.get('/api/auth/session', async (req, res) => {
     return res.status(401).json({
       authenticated: false,
       loginUrl: '/login',
-      error: 'กรุณาเข้าสู่ระบบผ่านระบบหลัก (ปฏิทินนัดหมาย)',
+      error: 'กรุณาเข้าสู่ระบบผ่านระบบหลัก EDMS',
     });
   }
 
@@ -9782,7 +9782,7 @@ app.get('/api/auth/session', async (req, res) => {
       browser,
       currentView: existingPresence?.currentView || 'overview',
       viewTitle: existingPresence?.viewTitle || 'ภาพรวมระบบ (Overview)',
-      activeDetails: existingPresence?.activeDetails || 'เชื่อมต่อผ่านบัญชีระบบปฏิทินนัดหมาย (SSO)',
+      activeDetails: existingPresence?.activeDetails || 'เชื่อมต่อผ่านบัญชีกลาง EDMS (SSO)',
       status: 'active',
       loginAt: existingPresence?.loginAt || now,
       lastActive: now,
@@ -15357,7 +15357,7 @@ app.get('/api/admin/backups', async (req, res) => {
 
   startScheduledReservationEngine();
   startAutomatedBackupEngine();
-  console.log('✅ [Saraban] EDMS sub-app initialized at /saraban');
+  console.log('✅ [Saraban] Subsystem initialized under EDMS Core at /saraban');
 }
 
 export function getSarabanDbStatus() {
@@ -15373,6 +15373,81 @@ export function getSarabanDbStatus() {
     lastError: sarabanMysqlLastError || null,
     mode: isMysqlOnline ? 'unified_mysql' : 'local_json',
   };
+}
+
+export async function getSarabanCoreSummary() {
+  const empty = {
+    inboxCount: 0,
+    unreadInboxCount: 0,
+    outboxCount: 0,
+    adminDocsCount: 0,
+    circularCount: 0,
+    internalCount: 0,
+    totalDocs: 0,
+    workflowCount: 0,
+    folderCount: 0,
+    mode: isMysqlOnline ? 'unified_mysql' : 'local_json',
+  };
+  try {
+    if (isMysqlOnline && pool) {
+      const safeCount = async (sql: string) => {
+        try {
+          const [rows]: any = await pool.query(sql);
+          return Number(rows?.[0]?.cnt ?? rows?.[0]?.count ?? 0) || 0;
+        } catch {
+          return 0;
+        }
+      };
+      const [inboxCount, unreadInboxCount, outboxCount, adminDocsCount, circularCount, internalCount, workflowCount, folderCount] =
+        await Promise.all([
+          safeCount('SELECT COUNT(*) AS cnt FROM inbox_documents'),
+          safeCount("SELECT COUNT(*) AS cnt FROM inbox_documents WHERE LOWER(COALESCE(status, '')) NOT IN ('completed', 'archived', 'done', 'ดำเนินการแล้ว', 'เสร็จสิ้น', 'จัดเก็บแล้ว')"),
+          safeCount('SELECT COUNT(*) AS cnt FROM outbox_documents'),
+          safeCount('SELECT COUNT(*) AS cnt FROM admin_documents'),
+          safeCount('SELECT COUNT(*) AS cnt FROM circular_documents'),
+          safeCount('SELECT COUNT(*) AS cnt FROM internal_documents'),
+          safeCount('SELECT COUNT(*) AS cnt FROM workflow_instances'),
+          safeCount('SELECT COUNT(*) AS cnt FROM folders'),
+        ]);
+      return {
+        inboxCount,
+        unreadInboxCount,
+        outboxCount,
+        adminDocsCount,
+        circularCount,
+        internalCount,
+        totalDocs: inboxCount + outboxCount + adminDocsCount + circularCount + internalCount,
+        workflowCount,
+        folderCount,
+        mode: 'unified_mysql',
+      };
+    }
+
+    const db: any = typeof localDb !== 'undefined' && localDb ? localDb : {};
+    const inboxArr = Array.isArray(db.inbox_documents) ? db.inbox_documents : [];
+    const outboxArr = Array.isArray(db.outbox_documents) ? db.outbox_documents : [];
+    const adminArr = Array.isArray(db.admin_documents) ? db.admin_documents : [];
+    const circularArr = Array.isArray(db.circular_documents) ? db.circular_documents : [];
+    const internalArr = Array.isArray(db.internal_documents) ? db.internal_documents : [];
+    const wfArr = Array.isArray(db.workflow_instances) ? db.workflow_instances : [];
+    const folderArr = Array.isArray(db.folders) ? db.folders : [];
+    const doneSet = new Set(['completed', 'archived', 'done', 'ดำเนินการแล้ว', 'เสร็จสิ้น', 'จัดเก็บแล้ว']);
+    const unreadInboxCount = inboxArr.filter((d: any) => !doneSet.has(String(d?.status || '').trim().toLowerCase())).length;
+    return {
+      inboxCount: inboxArr.length,
+      unreadInboxCount,
+      outboxCount: outboxArr.length,
+      adminDocsCount: adminArr.length,
+      circularCount: circularArr.length,
+      internalCount: internalArr.length,
+      totalDocs: inboxArr.length + outboxArr.length + adminArr.length + circularArr.length + internalArr.length,
+      workflowCount: wfArr.length,
+      folderCount: folderArr.length,
+      mode: 'local_json',
+    };
+  } catch {
+    return empty;
+  }
 }
 
 export { app as sarabanApp };

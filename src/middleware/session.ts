@@ -376,8 +376,11 @@ export function describeRouteActivity(rawPath: string): { label: string; action:
   if (p.includes('changelog')) {
     return { label: 'Changelog', action: 'ดูหรือบันทึกประวัติการอัปเดตระบบ', icon: 'bi-git' };
   }
+  if (p === '/core' || p === '/m_core' || p === '/edms-core') {
+    return { label: 'ศูนย์กลางระบบ EDMS (Core)', action: 'ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS', icon: 'bi-grid-1x2-fill' };
+  }
   if (p.startsWith('/saraban') || p === '/edms' || p === '/m_edms' || p === '/saraban-system') {
-    return { label: 'ระบบสารบรรณ (EDMS)', action: 'ใช้งานระบบสารบรรณอิเล็กทรอนิกส์', icon: 'bi-journal-text' };
+    return { label: 'ระบบย่อย: ระบบสารบรรณ', action: 'ใช้งานระบบย่อยสารบรรณอิเล็กทรอนิกส์', icon: 'bi-journal-text' };
   }
   if (p.includes('login')) {
     return { label: 'หน้าเข้าสู่ระบบ', action: 'กำลังเข้าสู่ระบบ', icon: 'bi-box-arrow-in-right' };

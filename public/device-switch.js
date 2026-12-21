@@ -6,6 +6,7 @@
   var BREAKPOINT = 900;
 
   var PAIRS = [
+    { d: '/core', m: '/m_core', aliases: ['/core', '/edms-core', '/m_core'] },
     { d: '/desktop', m: '/mobile', aliases: ['/desktop', '/index_desktop.php', '/mobile', '/index_mobile.php'] },
     { d: '/dashboard', m: '/m_dashboard', aliases: ['/dashboard', '/dashboard.php', '/m_dashboard', '/dashboard_mobile.php'] },
     { d: '/manage', m: '/m_manage', aliases: ['/manage', '/manage.php', '/m_manage', '/manage_mobile.php'] },

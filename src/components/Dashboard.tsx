@@ -1412,7 +1412,7 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
                    {headerOrgName || orgName}
                  </div>
                  <div className="text-[11px] text-[var(--text-muted)] truncate leading-tight">
-                   โมดูลระบบสารบรรณ (EDMS)
+                   ระบบย่อยสารบรรณ · EDMS
                  </div>
                </div>
             </a>
@@ -1545,7 +1545,7 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
              <div className="flex items-center gap-2 text-sm min-w-0 overflow-hidden">
                <span className="text-[var(--text-secondary)] truncate hidden sm:inline">
                  {isIntegratedShell
-                   ? 'ระบบสารบรรณ'
+                   ? 'ระบบย่อย · สารบรรณ'
                    : (currentUser?.role === 'admin'
                      ? (headerOrgName || orgName || 'ส่วนกลาง')
                      : (currentUser?.department || 'ฝ่ายงาน'))
@@ -1565,24 +1565,12 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
            <div className="flex items-center gap-2 sm:gap-3 relative shrink-0">
              {!isIntegratedShell && (
                <>
-                 <nav aria-label="สลับโมดูลระบบ" className="hidden xl:inline-flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border-light)] bg-[var(--bg-elevated)]">
+                 <nav aria-label="สลับระบบภายใต้ EDMS Core" className="hidden xl:inline-flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border-light)] bg-[var(--bg-elevated)]">
                    <a
-                     href="/desktop"
+                     href="/core"
                      className="px-2.5 h-7 inline-flex items-center rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors whitespace-nowrap"
                    >
-                     หน้าแรก
-                   </a>
-                   <a
-                     href="/dashboard"
-                     className="px-2.5 h-7 inline-flex items-center rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors whitespace-nowrap"
-                   >
-                     แดชบอร์ด
-                   </a>
-                   <a
-                     href="/manage"
-                     className="px-2.5 h-7 inline-flex items-center rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors whitespace-nowrap"
-                   >
-                     จัดการวาระงาน
+                     ศูนย์กลาง EDMS
                    </a>
                    <span
                      aria-current="page"
@@ -1590,13 +1578,19 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
                    >
                      ระบบสารบรรณ
                    </span>
+                   <a
+                     href="/desktop"
+                     className="px-2.5 h-7 inline-flex items-center rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors whitespace-nowrap"
+                   >
+                     ปฏิทินและนัดหมาย
+                   </a>
                  </nav>
                  <a
-                   href="/desktop"
+                   href="/core"
                    className="inline-flex xl:hidden items-center gap-1.5 h-8 px-2.5 rounded-md border border-[var(--border-light)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs font-medium transition-colors whitespace-nowrap"
-                   title="ไปยังระบบย่อยปฏิทินและนัดหมาย (EDMS)"
+                   title="กลับศูนย์กลางระบบหลัก EDMS Core"
                  >
-                   <span>ปฏิทินนัดหมาย</span>
+                   <span>ศูนย์กลาง EDMS</span>
                  </a>
                  <div className="flex bg-[var(--bg-elevated)] rounded-lg p-0.5 border border-[var(--border-light)]">
                    <button

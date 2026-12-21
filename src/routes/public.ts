@@ -285,6 +285,7 @@ router.get('/robots.txt', (_req: Request, res: Response) => {
   const lines = [
     'User-agent: *',
     'Allow: /',
+    'Allow: /core',
     'Allow: /desktop',
     'Allow: /mobile',
     'Allow: /calendar',
@@ -326,6 +327,7 @@ router.get('/sitemap.xml', (_req: Request, res: Response) => {
   const today = formatYMD(getBangkokNow());
   const urls: Array<{ path: string; changefreq: string; priority: string }> = [
     { path: '/', changefreq: 'daily', priority: '1.0' },
+    { path: '/core', changefreq: 'daily', priority: '1.0' },
     { path: '/desktop', changefreq: 'hourly', priority: '0.9' },
     { path: '/mobile', changefreq: 'hourly', priority: '0.9' },
     { path: '/calendar', changefreq: 'daily', priority: '0.8' },
@@ -348,8 +350,8 @@ router.get('/sitemap.xml', (_req: Request, res: Response) => {
   res.type('application/xml; charset=utf-8').send(xml + '\n');
 });
 
-// Splash / entry router
-router.get(['/', '/index', '/index.php'], enforceLoggedInPermission('page_home'), (req: Request, res: Response) => {
+// Splash / entry router (routes into EDMS Core portal)
+router.get(['/', '/index', '/index.php'], (req: Request, res: Response) => {
   res.render('index', {
     versionText: 'v' + store.getLatestVersion(),
     isMobile: isMobileOrTablet(req),

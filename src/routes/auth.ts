@@ -145,8 +145,8 @@ function getClientIp(req: Request): string {
   return getNormalizedClientIp(req);
 }
 
-function getLandingRouteForRole(role: UserRole | undefined, mobile: boolean): string {
-  return getFirstAllowedRouteForRole(role, mobile) || (mobile ? '/mobile' : '/desktop');
+function getLandingRouteForRole(_role: UserRole | undefined, mobile: boolean): string {
+  return mobile ? '/m_core' : '/core';
 }
 
 function sanitizeInternalRedirect(target: unknown): string | null {

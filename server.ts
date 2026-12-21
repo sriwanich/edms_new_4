@@ -101,7 +101,18 @@ async function bootstrapServer() {
       ok: true,
       platform: {
         name: 'Electronic Document Management System (EDMS)',
-        nameThai: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์',
+        nameThai: 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)',
+        role: 'core',
+        mountedAt: '/core',
+        coreServices: [
+          'unified-sso-auth',
+          'rbac-permissions',
+          'organization-directory',
+          'audit-trail',
+          'backup-restore',
+          'api-management',
+          'smart-update-engine',
+        ],
         databaseEnvPrefix: 'MYSQL_*',
         database: scheduleMysql.database || sarabanDb.database,
         host: scheduleMysql.host || sarabanDb.host,
@@ -111,16 +122,11 @@ async function bootstrapServer() {
         mode: sarabanDb.online || scheduleMysql.connected ? 'unified_mysql' : 'local_json',
       },
       subsystems: {
-        schedule: {
-          name: 'ระบบปฏิทินและนัดหมาย',
-          mountedAt: '/',
-          databaseEnvPrefix: 'MYSQL_*',
-          database: scheduleMysql.database || sarabanDb.database,
-          online: scheduleMysql.connected,
-        },
         saraban: {
-          name: 'ระบบสารบรรณ',
+          name: 'ระบบสารบรรณอิเล็กทรอนิกส์',
+          role: 'subsystem',
           mountedAt: '/edms',
+          mobileMountedAt: '/m_edms',
           apiPrefix: '/saraban/api/*',
           databaseEnvPrefix: 'MYSQL_*',
           database: sarabanDb.database,
@@ -130,6 +136,16 @@ async function bootstrapServer() {
           online: sarabanDb.online,
           mode: sarabanDb.mode,
           usersOverlayTable: 'saraban_users',
+        },
+        schedule: {
+          name: 'ระบบปฏิทินและนัดหมาย',
+          role: 'subsystem',
+          mountedAt: '/desktop',
+          mobileMountedAt: '/mobile',
+          apiPrefix: '/api/*',
+          databaseEnvPrefix: 'MYSQL_*',
+          database: scheduleMysql.database || sarabanDb.database,
+          online: scheduleMysql.connected,
         },
       },
     });
@@ -172,7 +188,7 @@ async function bootstrapServer() {
     res.status(err?.status || 500).send(
       `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>เกิดข้อผิดพลาด</title></head>` +
       `<body style="font-family:'Anuphan',sans-serif;background:#fafafa;color:#0a0a0a;padding:40px;text-align:center;">` +
-      `<h2>เกิดข้อผิดพลาดภายในระบบ</h2><p><a href="/desktop">กลับหน้าแรก</a></p></body></html>`
+      `<h2>เกิดข้อผิดพลาดภายในระบบ</h2><p><a href="/core">กลับศูนย์กลางระบบ EDMS</a></p></body></html>`
     );
   });
 
@@ -185,11 +201,11 @@ async function bootstrapServer() {
   }, 30_000).unref?.();
 
   const server = app.listen(PORT, HOST, () => {
-    console.log(`✅ Electronic Document Management System (EDMS) running on http://${HOST}:${PORT}`);
+    console.log(`✅ Electronic Document Management System (EDMS Core) running on http://${HOST}:${PORT}`);
     console.log(`   ├─ Database (Unified MySQL)   : ${process.env.MYSQL_DATABASE || 'local_store'} (${process.env.MYSQL_HOST || 'not configured'})`);
-    console.log(`   ├─ Subsystem: Schedule        : http://${HOST}:${PORT}/desktop`);
-    console.log(`   ├─ Subsystem: Saraban Portal  : http://${HOST}:${PORT}/saraban/`);
-    console.log(`   └─ Subsystem: Saraban API     : http://${HOST}:${PORT}/saraban/api/*`);
+    console.log(`   ├─ EDMS Core Portal           : http://${HOST}:${PORT}/core`);
+    console.log(`   ├─ Subsystem: Saraban         : http://${HOST}:${PORT}/edms`);
+    console.log(`   └─ Subsystem: Schedule        : http://${HOST}:${PORT}/desktop`);
   });
 
   const gracefulShutdown = () => {

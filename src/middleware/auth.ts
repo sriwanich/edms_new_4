@@ -50,6 +50,12 @@ export function isEffectiveMobile(req: Request): boolean {
 
 const PAIRED_ROUTE_MAP: Array<{ desktop: string[]; mobile: string[]; dPath: string; mPath: string }> = [
   {
+    desktop: ['/core', '/edms-core'],
+    mobile: ['/m_core'],
+    dPath: '/core',
+    mPath: '/m_core',
+  },
+  {
     desktop: ['/desktop', '/index_desktop.php'],
     mobile: ['/mobile', '/index_mobile.php'],
     dPath: '/desktop',

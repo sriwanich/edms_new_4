@@ -162,8 +162,16 @@ function resolveLatestChangelogVersion(changelog?: ChangelogEntry[]): string {
   }
   return '3.8.1';
 }
-const __storeFilename = fileURLToPath(import.meta.url);
-const __storeDirname = path.dirname(__storeFilename);
+const __storeDirname = (() => {
+  try {
+    if (typeof __dirname === 'string' && __dirname) return __dirname;
+  } catch {}
+  try {
+    const metaUrl = import.meta?.url;
+    if (metaUrl) return path.dirname(fileURLToPath(metaUrl));
+  } catch {}
+  return process.cwd();
+})();
 const APP_ROOT = fs.existsSync(path.join(process.cwd(), 'views'))
   ? process.cwd()
   : fs.existsSync(path.join(__storeDirname, 'views'))

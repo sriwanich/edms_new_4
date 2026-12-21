@@ -511,25 +511,76 @@ body.mobile-drawer-open .mobile-drawer-panel {
   <!-- Drawer Body -->
   <div class="m-drawer-body">
     <% if (_u) { %>
-    <!-- Group 1: งานหลัก & วาระงาน -->
-    <% const _mHasMainGroup = _canPage('page_home') || _can('view_dashboard') || _can('view_manage_events') || _can('view_old_events') || _can('manage_trash'); %>
-    <% if (_mHasMainGroup) { %>
+    <!-- Group 0: ศูนย์กลางแพลตฟอร์ม EDMS Core -->
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>งานหลัก &amp; วาระงาน</span>
-        <i class="bi bi-calendar-event"></i>
+        <span>ศูนย์กลางระบบ (EDMS Core)</span>
+        <i class="bi bi-cpu-fill"></i>
+      </div>
+      <a href="/m_core" class="m-menu-item <%= _active === 'core' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-grid-1x2-fill"></i></span>
+        <span class="m-menu-text">ศูนย์กลางระบบ EDMS</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+    </div>
+
+    <!-- Group 1: ระบบย่อยที่ 1 — ระบบสารบรรณอิเล็กทรอนิกส์ -->
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>ระบบย่อย 1 · สารบรรณอิเล็กทรอนิกส์</span>
+        <i class="bi bi-journal-text"></i>
+      </div>
+      <a href="/m_edms" class="m-menu-item <%= _active === 'edms' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-journal-text"></i></span>
+        <span class="m-menu-text">เปิดระบบสารบรรณ (ภาพรวม)</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_edms?tab=inbox" class="m-menu-item">
+        <span class="m-menu-icon blue"><i class="bi bi-inbox-fill"></i></span>
+        <span class="m-menu-text">ทะเบียนหนังสือรับ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_edms?tab=outbox" class="m-menu-item">
+        <span class="m-menu-icon teal"><i class="bi bi-send-fill"></i></span>
+        <span class="m-menu-text">ทะเบียนหนังสือส่ง</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_edms?tab=admin_docs" class="m-menu-item">
+        <span class="m-menu-icon amber"><i class="bi bi-file-earmark-ruled"></i></span>
+        <span class="m-menu-text">งานธุรการ (คำสั่ง / ประกาศ)</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_edms?tab=folders" class="m-menu-item">
+        <span class="m-menu-icon purple"><i class="bi bi-folder2-open"></i></span>
+        <span class="m-menu-text">แฟ้มเอกสารดิจิทัล</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+    </div>
+
+    <!-- Group 2: ระบบย่อยที่ 2 — ระบบปฏิทินและนัดหมาย -->
+    <%
+      const _mHasScheduleGroup =
+        _canPage('page_home') || _can('view_dashboard') || _can('view_manage_events') ||
+        _can('view_old_events') || _canPage('page_duty_status') || _can('manage_trash') ||
+        _canPage('page_shows') || _canPage('page_calendar') || _canPage('page_cards') || _canViewAnyReport;
+    %>
+    <% if (_mHasScheduleGroup) { %>
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>ระบบย่อย 2 · ปฏิทินและนัดหมาย</span>
+        <i class="bi bi-calendar3"></i>
       </div>
       <% if (_canPage('page_home')) { %>
       <a href="/mobile" class="m-menu-item <%= _active === 'home' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon blue"><i class="bi bi-house-door-fill"></i></span>
-        <span class="m-menu-text">หน้าแรก</span>
+        <span class="m-menu-icon blue"><i class="bi bi-calendar-week"></i></span>
+        <span class="m-menu-text">ตารางวาระงานปัจจุบัน</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
       <% if (_can('view_dashboard')) { %>
       <a href="/m_dashboard" class="m-menu-item <%= _active === 'dashboard' ? 'active-menu' : '' %>">
         <span class="m-menu-icon teal"><i class="bi bi-speedometer2"></i></span>
-        <span class="m-menu-text">แดชบอร์ดระบบ</span>
+        <span class="m-menu-text">แดชบอร์ดวาระงาน</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
@@ -540,47 +591,10 @@ body.mobile-drawer-open .mobile-drawer-panel {
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
-      <% if (_can('view_old_events')) { %>
-      <a href="/m_old_events" class="m-menu-item <%= _active === 'old_events' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon amber"><i class="bi bi-clock-history"></i></span>
-        <span class="m-menu-text">วาระงานที่ผ่านมา</span>
-        <i class="bi bi-chevron-right m-menu-arrow"></i>
-      </a>
-      <% } %>
-      <a href="/m_edms" class="m-menu-item <%= _active === 'edms' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon indigo"><i class="bi bi-journal-text"></i></span>
-        <span class="m-menu-text">ระบบสารบรรณ</span>
-        <i class="bi bi-chevron-right m-menu-arrow"></i>
-      </a>
-      <% if (_can('manage_trash')) { %>
-      <a href="/trash" class="m-menu-item <%= _active === 'trash' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon rose"><i class="bi bi-trash3-fill"></i></span>
-        <span class="m-menu-text">ถังขยะ<% if (typeof trashedEventsCount !== 'undefined' && trashedEventsCount > 0) { %> <span class="badge bg-danger rounded-pill ms-1" style="font-size:.66rem"><%= trashedEventsCount %></span><% } %></span>
-        <i class="bi bi-chevron-right m-menu-arrow"></i>
-      </a>
-      <% } %>
-    </div>
-    <% } %>
-
-    <!-- Group 2: มุมมอง & หน้าจอแสดงผล -->
-    <% const _mHasViewsGroup = _canPage('page_shows') || _canPage('page_calendar') || _canPage('page_cards'); %>
-    <% if (_mHasViewsGroup) { %>
-    <div class="m-menu-group">
-      <div class="m-menu-group-title">
-        <span>มุมมอง &amp; แสดงผล</span>
-        <i class="bi bi-display"></i>
-      </div>
-      <% if (_canPage('page_shows')) { %>
-      <a href="<%= _liveBoardHref %>" class="m-menu-item <%= _active === 'shows' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon green"><i class="bi bi-tv"></i></span>
-        <span class="m-menu-text">หน้าจอแสดงผล</span>
-        <i class="bi bi-chevron-right m-menu-arrow"></i>
-      </a>
-      <% } %>
       <% if (_canPage('page_calendar')) { %>
       <a href="/calendar" class="m-menu-item <%= _active === 'calendar' ? 'active-menu' : '' %>">
         <span class="m-menu-icon teal"><i class="bi bi-calendar3"></i></span>
-        <span class="m-menu-text">มุมมองปฏิทิน</span>
+        <span class="m-menu-text">มุมมองปฏิทินรายเดือน</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
@@ -591,52 +605,31 @@ body.mobile-drawer-open .mobile-drawer-panel {
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
-    </div>
-    <% } %>
-
-    <!-- Group 3: รายงาน -->
-    <% if (_canViewAnyReport) { %>
-    <div class="m-menu-group">
-      <div class="m-menu-group-title">
-        <span>รายงาน</span>
-        <i class="bi bi-file-earmark-text"></i>
-      </div>
+      <% if (_canPage('page_shows')) { %>
+      <a href="<%= _liveBoardHref %>" class="m-menu-item <%= _active === 'shows' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon green"><i class="bi bi-tv"></i></span>
+        <span class="m-menu-text">หน้าจอแสดงผล (Live Board)</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
       <% if (_canViewStdReport) { %>
       <a href="/report" class="m-menu-item <%= _active === 'report' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon indigo"><i class="bi bi-file-earmark-text-fill"></i></span>
-        <span class="m-menu-text">พิมพ์วาระงาน</span>
+        <span class="m-menu-icon indigo"><i class="bi bi-printer-fill"></i></span>
+        <span class="m-menu-text">พิมพ์วาระงาน (A4)</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
       <% if (_canViewCompactReport) { %>
       <a href="/report?format=compact" class="m-menu-item <%= _active === 'report' ? 'active-menu' : '' %>">
         <span class="m-menu-icon teal"><i class="bi bi-table"></i></span>
-        <span class="m-menu-text">พิมพ์วาระงาน</span>
+        <span class="m-menu-text">พิมพ์วาระงาน (ย่อ 7 วัน)</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
-    </div>
-    <% } %>
-
-    <!-- Group 4: บุคลากร & ผู้ใช้งาน -->
-    <% const _mHasPeopleUsers = _canPage('page_persons') || _canPage('page_positions') || _canPage('page_duty_status') || _canPage('page_users') || _canPage('page_permissions') || _can('view_online_users'); %>
-    <% if (_mHasPeopleUsers) { %>
-    <div class="m-menu-group">
-      <div class="m-menu-group-title">
-        <span>บุคลากร &amp; ผู้ใช้งาน</span>
-        <i class="bi bi-people-fill"></i>
-      </div>
-      <% if (_canPage('page_persons')) { %>
-      <a href="/persons" class="m-menu-item <%= _active === 'persons' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon blue"><i class="bi bi-person-badge-fill"></i></span>
-        <span class="m-menu-text">ข้อมูลบุคลากร</span>
-        <i class="bi bi-chevron-right m-menu-arrow"></i>
-      </a>
-      <% } %>
-      <% if (_canPage('page_positions')) { %>
-      <a href="/positions" class="m-menu-item <%= _active === 'positions' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon purple"><i class="bi bi-briefcase-fill"></i></span>
-        <span class="m-menu-text">ข้อมูลตำแหน่ง</span>
+      <% if (_can('view_old_events')) { %>
+      <a href="/m_old_events" class="m-menu-item <%= _active === 'old_events' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon amber"><i class="bi bi-clock-history"></i></span>
+        <span class="m-menu-text">วาระงานที่ผ่านมา</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
@@ -647,45 +640,24 @@ body.mobile-drawer-open .mobile-drawer-panel {
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
-      <% if (_canPage('page_users')) { %>
-      <a href="/m_setting" class="m-menu-item <%= _active === 'setting' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon blue"><i class="bi bi-person-gear"></i></span>
-        <span class="m-menu-text">จัดการผู้ใช้งาน</span>
-        <i class="bi bi-chevron-right m-menu-arrow"></i>
-      </a>
-      <% } %>
-      <% if (_canPage('page_permissions')) { %>
-      <a href="/m_permissions" class="m-menu-item <%= _active === 'permissions' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon rose"><i class="bi bi-shield-check"></i></span>
-        <span class="m-menu-text">กำหนดสิทธิ์ผู้ใช้งาน</span>
-        <i class="bi bi-chevron-right m-menu-arrow"></i>
-      </a>
-      <% } %>
-      <% if (_can('view_online_users')) { %>
-      <a href="/online-users" class="m-menu-item <%= _active === 'online_users' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon teal"><i class="bi bi-broadcast"></i></span>
-        <span class="m-menu-text">ผู้ใช้ออนไลน์ในระบบ</span>
+      <% if (_can('manage_trash')) { %>
+      <a href="/trash" class="m-menu-item <%= _active === 'trash' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon rose"><i class="bi bi-trash3-fill"></i></span>
+        <span class="m-menu-text">ถังขยะวาระงาน<% if (typeof trashedEventsCount !== 'undefined' && trashedEventsCount > 0) { %> <span class="badge bg-danger rounded-pill ms-1" style="font-size:.66rem"><%= trashedEventsCount %></span><% } %></span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
     </div>
     <% } %>
 
-    <!-- Group 5: ข้อมูลหลัก -->
-    <% const _mHasMasterData = _canPage('page_departments') || _canPage('page_chairman') || _canPage('page_dress') || _canPage('page_ceremonial_teams') || _canPage('page_categories'); %>
-    <% if (_mHasMasterData) { %>
+    <!-- Group 3: ตัวเลือกข้อมูลระบบย่อยปฏิทิน -->
+    <% const _mHasScheduleMaster = _canPage('page_chairman') || _canPage('page_dress') || _canPage('page_ceremonial_teams') || _canPage('page_categories'); %>
+    <% if (_mHasScheduleMaster) { %>
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>ข้อมูลหลัก</span>
-        <i class="bi bi-database-fill-gear"></i>
+        <span>ข้อมูลพื้นฐานวาระงาน (ปฏิทิน)</span>
+        <i class="bi bi-tags"></i>
       </div>
-      <% if (_canPage('page_departments')) { %>
-      <a href="/departments" class="m-menu-item <%= _active === 'departments' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon indigo"><i class="bi bi-building-fill"></i></span>
-        <span class="m-menu-text">ข้อมูลหน่วยงาน</span>
-        <i class="bi bi-chevron-right m-menu-arrow"></i>
-      </a>
-      <% } %>
       <% if (_canPage('page_chairman')) { %>
       <a href="/chairman" class="m-menu-item <%= _active === 'chairman' ? 'active-menu' : '' %>">
         <span class="m-menu-icon teal"><i class="bi bi-person-square"></i></span>
@@ -717,7 +689,60 @@ body.mobile-drawer-open .mobile-drawer-panel {
     </div>
     <% } %>
 
-    <!-- Group 6: ระบบ & การเชื่อมต่อ -->
+    <!-- Group 4: องค์กร บุคลากร & ผู้ใช้งานกลาง (EDMS Core) -->
+    <% const _mHasPeopleUsers = _canPage('page_persons') || _canPage('page_positions') || _canPage('page_departments') || _canPage('page_users') || _canPage('page_permissions') || _can('view_online_users'); %>
+    <% if (_mHasPeopleUsers) { %>
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>องค์กร บุคลากร &amp; ผู้ใช้งาน (Core)</span>
+        <i class="bi bi-people-fill"></i>
+      </div>
+      <% if (_canPage('page_persons')) { %>
+      <a href="/persons" class="m-menu-item <%= _active === 'persons' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon blue"><i class="bi bi-person-badge-fill"></i></span>
+        <span class="m-menu-text">ข้อมูลบุคลากร</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_positions')) { %>
+      <a href="/positions" class="m-menu-item <%= _active === 'positions' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon purple"><i class="bi bi-briefcase-fill"></i></span>
+        <span class="m-menu-text">ข้อมูลตำแหน่ง</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_departments')) { %>
+      <a href="/departments" class="m-menu-item <%= _active === 'departments' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-building-fill"></i></span>
+        <span class="m-menu-text">ข้อมูลหน่วยงาน (Core)</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_users')) { %>
+      <a href="/m_setting" class="m-menu-item <%= _active === 'setting' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon blue"><i class="bi bi-person-gear"></i></span>
+        <span class="m-menu-text">จัดการผู้ใช้งาน (SSO)</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_canPage('page_permissions')) { %>
+      <a href="/m_permissions" class="m-menu-item <%= _active === 'permissions' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon rose"><i class="bi bi-shield-check"></i></span>
+        <span class="m-menu-text">กำหนดสิทธิ์ผู้ใช้งาน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+      <% if (_can('view_online_users')) { %>
+      <a href="/online-users" class="m-menu-item <%= _active === 'online_users' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon teal"><i class="bi bi-broadcast"></i></span>
+        <span class="m-menu-text">ผู้ใช้ออนไลน์ในระบบ</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <% } %>
+    </div>
+    <% } %>
+
+    <!-- Group 5: ระบบกลาง & ความปลอดภัย (EDMS Core) -->
     <%
       const _mCanSysSettings = _canPage('page_system_settings') && (_can('manage_system_settings') || _can('manage_legal_documents') || _can('manage_fail2ban') || _can('manage_system_totp'));
       const _mHasSystemGroup = _mCanSysSettings || _can('manage_integrations') || _can('manage_api_keys') || _can('view_audit_log') || _can('inspect_duplicate_files') || _can('backup_system') || (_isAdmin && _can('manage_smart_updates')) || _can('manage_changelog') || _canPage('page_changelogs') || _canPage('page_manual');
@@ -725,20 +750,20 @@ body.mobile-drawer-open .mobile-drawer-panel {
     <% if (_mHasSystemGroup) { %>
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>ระบบ &amp; การเชื่อมต่อ</span>
+        <span>ระบบกลาง &amp; ความปลอดภัย (Core)</span>
         <i class="bi bi-sliders"></i>
       </div>
       <% if (_mCanSysSettings) { %>
       <a href="/m_system_settings" class="m-menu-item <%= _active === 'system_settings' ? 'active-menu' : '' %>">
         <span class="m-menu-icon indigo"><i class="bi bi-gear-fill"></i></span>
-        <span class="m-menu-text">ตั้งค่าระบบ</span>
+        <span class="m-menu-text">ตั้งค่าระบบกลาง</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
       <% if (_can('manage_integrations')) { %>
       <a href="/integrations" class="m-menu-item <%= _active === 'integrations' ? 'active-menu' : '' %>">
         <span class="m-menu-icon teal"><i class="bi bi-broadcast-pin"></i></span>
-        <span class="m-menu-text">การเชื่อมต่อ</span>
+        <span class="m-menu-text">การเชื่อมต่อภายนอก</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
@@ -752,7 +777,7 @@ body.mobile-drawer-open .mobile-drawer-panel {
       <% if (_can('view_audit_log')) { %>
       <a href="/m_audit" class="m-menu-item <%= _active === 'audit' ? 'active-menu' : '' %>">
         <span class="m-menu-icon indigo"><i class="bi bi-journal-check"></i></span>
-        <span class="m-menu-text">ประวัติระบบ</span>
+        <span class="m-menu-text">ประวัติระบบ (Audit)</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <% } %>
@@ -801,7 +826,7 @@ body.mobile-drawer-open .mobile-drawer-panel {
     </div>
     <% } %>
 
-    <!-- Group 7: บัญชีและระบบ -->
+    <!-- Group 6: บัญชีและระบบ -->
     <div class="m-menu-group" style="margin-top:auto;">
       <div class="m-menu-group-title">
         <span>ระบบ &amp; บัญชีผู้ใช้</span>
@@ -835,17 +860,32 @@ body.mobile-drawer-open .mobile-drawer-panel {
     <!-- Public / Guest Menu -->
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>มุมมอง &amp; ปฏิทิน</span>
-        <i class="bi bi-calendar-event"></i>
+        <span>EDMS Core &amp; ปฏิทินสาธารณะ</span>
+        <i class="bi bi-grid-1x2-fill"></i>
       </div>
+      <a href="/m_core" class="m-menu-item <%= _active === 'core' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon indigo"><i class="bi bi-grid-1x2-fill"></i></span>
+        <span class="m-menu-text">ศูนย์กลางระบบ EDMS</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
       <a href="/mobile" class="m-menu-item <%= _active === 'home' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon blue"><i class="bi bi-house-door-fill"></i></span>
-        <span class="m-menu-text">หน้าแรก</span>
+        <span class="m-menu-icon blue"><i class="bi bi-calendar-week"></i></span>
+        <span class="m-menu-text">ระบบย่อย: ปฏิทินนัดหมาย</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <a href="/calendar" class="m-menu-item <%= _active === 'calendar' ? 'active-menu' : '' %>">
         <span class="m-menu-icon teal"><i class="bi bi-calendar3"></i></span>
         <span class="m-menu-text">มุมมองปฏิทิน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/cards" class="m-menu-item <%= _active === 'cards' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon purple"><i class="bi bi-grid-3x3-gap"></i></span>
+        <span class="m-menu-text">มุมมองการ์ด</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/shows" class="m-menu-item <%= _active === 'shows' ? 'active-menu' : '' %>">
+        <span class="m-menu-icon green"><i class="bi bi-tv"></i></span>
+        <span class="m-menu-text">หน้าจอแสดงผล</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <a href="/manual" class="m-menu-item <%= _active === 'manual' ? 'active-menu' : '' %>">
@@ -872,7 +912,7 @@ body.mobile-drawer-open .mobile-drawer-panel {
       </button>
       <a href="/login" class="m-menu-item">
         <span class="m-menu-icon blue"><i class="bi bi-box-arrow-in-right"></i></span>
-        <span class="m-menu-text">เข้าสู่ระบบ</span>
+        <span class="m-menu-text">เข้าสู่ระบบ EDMS</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
     </div>
@@ -886,7 +926,7 @@ body.mobile-drawer-open .mobile-drawer-panel {
       <img src="/apple-touch-icon.png" alt="ไอคอนแอป ปภ.ระยอง" width="48" height="48" style="border-radius:10px;flex-shrink:0;border:1px solid var(--vc-border);">
       <div>
         <div style="font-weight:600;font-size:.96rem;">เพิ่มไอคอนลงหน้าจอ iPhone / iPad</div>
-        <div style="font-size:.78rem;color:var(--vc-text-muted);">ปฏิทิน ปภ.รย · เปิดใช้งานแบบเต็มจอ</div>
+        <div style="font-size:.78rem;color:var(--vc-text-muted);">EDMS ปภ.รย · เปิดใช้งานแบบเต็มจอ</div>
       </div>
     </div>
     <ol style="margin:0 0 16px;padding-left:20px;font-size:.86rem;line-height:1.6;">

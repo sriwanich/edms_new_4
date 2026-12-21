@@ -3,19 +3,28 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const resolveCurrentDir = (): string => {
+  try {
+    if (typeof __dirname === 'string' && __dirname) return __dirname;
+  } catch {}
+  try {
+    const metaUrl = import.meta?.url;
+    if (metaUrl) return path.dirname(fileURLToPath(metaUrl));
+  } catch {}
+  return process.cwd();
+};
+const _uploadsDirname = resolveCurrentDir();
 
 function resolveAppRoot(): string {
   const cwd = process.cwd();
   if (fs.existsSync(path.join(cwd, 'views'))) {
     return cwd;
   }
-  const twoUp = path.resolve(__dirname, '..', '..');
+  const twoUp = path.resolve(_uploadsDirname, '..', '..');
   if (fs.existsSync(path.join(twoUp, 'views'))) {
     return twoUp;
   }
-  const oneUp = path.resolve(__dirname, '..');
+  const oneUp = path.resolve(_uploadsDirname, '..');
   if (fs.existsSync(path.join(oneUp, 'views'))) {
     return oneUp;
   }

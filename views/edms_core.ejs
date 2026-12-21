@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1<%= (typeof isMobile !== 'undefined' && isMobile) ? ', viewport-fit=cover' : '' %>">
+<title>ศูนย์กลางระบบ EDMS — <%= typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)' %> <%= typeof siteBrand !== 'undefined' ? siteBrand.shortSubtitle : 'สนง.ปภ.จังหวัดระยอง' %></title>
+<%- include('partials/seo_meta', {
+  seoTitle: 'ศูนย์กลางระบบ EDMS — ' + (typeof siteBrand !== 'undefined' ? siteBrand.title : 'ระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)'),
+  seoDescription: 'ศูนย์กลางแพลตฟอร์ม EDMS สำหรับเข้าถึงระบบสารบรรณ ระบบปฏิทินและนัดหมาย และบริการแกนหลักของสำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง',
+  seoPath: (typeof isMobile !== 'undefined' && isMobile) ? '/m_core' : '/core'
+}) %>
+<link rel="icon" href="/favicon.ico">
+<%- include('partials/pwa_head') %>
+<meta name="theme-color" content="#fafafa">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="/theme.js"></script>
+<script type="module" src="/device-switch.js?v=20261221" data-page-mode="<%= (typeof isMobile !== 'undefined' && isMobile) ? 'mobile' : 'desktop' %>" crossorigin="anonymous"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<%- include('partials/dashboard_styles') %>
+<style>
+  .edms-core-wrap {
+    max-width: 1320px;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+  }
+
+  /* Core Hero Surface */
+  .core-hero {
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-border);
+    border-radius: var(--vc-radius-xl);
+    padding: 1.5rem 1.6rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: center;
+  }
+  .core-hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--vc-info);
+    background: var(--vc-info-bg);
+    border: 1px solid var(--vc-info-border);
+    border-radius: var(--vc-radius-xs);
+    padding: .22rem .6rem;
+    margin-bottom: .65rem;
+  }
+  .core-hero-title {
+    font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+    font-weight: 700;
+    letter-spacing: -.025em;
+    line-height: 1.25;
+    color: var(--vc-text);
+    margin: 0 0 .4rem;
+  }
+  .core-hero-desc {
+    font-size: .88rem;
+    color: var(--vc-text-muted);
+    line-height: 1.55;
+    margin: 0 0 1rem;
+    max-width: 64ch;
+  }
+  .core-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    align-items: center;
+  }
+  .core-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .7rem;
+  }
+  .core-mini-stat {
+    background: var(--vc-surface-subtle);
+    border: 1px solid var(--vc-border);
+    border-radius: var(--vc-radius-md);
+    padding: .85rem .95rem;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    min-width: 0;
+  }
+  .core-mini-stat-ic {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--vc-radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-border);
+    color: var(--vc-text-secondary);
+  }
+  .core-mini-stat-ic.info { background: var(--vc-info-bg); color: var(--vc-info); border-color: var(--vc-info-border); }
+  .core-mini-stat-ic.success { background: var(--vc-success-bg); color: var(--vc-success); border-color: var(--vc-success-border); }
+  .core-mini-stat-ic.warn { background: var(--vc-warning-bg); color: var(--vc-warning); border-color: var(--vc-warning-border); }
+  .core-mini-stat-val {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--vc-text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.02em;
+  }
+  .core-mini-stat-lbl {
+    font-size: .74rem;
+    color: var(--vc-text-muted);
+    margin-top: .18rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Peer Subsystems Architecture Grid */
+  .subsystems-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem;
+  }
+  .subsystem-card {
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-border-strong);
+    border-radius: var(--vc-radius-xl);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: border-color var(--vc-dur-fast) ease, transform var(--vc-dur-fast) ease;
+  }
+  .subsystem-card:hover {
+    border-color: var(--vc-border-hover);
+  }
+  .subsystem-card-head {
+    padding: 1.15rem 1.25rem;
+    border-bottom: 1px solid var(--vc-border);
+    background: var(--vc-surface-subtle);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .85rem;
+  }
+  .subsystem-head-left {
+    display: flex;
+    align-items: flex-start;
+    gap: .85rem;
+    min-width: 0;
+  }
+  .subsystem-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--vc-radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    border: 1px solid var(--vc-border);
+    background: var(--vc-surface);
+    color: var(--vc-text);
+  }
+  .subsystem-icon.saraban {
+    background: var(--vc-info-bg);
+    color: var(--vc-info);
+    border-color: var(--vc-info-border);
+  }
+  .subsystem-icon.schedule {
+    background: var(--vc-warning-bg);
+    color: var(--vc-warning);
+    border-color: var(--vc-warning-border);
+  }
+  .subsystem-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .68rem;
+    font-weight: 600;
+    color: var(--vc-text-muted);
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    margin-bottom: .2rem;
+  }
+  .subsystem-title {
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: var(--vc-text);
+    line-height: 1.3;
+    margin: 0;
+  }
+  .subsystem-sub {
+    font-size: .8rem;
+    color: var(--vc-text-muted);
+    margin: .2rem 0 0;
+    line-height: 1.45;
+  }
+  .subsystem-badge {
+    font-size: .7rem;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: var(--vc-radius-xs);
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-border-strong);
+    color: var(--vc-text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .subsystem-card-body {
+    padding: 1.1rem 1.25rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: .95rem;
+    flex: 1;
+  }
+  .subsystem-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .6rem;
+  }
+  .subsystem-metric {
+    background: var(--vc-surface-subtle);
+    border: 1px solid var(--vc-border);
+    border-radius: var(--vc-radius-md);
+    padding: .65rem .75rem;
+  }
+  .subsystem-metric-val {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--vc-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .subsystem-metric-lbl {
+    font-size: .72rem;
+    color: var(--vc-text-muted);
+    margin-top: .18rem;
+  }
+  .subsystem-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+  }
+  .subsystem-link-item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .65rem;
+    border-radius: var(--vc-radius-sm);
+    background: var(--vc-surface-subtle);
+    border: 1px solid var(--vc-border);
+    color: var(--vc-text-secondary);
+    font-size: .8rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color var(--vc-dur-fast) ease, border-color var(--vc-dur-fast) ease, color var(--vc-dur-fast) ease;
+  }
+  .subsystem-link-item:hover {
+    background: var(--vc-surface-hover);
+    border-color: var(--vc-border-strong);
+    color: var(--vc-text);
+  }
+  .subsystem-link-item i {
+    font-size: .9rem;
+    color: var(--vc-text-muted);
+    flex-shrink: 0;
+  }
+  .subsystem-card-foot {
+    margin-top: auto;
+    padding-top: .35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    flex-wrap: wrap;
+  }
+  .subsystem-guest-note {
+    font-size: .78rem;
+    color: var(--vc-text-muted);
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .65rem .8rem;
+    border-radius: var(--vc-radius-sm);
+    background: var(--vc-surface-subtle);
+    border: 1px dashed var(--vc-border-strong);
+  }
+
+  /* Core Shared Infrastructure Services Grid */
+  .core-infra-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .8rem;
+  }
+  .core-infra-card {
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-border);
+    border-radius: var(--vc-radius-lg);
+    padding: .95rem 1rem;
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color var(--vc-dur-fast) ease, background-color var(--vc-dur-fast) ease;
+  }
+  .core-infra-card:hover {
+    border-color: var(--vc-border-hover);
+    background: var(--vc-surface-hover);
+    color: inherit;
+  }
+  .core-infra-ic {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--vc-radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .98rem;
+    flex-shrink: 0;
+    background: var(--vc-surface-subtle);
+    border: 1px solid var(--vc-border);
+    color: var(--vc-text-secondary);
+  }
+  .core-infra-title {
+    font-size: .86rem;
+    font-weight: 600;
+    color: var(--vc-text);
+    line-height: 1.3;
+  }
+  .core-infra-desc {
+    font-size: .74rem;
+    color: var(--vc-text-muted);
+    margin-top: .18rem;
+    line-height: 1.4;
+  }
+
+  /* Architecture Diagram Strip */
+  .core-arch-strip {
+    background: var(--vc-surface);
+    border: 1px solid var(--vc-border);
+    border-radius: var(--vc-radius-lg);
+    padding: .95rem 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-size: .8rem;
+    color: var(--vc-text-secondary);
+  }
+  .core-arch-flow {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+  }
+  .core-arch-node {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .3rem .65rem;
+    border-radius: var(--vc-radius-sm);
+    border: 1px solid var(--vc-border-strong);
+    background: var(--vc-surface-subtle);
+    font-weight: 600;
+    color: var(--vc-text);
+  }
+  .core-arch-node.is-core {
+    background: var(--vc-primary-bg);
+    color: var(--vc-primary-text);
+    border-color: var(--vc-primary-border);
+  }
+
+  @media (max-width: 1080px) {
+    .core-hero { grid-template-columns: 1fr; }
+    .core-infra-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 820px) {
+    .subsystems-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .core-hero { padding: 1.15rem; }
+    .core-stat-strip { grid-template-columns: 1fr 1fr; }
+    .subsystem-metrics { grid-template-columns: 1fr; }
+    .subsystem-links { grid-template-columns: 1fr; }
+    .core-infra-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<%- include('partials/dashboard_header', {
+  pageTitle: 'ศูนย์กลางระบบ EDMS (Core)',
+  pageIcon: 'bi-grid-1x2-fill',
+  activeNav: 'core'
+}) %>
+
+<%
+  const _hasUserCore = Boolean(typeof currentUser !== 'undefined' && currentUser);
+  const _isMobCore = Boolean(typeof isMobile !== 'undefined' && isMobile);
+  const _canCore = (typeof can === 'function') ? can : (() => false);
+  const _canPageCore = (typeof canPage === 'function') ? canPage : _canCore;
+
+  const _edmsHrefCore = _isMobCore ? '/m_edms' : '/edms';
+  const _schedHomeHrefCore = _isMobCore ? '/mobile' : '/desktop';
+  const _schedDashHrefCore = _isMobCore ? '/m_dashboard' : '/dashboard';
+  const _schedManageHrefCore = _isMobCore ? '/m_manage' : '/manage';
+  const _schedOldHrefCore = _isMobCore ? '/m_old_events' : '/old_events';
+  const _reportCompOnly = Boolean(_hasUserCore && currentUser.report_compact_only);
+  const _canStdRep = _canCore('view_report') && !_reportCompOnly;
+  const _canCompRep = _canCore('view_report_compact');
+  const _reportCoreHref = _canStdRep ? '/report' : '/report?format=compact';
+
+  const _coreStats = (typeof coreStats !== 'undefined' && coreStats) ? coreStats : {};
+  const _saraban = (typeof sarabanSummary !== 'undefined' && sarabanSummary) ? sarabanSummary : {};
+  const _sched = (typeof scheduleSummary !== 'undefined' && scheduleSummary) ? scheduleSummary : {};
+
+  const _infraItems = [];
+  if (_hasUserCore) {
+    if (_canPageCore('page_persons')) {
+      _infraItems.push({ href: '/persons', icon: 'bi-person-badge-fill', title: 'ทำเนียบบุคลากร (Core Directory)', desc: 'จัดการรายชื่อเจ้าหน้าที่และข้อมูลประจำตัวกลาง' });
+    }
+    if (_canPageCore('page_positions')) {
+      _infraItems.push({ href: '/positions', icon: 'bi-briefcase-fill', title: 'ทำเนียบตำแหน่งงาน', desc: 'กำหนดโครงสร้างตำแหน่งและสายงานระดับองค์กร' });
+    }
+    if (_canPageCore('page_departments')) {
+      _infraItems.push({ href: '/departments', icon: 'bi-building', title: 'หน่วยงาน / ฝ่ายงานกลาง', desc: 'ข้อมูลหน่วยงานที่ใช้ร่วมกันทั้งสารบรรณและปฏิทิน' });
+    }
+    if (_canPageCore('page_users')) {
+      _infraItems.push({ href: _isMobCore ? '/m_setting' : '/setting', icon: 'bi-people-fill', title: 'ผู้ใช้งาน & บัญชี SSO', desc: 'บริหารบัญชีผู้ใช้งานเดียวข้ามทุกระบบย่อย' });
+    }
+    if (_canPageCore('page_permissions')) {
+      _infraItems.push({ href: _isMobCore ? '/m_permissions' : '/permissions', icon: 'bi-shield-check', title: 'สิทธิ์การเข้าถึง (RBAC)', desc: 'กำหนดสิทธิ์ Admin, Editor และ User แบบละเอียด' });
+    }
+    if (_canCore('view_online_users')) {
+      _infraItems.push({ href: '/online-users', icon: 'bi-broadcast', title: 'ผู้ใช้งานออนไลน์', desc: 'ติดตามเซสชันและการใช้งานแพลตฟอร์มแบบเรียลไทม์' });
+    }
+    if (_canPageCore('page_system_settings') && (_canCore('manage_system_settings') || _canCore('manage_legal_documents') || _canCore('manage_fail2ban') || _canCore('manage_system_totp'))) {
+      _infraItems.push({ href: _isMobCore ? '/m_system_settings' : '/system-settings', icon: 'bi-gear-fill', title: 'ตั้งค่าระบบกลาง (Core)', desc: 'ตั้งค่าองค์กร 2FA ความปลอดภัย และนโยบายระบบ' });
+    }
+    if (_canCore('manage_integrations')) {
+      _infraItems.push({ href: '/integrations', icon: 'bi-broadcast-pin', title: 'การเชื่อมต่อภายนอก', desc: 'LINE OA, Google Calendar และบริการแจ้งเตือนกลาง' });
+    }
+    if (_canCore('manage_api_keys')) {
+      _infraItems.push({ href: '/api-management', icon: 'bi-code-slash', title: 'API Management', desc: 'จัดการ API Key และปลายทางเชื่อมต่อองค์กร' });
+    }
+    if (_canCore('view_audit_log')) {
+      _infraItems.push({ href: _isMobCore ? '/m_audit' : '/audit', icon: 'bi-journal-check', title: 'ประวัติระบบ (Audit Trail)', desc: 'ตรวจสอบบันทึกกิจกรรมและความปลอดภัยทั้งแพลตฟอร์ม' });
+    }
+    if (_canCore('inspect_duplicate_files')) {
+      _infraItems.push({ href: '/duplicate-files', icon: 'bi-files', title: 'ตรวจสอบไฟล์ซ้ำ', desc: 'สแกนและจัดการไฟล์แนบซ้ำซ้อนในพื้นที่จัดเก็บกลาง' });
+    }
+    if (_canCore('backup_system')) {
+      _infraItems.push({ href: '/backup', icon: 'bi-archive-fill', title: 'สำรองและกู้คืนข้อมูล', desc: 'สำรองฐานข้อมูลและไฟล์แนบของระบบ Core และระบบย่อย' });
+    }
+    if (_hasUserCore && currentUser.role === 'admin' && _canCore('manage_smart_updates')) {
+      _infraItems.push({ href: '/smart-updates', icon: 'bi-rocket-takeoff-fill', title: 'Smart Update Engine', desc: 'ตรวจสอบและอัปเดตแพลตฟอร์ม EDMS แบบเรียลไทม์' });
+    }
+    if (_canCore('manage_changelog')) {
+      _infraItems.push({ href: '/add_changelog', icon: 'bi-card-list', title: 'จัดการประวัติการอัปเดต', desc: 'บันทึก Release Notes และเวอร์ชันแพลตฟอร์ม' });
+    }
+    if (_canPageCore('page_changelogs')) {
+      _infraItems.push({ href: '/changelogs', icon: 'bi-journal-code', title: 'ประวัติการอัปเดตระบบ', desc: 'ติดตามความเปลี่ยนแปลงของ EDMS Core และระบบย่อย' });
+    }
+    if (_canPageCore('page_manual')) {
+      _infraItems.push({ href: '/manual', icon: 'bi-book-half', title: 'คู่มือการใช้งาน', desc: 'เอกสารแนะนำการใช้งานระบบหลักและระบบย่อย' });
+    }
+  } else {
+    _infraItems.push(
+      { href: '/login', icon: 'bi-box-arrow-in-right', title: 'เข้าสู่ระบบ EDMS (SSO)', desc: 'ลงชื่อเข้าใช้ครั้งเดียวเพื่อเข้าถึงระบบย่อยสารบรรณและงานผู้บริหาร' },
+      { href: '/manual', icon: 'bi-book-half', title: 'คู่มือการใช้งาน', desc: 'คำแนะนำการใช้งานระบบ EDMS และปฏิทินนัดหมายสาธารณะ' },
+      { href: '/changelogs', icon: 'bi-journal-code', title: 'บันทึกการอัปเดตระบบ', desc: 'ติดตามเวอร์ชันและการพัฒนาของแพลตฟอร์ม EDMS' },
+      { href: '/privacy', icon: 'bi-shield-lock', title: 'นโยบายคุ้มครองข้อมูล', desc: 'แนวปฏิบัติและความปลอดภัยข้อมูลของสำนักงาน ปภ.ระยอง' }
+    );
+  }
+%>
+
+<main class="app-main" aria-label="ศูนย์กลางระบบ EDMS (Core)">
+  <div class="edms-core-wrap">
+
+    <!-- 1. EDMS Core Hero Banner -->
+    <section class="core-hero" aria-labelledby="coreHeroTitle">
+      <div>
+        <div class="core-hero-kicker">
+          <i class="bi bi-layers-fill" aria-hidden="true"></i>
+          <span>EDMS Core Platform · เวอร์ชัน v<%= typeof currentVersion !== 'undefined' ? currentVersion : '1.0' %></span>
+        </div>
+        <h2 class="core-hero-title" id="coreHeroTitle">ศูนย์กลางระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)</h2>
+        <p class="core-hero-desc">
+          แกนหลักแบบรวมศูนย์ของสำนักงานป้องกันและบรรเทาสาธารณภัยจังหวัดระยอง เชื่อมต่อบัญชีผู้ใช้งานเดียว (Unified SSO) สิทธิ์การเข้าถึง ฐานข้อมูลบุคลากร และความปลอดภัย เพื่อขับเคลื่อน<strong>ระบบย่อยสารบรรณ</strong>และ<strong>ระบบย่อยปฏิทินและนัดหมาย</strong>ร่วมกันอย่างเป็นเอกภาพ
+        </p>
+        <div class="core-hero-actions">
+          <% if (_hasUserCore) { %>
+            <a href="<%= _edmsHrefCore %>" class="tb-btn tb-btn-primary">
+              <i class="bi bi-journal-text" aria-hidden="true"></i>
+              <span>เข้าสู่ระบบย่อย: สารบรรณ</span>
+            </a>
+            <% if (_canPageCore('page_home') || _canCore('view_dashboard')) { %>
+            <a href="<%= _canPageCore('page_home') ? _schedHomeHrefCore : _schedDashHrefCore %>" class="tb-btn">
+              <i class="bi bi-calendar3" aria-hidden="true"></i>
+              <span>เข้าสู่ระบบย่อย: ปฏิทินและนัดหมาย</span>
+            </a>
+            <% } %>
+          <% } else { %>
+            <a href="/login" class="tb-btn tb-btn-primary">
+              <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+              <span>เข้าสู่ระบบ EDMS (SSO)</span>
+            </a>
+            <a href="<%= _schedHomeHrefCore %>" class="tb-btn">
+              <i class="bi bi-calendar-week" aria-hidden="true"></i>
+              <span>ดูตารางนัดหมายสาธารณะ</span>
+            </a>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="core-stat-strip" aria-label="สถิติโครงสร้างแกนหลัก EDMS">
+        <div class="core-mini-stat">
+          <div class="core-mini-stat-ic info"><i class="bi bi-database-check" aria-hidden="true"></i></div>
+          <div style="min-width:0">
+            <div class="core-mini-stat-val"><%= _coreStats.dbOnline ? 'MySQL' : 'Local' %></div>
+            <div class="core-mini-stat-lbl">ฐานข้อมูลกลาง (<%= _coreStats.dbOnline ? 'ออนไลน์' : 'โหมดสำรอง' %>)</div>
+          </div>
+        </div>
+        <div class="core-mini-stat">
+          <div class="core-mini-stat-ic success"><i class="bi bi-broadcast" aria-hidden="true"></i></div>
+          <div style="min-width:0">
+            <div class="core-mini-stat-val"><%= _coreStats.onlineUsersCount || 0 %></div>
+            <div class="core-mini-stat-lbl">ผู้ใช้งานออนไลน์ขณะนี้</div>
+          </div>
+        </div>
+        <div class="core-mini-stat">
+          <div class="core-mini-stat-ic"><i class="bi bi-people-fill" aria-hidden="true"></i></div>
+          <div style="min-width:0">
+            <div class="core-mini-stat-val"><%= _coreStats.personnelCount || 0 %></div>
+            <div class="core-mini-stat-lbl">บุคลากรในทำเนียบกลาง</div>
+          </div>
+        </div>
+        <div class="core-mini-stat">
+          <div class="core-mini-stat-ic warn"><i class="bi bi-building" aria-hidden="true"></i></div>
+          <div style="min-width:0">
+            <div class="core-mini-stat-val"><%= _coreStats.departmentsCount || 0 %></div>
+            <div class="core-mini-stat-lbl">หน่วยงาน / ฝ่ายงานหลัก</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Architecture Relationship Strip -->
+    <div class="core-arch-strip" aria-label="โครงสร้างสถาปัตยกรรมแพลตฟอร์ม">
+      <div class="core-arch-flow">
+        <span class="core-arch-node is-core"><i class="bi bi-cpu-fill"></i> EDMS Core (ระบบหลัก)</span>
+        <i class="bi bi-arrow-right text-muted" aria-hidden="true"></i>
+        <span class="core-arch-node"><i class="bi bi-journal-text"></i> ระบบย่อย 1: สารบรรณอิเล็กทรอนิกส์</span>
+        <span class="core-arch-node"><i class="bi bi-calendar3"></i> ระบบย่อย 2: ปฏิทินและนัดหมาย</span>
+      </div>
+      <div>
+        <span>สิทธิ์การใช้งาน บุคลากร และบันทึกตรวจสอบ ใช้ศูนย์กลางร่วมกันทั้งสองระบบย่อย</span>
+      </div>
+    </div>
+
+    <!-- 3. Peer Subsystems Launchpad -->
+    <section aria-labelledby="subsystemsHeading">
+      <div class="section-title">
+        <div class="section-title-left">
+          <i class="bi bi-diagram-3-fill" aria-hidden="true"></i>
+          <span id="subsystemsHeading">ระบบย่อยภายใต้แพลตฟอร์ม EDMS Core</span>
+        </div>
+        <span class="count-pill">2 ระบบย่อยหลัก</span>
+      </div>
+
+      <div class="subsystems-grid">
+        <!-- Subsystem 1: Saraban -->
+        <article class="subsystem-card" aria-labelledby="subSarabanTitle">
+          <div class="subsystem-card-head">
+            <div class="subsystem-head-left">
+              <div class="subsystem-icon saraban"><i class="bi bi-journal-text" aria-hidden="true"></i></div>
+              <div style="min-width:0">
+                <div class="subsystem-tag">ระบบย่อยที่ 1 · Subsystem</div>
+                <h3 class="subsystem-title" id="subSarabanTitle">ระบบสารบรรณอิเล็กทรอนิกส์</h3>
+                <p class="subsystem-sub">รับ-ส่งหนังสือราชการ คำสั่ง/ประกาศ หนังสือเวียน แฟ้มดิจิทัล และติดตามเส้นทางเสนอแฟ้ม (Workflow SLA)</p>
+              </div>
+            </div>
+            <span class="subsystem-badge">/edms</span>
+          </div>
+          <div class="subsystem-card-body">
+            <% if (_hasUserCore) { %>
+              <div class="subsystem-metrics" aria-label="สรุปข้อมูลระบบสารบรรณ">
+                <div class="subsystem-metric">
+                  <div class="subsystem-metric-val"><%= (_saraban.totalDocs || 0).toLocaleString('th-TH') %></div>
+                  <div class="subsystem-metric-lbl">เอกสารทั้งหมด</div>
+                </div>
+                <div class="subsystem-metric">
+                  <div class="subsystem-metric-val"><%= (_saraban.inboxCount || 0).toLocaleString('th-TH') %></div>
+                  <div class="subsystem-metric-lbl">ทะเบียนรับ (<%= _saraban.unreadInboxCount || 0 %> ค้าง)</div>
+                </div>
+                <div class="subsystem-metric">
+                  <div class="subsystem-metric-val"><%= (_saraban.outboxCount || 0).toLocaleString('th-TH') %></div>
+                  <div class="subsystem-metric-lbl">ทะเบียนส่ง / ธุรการ <%= _saraban.adminDocsCount || 0 %></div>
+                </div>
+              </div>
+
+              <div class="subsystem-links">
+                <a href="<%= _edmsHrefCore %>?tab=inbox" class="subsystem-link-item"><i class="bi bi-inbox-fill"></i> ทะเบียนหนังสือรับ</a>
+                <a href="<%= _edmsHrefCore %>?tab=outbox" class="subsystem-link-item"><i class="bi bi-send-fill"></i> ทะเบียนหนังสือส่ง</a>
+                <a href="<%= _edmsHrefCore %>?tab=admin_docs" class="subsystem-link-item"><i class="bi bi-file-earmark-ruled"></i> งานธุรการ (คำสั่ง/ประกาศ)</a>
+                <a href="<%= _edmsHrefCore %>?tab=folders" class="subsystem-link-item"><i class="bi bi-folder2-open"></i> แฟ้มเอกสารดิจิทัล (<%= _saraban.folderCount || 0 %>)</a>
+              </div>
+
+              <div class="subsystem-card-foot">
+                <span style="font-size:.76rem;color:var(--vc-text-muted);">เวิร์กโฟลว์ใช้งาน: <strong><%= _saraban.workflowCount || 0 %></strong> รายการ</span>
+                <a href="<%= _edmsHrefCore %>" class="tb-btn tb-btn-primary tb-btn-sm">
+                  <span>เปิดระบบสารบรรณ</span>
+                  <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </a>
+              </div>
+            <% } else { %>
+              <div class="subsystem-guest-note">
+                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+                <span>ข้อมูลหนังสือราชการสงวนสิทธิ์เฉพาะเจ้าหน้าที่ กรุณาเข้าสู่ระบบ EDMS เพื่อใช้งานระบบย่อยสารบรรณ</span>
+              </div>
+              <div class="subsystem-card-foot">
+                <span style="font-size:.76rem;color:var(--vc-text-muted);">ใช้บัญชีกลาง EDMS SSO</span>
+                <a href="/login?next=<%= encodeURIComponent(_edmsHrefCore) %>" class="tb-btn tb-btn-primary tb-btn-sm">
+                  <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                  <span>เข้าสู่ระบบเพื่อเปิดสารบรรณ</span>
+                </a>
+              </div>
+            <% } %>
+          </div>
+        </article>
+
+        <!-- Subsystem 2: Calendar & Appointments -->
+        <article class="subsystem-card" aria-labelledby="subScheduleTitle">
+          <div class="subsystem-card-head">
+            <div class="subsystem-head-left">
+              <div class="subsystem-icon schedule"><i class="bi bi-calendar3" aria-hidden="true"></i></div>
+              <div style="min-width:0">
+                <div class="subsystem-tag">ระบบย่อยที่ 2 · Subsystem</div>
+                <h3 class="subsystem-title" id="subScheduleTitle">ระบบปฏิทินและนัดหมาย</h3>
+                <p class="subsystem-sub">ตารางวาระงานผู้บริหาร การ์ดภารกิจ จอแสดงผลสด (Live Board) สถานะปฏิบัติราชการ และพิมพ์รายงาน A4</p>
+              </div>
+            </div>
+            <span class="subsystem-badge">/desktop</span>
+          </div>
+          <div class="subsystem-card-body">
+            <div class="subsystem-metrics" aria-label="สรุปข้อมูลระบบปฏิทินและนัดหมาย">
+              <div class="subsystem-metric">
+                <div class="subsystem-metric-val"><%= (_sched.todayEventsCount || 0).toLocaleString('th-TH') %></div>
+                <div class="subsystem-metric-lbl">วาระงานวันนี้</div>
+              </div>
+              <div class="subsystem-metric">
+                <div class="subsystem-metric-val"><%= (_sched.upcomingEventsCount || 0).toLocaleString('th-TH') %></div>
+                <div class="subsystem-metric-lbl">วาระงานที่จะมาถึง</div>
+              </div>
+              <div class="subsystem-metric">
+                <div class="subsystem-metric-val"><%= (_sched.totalEventsCount || 0).toLocaleString('th-TH') %></div>
+                <div class="subsystem-metric-lbl">ภารกิจทั้งหมด</div>
+              </div>
+            </div>
+
+            <div class="subsystem-links">
+              <% if (!_hasUserCore || _canPageCore('page_home')) { %>
+                <a href="<%= _schedHomeHrefCore %>" class="subsystem-link-item"><i class="bi bi-calendar-week"></i> ตารางวาระงานปัจจุบัน</a>
+              <% } %>
+              <% if (_hasUserCore && _canCore('view_dashboard')) { %>
+                <a href="<%= _schedDashHrefCore %>" class="subsystem-link-item"><i class="bi bi-speedometer2"></i> แดชบอร์ดสถิติวาระงาน</a>
+              <% } %>
+              <% if (_hasUserCore && _canCore('view_manage_events')) { %>
+                <a href="<%= _schedManageHrefCore %>" class="subsystem-link-item"><i class="bi bi-calendar-plus"></i> จัดการวาระงาน / เพิ่มนัดหมาย</a>
+              <% } %>
+              <% if (!_hasUserCore || _canPageCore('page_calendar')) { %>
+                <a href="/calendar" class="subsystem-link-item"><i class="bi bi-calendar3"></i> มุมมองปฏิทินรายเดือน</a>
+              <% } %>
+              <% if (!_hasUserCore || _canPageCore('page_cards')) { %>
+                <a href="/cards" class="subsystem-link-item"><i class="bi bi-grid-3x3-gap"></i> มุมมองการ์ดภารกิจ</a>
+              <% } %>
+              <% if (!_hasUserCore || _canPageCore('page_shows')) { %>
+                <a href="/shows" class="subsystem-link-item"><i class="bi bi-tv"></i> Live Board (หน้าจอแสดงผล)</a>
+              <% } %>
+              <% if (_hasUserCore && (_canStdRep || _canCompRep)) { %>
+                <a href="<%= _reportCoreHref %>" class="subsystem-link-item"><i class="bi bi-printer-fill"></i> พิมพ์รายงานวาระงาน</a>
+              <% } %>
+              <% if (_hasUserCore && _canPageCore('page_duty_status')) { %>
+                <a href="/duty-status" class="subsystem-link-item"><i class="bi bi-calendar2-check"></i> สถานะปฏิบัติราชการ (<%= _sched.dutyActiveCount || 0 %>)</a>
+              <% } %>
+              <% if (_hasUserCore && _canCore('view_old_events')) { %>
+                <a href="<%= _schedOldHrefCore %>" class="subsystem-link-item"><i class="bi bi-clock-history"></i> วาระงานที่ผ่านมา</a>
+              <% } %>
+            </div>
+
+            <div class="subsystem-card-foot">
+              <span style="font-size:.76rem;color:var(--vc-text-muted);">
+                <%= _hasUserCore ? 'เข้าใช้งานทุกมุมมองวาระงานได้โดยตรง' : 'ดูวาระงานสาธารณะ ปฏิทิน และจอ Live Board' %>
+              </span>
+              <a href="<%= (_hasUserCore && !_canPageCore('page_home') && _canCore('view_dashboard')) ? _schedDashHrefCore : _schedHomeHrefCore %>" class="tb-btn tb-btn-sm">
+                <span>เปิดระบบปฏิทินและนัดหมาย</span>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. EDMS Core Infrastructure Services -->
+    <% if (_infraItems.length > 0) { %>
+    <section aria-labelledby="coreInfraHeading">
+      <div class="section-title">
+        <div class="section-title-left">
+          <i class="bi bi-sliders" aria-hidden="true"></i>
+          <span id="coreInfraHeading">บริการแกนหลักที่ใช้ร่วมกัน (EDMS Core Infrastructure)</span>
+        </div>
+        <span class="count-pill"><%= _infraItems.length %> โมดูล</span>
+      </div>
+
+      <div class="core-infra-grid">
+        <% _infraItems.forEach(function(item) { %>
+        <a href="<%= item.href %>" class="core-infra-card">
+          <div class="core-infra-ic"><i class="bi <%= item.icon %>" aria-hidden="true"></i></div>
+          <div style="min-width:0">
+            <div class="core-infra-title"><%= item.title %></div>
+            <div class="core-infra-desc"><%= item.desc %></div>
+          </div>
+        </a>
+        <% }); %>
+      </div>
+    </section>
+    <% } %>
+
+  </div>
+</main>
+
+<%- include('partials/dashboard_footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer crossorigin="anonymous"></script>
+</body>
+</html>

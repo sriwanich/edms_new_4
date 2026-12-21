@@ -1,6 +1,13 @@
 // Entry point for Plesk Obsidian / Phusion Passenger / PM2 / IISNode
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import http from 'http';
+import path from 'path';
+import { createRequire } from 'module';
+import { fileURLToPath } from 'url';
+
+const require = createRequire(import.meta.url);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const serverPath = path.join(__dirname, 'dist', 'server.cjs');
 
@@ -16,7 +23,6 @@ if (fs.existsSync(serverPath)) {
   console.error('================================================================');
 
   // Launch a lightweight fallback HTTP server so Passenger / Web Server does not crash with 502/503
-  const http = require('http');
   const port = process.env.PORT || 3000;
   const server = http.createServer((req, res) => {
     res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
