@@ -5013,6 +5013,12 @@ async function setupDatabase() {
         console.warn('Note checking/creating workflow_instances table:', e);
       }
 
+      try {
+        await pool.query('ALTER TABLE workflow_instances ADD COLUMN startedAt VARCHAR(100)', []);
+      } catch (e) {
+        // Column may already exist
+      }
+
       // Ensure user_favorites table exists
       try {
         await pool.query(`
@@ -5391,6 +5397,13 @@ async function setupDatabase() {
             time_spent_seconds INT DEFAULT 0,
             total_score DECIMAL(10,2) DEFAULT NULL,
             answers LONGTEXT,
+            review_status VARCHAR(32) DEFAULT 'pending',
+            reviewer_note TEXT DEFAULT NULL,
+            reviewed_by VARCHAR(255) DEFAULT NULL,
+            reviewed_at VARCHAR(50) DEFAULT NULL,
+            screen_switch_count INT DEFAULT 0,
+            is_disqualified TINYINT(1) DEFAULT 0,
+            disqualification_reason TEXT DEFAULT NULL,
             submitted_at VARCHAR(50),
             INDEX idx_survey_id (survey_id),
             INDEX idx_submitted_at (submitted_at)
@@ -5437,7 +5450,14 @@ async function setupDatabase() {
           { name: 'respondent_ip', type: 'VARCHAR(100) DEFAULT NULL' },
           { name: 'device_info', type: 'VARCHAR(255) DEFAULT NULL' },
           { name: 'time_spent_seconds', type: 'INT DEFAULT 0' },
-          { name: 'total_score', type: 'DECIMAL(10,2) DEFAULT NULL' }
+          { name: 'total_score', type: 'DECIMAL(10,2) DEFAULT NULL' },
+          { name: 'review_status', type: "VARCHAR(32) DEFAULT 'pending'" },
+          { name: 'reviewer_note', type: 'TEXT DEFAULT NULL' },
+          { name: 'reviewed_by', type: 'VARCHAR(255) DEFAULT NULL' },
+          { name: 'reviewed_at', type: 'VARCHAR(50) DEFAULT NULL' },
+          { name: 'screen_switch_count', type: 'INT DEFAULT 0' },
+          { name: 'is_disqualified', type: 'TINYINT(1) DEFAULT 0' },
+          { name: 'disqualification_reason', type: 'TEXT DEFAULT NULL' }
         ];
 
         for (const col of responseColsToAdd) {
@@ -5447,6 +5467,194 @@ async function setupDatabase() {
             } catch (_) {}
           }
         }
+
+        // 3b. Create survey_question_bank table (SurveyKing Enterprise Question Bank)
+        await pool.query(`
+          CREATE TABLE IF NOT EXISTS survey_question_bank (
+            id VARCHAR(100) PRIMARY KEY,
+            title TEXT NOT NULL,
+            description TEXT DEFAULT NULL,
+            category VARCHAR(100) DEFAULT 'general',
+            tags LONGTEXT,
+            type VARCHAR(64) NOT NULL DEFAULT 'single_choice',
+            required TINYINT(1) DEFAULT 1,
+            options LONGTEXT,
+            matrix_rows LONGTEXT,
+            matrix_cols LONGTEXT,
+            rating_max INT DEFAULT 5,
+            max_score INT DEFAULT NULL,
+            min_score INT DEFAULT NULL,
+            correct_answer LONGTEXT,
+            points DECIMAL(10,2) DEFAULT NULL,
+            explanation TEXT DEFAULT NULL,
+            usage_count INT DEFAULT 0,
+            created_by VARCHAR(255) DEFAULT 'ระบบกลาง',
+            created_at VARCHAR(50),
+            updated_at VARCHAR(50),
+            INDEX idx_qbank_category (category),
+            INDEX idx_qbank_type (type)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        `, []);
+
+        const [qbCountRows]: any = await pool.query('SELECT COUNT(*) AS cnt FROM survey_question_bank');
+        const qbCount = Number(qbCountRows?.[0]?.cnt || 0);
+        if (qbCount === 0) {
+          const seedNow = new Date().toISOString();
+          const starterQuestions = [
+            {
+              id: 'qbank_sat_1',
+              title: 'ท่านมีความพึงพอใจโดยรวมต่อการให้บริการของหน่วยงานอยู่ในระดับใด',
+              description: 'เกณฑ์ประเมินความพึงพอใจตามมาตรฐาน ก.พ.ร. (1 = น้อยที่สุด, 5 = มากที่สุด)',
+              category: 'satisfaction',
+              tags: ['ก.พ.ร.', 'ความพึงพอใจ'],
+              type: 'rating_stars',
+              required: 1,
+              rating_max: 5,
+              max_score: 5,
+            },
+            {
+              id: 'qbank_sat_2',
+              title: 'ระดับความพึงพอใจด้านกระบวนการขั้นตอน การให้บริการ และสถานที่อำนวยความสะดวก',
+              description: 'กรุณาประเมินแต่ละมิติตามระดับความพึงพอใจจริงของท่าน',
+              category: 'satisfaction',
+              tags: ['ก.พ.ร.', 'ตารางประเมิน'],
+              type: 'matrix_rating',
+              required: 1,
+              matrix_rows: [
+                { id: 'r1', text: 'ความรวดเร็วและตรงต่อเวลาในการให้บริการ' },
+                { id: 'r2', text: 'ความสุภาพ ความเต็มใจ และความรู้ความสามารถของเจ้าหน้าที่' },
+                { id: 'r3', text: 'ความสะดวกของสถานที่ ระบบคิว และช่องทางออนไลน์' },
+              ],
+              matrix_cols: [
+                { id: 'c1', text: 'น้อยที่สุด (1)', score: 1 },
+                { id: 'c2', text: 'น้อย (2)', score: 2 },
+                { id: 'c3', text: 'ปานกลาง (3)', score: 3 },
+                { id: 'c4', text: 'มาก (4)', score: 4 },
+                { id: 'c5', text: 'มากที่สุด (5)', score: 5 },
+              ],
+            },
+            {
+              id: 'qbank_nps_1',
+              title: 'ท่านมีแนวโน้มที่จะแนะนำบริการของหน่วยงานแก่ผู้อื่นมากน้อยเพียงใด (NPS)',
+              description: '0 = ไม่แนะนำอย่างยิ่ง จนถึง 10 = แนะนำอย่างยิ่ง',
+              category: 'satisfaction',
+              tags: ['NPS', 'คุณภาพบริการ'],
+              type: 'nps',
+              required: 1,
+              min_score: 0,
+              max_score: 10,
+            },
+            {
+              id: 'qbank_rsvp_1',
+              title: 'สถานะการยืนยันเข้าร่วมประชุม / กิจกรรม',
+              description: 'กรุณาเลือกสถานะการตอบรับเพื่อจัดเตรียมเอกสารและสถานที่',
+              category: 'rsvp',
+              tags: ['RSVP', 'การประชุม'],
+              type: 'rsvp_status',
+              required: 1,
+              options: [
+                { id: 'status_yes', text: 'ตอบรับเข้าร่วมงานด้วยตนเอง' },
+                { id: 'status_delegate', text: 'มอบหมายผู้แทนเข้าร่วมแทน' },
+                { id: 'status_no', text: 'ไม่สะดวกเข้าร่วมงาน' },
+              ],
+            },
+            {
+              id: 'qbank_exam_1',
+              title: 'เมื่อพบเหตุเพลิงไหม้ภายในอาคารสำนักงาน ขั้นตอนแรกที่ควรปฏิบัติอย่างถูกต้องคือข้อใด',
+              description: 'ข้อสอบวัดความรู้มาตรฐานความปลอดภัยประจำปี',
+              category: 'exam',
+              tags: ['ความปลอดภัย', 'อัคคีภัย'],
+              type: 'single_choice',
+              required: 1,
+              options: [
+                { id: 'e1_a', text: 'รีบลงลิฟต์โดยสารเพื่อออกจากอาคารให้เร็วที่สุด' },
+                { id: 'e1_b', text: 'แจ้งเหตุและกดสัญญาณเตือนภัย พร้อมอพยพทางบันไดหนีไฟ' },
+                { id: 'e1_c', text: 'กลับไปเก็บทรัพย์สินส่วนตัวและเอกสารสำคัญก่อน' },
+                { id: 'e1_d', text: 'เปิดหน้าต่างทุกบานเพื่อระบายควัน' },
+              ],
+              correct_answer: 'แจ้งเหตุและกดสัญญาณเตือนภัย พร้อมอพยพทางบันไดหนีไฟ',
+              points: 10,
+              explanation: 'ห้ามใช้ลิฟต์ขณะเกิดอัคคีภัย ให้กดสัญญาณแจ้งเหตุและอพยพทางบันไดหนีไฟไปยังจุดรวมพลทันที',
+            },
+            {
+              id: 'qbank_exam_2',
+              title: 'ถังดับเพลิงชนิดใดที่เหมาะสมและปลอดภัยสำหรับใช้ดับเพลิงที่เกิดจากอุปกรณ์ไฟฟ้า (Class C)',
+              description: 'เลือกได้มากกว่า 1 ข้อ',
+              category: 'exam',
+              tags: ['ความปลอดภัย', 'อุปกรณ์ดับเพลิง'],
+              type: 'multiple_choice',
+              required: 1,
+              options: [
+                { id: 'e2_a', text: 'ถังดับเพลิงชนิดก๊าซคาร์บอนไดออกไซด์ (CO2)' },
+                { id: 'e2_b', text: 'ถังดับเพลิงชนิดน้ำเปล่า' },
+                { id: 'e2_c', text: 'ถังดับเพลิงชนิดเคมีแห้ง (Dry Chemical ABC)' },
+                { id: 'e2_d', text: 'ถังดับเพลิงชนิดโฟม (Foam)' },
+              ],
+              correct_answer: [
+                'ถังดับเพลิงชนิดก๊าซคาร์บอนไดออกไซด์ (CO2)',
+                'ถังดับเพลิงชนิดเคมีแห้ง (Dry Chemical ABC)',
+              ],
+              points: 10,
+              explanation: 'CO2 และเคมีแห้ง ABC ไม่นำไฟฟ้า จึงใช้ดับเพลิงจากอุปกรณ์ไฟฟ้าได้อย่างปลอดภัย',
+            },
+            {
+              id: 'qbank_demo_1',
+              title: 'ช่องทางที่ท่านได้รับทราบข่าวสารหรือเข้าถึงบริการของหน่วยงาน',
+              description: 'เลือกได้มากกว่า 1 ช่องทาง',
+              category: 'general',
+              tags: ['ข้อมูลทั่วไป', 'การสื่อสาร'],
+              type: 'multiple_choice',
+              required: 0,
+              options: [
+                { id: 'd1_a', text: 'เว็บไซต์หน่วยงาน' },
+                { id: 'd1_b', text: 'Facebook / LINE Official Account' },
+                { id: 'd1_c', text: 'หนังสือราชการ / ประชาสัมพันธ์ภายใน' },
+                { id: 'd1_d', text: 'เจ้าหน้าที่หรือเครือข่ายพื้นที่' },
+              ],
+            },
+            {
+              id: 'qbank_feedback_1',
+              title: 'ข้อเสนอแนะเพิ่มเติมเพื่อนำไปพัฒนาและปรับปรุงการให้บริการให้ดียิ่งขึ้น',
+              description: 'กรุณาระบุรายละเอียดหรือความคาดหวังของท่าน',
+              category: 'feedback',
+              tags: ['ข้อเสนอแนะ'],
+              type: 'text_long',
+              required: 0,
+            },
+          ];
+
+          for (const sq of starterQuestions) {
+            await pool.query(
+              `INSERT INTO survey_question_bank (
+                id, title, description, category, tags, type, required,
+                options, matrix_rows, matrix_cols, rating_max, max_score, min_score,
+                correct_answer, points, explanation, usage_count, created_by, created_at, updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+              [
+                sq.id,
+                sq.title,
+                sq.description || '',
+                sq.category,
+                JSON.stringify(sq.tags || []),
+                sq.type,
+                sq.required ? 1 : 0,
+                JSON.stringify(sq.options || []),
+                JSON.stringify(sq.matrix_rows || []),
+                JSON.stringify(sq.matrix_cols || []),
+                sq.rating_max ?? 5,
+                sq.max_score ?? null,
+                sq.min_score ?? null,
+                sq.correct_answer !== undefined ? JSON.stringify(sq.correct_answer) : null,
+                sq.points ?? null,
+                sq.explanation || null,
+                'มาตรฐานกลาง EDMS',
+                seedNow,
+                seedNow,
+              ]
+            );
+          }
+        }
+
 
         // 4. Seed all Official Survey Templates from single source of truth
         if (Array.isArray(OFFICIAL_SURVEY_TEMPLATES)) {
@@ -5773,6 +5981,17 @@ async function addSystemLog(action: string, details: string, username: string = 
   if (localDb.system_logs.length > 500) localDb.system_logs = localDb.system_logs.slice(0, 500);
   saveLocalDb();
   broadcastRealtimeEvent('LOGS_UPDATED', newLog);
+
+  try {
+    scheduleStore.logAudit(
+      username || 'system',
+      username || 'งานสารบรรณ',
+      action || 'SARABAN_ACTION',
+      'saraban',
+      null,
+      details ? `${details}${ipAddress ? ` [IP: ${ipAddress}]` : ''}` : ''
+    );
+  } catch (_) {}
 }
 
 
@@ -15536,6 +15755,60 @@ export async function getSarabanCoreSummary() {
   }
 }
 
+export async function getSurveysCoreSummary() {
+  const empty = {
+    totalSurveys: 0,
+    publishedSurveys: 0,
+    draftSurveys: 0,
+    totalResponses: 0,
+    totalViews: 0,
+    completionRate: 0,
+    rsvpCount: 0,
+    satisfactionCount: 0,
+    mode: isMysqlOnline ? 'unified_mysql' : 'local_json',
+  };
+  try {
+    if (isMysqlOnline && pool) {
+      const [rows]: any = await pool.query(`
+        SELECT status, category, view_count,
+          (SELECT COUNT(*) FROM survey_responses sr WHERE sr.survey_id = s.id) AS resp_cnt
+        FROM surveys s
+      `);
+      if (!Array.isArray(rows) || rows.length === 0) return empty;
+      let publishedSurveys = 0;
+      let draftSurveys = 0;
+      let totalResponses = 0;
+      let totalViews = 0;
+      let rsvpCount = 0;
+      let satisfactionCount = 0;
+      for (const row of rows) {
+        const st = String(row.status || 'published').toLowerCase();
+        if (st === 'published') publishedSurveys++;
+        else draftSurveys++;
+        totalViews += Number(row.view_count) || 0;
+        totalResponses += Number(row.resp_cnt) || 0;
+        const cat = String(row.category || '').toLowerCase();
+        if (cat === 'rsvp_acknowledgment') rsvpCount++;
+        if (cat === 'satisfaction') satisfactionCount++;
+      }
+      return {
+        totalSurveys: rows.length,
+        publishedSurveys,
+        draftSurveys,
+        totalResponses,
+        totalViews,
+        completionRate: totalViews > 0 ? Math.min(100, Math.round((totalResponses / totalViews) * 100)) : 0,
+        rsvpCount,
+        satisfactionCount,
+        mode: 'unified_mysql',
+      };
+    }
+    return empty;
+  } catch {
+    return empty;
+  }
+}
+
 export { app as sarabanApp };
 
 export async function sendNotificationEmail(
@@ -15846,6 +16119,226 @@ app.get('/api/surveys/stats/overview', async (req, res) => {
   }
 });
 
+// Helper: timing-safe string comparison for survey access passcodes
+const timingSafeEqualText = (a: string, b: string): boolean => {
+  const hashA = crypto.createHash('sha256').update(String(a || '')).digest();
+  const hashB = crypto.createHash('sha256').update(String(b || '')).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+};
+
+// Helper: normalize whitelist entries from string[] or newline-delimited string
+const normalizeWhitelist = (raw: any): string[] => {
+  if (Array.isArray(raw)) {
+    return raw.map((x) => String(x || '').trim().toLowerCase()).filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    return raw.split(/[\n,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  }
+  return [];
+};
+
+// Helper: map DB row to QuestionBankItem
+const mapQuestionBankRow = (r: any) => ({
+  id: r.id,
+  title: r.title,
+  description: r.description || '',
+  category: r.category || 'general',
+  tags: safeJsonParse(r.tags, []),
+  type: r.type || 'single_choice',
+  required: Boolean(r.required),
+  options: safeJsonParse(r.options, []),
+  matrixRows: safeJsonParse(r.matrix_rows, []),
+  matrixCols: safeJsonParse(r.matrix_cols, []),
+  ratingMax: r.rating_max !== null && r.rating_max !== undefined ? Number(r.rating_max) : 5,
+  maxScore: r.max_score !== null && r.max_score !== undefined ? Number(r.max_score) : undefined,
+  minScore: r.min_score !== null && r.min_score !== undefined ? Number(r.min_score) : undefined,
+  correctAnswer: r.correct_answer ? safeJsonParse(r.correct_answer, r.correct_answer) : undefined,
+  points: r.points !== null && r.points !== undefined ? Number(r.points) : undefined,
+  explanation: r.explanation || '',
+  usageCount: Number(r.usage_count) || 0,
+  createdBy: r.created_by || 'ผู้ดูแลระบบ',
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+
+// 2b. Question Bank CRUD (placed BEFORE /api/surveys/:id)
+app.get('/api/surveys/question-bank', async (req, res) => {
+  try {
+    if (!isMysqlOnline) {
+      return res.status(500).json({ error: 'ฐานข้อมูล MySQL ไม่พร้อมใช้งาน' });
+    }
+    const { category, type, q } = req.query as Record<string, string>;
+    const conditions: string[] = [];
+    const params: any[] = [];
+    if (category && category !== 'all') {
+      conditions.push('category = ?');
+      params.push(category);
+    }
+    if (type && type !== 'all') {
+      conditions.push('type = ?');
+      params.push(type);
+    }
+    if (q && q.trim()) {
+      const kw = `%${q.trim()}%`;
+      conditions.push('(title LIKE ? OR description LIKE ? OR tags LIKE ?)');
+      params.push(kw, kw, kw);
+    }
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const [rows]: any = await pool.query(
+      `SELECT * FROM survey_question_bank ${whereClause} ORDER BY updated_at DESC, created_at DESC`,
+      params
+    );
+    return res.json((rows || []).map(mapQuestionBankRow));
+  } catch (e: any) {
+    console.error('GET /api/surveys/question-bank error:', e);
+    return res.status(500).json({ error: 'ไม่สามารถดึงคลังข้อคำถามได้' });
+  }
+});
+
+app.post('/api/surveys/question-bank', async (req, res) => {
+  try {
+    if (!isMysqlOnline) {
+      return res.status(500).json({ error: 'ฐานข้อมูล MySQL ไม่พร้อมใช้งาน' });
+    }
+    const body = req.body || {};
+    if (!body.title || !String(body.title).trim()) {
+      return res.status(400).json({ error: 'กรุณาระบุหัวข้อคำถาม' });
+    }
+    const now = new Date().toISOString();
+    const id = body.id && typeof body.id === 'string' && body.id.trim()
+      ? body.id.trim()
+      : `qbank_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    await pool.query(
+      `INSERT INTO survey_question_bank (
+        id, title, description, category, tags, type, required,
+        options, matrix_rows, matrix_cols, rating_max, max_score, min_score,
+        correct_answer, points, explanation, usage_count, created_by, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE
+        title = VALUES(title),
+        description = VALUES(description),
+        category = VALUES(category),
+        tags = VALUES(tags),
+        type = VALUES(type),
+        required = VALUES(required),
+        options = VALUES(options),
+        matrix_rows = VALUES(matrix_rows),
+        matrix_cols = VALUES(matrix_cols),
+        rating_max = VALUES(rating_max),
+        max_score = VALUES(max_score),
+        min_score = VALUES(min_score),
+        correct_answer = VALUES(correct_answer),
+        points = VALUES(points),
+        explanation = VALUES(explanation),
+        updated_at = VALUES(updated_at)`,
+      [
+        id,
+        String(body.title).trim(),
+        String(body.description || '').trim(),
+        String(body.category || 'general').trim(),
+        JSON.stringify(Array.isArray(body.tags) ? body.tags : []),
+        String(body.type || 'single_choice').trim(),
+        body.required === false ? 0 : 1,
+        JSON.stringify(Array.isArray(body.options) ? body.options : []),
+        JSON.stringify(Array.isArray(body.matrixRows) ? body.matrixRows : []),
+        JSON.stringify(Array.isArray(body.matrixCols) ? body.matrixCols : []),
+        body.ratingMax !== undefined && body.ratingMax !== null ? Number(body.ratingMax) : 5,
+        body.maxScore !== undefined && body.maxScore !== null && body.maxScore !== '' ? Number(body.maxScore) : null,
+        body.minScore !== undefined && body.minScore !== null && body.minScore !== '' ? Number(body.minScore) : null,
+        body.correctAnswer !== undefined && body.correctAnswer !== null && body.correctAnswer !== '' ? JSON.stringify(body.correctAnswer) : null,
+        body.points !== undefined && body.points !== null && body.points !== '' ? Number(body.points) : null,
+        body.explanation ? String(body.explanation).trim() : null,
+        Number(body.usageCount) || 0,
+        (req as any).__scheduleAuthUser?.username || (req as any).user?.name || body.createdBy || 'ผู้ดูแลระบบ',
+        now,
+        now,
+      ]
+    );
+    const [savedRows]: any = await pool.query('SELECT * FROM survey_question_bank WHERE id = ?', [id]);
+    return res.status(201).json(savedRows?.[0] ? mapQuestionBankRow(savedRows[0]) : { id, ...body, createdAt: now, updatedAt: now });
+  } catch (e: any) {
+    console.error('POST /api/surveys/question-bank error:', e);
+    return res.status(500).json({ error: 'ไม่สามารถบันทึกข้อคำถามลงคลังได้' });
+  }
+});
+
+app.put('/api/surveys/question-bank/:itemId', async (req, res) => {
+  try {
+    if (!isMysqlOnline) {
+      return res.status(500).json({ error: 'ฐานข้อมูล MySQL ไม่พร้อมใช้งาน' });
+    }
+    const { itemId } = req.params;
+    const body = req.body || {};
+    if (!body.title || !String(body.title).trim()) {
+      return res.status(400).json({ error: 'กรุณาระบุหัวข้อคำถาม' });
+    }
+    const now = new Date().toISOString();
+    await pool.query(
+      `UPDATE survey_question_bank
+       SET title = ?, description = ?, category = ?, tags = ?, type = ?, required = ?,
+           options = ?, matrix_rows = ?, matrix_cols = ?, rating_max = ?, max_score = ?, min_score = ?,
+           correct_answer = ?, points = ?, explanation = ?, updated_at = ?
+       WHERE id = ?`,
+      [
+        String(body.title).trim(),
+        String(body.description || '').trim(),
+        String(body.category || 'general').trim(),
+        JSON.stringify(Array.isArray(body.tags) ? body.tags : []),
+        String(body.type || 'single_choice').trim(),
+        body.required === false ? 0 : 1,
+        JSON.stringify(Array.isArray(body.options) ? body.options : []),
+        JSON.stringify(Array.isArray(body.matrixRows) ? body.matrixRows : []),
+        JSON.stringify(Array.isArray(body.matrixCols) ? body.matrixCols : []),
+        body.ratingMax !== undefined && body.ratingMax !== null ? Number(body.ratingMax) : 5,
+        body.maxScore !== undefined && body.maxScore !== null && body.maxScore !== '' ? Number(body.maxScore) : null,
+        body.minScore !== undefined && body.minScore !== null && body.minScore !== '' ? Number(body.minScore) : null,
+        body.correctAnswer !== undefined && body.correctAnswer !== null && body.correctAnswer !== '' ? JSON.stringify(body.correctAnswer) : null,
+        body.points !== undefined && body.points !== null && body.points !== '' ? Number(body.points) : null,
+        body.explanation ? String(body.explanation).trim() : null,
+        now,
+        itemId,
+      ]
+    );
+    const [rows]: any = await pool.query('SELECT * FROM survey_question_bank WHERE id = ?', [itemId]);
+    if (!rows || rows.length === 0) {
+      return res.status(404).json({ error: 'ไม่พบข้อคำถามที่ต้องการแก้ไข' });
+    }
+    return res.json(mapQuestionBankRow(rows[0]));
+  } catch (e: any) {
+    console.error('PUT /api/surveys/question-bank/:itemId error:', e);
+    return res.status(500).json({ error: 'ไม่สามารถแก้ไขข้อคำถามได้' });
+  }
+});
+
+app.post('/api/surveys/question-bank/increment-usage', async (req, res) => {
+  try {
+    if (!isMysqlOnline) return res.status(500).json({ error: 'ฐานข้อมูล MySQL ไม่พร้อมใช้งาน' });
+    const ids: string[] = Array.isArray(req.body?.ids) ? req.body.ids.filter((x: any) => typeof x === 'string' && x.trim()) : [];
+    if (ids.length > 0) {
+      const placeholders = ids.map(() => '?').join(',');
+      await pool.query(`UPDATE survey_question_bank SET usage_count = usage_count + 1 WHERE id IN (${placeholders})`, ids);
+    }
+    return res.json({ success: true });
+  } catch (e: any) {
+    console.error('POST /api/surveys/question-bank/increment-usage error:', e);
+    return res.status(500).json({ error: 'อัปเดตสถิติการใช้งานไม่สำเร็จ' });
+  }
+});
+
+app.delete('/api/surveys/question-bank/:itemId', async (req, res) => {
+  try {
+    if (!isMysqlOnline) {
+      return res.status(500).json({ error: 'ฐานข้อมูล MySQL ไม่พร้อมใช้งาน' });
+    }
+    const { itemId } = req.params;
+    await pool.query('DELETE FROM survey_question_bank WHERE id = ?', [itemId]);
+    return res.json({ success: true });
+  } catch (e: any) {
+    console.error('DELETE /api/surveys/question-bank/:itemId error:', e);
+    return res.status(500).json({ error: 'ไม่สามารถลบข้อคำถามออกจากคลังได้' });
+  }
+});
+
 // 3. GET /api/surveys/:id - Get single survey by ID from MySQL exclusively
 app.get('/api/surveys/:id', async (req, res) => {
   try {
@@ -15869,6 +16362,21 @@ app.get('/api/surveys/:id', async (req, res) => {
     const parsedSettings: any = safeJsonParse(r.settings, {});
     const parsedQuestions = safeJsonParse(r.questions, []);
     const surveyStatus = r.status || parsedSettings?.status || 'published';
+    const isAuthenticated = Boolean((req as any).user || (req as any).__scheduleAuthUser);
+    const whitelistNorm = normalizeWhitelist(parsedSettings?.whitelistEntries);
+    const hasPassword = Boolean(parsedSettings?.password && String(parsedSettings.password).trim().length > 0);
+    const safeSettings: any = {
+      ...parsedSettings,
+      status: surveyStatus,
+      hasPassword,
+      isPasswordProtected: Boolean(parsedSettings?.isPasswordProtected && hasPassword),
+      whitelistEnabled: Boolean(parsedSettings?.whitelistEnabled && whitelistNorm.length > 0),
+      whitelistCount: whitelistNorm.length,
+    };
+    if (!isAuthenticated) {
+      delete safeSettings.password;
+      delete safeSettings.whitelistEntries;
+    }
 
     return res.json({
       id: r.id,
@@ -15884,12 +16392,73 @@ app.get('/api/surveys/:id', async (req, res) => {
       updatedAt: r.updated_at,
       viewCount: Number(r.view_count) || 0,
       responseCount: Number(r.actual_response_count ?? r.response_count) || 0,
-      settings: { ...parsedSettings, status: surveyStatus },
+      settings: safeSettings,
       questions: Array.isArray(parsedQuestions) ? parsedQuestions : []
     });
   } catch (e: any) {
     console.error('GET /api/surveys/:id error:', e);
     return res.status(500).json({ error: 'เกิดข้อผิดพลาดในการดึงข้อมูลแบบสำรวจ' });
+  }
+});
+
+// 3b. POST /api/surveys/:id/verify-access - Server-side access control check (password / whitelist / window / quota)
+app.post('/api/surveys/:id/verify-access', async (req, res) => {
+  try {
+    if (!isMysqlOnline) {
+      return res.status(500).json({ error: 'ฐานข้อมูล MySQL ไม่พร้อมใช้งาน' });
+    }
+    const { id } = req.params;
+    const { password, whitelistIdentity } = req.body || {};
+    const [rows]: any = await pool.query(`
+      SELECT s.status, s.settings,
+        (SELECT COUNT(*) FROM survey_responses sr WHERE sr.survey_id = s.id) AS actual_response_count
+      FROM surveys s WHERE s.id = ?
+    `, [id]);
+
+    if (!rows || rows.length === 0) {
+      return res.status(404).json({ allowed: false, reason: 'not_found', message: 'ไม่พบแบบสำรวจที่ระบุ' });
+    }
+
+    const r = rows[0];
+    const settings: any = safeJsonParse(r.settings, {});
+    const status = r.status || settings.status || 'published';
+    const respCount = Number(r.actual_response_count) || 0;
+    const nowMs = Date.now();
+
+    if (status === 'paused' || status === 'closed' || status === 'archived' || settings.isOpen === false) {
+      return res.json({ allowed: false, reason: 'closed', message: 'แบบสำรวจนี้ปิดรับคำตอบชั่วคราวแล้ว' });
+    }
+    if (settings.startDate && new Date(settings.startDate).getTime() > nowMs) {
+      return res.json({ allowed: false, reason: 'not_started', message: `แบบสำรวจนี้จะเปิดรับคำตอบในวันที่ ${new Date(settings.startDate).toLocaleString('th-TH')}` });
+    }
+    if (settings.endDate && new Date(settings.endDate).getTime() < nowMs) {
+      return res.json({ allowed: false, reason: 'expired', message: 'แบบสำรวจนี้สิ้นสุดระยะเวลารับคำตอบแล้ว' });
+    }
+    if (settings.maxResponses && Number(settings.maxResponses) > 0 && respCount >= Number(settings.maxResponses)) {
+      return res.json({ allowed: false, reason: 'quota_reached', message: settings.quotaReachedMessage || `แบบสำรวจนี้ได้รับคำตอบครบตามโควตาแล้ว (${settings.maxResponses} รายการ)` });
+    }
+
+    const storedPassword = settings.password ? String(settings.password).trim() : '';
+    const needsPassword = Boolean(settings.isPasswordProtected && storedPassword);
+    if (needsPassword) {
+      if (!password || !timingSafeEqualText(String(password).trim(), storedPassword)) {
+        return res.status(403).json({ allowed: false, reason: 'invalid_password', message: 'รหัสผ่านเข้าทำแบบสำรวจไม่ถูกต้อง' });
+      }
+    }
+
+    const whitelist = normalizeWhitelist(settings.whitelistEntries);
+    const needsWhitelist = Boolean(settings.whitelistEnabled && whitelist.length > 0);
+    if (needsWhitelist) {
+      const candidate = String(whitelistIdentity || '').trim().toLowerCase();
+      if (!candidate || !whitelist.includes(candidate)) {
+        return res.status(403).json({ allowed: false, reason: 'not_whitelisted', message: 'ไม่พบอีเมลหรือรหัสผู้มีสิทธิ์ของคุณในรายชื่อที่อนุญาต (Whitelist)' });
+      }
+    }
+
+    return res.json({ allowed: true });
+  } catch (e: any) {
+    console.error('POST /api/surveys/:id/verify-access error:', e);
+    return res.status(500).json({ allowed: false, reason: 'error', message: 'เกิดข้อผิดพลาดในการตรวจสอบสิทธิ์' });
   }
 });
 
@@ -16101,6 +16670,13 @@ app.get('/api/surveys/:id/responses', async (req, res) => {
         totalScore: r.total_score !== null ? Number(r.total_score) : undefined,
         timeSpentSeconds: Number(r.time_spent_seconds) || 0,
         answers: ansObj,
+        reviewStatus: r.review_status || 'pending',
+        reviewerNote: r.reviewer_note || undefined,
+        reviewedBy: r.reviewed_by || undefined,
+        reviewedAt: r.reviewed_at || undefined,
+        screenSwitchCount: Number(r.screen_switch_count) || 0,
+        isDisqualified: Boolean(r.is_disqualified),
+        disqualificationReason: r.disqualification_reason || undefined,
         submittedAt: r.submitted_at
       };
     });
@@ -16122,10 +16698,51 @@ app.post('/api/surveys/:id/responses', async (req, res) => {
     const { id } = req.params;
     const responseData = req.body;
 
-    // Verify survey exists in MySQL before accepting response
-    const [surveyRows]: any = await pool.query('SELECT id FROM surveys WHERE id = ?', [id]);
+    // Verify survey exists in MySQL and enforce SurveyKing access/quota/schedule rules
+    const [surveyRows]: any = await pool.query(
+      `SELECT s.id, s.status, s.settings,
+        (SELECT COUNT(*) FROM survey_responses sr WHERE sr.survey_id = s.id) AS actual_response_count
+       FROM surveys s WHERE s.id = ?`,
+      [id]
+    );
     if (!surveyRows || surveyRows.length === 0) {
       return res.status(404).json({ error: 'ไม่สามารถส่งคำตอบได้ เนื่องจากแบบสำรวจนี้ถูกลบหรือไม่มีอยู่ในระบบแล้ว' });
+    }
+
+    const sRow = surveyRows[0];
+    const sSettings: any = safeJsonParse(sRow.settings, {});
+    const sStatus = sRow.status || sSettings.status || 'published';
+    const currentRespCount = Number(sRow.actual_response_count) || 0;
+    const isAdminPreview = Boolean((req as any).user || (req as any).__scheduleAuthUser);
+    const nowMs = Date.now();
+
+    if (!isAdminPreview) {
+      if (sStatus === 'paused' || sStatus === 'closed' || sStatus === 'archived' || sSettings.isOpen === false) {
+        return res.status(403).json({ error: 'แบบสำรวจนี้ปิดรับคำตอบแล้ว' });
+      }
+      if (sSettings.startDate && new Date(sSettings.startDate).getTime() > nowMs) {
+        return res.status(403).json({ error: 'แบบสำรวจนี้ยังไม่ถึงกำหนดเปิดรับคำตอบ' });
+      }
+      if (sSettings.endDate && new Date(sSettings.endDate).getTime() < nowMs) {
+        return res.status(403).json({ error: 'แบบสำรวจนี้สิ้นสุดระยะเวลารับคำตอบแล้ว' });
+      }
+      if (sSettings.maxResponses && Number(sSettings.maxResponses) > 0 && currentRespCount >= Number(sSettings.maxResponses)) {
+        return res.status(403).json({ error: sSettings.quotaReachedMessage || `แบบสำรวจนี้ได้รับคำตอบครบตามโควตาแล้ว (${sSettings.maxResponses} รายการ)` });
+      }
+      const storedPassword = sSettings.password ? String(sSettings.password).trim() : '';
+      if (sSettings.isPasswordProtected && storedPassword) {
+        const providedPw = String(responseData.accessPassword || '').trim();
+        if (!providedPw || !timingSafeEqualText(providedPw, storedPassword)) {
+          return res.status(403).json({ error: 'รหัสผ่านเข้าทำแบบสำรวจไม่ถูกต้อง' });
+        }
+      }
+      const wl = normalizeWhitelist(sSettings.whitelistEntries);
+      if (sSettings.whitelistEnabled && wl.length > 0) {
+        const candidate = String(responseData.whitelistIdentity || responseData.respondentEmail || '').trim().toLowerCase();
+        if (!candidate || !wl.includes(candidate)) {
+          return res.status(403).json({ error: 'อีเมลหรือรหัสผู้มีสิทธิ์ของท่านไม่อยู่ในรายชื่อที่ได้รับอนุญาต (Whitelist)' });
+        }
+      }
     }
 
     if (!responseData.id) responseData.id = `resp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -16137,8 +16754,9 @@ app.post('/api/surveys/:id/responses', async (req, res) => {
       `INSERT INTO survey_responses (
         id, survey_id, survey_title, respondent_name, respondent_department, 
         respondent_position, respondent_phone, respondent_email, respondent_ip, 
-        device_info, time_spent_seconds, total_score, answers, submitted_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        device_info, time_spent_seconds, total_score, answers,
+        review_status, screen_switch_count, is_disqualified, disqualification_reason, submitted_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON DUPLICATE KEY UPDATE 
         survey_title = VALUES(survey_title),
         respondent_name = VALUES(respondent_name),
@@ -16151,6 +16769,9 @@ app.post('/api/surveys/:id/responses', async (req, res) => {
         time_spent_seconds = VALUES(time_spent_seconds),
         total_score = VALUES(total_score),
         answers = VALUES(answers),
+        screen_switch_count = VALUES(screen_switch_count),
+        is_disqualified = VALUES(is_disqualified),
+        disqualification_reason = VALUES(disqualification_reason),
         submitted_at = VALUES(submitted_at)`,
       [
         responseData.id,
@@ -16166,6 +16787,10 @@ app.post('/api/surveys/:id/responses', async (req, res) => {
         Number(responseData.timeSpentSeconds) || 0,
         responseData.totalScore !== undefined && responseData.totalScore !== null ? Number(responseData.totalScore) : null,
         JSON.stringify(responseData.answers || {}),
+        responseData.reviewStatus || 'pending',
+        Number(responseData.screenSwitchCount) || 0,
+        responseData.isDisqualified ? 1 : 0,
+        responseData.disqualificationReason || null,
         responseData.submittedAt
       ]
     );
@@ -16212,6 +16837,102 @@ app.delete('/api/surveys/:id/responses/:responseId', async (req, res) => {
   } catch (e: any) {
     console.error('DELETE /api/surveys/:id/responses/:responseId error:', e);
     return res.status(500).json({ error: 'เกิดข้อผิดพลาดในการลบคำตอบจาก MySQL' });
+  }
+});
+
+// 10b. PATCH /api/surveys/:id/responses/:responseId - Update review/audit status in MySQL
+app.patch('/api/surveys/:id/responses/:responseId', async (req, res) => {
+  try {
+    if (!isMysqlOnline) {
+      return res.status(500).json({ error: 'ฐานข้อมูล MySQL ไม่พร้อมใช้งาน' });
+    }
+
+    const { id, responseId } = req.params;
+    const allowedStatuses = new Set(['pending', 'approved', 'rejected']);
+    const reviewStatus = allowedStatuses.has(String(req.body?.reviewStatus || ''))
+      ? String(req.body.reviewStatus)
+      : 'pending';
+    const reviewerNote = typeof req.body?.reviewerNote === 'string' ? req.body.reviewerNote.trim() : '';
+    const reviewedBy = typeof req.body?.reviewedBy === 'string' && req.body.reviewedBy.trim()
+      ? req.body.reviewedBy.trim()
+      : 'ผู้ดูแลระบบ (Survey Admin)';
+    const reviewedAt = new Date().toISOString();
+
+    await pool.query(
+      `UPDATE survey_responses
+       SET review_status = ?, reviewer_note = ?, reviewed_by = ?, reviewed_at = ?
+       WHERE id = ? AND survey_id = ?`,
+      [reviewStatus, reviewerNote || null, reviewedBy, reviewedAt, responseId, id]
+    );
+
+    const [rows]: any = await pool.query(
+      'SELECT * FROM survey_responses WHERE id = ? AND survey_id = ?',
+      [responseId, id]
+    );
+    if (!rows || rows.length === 0) {
+      return res.status(404).json({ error: 'ไม่พบรายการคำตอบนี้' });
+    }
+    const r = rows[0];
+    return res.json({
+      success: true,
+      response: {
+        id: r.id,
+        surveyId: r.survey_id,
+        surveyTitle: r.survey_title || undefined,
+        respondentName: r.respondent_name || undefined,
+        respondentDepartment: r.respondent_department || undefined,
+        respondentPosition: r.respondent_position || undefined,
+        respondentPhone: r.respondent_phone || undefined,
+        respondentEmail: r.respondent_email || undefined,
+        respondentIp: r.respondent_ip || undefined,
+        deviceInfo: r.device_info || undefined,
+        totalScore: r.total_score !== null ? Number(r.total_score) : undefined,
+        timeSpentSeconds: Number(r.time_spent_seconds) || 0,
+        answers: safeJsonParse(r.answers, {}),
+        reviewStatus: r.review_status || 'pending',
+        reviewerNote: r.reviewer_note || undefined,
+        reviewedBy: r.reviewed_by || undefined,
+        reviewedAt: r.reviewed_at || undefined,
+        screenSwitchCount: Number(r.screen_switch_count) || 0,
+        isDisqualified: Boolean(r.is_disqualified),
+        disqualificationReason: r.disqualification_reason || undefined,
+        submittedAt: r.submitted_at
+      }
+    });
+  } catch (e: any) {
+    console.error('PATCH /api/surveys/:id/responses/:responseId error:', e);
+    return res.status(500).json({ error: 'ไม่สามารถอัปเดตสถานะการตรวจทานได้' });
+  }
+});
+
+// 10c. POST /api/surveys/:id/responses/batch-approve - Approve clean pending responses atomically
+app.post('/api/surveys/:id/responses/batch-approve', async (req, res) => {
+  try {
+    if (!isMysqlOnline) {
+      return res.status(500).json({ error: 'ฐานข้อมูล MySQL ไม่พร้อมใช้งาน' });
+    }
+    const { id } = req.params;
+    const reviewedBy = typeof req.body?.reviewedBy === 'string' && req.body.reviewedBy.trim()
+      ? req.body.reviewedBy.trim()
+      : 'ผู้ดูแลระบบ (Survey Admin)';
+    const reviewerNote = typeof req.body?.reviewerNote === 'string' && req.body.reviewerNote.trim()
+      ? req.body.reviewerNote.trim()
+      : 'อนุมัติอัตโนมัติ (ผ่านเกณฑ์ความโปร่งใส ไม่พบประวัติการสลับหน้าจอ)';
+    const reviewedAt = new Date().toISOString();
+
+    const [result]: any = await pool.query(
+      `UPDATE survey_responses
+       SET review_status = 'approved', reviewer_note = ?, reviewed_by = ?, reviewed_at = ?
+       WHERE survey_id = ?
+         AND (is_disqualified IS NULL OR is_disqualified = 0)
+         AND (screen_switch_count IS NULL OR screen_switch_count = 0)
+         AND (review_status IS NULL OR review_status != 'approved')`,
+      [reviewerNote, reviewedBy, reviewedAt, id]
+    );
+    return res.json({ success: true, affectedRows: result?.affectedRows || 0, reviewedAt, reviewedBy, reviewerNote });
+  } catch (e: any) {
+    console.error('POST /api/surveys/:id/responses/batch-approve error:', e);
+    return res.status(500).json({ error: 'ไม่สามารถอนุมัติแบบกลุ่มได้' });
   }
 });
 

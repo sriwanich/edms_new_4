@@ -32,74 +32,6 @@
     gap: 1.5rem;
   }
 
-  /* ── 1. Unified Vercel Overview Panel (Single-Surface + 1px Hairlines) ── */
-  .core-overview-panel {
-    background: var(--vc-surface);
-    border: 1px solid var(--vc-border);
-    border-radius: var(--vc-radius-xl);
-    overflow: hidden;
-  }
-  .core-overview-top {
-    padding: 1.5rem 1.65rem;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1.25rem 1.5rem;
-    flex-wrap: wrap;
-  }
-  .core-overview-intro {
-    flex: 1 1 520px;
-    min-width: 0;
-  }
-  .core-meta-line {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.45rem 0.65rem;
-    font-size: 0.77rem;
-    font-weight: 500;
-    color: var(--vc-text-muted);
-    margin-bottom: 0.6rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .core-meta-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--vc-success-dot);
-    flex-shrink: 0;
-  }
-  .core-meta-dot.is-local {
-    background: var(--vc-warning-dot);
-  }
-  .core-meta-sep {
-    color: var(--vc-border-hover);
-    user-select: none;
-  }
-  .core-overview-title {
-    font-size: clamp(1.28rem, 2.25vw, 1.72rem);
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.24;
-    color: var(--vc-text);
-    margin: 0 0 0.45rem;
-  }
-  .core-overview-desc {
-    font-size: 0.885rem;
-    color: var(--vc-text-muted);
-    line-height: 1.58;
-    margin: 0;
-    max-width: 66ch;
-  }
-  .core-overview-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    flex-wrap: wrap;
-    flex-shrink: 0;
-  }
-
-
   /* ── 2. Section Header Pattern ── */
   .core-section-head {
     display: flex;
@@ -138,7 +70,7 @@
   /* ── 3. Peer Subsystems Launchpad (Clean 1px Hairline Structure) ── */
   .subsystems-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
     gap: 1.15rem;
   }
   .subsystem-card {
@@ -221,6 +153,11 @@
     padding: 0.8rem 1rem;
     border-right: 1px solid var(--vc-border);
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
   .subsystem-metric-cell:last-child {
     border-right: none;
@@ -238,6 +175,7 @@
     font-size: 0.72rem;
     color: var(--vc-text-muted);
     margin-top: 0.16rem;
+    max-width: 100%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -488,7 +426,8 @@
     font-size: 0.73rem;
     font-weight: 600;
     color: var(--vc-text-muted);
-    text-align: left;
+    text-align: center;
+    vertical-align: middle;
     white-space: nowrap;
     border-bottom: 1px solid var(--vc-border);
   }
@@ -574,92 +513,23 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* ── 5. Interactive Core Infrastructure Directory ── */
-  .core-infra-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem 1rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.85rem;
-  }
-  .core-infra-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-  .core-infra-card {
-    background: var(--vc-surface);
-    border: 1px solid var(--vc-border);
-    border-radius: var(--vc-radius-lg);
-    padding: 0.95rem 1rem;
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    text-decoration: none;
-    color: inherit;
-    transition: border-color var(--vc-dur-fast) var(--vc-ease), background-color var(--vc-dur-fast) var(--vc-ease);
-  }
-  .core-infra-card:hover {
-    border-color: var(--vc-border-hover);
-    background: var(--vc-surface-hover);
-    color: inherit;
-  }
-  .core-infra-ic {
-    width: 34px;
-    height: 34px;
-    border-radius: var(--vc-radius-sm);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.94rem;
-    flex-shrink: 0;
-    background: var(--vc-surface-subtle);
-    border: 1px solid var(--vc-border);
-    color: var(--vc-text-secondary);
-  }
-  .core-infra-card:hover .core-infra-ic {
-    border-color: var(--vc-border-strong);
-    color: var(--vc-text);
-  }
-  .core-infra-title {
-    font-size: 0.855rem;
-    font-weight: 600;
-    color: var(--vc-text);
-    line-height: 1.32;
-  }
-  .core-infra-desc {
-    font-size: 0.745rem;
-    color: var(--vc-text-muted);
-    margin-top: 0.2rem;
-    line-height: 1.44;
-  }
-
   /* ── Responsive Breakpoints ── */
-  @media (max-width: 1120px) {
-    .core-infra-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
   @media (max-width: 960px) {
     .subsystems-grid { grid-template-columns: 1fr; }
-    .core-infra-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 640px) {
     .edms-core-wrap { gap: 1.15rem; }
-    .core-overview-top { padding: 1.15rem 1.15rem; }
-    .core-overview-actions { width: 100%; }
-    .core-overview-actions .tb-btn { flex: 1 1 auto; }
     .subsystem-card-head { padding: 1rem 1.1rem; }
     .subsystem-link-list { grid-template-columns: 1fr; }
     .subsystem-card-foot { padding: 0.8rem 1.1rem; }
     .core-ws-header { padding: 0.8rem 1rem; }
     .core-search-wrap { flex: 1 1 100%; max-width: none; }
-    .core-infra-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
 <body>
 <%- include('partials/dashboard_header', {
-  pageTitle: 'ศูนย์กลางระบบ EDMS (Core)',
+  pageTitle: 'ศูนย์กลางระบบ EDMS',
   pageIcon: 'bi-grid-1x2-fill',
   activeNav: 'core'
 }) %>
@@ -673,15 +543,17 @@
   const _edmsMods = (typeof edmsModules !== 'undefined' && edmsModules) ? edmsModules : {};
   const _sarabanOn = typeof sarabanInstalled !== 'undefined' ? Boolean(sarabanInstalled) : (_edmsMods.sarabanInstalled !== false);
   const _scheduleOn = typeof scheduleInstalled !== 'undefined' ? Boolean(scheduleInstalled) : (_edmsMods.scheduleInstalled !== false);
+  const _surveysOn = typeof surveysInstalled !== 'undefined' ? Boolean(surveysInstalled) : (_edmsMods.surveysInstalled !== false);
   const _installedModsList = Array.isArray(typeof installedModules !== 'undefined' ? installedModules : _edmsMods.installedList)
     ? (typeof installedModules !== 'undefined' ? installedModules : _edmsMods.installedList)
     : [];
   const _customMods = _installedModsList.filter((m) => m && m.sourceType === 'zip');
   const _modulesHrefCore = _isMobCore ? '/m_modules' : '/modules';
-  const _totalInstalledMods = (_sarabanOn ? 1 : 0) + (_scheduleOn ? 1 : 0) + _customMods.length;
+  const _totalInstalledMods = (_sarabanOn ? 1 : 0) + (_scheduleOn ? 1 : 0) + (_surveysOn ? 1 : 0) + _customMods.length;
   const _defaultWsTab = _scheduleOn ? 'schedule' : (_sarabanOn ? 'saraban' : 'changelog');
 
   const _edmsHrefCore = _isMobCore ? '/m_edms' : '/edms';
+  const _surveysHrefCore = _isMobCore ? '/m_surveys' : '/surveys';
   const _schedHomeHrefCore = _isMobCore ? '/m_schedule' : '/schedule';
   const _schedDashHrefCore = _isMobCore ? '/m_dashboard' : '/dashboard';
   const _schedManageHrefCore = _isMobCore ? '/m_manage' : '/manage';
@@ -693,6 +565,7 @@
 
   const _coreStats = (typeof coreStats !== 'undefined' && coreStats) ? coreStats : {};
   const _saraban = (typeof sarabanSummary !== 'undefined' && sarabanSummary) ? sarabanSummary : {};
+  const _surveys = (typeof surveysSummary !== 'undefined' && surveysSummary) ? surveysSummary : {};
   const _sched = (typeof scheduleSummary !== 'undefined' && scheduleSummary) ? scheduleSummary : {};
   const _upcomingEvents = Array.isArray(typeof upcomingEventsPreview !== 'undefined' ? upcomingEventsPreview : null)
     ? upcomingEventsPreview : [];
@@ -703,152 +576,14 @@
   const _displayUserName = _hasUserCore
     ? (((currentUser.first_name || '') + (currentUser.last_name ? ' ' + currentUser.last_name : '')).trim() || currentUser.username || 'เจ้าหน้าที่')
     : '';
-
-  const _infraItems = [];
-  if (_hasUserCore) {
-    if (_canPageCore('page_persons')) {
-      _infraItems.push({ cat: 'org', href: '/persons', icon: 'bi-person-badge-fill', title: 'ทำเนียบบุคลากร', desc: 'จัดการรายชื่อเจ้าหน้าที่และข้อมูลประจำตัวกลาง' });
-    }
-    if (_canPageCore('page_positions')) {
-      _infraItems.push({ cat: 'org', href: '/positions', icon: 'bi-briefcase-fill', title: 'ทำเนียบตำแหน่งงาน', desc: 'กำหนดโครงสร้างตำแหน่งและสายงานระดับองค์กร' });
-    }
-    if (_canPageCore('page_departments')) {
-      _infraItems.push({ cat: 'org', href: '/departments', icon: 'bi-building', title: 'หน่วยงาน / ฝ่ายงานกลาง', desc: 'ข้อมูลหน่วยงานที่ใช้ร่วมกันทั่วทั้งแพลตฟอร์ม EDMS Core และโมดูล' });
-    }
-    if (_canPageCore('page_users')) {
-      _infraItems.push({ cat: 'org', href: _isMobCore ? '/m_setting' : '/setting', icon: 'bi-people-fill', title: 'ผู้ใช้งาน & บัญชี SSO', desc: 'บริหารบัญชีผู้ใช้งานเดียวข้ามทุกโมดูลในระบบ' });
-    }
-    if (_canPageCore('page_permissions')) {
-      _infraItems.push({ cat: 'sec', href: _isMobCore ? '/m_permissions' : '/permissions', icon: 'bi-shield-check', title: 'สิทธิ์การเข้าถึง (RBAC)', desc: 'กำหนดสิทธิ์ Admin, Editor และ User แบบละเอียด' });
-    }
-    if (_hasUserCore && currentUser.role === 'admin') {
-      _infraItems.push({ cat: 'sec', href: _modulesHrefCore, icon: 'bi-puzzle-fill', title: 'จัดการโมดูล (.zip)', desc: 'ติดตั้งหรือถอดโมดูลสารบรรณ ปฏิทิน และแพ็กเกจ .zip เสริม' });
-    }
-    if (_canCore('view_online_users')) {
-      _infraItems.push({ cat: 'sec', href: '/online-users', icon: 'bi-broadcast', title: 'ผู้ใช้งานออนไลน์', desc: 'ติดตามเซสชันและการใช้งานแพลตฟอร์มแบบเรียลไทม์' });
-    }
-    if (_canPageCore('page_system_settings') && (_canCore('manage_system_settings') || _canCore('manage_legal_documents') || _canCore('manage_fail2ban') || _canCore('manage_system_totp'))) {
-      _infraItems.push({ cat: 'sec', href: _isMobCore ? '/m_system_settings' : '/system-settings', icon: 'bi-gear-fill', title: 'ตั้งค่าระบบกลาง (Core)', desc: 'ตั้งค่าองค์กร 2FA ความปลอดภัย และนโยบายระบบ' });
-    }
-    if (_canCore('manage_integrations')) {
-      _infraItems.push({ cat: 'sec', href: '/integrations', icon: 'bi-broadcast-pin', title: 'การเชื่อมต่อภายนอก', desc: 'LINE OA, Google Calendar และบริการแจ้งเตือนกลาง' });
-    }
-    if (_canCore('manage_api_keys')) {
-      _infraItems.push({ cat: 'sec', href: '/api-management', icon: 'bi-code-slash', title: 'API Management', desc: 'จัดการ API Key และปลายทางเชื่อมต่อองค์กร' });
-    }
-    if (_canCore('view_audit_log')) {
-      _infraItems.push({ cat: 'sec', href: _isMobCore ? '/m_audit' : '/audit', icon: 'bi-journal-check', title: 'ประวัติระบบ (Audit Trail)', desc: 'ตรวจสอบบันทึกกิจกรรมและความปลอดภัยทั้งแพลตฟอร์ม' });
-    }
-    if (_canCore('inspect_duplicate_files')) {
-      _infraItems.push({ cat: 'sec', href: '/duplicate-files', icon: 'bi-files', title: 'ตรวจสอบไฟล์ซ้ำ', desc: 'สแกนและจัดการไฟล์แนบซ้ำซ้อนในพื้นที่จัดเก็บกลาง' });
-    }
-    if (_canCore('backup_system')) {
-      _infraItems.push({ cat: 'sec', href: '/backup', icon: 'bi-archive-fill', title: 'สำรองและกู้คืนข้อมูล', desc: 'สำรองฐานข้อมูลและไฟล์แนบของระบบ Core และโมดูล' });
-    }
-    if (_hasUserCore && currentUser.role === 'admin' && _canCore('manage_smart_updates')) {
-      _infraItems.push({ cat: 'docs', href: '/smart-updates', icon: 'bi-rocket-takeoff-fill', title: 'Smart Update Engine', desc: 'ตรวจสอบและอัปเดตแพลตฟอร์ม EDMS แบบเรียลไทม์' });
-    }
-    if (_canCore('manage_changelog')) {
-      _infraItems.push({ cat: 'docs', href: '/add_changelog', icon: 'bi-card-list', title: 'จัดการประวัติการอัปเดต', desc: 'บันทึก Release Notes และเวอร์ชันแพลตฟอร์ม' });
-    }
-    if (_canPageCore('page_changelogs')) {
-      _infraItems.push({ cat: 'docs', href: '/changelogs', icon: 'bi-journal-code', title: 'ประวัติการอัปเดตระบบ', desc: 'ติดตามความเปลี่ยนแปลงของ EDMS Core และโมดูล' });
-    }
-    if (_canPageCore('page_manual')) {
-      _infraItems.push({ cat: 'docs', href: '/manual', icon: 'bi-book-half', title: 'คู่มือการใช้งาน', desc: 'เอกสารแนะนำการใช้งานระบบหลักและโมดูล' });
-    }
-  } else {
-    _infraItems.push(
-      { cat: 'sec', href: '/login', icon: 'bi-box-arrow-in-right', title: 'เข้าสู่ระบบ EDMS (SSO)', desc: 'ลงชื่อเข้าใช้ครั้งเดียวเพื่อเข้าถึงโมดูลการทำงานภายในองค์กร' },
-      { cat: 'docs', href: '/manual', icon: 'bi-book-half', title: 'คู่มือการใช้งาน', desc: 'คำแนะนำการใช้งานระบบ EDMS และโมดูลสาธารณะ' },
-      { cat: 'docs', href: '/changelogs', icon: 'bi-journal-code', title: 'บันทึกการอัปเดตระบบ', desc: 'ติดตามเวอร์ชันและการพัฒนาของแพลตฟอร์ม EDMS' },
-      { cat: 'docs', href: '/privacy', icon: 'bi-shield-lock', title: 'นโยบายคุ้มครองข้อมูล', desc: 'แนวปฏิบัติและความปลอดภัยข้อมูลของสำนักงาน ปภ.ระยอง' }
-    );
-  }
 %>
 
 <main class="app-main" aria-label="ศูนย์กลางระบบ EDMS (Core)">
   <div class="edms-core-wrap">
 
-    <!-- 1. Executive Overview Panel -->
-    <section class="core-overview-panel" aria-labelledby="coreHeroTitle">
-      <div class="core-overview-top">
-        <div class="core-overview-intro">
-          <div class="core-meta-line">
-            <span class="core-meta-dot <%= _coreStats.dbOnline ? '' : 'is-local' %>" aria-hidden="true"></span>
-            <span><%= _coreStats.dbOnline ? 'MySQL ออนไลน์' : 'โหมดสำรอง' %></span>
-            <span class="core-meta-sep" aria-hidden="true">·</span>
-            <span>EDMS Core v<%= typeof currentVersion !== 'undefined' ? currentVersion : '1.0' %></span>
-            <span class="core-meta-sep" aria-hidden="true">·</span>
-            <span><%= typeof currentDateThai !== 'undefined' ? currentDateThai : '' %></span>
-            <% if (_hasUserCore) { %>
-              <span class="core-meta-sep" aria-hidden="true">·</span>
-              <span>สวัสดี, <%= _displayUserName %></span>
-            <% } %>
-          </div>
-          <h2 class="core-overview-title" id="coreHeroTitle">
-            ศูนย์กลางระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)
-          </h2>
-          <p class="core-overview-desc">
-            พื้นที่ทำงานหลักที่รวมบัญชีผู้ใช้งานเดียว (Unified SSO) ทำเนียบบุคลากร สิทธิ์การเข้าถึง และข้อมูลกลาง พร้อมสถาปัตยกรรมโมดูลสำหรับเชื่อมต่อ<strong>สารบรรณอิเล็กทรอนิกส์</strong> <strong>ปฏิทินและนัดหมาย</strong> รวมถึง<strong>โมดูลเสริม (.zip)</strong> ที่สามารถติดตั้งและถอดการติดตั้งได้อย่างยืดหยุ่น
-          </p>
-        </div>
-
-        <div class="core-overview-actions">
-          <% if (_hasUserCore) { %>
-            <% if (_sarabanOn) { %>
-              <a href="<%= _edmsHrefCore %>" class="tb-btn tb-btn-primary">
-                <i class="bi bi-journal-text" aria-hidden="true"></i>
-                <span>เปิดระบบสารบรรณ</span>
-              </a>
-            <% } %>
-            <% if (_scheduleOn && (_canPageCore('page_home') || _canCore('view_dashboard'))) { %>
-              <a href="<%= _canPageCore('page_home') ? _schedHomeHrefCore : _schedDashHrefCore %>" class="tb-btn">
-                <i class="bi bi-calendar3" aria-hidden="true"></i>
-                <span>เปิดปฏิทินนัดหมาย</span>
-              </a>
-            <% } %>
-            <% if (currentUser.role === 'admin') { %>
-              <a href="<%= _modulesHrefCore %>" class="tb-btn <%= (!_sarabanOn && !_scheduleOn) ? 'tb-btn-primary' : '' %>">
-                <i class="bi bi-puzzle" aria-hidden="true"></i>
-                <span>จัดการโมดูล (.zip)</span>
-              </a>
-            <% } %>
-          <% } else { %>
-            <a href="/login" class="tb-btn tb-btn-primary">
-              <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
-              <span>เข้าสู่ระบบ EDMS (SSO)</span>
-            </a>
-            <% if (_scheduleOn) { %>
-              <a href="<%= _schedHomeHrefCore %>" class="tb-btn">
-                <i class="bi bi-calendar-week" aria-hidden="true"></i>
-                <span>ดูตารางนัดหมาย</span>
-              </a>
-            <% } %>
-          <% } %>
-        </div>
-      </div>
-    </section>
-
     <!-- 2. Installed Modules Launchpad -->
     <section aria-labelledby="subsystemsHeading">
       <div class="core-section-head">
-        <div>
-          <h3 class="core-section-title" id="subsystemsHeading">
-            <i class="bi bi-puzzle" aria-hidden="true"></i>
-            <span>โมดูลที่ติดตั้งใน EDMS Core</span>
-          </h3>
-          <p class="core-section-sub">เลือกเปิดโมดูลที่ติดตั้งอยู่ หรือติดตั้งและถอดแพ็กเกจ .zip เพิ่มเติมได้โดยไม่กระทบข้อมูลกลาง</p>
-        </div>
-        <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
-          <span class="core-section-count"><%= _totalInstalledMods %> โมดูลที่ติดตั้ง</span>
-          <% if (_hasUserCore && currentUser.role === 'admin') { %>
-            <a href="<%= _modulesHrefCore %>" class="tb-btn tb-btn-sm">
-              <i class="bi bi-plus-lg" aria-hidden="true"></i>
-              <span>ติดตั้ง / ถอดโมดูล (.zip)</span>
-            </a>
-          <% } %>
-        </div>
       </div>
 
       <% if (_totalInstalledMods > 0) { %>
@@ -860,13 +595,8 @@
             <div class="subsystem-head-left">
               <div class="subsystem-icon" aria-hidden="true"><i class="bi bi-journal-text"></i></div>
               <div style="min-width:0">
-                <div class="subsystem-eyebrow">
-                  <span>โมดูลหลัก · Saraban</span>
-                  <span aria-hidden="true">·</span>
-                  <span class="subsystem-route">/edms</span>
-                </div>
                 <h4 class="subsystem-title" id="subSarabanTitle">ระบบสารบรรณอิเล็กทรอนิกส์</h4>
-                <p class="subsystem-sub">รับ-ส่งหนังสือราชการ คำสั่ง/ประกาศ แฟ้มดิจิทัล และติดตามเส้นทางเสนอแฟ้ม</p>
+                <p class="subsystem-sub">รับ-ส่งหนังสือราชการ คำสั่ง ประกาศ ใบรับรอง</p>
               </div>
             </div>
           </div>
@@ -908,10 +638,6 @@
 
             <div class="subsystem-card-foot">
               <span class="subsystem-foot-meta">เวิร์กโฟลว์ใช้งาน <%= (_saraban.workflowCount || 0).toLocaleString('th-TH') %> รายการ</span>
-              <a href="<%= _edmsHrefCore %>" class="tb-btn tb-btn-primary tb-btn-sm">
-                <span>เปิดโมดูลสารบรรณ</span>
-                <i class="bi bi-arrow-right" aria-hidden="true"></i>
-              </a>
             </div>
           <% } else { %>
             <div class="subsystem-guest-box">
@@ -936,13 +662,8 @@
             <div class="subsystem-head-left">
               <div class="subsystem-icon" aria-hidden="true"><i class="bi bi-calendar3"></i></div>
               <div style="min-width:0">
-                <div class="subsystem-eyebrow">
-                  <span>โมดูลหลัก · Schedule</span>
-                  <span aria-hidden="true">·</span>
-                  <span class="subsystem-route">/schedule · /desktop</span>
-                </div>
                 <h4 class="subsystem-title" id="subScheduleTitle">ระบบปฏิทินและนัดหมาย</h4>
-                <p class="subsystem-sub">ตารางวาระงานผู้บริหาร การ์ดภารกิจ จอ Live Board สถานะปฏิบัติราชการ และพิมพ์ A4</p>
+                <p class="subsystem-sub">ตารางวาระงานผู้บริหารและเจ้าหน้าที่</p>
               </div>
             </div>
           </div>
@@ -987,41 +708,78 @@
                 <span class="subsystem-link-meta"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
               </a>
             <% } %>
-            <% if (!_hasUserCore || _canPageCore('page_cards')) { %>
-              <a href="/cards" class="subsystem-link-row">
-                <span class="subsystem-link-main"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i><span>การ์ดภารกิจ</span></span>
-                <span class="subsystem-link-meta"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
-              </a>
-            <% } %>
-            <% if (!_hasUserCore || _canPageCore('page_shows')) { %>
-              <a href="/shows" class="subsystem-link-row">
-                <span class="subsystem-link-main"><i class="bi bi-tv" aria-hidden="true"></i><span>จอ Live Board</span></span>
-                <span class="subsystem-link-meta"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
-              </a>
-            <% } %>
-            <% if (_hasUserCore && (_canStdRep || _canCompRep)) { %>
-              <a href="<%= _reportCoreHref %>" class="subsystem-link-row">
-                <span class="subsystem-link-main"><i class="bi bi-printer" aria-hidden="true"></i><span>พิมพ์รายงาน A4</span></span>
-                <span class="subsystem-link-meta"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
-              </a>
-            <% } %>
-            <% if (_hasUserCore && _canPageCore('page_duty_status')) { %>
-              <a href="/duty-status" class="subsystem-link-row">
-                <span class="subsystem-link-main"><i class="bi bi-calendar2-check" aria-hidden="true"></i><span>สถานะปฏิบัติราชการ</span></span>
-                <span class="subsystem-link-meta"><%= (_sched.dutyActiveCount || 0).toLocaleString('th-TH') %> <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
-              </a>
-            <% } %>
+          </div>
+        </article>
+        <% } %>
+
+        <% if (_surveysOn) { %>
+        <!-- Module 3: Surveys & Evaluation -->
+        <article class="subsystem-card" aria-labelledby="subSurveysTitle">
+          <div class="subsystem-card-head">
+            <div class="subsystem-head-left">
+              <div class="subsystem-icon" aria-hidden="true"><i class="bi bi-clipboard2-check"></i></div>
+              <div style="min-width:0">
+                <h4 class="subsystem-title" id="subSurveysTitle">แบบตอบรับและแบบสำรวจ</h4>
+                <p class="subsystem-sub">แบบตอบรับและยืนยันการรับทราบ ความพึงพอใจ</p>
+              </div>
+            </div>
           </div>
 
-          <div class="subsystem-card-foot">
-            <span class="subsystem-foot-meta">
-              <%= _hasUserCore ? 'เข้าถึงทุกมุมมองวาระงานได้โดยตรง' : 'ดูวาระงานสาธารณะ ปฏิทิน และจอ Live Board' %>
-            </span>
-            <a href="<%= (_hasUserCore && !_canPageCore('page_home') && _canCore('view_dashboard')) ? _schedDashHrefCore : _schedHomeHrefCore %>" class="tb-btn tb-btn-sm">
-              <span>เปิดโมดูลปฏิทิน</span>
-              <i class="bi bi-arrow-right" aria-hidden="true"></i>
-            </a>
-          </div>
+          <% if (_hasUserCore) { %>
+            <div class="subsystem-metric-bar" aria-label="สรุปข้อมูลระบบแบบสำรวจและประเมินผล">
+              <div class="subsystem-metric-cell">
+                <div class="subsystem-metric-val"><%= (_surveys.totalSurveys || 0).toLocaleString('th-TH') %></div>
+                <div class="subsystem-metric-lbl">แบบสำรวจทั้งหมด</div>
+              </div>
+              <div class="subsystem-metric-cell">
+                <div class="subsystem-metric-val"><%= (_surveys.publishedSurveys || 0).toLocaleString('th-TH') %></div>
+                <div class="subsystem-metric-lbl">เผยแพร่แล้ว</div>
+              </div>
+              <div class="subsystem-metric-cell">
+                <div class="subsystem-metric-val"><%= (_surveys.totalResponses || 0).toLocaleString('th-TH') %></div>
+                <div class="subsystem-metric-lbl">ผู้ตอบทั้งหมด</div>
+              </div>
+            </div>
+
+            <div class="subsystem-link-list">
+              <a href="<%= _surveysHrefCore %>" class="subsystem-link-row">
+                <span class="subsystem-link-main"><i class="bi bi-clipboard2-check" aria-hidden="true"></i><span>แบบสำรวจทั้งหมด</span></span>
+                <span class="subsystem-link-meta"><%= (_surveys.totalSurveys || 0).toLocaleString('th-TH') %> <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+              </a>
+              <a href="<%= _surveysHrefCore %>?action=create" class="subsystem-link-row">
+                <span class="subsystem-link-main"><i class="bi bi-plus-circle" aria-hidden="true"></i><span>สร้างแบบสำรวจใหม่</span></span>
+                <span class="subsystem-link-meta"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+              </a>
+              <a href="<%= _surveysHrefCore %>?cat=rsvp_acknowledgment" class="subsystem-link-row">
+                <span class="subsystem-link-main"><i class="bi bi-check2-square" aria-hidden="true"></i><span>แบบตอบรับ &amp; ยืนยัน</span></span>
+                <span class="subsystem-link-meta"><%= (_surveys.rsvpCount || 0).toLocaleString('th-TH') %> <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+              </a>
+              <a href="<%= _surveysHrefCore %>?cat=satisfaction" class="subsystem-link-row">
+                <span class="subsystem-link-main"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>ความพึงพอใจ (ก.พ.ร.)</span></span>
+                <span class="subsystem-link-meta"><%= (_surveys.satisfactionCount || 0).toLocaleString('th-TH') %> <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+              </a>
+            </div>
+
+            <div class="subsystem-card-foot">
+              <span class="subsystem-foot-meta">อัตราการตอบกลับ <%= (_surveys.completionRate || 0).toLocaleString('th-TH') %>% · ผู้ชม <%= (_surveys.totalViews || 0).toLocaleString('th-TH') %></span>
+              <a href="<%= _surveysHrefCore %>" class="tb-btn tb-btn-primary tb-btn-sm">
+                <span>เปิดระบบแบบสำรวจ</span>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+              </a>
+            </div>
+          <% } else { %>
+            <div class="subsystem-guest-box">
+              <i class="bi bi-shield-lock" aria-hidden="true"></i>
+              <span>ระบบจัดการและสร้างแบบสำรวจสงวนสิทธิ์เฉพาะเจ้าหน้าที่ กรุณาเข้าสู่ระบบ EDMS เพื่อเปิดใช้งาน</span>
+            </div>
+            <div class="subsystem-card-foot">
+              <span class="subsystem-foot-meta">ยืนยันตัวตนด้วยบัญชีกลาง Unified SSO</span>
+              <a href="/login?next=<%= encodeURIComponent(_surveysHrefCore) %>" class="tb-btn tb-btn-primary tb-btn-sm">
+                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+                <span>เข้าสู่ระบบเพื่อใช้งาน</span>
+              </a>
+            </div>
+          <% } %>
         </article>
         <% } %>
 
@@ -1038,14 +796,14 @@
               <div class="subsystem-icon" aria-hidden="true"><i class="bi <%= mod.icon || 'bi-puzzle' %>"></i></div>
               <div style="min-width:0">
                 <div class="subsystem-eyebrow">
-                  <span>โมดูลเสริม (.zip)</span>
+                  <span>ระบบเพิ่มเติม (.zip)</span>
                   <span aria-hidden="true">·</span>
                   <span>v<%= mod.version || '1.0.0' %></span>
                   <span aria-hidden="true">·</span>
                   <span class="subsystem-route"><%= mod.entryUrl %></span>
                 </div>
                 <h4 class="subsystem-title" id="subModTitle-<%= mod.id %>"><%= mod.name %></h4>
-                <p class="subsystem-sub"><%= mod.description || 'โมดูลเสริมที่ติดตั้งผ่านแพ็กเกจ .zip บน EDMS Core' %></p>
+                <p class="subsystem-sub"><%= mod.description || 'ระบบเพิ่มเติมที่ติดตั้งผ่านแพ็กเกจ .zip บน EDMS Core' %></p>
               </div>
             </div>
           </div>
@@ -1091,7 +849,7 @@
                     : _modEntryHref;
                 %>
                 <a href="<%= _qlHref %>" class="subsystem-link-row">
-                  <span class="subsystem-link-main"><i class="bi <%= ql.icon || 'bi-arrow-right-short' %>" aria-hidden="true"></i><span><%= ql.label || 'ทางลัดโมดูล' %></span></span>
+                  <span class="subsystem-link-main"><i class="bi <%= ql.icon || 'bi-arrow-right-short' %>" aria-hidden="true"></i><span><%= ql.label || 'ทางลัด' %></span></span>
                   <span class="subsystem-link-meta"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
                 </a>
               <% }); %>
@@ -1106,7 +864,7 @@
             <div class="subsystem-card-foot">
               <span class="subsystem-foot-meta">โดย <%= mod.author || 'EDMS Package' %> · ID: <%= mod.id %></span>
               <a href="<%= _modEntryHref %>" class="tb-btn tb-btn-primary tb-btn-sm">
-                <span>เปิดโมดูล</span>
+                <span>เปิดใช้งาน</span>
                 <i class="bi bi-arrow-right" aria-hidden="true"></i>
               </a>
             </div>
@@ -1134,9 +892,8 @@
         <div>
           <h3 class="core-section-title" id="workspaceHeading">
             <i class="bi bi-table" aria-hidden="true"></i>
-            <span>รายการปฏิบัติงานล่าสุด (Interactive Workspace)</span>
+            <span>รายการปฏิบัติงานล่าสุด</span>
           </h3>
-          <p class="core-section-sub">สลับมุมมองตาราง กรองตามสถานะ และค้นหาแบบเรียลไทม์จากข้อมูลจริงในฐานข้อมูล</p>
         </div>
       </div>
 
@@ -1376,58 +1133,6 @@
       </div>
     </section>
 
-    <!-- 4. Filterable EDMS Core Infrastructure Directory -->
-    <% if (_infraItems.length > 0) { %>
-    <section aria-labelledby="coreInfraHeading">
-      <div class="core-infra-toolbar">
-        <div>
-          <h3 class="core-section-title" id="coreInfraHeading">
-            <i class="bi bi-sliders" aria-hidden="true"></i>
-            <span>บริการแกนหลักที่ใช้ร่วมกัน (EDMS Core)</span>
-          </h3>
-          <p class="core-section-sub">โมดูลกลางสำหรับจัดการองค์กร สิทธิ์ ความปลอดภัย และคู่มือการใช้งาน (<span id="infraCountText"><%= _infraItems.length %></span> โมดูล)</p>
-        </div>
-
-        <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-          <div class="vc-seg" id="infraCatFilters" aria-label="หมวดหมู่บริการกลาง">
-            <button type="button" class="vc-seg-btn active" data-infra-cat="all">ทั้งหมด</button>
-            <% if (_hasUserCore) { %>
-              <button type="button" class="vc-seg-btn" data-infra-cat="org">องค์กรและบุคลากร</button>
-            <% } %>
-            <button type="button" class="vc-seg-btn" data-infra-cat="sec">ความปลอดภัยและระบบ</button>
-            <button type="button" class="vc-seg-btn" data-infra-cat="docs">คู่มือและอัปเดต</button>
-          </div>
-          <div class="core-search-wrap" id="infraSearchWrap" style="min-width:190px;">
-            <i class="bi bi-search" aria-hidden="true"></i>
-            <input type="search" id="infraSearchInput" class="core-search-input" placeholder="ค้นหาบริการกลาง..." aria-label="ค้นหาบริการแกนหลัก">
-            <button type="button" id="infraSearchClear" class="core-search-clear" aria-label="ล้างคำค้นหาบริการกลาง"><i class="bi bi-x"></i></button>
-          </div>
-        </div>
-      </div>
-
-      <div class="core-infra-grid" id="infraGrid">
-        <% _infraItems.forEach(function(item) { %>
-        <a href="<%= item.href %>"
-           class="core-infra-card"
-           data-infra-cat="<%= item.cat %>"
-           data-infra-search="<%= (item.title + ' ' + item.desc).toLowerCase() %>">
-          <div class="core-infra-ic"><i class="bi <%= item.icon %>" aria-hidden="true"></i></div>
-          <div style="min-width:0">
-            <div class="core-infra-title"><%= item.title %></div>
-            <div class="core-infra-desc"><%= item.desc %></div>
-          </div>
-        </a>
-        <% }); %>
-      </div>
-
-      <div class="core-workspace-card core-ws-empty" id="infraEmptyState" hidden style="margin-top:0.75rem;">
-        <i class="bi bi-folder-x" aria-hidden="true"></i>
-        <p>ไม่พบบริการแกนหลักที่ตรงกับคำค้นหา</p>
-        <button type="button" class="tb-btn tb-btn-sm" id="infraResetBtn">แสดงบริการทั้งหมด</button>
-      </div>
-    </section>
-    <% } %>
-
   </div>
 </main>
 
@@ -1585,77 +1290,6 @@
   });
 
   applyWorkspaceFilters();
-
-  /* Core Infrastructure Directory Interactive Filter */
-  var infraCat = 'all';
-  var infraQuery = '';
-  var infraCatWrap = document.getElementById('infraCatFilters');
-  var infraSearchInput = document.getElementById('infraSearchInput');
-  var infraSearchWrap = document.getElementById('infraSearchWrap');
-  var infraSearchClear = document.getElementById('infraSearchClear');
-  var infraCards = document.querySelectorAll('#infraGrid .core-infra-card');
-  var infraCountText = document.getElementById('infraCountText');
-  var infraEmptyState = document.getElementById('infraEmptyState');
-  var infraResetBtn = document.getElementById('infraResetBtn');
-
-  function applyInfraFilters() {
-    if (!infraCards.length) return;
-    var shown = 0;
-    infraCards.forEach(function(card) {
-      var cat = card.getAttribute('data-infra-cat') || 'all';
-      var text = card.getAttribute('data-infra-search') || '';
-      var ok = (infraCat === 'all' || cat === infraCat) && (!infraQuery || text.indexOf(infraQuery) !== -1);
-      card.style.display = ok ? '' : 'none';
-      if (ok) shown++;
-    });
-    if (infraCountText) infraCountText.textContent = String(shown);
-    if (infraEmptyState) infraEmptyState.hidden = shown > 0;
-  }
-
-  if (infraCatWrap) {
-    infraCatWrap.addEventListener('click', function(e) {
-      var btn = e.target.closest('[data-infra-cat]');
-      if (!btn) return;
-      infraCat = btn.getAttribute('data-infra-cat') || 'all';
-      infraCatWrap.querySelectorAll('[data-infra-cat]').forEach(function(b) {
-        b.classList.toggle('active', b === btn);
-      });
-      applyInfraFilters();
-    });
-  }
-
-  if (infraSearchInput) {
-    infraSearchInput.addEventListener('input', function() {
-      infraQuery = (infraSearchInput.value || '').trim().toLowerCase();
-      if (infraSearchWrap) infraSearchWrap.classList.toggle('has-value', infraQuery.length > 0);
-      applyInfraFilters();
-    });
-  }
-
-  if (infraSearchClear && infraSearchInput) {
-    infraSearchClear.addEventListener('click', function() {
-      infraSearchInput.value = '';
-      infraQuery = '';
-      if (infraSearchWrap) infraSearchWrap.classList.remove('has-value');
-      applyInfraFilters();
-      infraSearchInput.focus();
-    });
-  }
-
-  if (infraResetBtn) {
-    infraResetBtn.addEventListener('click', function() {
-      infraCat = 'all';
-      infraQuery = '';
-      if (infraSearchInput) infraSearchInput.value = '';
-      if (infraSearchWrap) infraSearchWrap.classList.remove('has-value');
-      if (infraCatWrap) {
-        infraCatWrap.querySelectorAll('[data-infra-cat]').forEach(function(b) {
-          b.classList.toggle('active', b.getAttribute('data-infra-cat') === 'all');
-        });
-      }
-      applyInfraFilters();
-    });
-  }
 })();
 </script>
 </body>

@@ -703,26 +703,26 @@ export const SurveyThemeCustomizer: React.FC<SurveyThemeCustomizerProps> = ({
         {/* Right Column: Live Interactive Device Preview */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-amber-500" />
+            <h3 className="text-xs font-semibold text-[var(--vc-text)] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--vc-text-muted)]" />
               <span>ตัวอย่างแสดงผลสด (Live Preview)</span>
             </h3>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600">
+            <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-[6px] bg-[var(--vc-surface-subtle)] border border-[var(--vc-border)] text-[var(--vc-text-secondary)]">
               {currentTheme.fontFamily.toUpperCase()}
             </span>
           </div>
 
           {/* Simulated Mobile Device Frame */}
           <div 
-            className={`p-4 rounded-[12px] border border-[var(--border-light)] shadow-lg transition-colors duration-200 ${getFontFamilyClass(currentTheme.fontFamily)}`}
+            className={`p-4 rounded-[12px] border border-[var(--border-light)] shadow-sm transition-colors duration-200 ${getFontFamilyClass(currentTheme.fontFamily)}`}
             style={{ backgroundColor: currentTheme.bgColor }}
           >
             {/* Top Bar simulation */}
-            <div className="w-16 h-1 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mb-3 opacity-60" />
+            <div className="w-16 h-1 bg-zinc-300 dark:bg-zinc-700 rounded-full mx-auto mb-3 opacity-60" />
 
             {/* Header Card Preview */}
             <div 
-              className={`p-4 text-white shadow-lg mb-3 relative overflow-hidden ${getBorderRadiusClass(currentTheme.borderRadius)}`}
+              className={`p-4 text-white mb-3 relative overflow-hidden ${getBorderRadiusClass(currentTheme.borderRadius)}`}
               style={{
                 background: currentTheme.headerStyle === 'gradient'
                   ? `linear-gradient(135deg, ${currentTheme.headerGradientFrom || currentTheme.primaryColor}, ${currentTheme.headerGradientTo || currentTheme.accentColor})`
@@ -737,11 +737,11 @@ export const SurveyThemeCustomizer: React.FC<SurveyThemeCustomizerProps> = ({
                     className="w-7 h-7 object-contain shrink-0" 
                   />
                 )}
-                <span className="text-[11px] font-bold tracking-wide opacity-90 line-clamp-1">
+                <span className="text-[11px] font-semibold tracking-wide opacity-90 line-clamp-1">
                   {displayOrgTitle}
                 </span>
               </div>
-              <h4 className="text-sm font-black leading-snug">
+              <h4 className="text-sm font-semibold leading-snug">
                 {settings.isRsvpForm ? (settings.rsvpEventTitle || 'แบบตอบรับการเข้าร่วมประชุม') : 'แบบสำรวจความคิดเห็นและความพึงพอใจ'}
               </h4>
               <p className="text-[10px] opacity-80 mt-1 line-clamp-2">
@@ -751,14 +751,14 @@ export const SurveyThemeCustomizer: React.FC<SurveyThemeCustomizerProps> = ({
 
             {/* Questions Sample Card Preview */}
             <div 
-              className={`p-3.5 space-y-3 border border-slate-200 dark:border-slate-800 ${getBorderRadiusClass(currentTheme.borderRadius)} ${getCardShadowClass(currentTheme.cardShadow)}`}
+              className={`p-3.5 space-y-3 border border-zinc-200 dark:border-zinc-800 ${getBorderRadiusClass(currentTheme.borderRadius)} ${getCardShadowClass(currentTheme.cardShadow)}`}
               style={{ backgroundColor: currentTheme.cardBgColor, color: currentTheme.textColor }}
             >
               <div className="space-y-1">
-                <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase">
+                <span className="text-[10px] font-medium text-[var(--vc-text-muted)]">
                   คำถามตัวอย่างที่ 1
                 </span>
-                <h5 className="text-xs font-bold">
+                <h5 className="text-xs font-semibold">
                   {settings.isRsvpForm ? 'ยืนยันสถานะการเข้าร่วมงาน' : 'ท่านมีความพึงพอใจต่อการให้บริการระดับใด?'}
                 </h5>
               </div>
@@ -766,26 +766,26 @@ export const SurveyThemeCustomizer: React.FC<SurveyThemeCustomizerProps> = ({
               {/* Sample Option Pills */}
               <div className="space-y-1.5 text-xs">
                 <div 
-                  className="p-2 rounded-xl border flex items-center justify-between text-[11px] font-medium"
-                  style={{ borderColor: currentTheme.primaryColor, backgroundColor: `${currentTheme.primaryColor}15` }}
+                  className="p-2 rounded-[8px] border flex items-center justify-between text-[11px] font-medium"
+                  style={{ borderColor: currentTheme.primaryColor, backgroundColor: `${currentTheme.primaryColor}12` }}
                 >
-                  <span className="font-bold" style={{ color: currentTheme.primaryColor }}>
-                    {settings.isRsvpForm ? '✅ ตอบรับเข้าร่วมงานด้วยตนเอง' : '⭐ มากที่สุด (5)'}
+                  <span className="font-semibold" style={{ color: currentTheme.primaryColor }}>
+                    {settings.isRsvpForm ? 'ตอบรับเข้าร่วมงานด้วยตนเอง' : 'มากที่สุด (5)'}
                   </span>
                   <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-white text-[9px]" style={{ backgroundColor: currentTheme.primaryColor }}>
                     ✓
                   </span>
                 </div>
 
-                <div className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-[11px] text-[var(--text-secondary)] opacity-70">
-                  <span>{settings.isRsvpForm ? '👥 มอบหมายผู้แทนเข้าร่วม' : '⭐ มาก (4)'}</span>
+                <div className="p-2 rounded-[8px] border border-zinc-200 dark:border-zinc-800 text-[11px] text-[var(--text-secondary)] opacity-75">
+                  <span>{settings.isRsvpForm ? 'มอบหมายผู้แทนเข้าร่วม' : 'มาก (4)'}</span>
                 </div>
               </div>
 
               {/* Sample Button */}
               <button
                 type="button"
-                className={`w-full py-2 px-3 text-xs font-bold text-white shadow-md transition-all cursor-default ${getBorderRadiusClass(currentTheme.borderRadius)}`}
+                className={`w-full py-2 px-3 text-xs font-semibold text-white transition-opacity cursor-default ${getBorderRadiusClass(currentTheme.borderRadius)}`}
                 style={{
                   backgroundColor: currentTheme.primaryColor,
                 }}
@@ -794,17 +794,17 @@ export const SurveyThemeCustomizer: React.FC<SurveyThemeCustomizerProps> = ({
               </button>
             </div>
 
-            {/* Live RSVP Receipt Preview Banner if RSVP */}
+            {/* Live RSVP Receipt Preview Banner if RSVP — Crisp Monochrome */}
             {settings.isRsvpForm && (
-              <div className="mt-3 p-3 rounded-2xl bg-indigo-900 text-white text-xs space-y-1.5 shadow-md">
+              <div className="mt-3 p-3 rounded-[10px] bg-[var(--vc-surface)] border border-[var(--vc-border-strong)] text-[var(--vc-text)] text-xs space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-indigo-300">ตัวอย่างตั๋วตอบรับ (E-RSVP Ticket)</span>
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-indigo-800 text-indigo-200">#RSVP-9812</span>
+                  <span className="text-[10px] font-medium text-[var(--vc-text-muted)]">ตัวอย่างตั๋วตอบรับ (E-RSVP Ticket)</span>
+                  <span className="px-1.5 py-0.5 rounded-[5px] text-[9px] font-mono tabular-nums bg-[var(--vc-surface-subtle)] border border-[var(--vc-border)] text-[var(--vc-text)]">#RSVP-9812</span>
                 </div>
-                <div className="font-bold text-xs truncate">
+                <div className="font-semibold text-xs truncate">
                   {settings.rsvpEventTitle || 'กิจกรรมประชุม ปภ. ระยอง'}
                 </div>
-                <div className="text-[10px] text-indigo-200 flex items-center gap-1">
+                <div className="text-[10px] text-[var(--vc-text-muted)] flex items-center gap-1 font-mono tabular-nums">
                   <Calendar className="w-3 h-3 shrink-0" />
                   <span className="truncate">{settings.rsvpEventDate || '28 ก.ย. 2026'}</span>
                 </div>

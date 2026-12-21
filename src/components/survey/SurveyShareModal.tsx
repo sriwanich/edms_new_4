@@ -45,7 +45,7 @@ export const SurveyShareModal: React.FC<SurveyShareModalProps> = ({
       const canvas = qrCanvasRef.current;
       if (!canvas) return;
 
-      const primaryColor = survey.settings.themeColor || '#2563eb';
+      const primaryColor = '#0a0a0a';
       
       // Generate high-res QR code
       await QRCode.toCanvas(canvas, surveyShareUrl, {
@@ -171,9 +171,9 @@ export const SurveyShareModal: React.FC<SurveyShareModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-[var(--bg-card)] border border-[var(--border-medium)] rounded-[10px] w-full max-w-xl overflow-hidden flex flex-col">
+      <div className="bg-[var(--vc-surface)] border border-[var(--vc-border-strong)] rounded-[12px] w-full max-w-xl overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-light)] bg-[var(--bg-card)]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--vc-border)] bg-[var(--vc-surface)]">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-light)] text-[var(--text-primary)]">
               <Share2 className="w-5 h-5" />
@@ -249,10 +249,10 @@ export const SurveyShareModal: React.FC<SurveyShareModalProps> = ({
                   />
                   <button
                     onClick={handleCopyLink}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-[8px] font-medium text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       copiedLink
-                        ? 'bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                        : 'bg-[var(--primary-color)] text-[var(--primary-foreground)] hover:opacity-90'
+                        ? 'bg-[var(--vc-surface-subtle)] text-[var(--vc-text)] border border-[var(--vc-border-strong)]'
+                        : 'bg-[var(--vc-primary-bg)] text-[var(--vc-primary-text)] hover:bg-[var(--vc-primary-hover)]'
                     }`}
                   >
                     {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -336,10 +336,10 @@ export const SurveyShareModal: React.FC<SurveyShareModalProps> = ({
               </div>
               <button
                 onClick={handleCopyEmbed}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-[8px] font-medium text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   copiedEmbed
-                    ? 'bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                    : 'bg-[var(--primary-color)] text-[var(--primary-foreground)] hover:opacity-90'
+                    ? 'bg-[var(--vc-surface-subtle)] text-[var(--vc-text)] border border-[var(--vc-border-strong)]'
+                    : 'bg-[var(--vc-primary-bg)] text-[var(--vc-primary-text)] hover:bg-[var(--vc-primary-hover)]'
                 }`}
               >
                 {copiedEmbed ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}

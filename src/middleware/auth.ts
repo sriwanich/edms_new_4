@@ -406,6 +406,7 @@ export function attachAuthUser(req: Request, res: Response, next: NextFunction):
   res.locals.edmsModules = {
     sarabanInstalled: isModuleInstalled('saraban'),
     scheduleInstalled: isModuleInstalled('schedule'),
+    surveysInstalled: isModuleInstalled('surveys'),
     installedList: installedModules,
     customInstalledList: installedModules.filter((m) => m.sourceType === 'zip'),
     allModules: listAllModules(),

@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
-import { Menu, X, CheckCheck, LayoutDashboard, Bot, Inbox, FileText, Bell, User, LogOut, Search, Send, FolderArchive, Settings as SettingsIcon, Sun, Moon, Monitor, FileSpreadsheet, FolderOpen, ShieldCheck, Key, Briefcase, AlertTriangle, Trash2, Building2, Camera, Download, GitMerge, Pin, ShieldAlert, Lock, Workflow, BarChart3, ClipboardCheck, RefreshCw, History } from 'lucide-react';
+import { X, CheckCheck, LayoutDashboard, Bot, Inbox, FileText, Bell, User, LogOut, Search, Send, FolderArchive, Settings as SettingsIcon, Sun, Moon, Monitor, FileSpreadsheet, FolderOpen, ShieldCheck, Key, Briefcase, AlertTriangle, Trash2, Building2, Camera, Download, GitMerge, Pin, ShieldAlert, Lock, Workflow, BarChart3, ClipboardCheck, RefreshCw, History, Award } from 'lucide-react';
 
 import { DocumentItem, DocType } from '../types';
 import Overview from './views/Overview';
-import VersionBadge from './VersionBadge';
 import ScheduleFooter from './ScheduleFooter';
 import { LoadingIndicator } from './LoadingIndicator';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -20,7 +19,6 @@ const FoldersView = lazyWithRetry(() => import('./views/FoldersView'));
 const NotificationsView = lazyWithRetry(() => import('./views/NotificationsView'));
 const RecycleBinView = lazyWithRetry(() => import('./views/RecycleBinView'));
 const WorkflowSlaView = lazyWithRetry(() => import('./views/WorkflowSlaView'));
-const SurveyManagementView = lazyWithRetry(() => import('./views/SurveyManagementView').then(m => ({ default: m.SurveyManagementView })));
 import { ThemeMode } from '../App';
 import { parseEnabledFeatures, DEFAULT_ENABLED_FEATURES } from '../utils/featureFlags';
 import { useRealtimeSync } from '../utils/realtimeSync';
@@ -29,16 +27,6 @@ import { useConfirm } from '../context/ConfirmContext';
 export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDark, isEmbedded = false, isUnifiedShell = false }: { onLogout: () => void, theme: ThemeMode, setTheme: (mode: ThemeMode) => void, user: any, isSystemDark?: boolean, isEmbedded?: boolean, isUnifiedShell?: boolean }) {
   const isIntegratedShell = isUnifiedShell || isEmbedded;
   const { confirm } = useConfirm();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
-    return localStorage.getItem('edms_sidebar_collapsed') === 'true';
-  });
-
-  const toggleSidebar = () => {
-    const nextState = !isSidebarCollapsed;
-    setIsSidebarCollapsed(nextState);
-    localStorage.setItem('edms_sidebar_collapsed', String(nextState));
-  };
 
   const [activeTab, setActiveTab] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -73,8 +61,37 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
         url.searchParams.set('tab', activeTab);
         window.history.replaceState(null, '', url.pathname + url.search + url.hash);
       }
+      window.dispatchEvent(new CustomEvent('saraban:tabChange', { detail: { tab: activeTab } }));
     } catch (_) {}
   }, [isUnifiedShell, activeTab]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleExternalSetTab = (e: Event) => {
+      const nextTab = (e as CustomEvent<{ tab?: string }>).detail?.tab;
+      if (nextTab && /^[a-z0-9_]+$/i.test(nextTab)) {
+        setActiveTab(nextTab);
+      }
+    };
+    const handlePopState = () => {
+      const qTab = new URLSearchParams(window.location.search).get('tab');
+      setActiveTab(qTab && /^[a-z0-9_]+$/i.test(qTab) ? qTab : 'overview');
+    };
+    window.addEventListener('saraban:setTab', handleExternalSetTab);
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('saraban:setTab', handleExternalSetTab);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (activeTab === 'surveys') {
+      const target = window.location.pathname.startsWith('/m_') ? '/m_surveys' : '/surveys';
+      window.location.replace(target);
+    }
+  }, [activeTab]);
 
   const [settingsSubTab, setSettingsSubTab] = useState<string>('system');
   const [isUserActive, setIsUserActive] = useState<boolean>(true);
@@ -1023,7 +1040,9 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
         items: [
           { id: 'inbox', icon: Inbox, label: 'ทะเบียนหนังสือรับ', badge: pendingReceiptCount > 0 ? `รอรับ ${pendingReceiptCount}` : unreadInboxCount > 0 ? unreadInboxCount : undefined },
           { id: 'outbox', icon: Send, label: 'ทะเบียนหนังสือส่ง', badge: outboxCount > 0 ? outboxCount : undefined },
-          { id: 'admin_docs', icon: FileSpreadsheet, label: 'ระบบงานธุรการ', permKey: 'admin_docs', badge: adminDocsCount > 0 ? adminDocsCount : undefined },
+          { id: 'orders', icon: FileText, label: 'ทะเบียนคำสั่ง' },
+          { id: 'certificates', icon: Award, label: 'ทะเบียนหนังสือรับรอง' },
+          { id: 'announcements', icon: FileSpreadsheet, label: 'ประกาศ', permKey: 'admin_docs', badge: adminDocsCount > 0 ? adminDocsCount : undefined },
           { id: 'favorites', icon: Pin, label: 'เอกสารสำคัญปักหมุด', badge: favoritesCount > 0 ? favoritesCount : undefined },
           { id: 'folders', icon: FolderOpen, label: 'แฟ้มเอกสารดิจิทัล', permKey: 'digital_folders' },
         ]
@@ -1032,14 +1051,12 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
         category: 'การดำเนินงาน & ตรวจสอบ',
         items: [
           { id: 'workflow_sla', icon: Workflow, label: 'ผังการเดินเอกสาร & SLA', permKey: 'workflow_sla' },
-          { id: 'surveys', icon: ClipboardCheck, label: 'แบบสำรวจ & ประเมินผล', permKey: 'surveys' },
           { id: 'recycle_bin', icon: Trash2, label: 'คลังกู้คืนเอกสาร', permKey: 'recycle_bin', badge: recycleBinCount > 0 ? recycleBinCount : undefined },
         ]
       },
       {
         category: 'ระบบ & การจัดการ',
         items: [
-          ...(hasPermission('audit_logs') && enabledFeatures['logs'] !== false ? [{ id: 'logs', icon: History, label: 'ประวัติงานสารบรรณ' }] : []),
           ...((currentUser?.role === 'admin' || hasPermission('system_settings'))
             ? [{ id: 'settings', icon: SettingsIcon, label: 'ตั้งค่าโมดูลสารบรรณ' }]
             : [])
@@ -1174,19 +1191,48 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
           onReceiveDeptDoc={handleReceiveDeptDoc}
           hasPermission={hasPermission}
         />;
-      case 'admin_docs':
-        return renderGuardedView('admin_docs', 'ระบบงานธุรการและแบบฟอร์ม', (
-          <AdminDocsView 
-            documents={documents.filter(isDocForUserDepartment)} 
-            onViewDoc={setSelectedDoc}
-            onCreateDoc={() => { setCreateDocType('admin'); setIsCreateModalOpen(true); }}
-            onEditDoc={handleEditDoc}
-            onDeleteDoc={handleDeleteDoc}
-            user={currentUser}
-            favorites={favorites}
-            onToggleFavorite={handleToggleFavorite}
-          />
-        ));
+      case 'orders':
+        return <DocumentList 
+          title="ทะเบียนคำสั่ง" 
+          documents={documents.filter(d => d.type === 'admin' && d.category === 'order' && isDocForUserDepartment(d))} 
+          onViewDoc={setSelectedDoc} 
+          onCreateDoc={() => { setDocToEdit({ type: 'admin', category: 'order' } as any); setCreateDocType('admin'); setIsCreateModalOpen(true); }}
+          onEditDoc={handleEditDoc}
+          onDeleteDoc={handleDeleteDoc}
+          user={currentUser}
+          favorites={favorites}
+          onToggleFavorite={handleToggleFavorite}
+          onReceiveDeptDoc={handleReceiveDeptDoc}
+          hasPermission={hasPermission}
+        />;
+      case 'certificates':
+        return <DocumentList 
+          title="ทะเบียนหนังสือรับรอง" 
+          documents={documents.filter(d => d.type === 'admin' && (d.category === 'certificate' || (!d.category && d.type === 'admin')) && isDocForUserDepartment(d))} 
+          onViewDoc={setSelectedDoc} 
+          onCreateDoc={() => { setDocToEdit({ type: 'admin', category: 'certificate' } as any); setCreateDocType('admin'); setIsCreateModalOpen(true); }}
+          onEditDoc={handleEditDoc}
+          onDeleteDoc={handleDeleteDoc}
+          user={currentUser}
+          favorites={favorites}
+          onToggleFavorite={handleToggleFavorite}
+          onReceiveDeptDoc={handleReceiveDeptDoc}
+          hasPermission={hasPermission}
+        />;
+      case 'announcements':
+        return <DocumentList 
+          title="ประกาศ" 
+          documents={documents.filter(d => d.type === 'admin' && d.category === 'announcement' && isDocForUserDepartment(d))} 
+          onViewDoc={setSelectedDoc} 
+          onCreateDoc={() => { setDocToEdit({ type: 'admin', category: 'announcement' } as any); setCreateDocType('admin'); setIsCreateModalOpen(true); }}
+          onEditDoc={handleEditDoc}
+          onDeleteDoc={handleDeleteDoc}
+          user={currentUser}
+          favorites={favorites}
+          onToggleFavorite={handleToggleFavorite}
+          onReceiveDeptDoc={handleReceiveDeptDoc}
+          hasPermission={hasPermission}
+        />;
       case 'favorites': {
         const favoriteDocs = documents.filter(d => favorites.includes(d.id)).filter(isDocForUserDepartment);
         const favInbox = favoriteDocs.filter(d => d.type === 'inbox');
@@ -1304,13 +1350,18 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
           />
         ));
       case 'surveys':
-        return renderGuardedView('surveys', 'ระบบแบบสำรวจและประเมินผล', (
-          <SurveyManagementView 
-            user={currentUser} 
-            documents={documents.filter(isDocForUserDepartment)} 
-            hasPermission={hasPermission}
-          />
-        ));
+        return (
+          <div className="p-8 bg-[var(--bg-card)] border border-[var(--border-light)] rounded-[10px] text-center space-y-3 max-w-xl mx-auto my-8">
+            <h3 className="text-base font-semibold text-[var(--text-primary)]">ย้ายระบบแบบสำรวจ &amp; ประเมินผลเป็นโมดูลแยกแล้ว</h3>
+            <p className="text-sm text-[var(--text-secondary)]">กำลังพาท่านไปยังโมดูลแบบสำรวจและประเมินผลภายใต้ EDMS Core</p>
+            <a
+              href={typeof window !== 'undefined' && window.location.pathname.startsWith('/m_') ? '/m_surveys' : '/surveys'}
+              className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[var(--primary-color)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition-opacity"
+            >
+              เปิดโมดูลแบบสำรวจและประเมินผล
+            </a>
+          </div>
+        );
 
       case 'recycle_bin':
         return renderGuardedView('recycle_bin', 'คลังกู้คืนเอกสาร', (
@@ -1320,9 +1371,15 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
           />
         ));
       case 'logs':
-        return renderGuardedView('audit_logs', 'ประวัติงานสารบรรณ (Saraban Logs)', (
-          <LogsView user={currentUser} />
-        ));
+        if (typeof window !== 'undefined') {
+          const auditUrl = window.location.pathname.startsWith('/m_') ? '/m_audit' : '/audit';
+          window.location.replace(auditUrl);
+        }
+        return (
+          <div className="p-12 text-center text-sm text-[var(--text-secondary)]">
+            กำลังเปิดบันทึกประวัติกิจกรรมระบบ...
+          </div>
+        );
       case 'settings':
         return <Settings onSettingsUpdated={fetchSettings} enabledFeatures={enabledFeatures} setEnabledFeatures={setEnabledFeatures} user={currentUser} hasPermission={hasPermission} onNavigateTab={(tab: string) => setActiveTab(tab)} onSubTabChange={setSettingsSubTab} />;
       case 'notifications':
@@ -1349,294 +1406,102 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
 
   return (
     <div className={isUnifiedShell
-      ? "flex-1 w-full bg-[var(--bg-base)] text-[var(--text-primary)] font-sans flex relative selection:bg-[var(--primary-color)] selection:text-[var(--primary-foreground)]"
-      : "min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-sans flex selection:bg-[var(--primary-color)] selection:text-[var(--primary-foreground)]"
+      ? "flex-1 w-full bg-[var(--bg-base)] text-[var(--text-primary)] font-sans flex flex-col relative selection:bg-[var(--primary-color)] selection:text-[var(--primary-foreground)]"
+      : "min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] font-sans flex flex-col selection:bg-[var(--primary-color)] selection:text-[var(--primary-foreground)]"
     }>
-      {/* Mobile Overlay */}
-      {isMobileMenuOpen && (
-        <div 
-          className={`fixed inset-0 bg-black/50 backdrop-blur-xs lg:hidden ${isUnifiedShell ? 'z-[240]' : 'z-40'}`}
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside className={`
-        fixed top-0 left-0 bottom-0 bg-[var(--bg-card)] border-r border-[var(--border-light)]
-        transform transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]
-        ${isUnifiedShell
-          ? 'z-[250] lg:translate-x-0 lg:sticky lg:top-[68px] lg:self-start lg:h-[calc(100vh-68px)] lg:z-[120]'
-          : 'z-50 lg:translate-x-0 lg:static'}
-        lg:flex-shrink-0 flex flex-col
-        ${isSidebarCollapsed ? 'lg:w-[72px]' : 'w-[256px] lg:w-[256px]'}
-        ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-      `}>
-         {/* Logo / Header (compact sub-module title when integrated inside Schedule shell) */}
-         {isIntegratedShell ? (
-           <div className={`h-[48px] flex items-center justify-between border-b border-[var(--border-light)] shrink-0 transition-all duration-300 ${isSidebarCollapsed ? 'lg:px-0 lg:justify-center' : 'px-4'}`}>
-             <div className={`flex items-center gap-2.5 min-w-0 ${isSidebarCollapsed ? 'lg:justify-center' : ''}`}>
-               <div className="w-7 h-7 rounded-md border border-[var(--border-light)] bg-[var(--bg-card)] flex items-center justify-center shrink-0 text-[var(--text-primary)]">
-                 <FileText className="w-3.5 h-3.5" />
-               </div>
-               <span className={`text-xs font-semibold tracking-tight text-[var(--text-primary)] truncate ${isSidebarCollapsed ? 'lg:hidden' : ''}`}>
-                 เมนูระบบสารบรรณ
-               </span>
-             </div>
-             <button className={`lg:hidden text-[var(--text-secondary)] p-1.5 hover:bg-[var(--bg-elevated)] rounded-lg transition-colors ml-2 ${isSidebarCollapsed ? 'lg:hidden' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>
-               <X className="w-4 h-4" />
-             </button>
-           </div>
-         ) : (
-         <div className={`h-[64px] flex items-center justify-between border-b border-[var(--border-light)] shrink-0 transition-all duration-300 ${isSidebarCollapsed ? 'lg:px-0 lg:justify-center' : 'px-4'}`}>
-            <a
-              href="/schedule"
-              className={`flex items-center gap-3 w-full hover:opacity-85 transition-opacity ${isSidebarCollapsed ? 'lg:justify-center' : ''}`}
-              title="กลับหน้าหลักระบบบริหารจัดการเอกสารอิเล็กทรอนิกส์ (EDMS)"
-            >
-               <div className="w-9 h-9 rounded-lg border border-[var(--border-light)] bg-[var(--bg-card)] flex items-center justify-center overflow-hidden shrink-0">
-                 <img
-                   src={getLogoSrc(logoUrl)}
-                   className="w-7 h-7 object-contain"
-                   alt="Logo"
-                   onError={(e) => {
-                     const target = e.target as HTMLImageElement;
-                     const fallback = 'https://upload.wikimedia.org/wikipedia/commons/0/0a/Seal_Rayong_Province.png';
-                     if (target.src !== fallback) {
-                       target.src = fallback;
-                     }
-                   }}
-                 />
-               </div>
-               <div className={`min-w-0 flex-1 transition-all duration-300 ${isSidebarCollapsed ? 'lg:hidden lg:opacity-0' : 'opacity-100'}`}>
-                 <div className="font-sans font-semibold tracking-tight text-[var(--text-primary)] text-sm truncate" title={headerOrgName || orgName}>
-                   {headerOrgName || orgName}
-                 </div>
-                 <div className="text-[11px] text-[var(--text-muted)] truncate leading-tight">
-                   ระบบย่อยสารบรรณ · EDMS
-                 </div>
-               </div>
-            </a>
-            <button className={`lg:hidden text-[var(--text-secondary)] p-1.5 hover:bg-[var(--bg-elevated)] rounded-lg transition-colors ml-2 ${isSidebarCollapsed ? 'lg:hidden' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>
-              <X className="w-4 h-4" />
-            </button>
-         </div>
-         )}
-         {/* Nav Links */}
-         <nav className={`flex-1 p-3 space-y-5 overflow-y-auto custom-scrollbar transition-all duration-300 ${isSidebarCollapsed ? 'lg:px-2' : ''}`}>
-           {categorizedNavGroups.map((group, groupIdx) => (
-             <div key={groupIdx} className="space-y-1">
-               {/* Group Section Header */}
-               <div className={`px-2.5 pb-1 flex items-center justify-between text-[11px] font-medium tracking-tight text-[var(--text-muted)] ${isSidebarCollapsed ? 'lg:hidden' : ''}`}>
-                 <span className="truncate">{group.category}</span>
-               </div>
-
-               {/* Group Items */}
-               <div className="space-y-0.5">
-                 {group.items.map((item) => {
-                   const isActive = activeTab === item.id;
-                   const ItemIcon = item.icon;
-                   return (
-                     <a 
-                       key={item.id} 
-                       href={`#${item.id}`} 
-                       onClick={(e) => { 
-                         e.preventDefault(); 
-                         setActiveTab(item.id);
-                         setIsMobileMenuOpen(false); 
-                       }} 
-                       className={`group relative flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors duration-150 cursor-pointer ${
-                         isActive 
-                           ? 'bg-[var(--primary-color)] text-[var(--primary-foreground)]' 
-                           : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                       } ${isSidebarCollapsed ? 'lg:justify-center lg:px-0 lg:w-10 lg:h-10 lg:mx-auto' : ''}`}
-                       title={isSidebarCollapsed ? item.label : undefined}
-                     >
-                       <ItemIcon className={`w-4 h-4 shrink-0 ${
-                         isActive 
-                           ? 'text-[var(--primary-foreground)]' 
-                           : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
-                       }`} />
-
-                       <span className={`truncate flex-1 ${isSidebarCollapsed ? 'lg:hidden lg:opacity-0 lg:w-0' : 'opacity-100'}`}>
-                         {item.label}
-                       </span>
-
-                       {item.badge !== undefined && (
-                         <span className={`text-[11px] font-mono font-medium tabular-nums shrink-0 ${
-                           isSidebarCollapsed ? 'lg:hidden' : ''
-                         } ${
-                           isActive 
-                             ? 'text-[var(--primary-foreground)] opacity-85' 
-                             : 'text-[var(--text-muted)]'
-                         }`}>
-                           {item.badge}
-                         </span>
-                       )}
-
-                       {/* Collapsed Sidebar Hover Tooltip */}
-                       {isSidebarCollapsed && (
-                         <div className="hidden lg:group-hover:flex absolute left-full ml-3 px-2.5 py-1.5 bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-medium)] text-xs font-medium rounded-lg whitespace-nowrap shadow-sm z-50 pointer-events-none items-center gap-2">
-                           <span>{item.label}</span>
-                           {item.badge !== undefined && (
-                             <span className="px-1.5 py-0.5 bg-[var(--bg-elevated)] border border-[var(--border-light)] text-[var(--text-primary)] font-mono tabular-nums text-[10px] rounded-md">
-                               {item.badge}
-                             </span>
-                           )}
-                         </div>
-                       )}
-                     </a>
-                   );
-                 })}
-               </div>
-             </div>
-           ))}
-         </nav>
-
-          {/* Sidebar Version / Changelog Footer */}
-          <div className={`p-3 border-t border-[var(--border-light)] shrink-0 bg-[var(--bg-card)] ${isSidebarCollapsed ? 'lg:px-2' : ''}`}>
-            {isSidebarCollapsed ? (
-              <a
-                href="/changelogs"
-                className="hidden lg:flex w-10 h-10 mx-auto rounded-lg bg-[var(--bg-card)] hover:bg-[var(--primary-color)] hover:text-[var(--primary-foreground)] items-center justify-center text-[var(--text-secondary)] transition-colors border border-[var(--border-light)] cursor-pointer"
-                title="ดูประวัติการอัปเดตเวอร์ชัน (Changelog)"
-              >
-                <History className="w-4 h-4" />
-              </a>
-            ) : null}
-            <div className={`${isSidebarCollapsed ? 'lg:hidden' : ''}`}>
-              <VersionBadge
-                variant="sidebar"
-                onClick={() => {
-                  window.location.href = '/changelogs';
-                }}
-              />
-            </div>
-          </div>
-      </aside>
-
       {/* Main Content Workspace */}
       <section
         aria-label="พื้นที่ทำงานระบบสารบรรณ"
         className={isUnifiedShell
           ? "flex-1 flex flex-col min-w-0 bg-[var(--bg-base)]"
-          : "flex-1 flex flex-col min-w-0 h-screen overflow-hidden bg-[var(--bg-base)]"}
+          : "flex-1 flex flex-col min-w-0 min-h-screen bg-[var(--bg-base)]"}
       >
-        {/* Topbar (slim sub-module strip when integrated inside Schedule shell) */}
-        <header className={`${isIntegratedShell ? 'h-[48px]' : 'h-[64px]'} shrink-0 bg-[var(--bg-base)]/95 backdrop-blur-md border-b border-[var(--border-light)] flex items-center justify-between px-4 sm:px-6 ${isUnifiedShell ? 'relative z-[110]' : 'z-30 sticky top-0'} transition-colors duration-150`}>
-           <div className="flex items-center gap-3 min-w-0 flex-1 mr-4">
-             <button 
-               className="lg:hidden text-[var(--text-primary)] p-2 hover:bg-[var(--bg-elevated)] rounded-lg transition-colors shrink-0 -ml-2 touch-target-min flex items-center justify-center" 
-               onClick={() => setIsMobileMenuOpen(true)}
-               aria-label="เปิดเมนูการใช้งาน"
-             >
-                <Menu className="w-5 h-5" />
-             </button>
+        {/* Unified Horizontal Module Sub-Nav Strip (matches Calendar & Appointments .subsystem-subnav) */}
+        <nav className="subsystem-subnav" aria-label="เมนูย่อยสารบรรณอิเล็กทรอนิกส์">
+          <div className="subsystem-subnav-label">
+            <GitMerge className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>สารบรรณอิเล็กทรอนิกส์</span>
+          </div>
 
-              {/* Desktop Sidebar Collapse Button */}
-              <button 
-                onClick={toggleSidebar}
-                className="hidden lg:flex text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-2 hover:bg-[var(--bg-elevated)] rounded-lg transition-colors shrink-0 -ml-2"
-                title={isSidebarCollapsed ? "ขยายเมนู" : "ย่อเมนู"}
-              >
-                <Menu className="w-4 h-4" />
-              </button>
-             
-             {/* Contextual Breadcrumb */}
-             <div className="flex items-center gap-2 text-sm min-w-0 overflow-hidden">
-               <span className="text-[var(--text-secondary)] truncate hidden sm:inline">
-                 {isIntegratedShell
-                   ? 'ระบบย่อย · สารบรรณ'
-                   : (currentUser?.role === 'admin'
-                     ? (headerOrgName || orgName || 'ส่วนกลาง')
-                     : (currentUser?.department || 'ฝ่ายงาน'))
-                 }
-               </span>
-               {currentActiveTabMeta && (
-                 <>
-                   <span className="text-[var(--text-muted)] hidden sm:inline" aria-hidden="true">/</span>
-                   <span className="font-medium text-[var(--text-primary)] truncate whitespace-nowrap">
-                     {currentActiveTabMeta.label}
-                   </span>
-                 </>
-               )}
-             </div>
-           </div>
-
-           <div className="flex items-center gap-2 sm:gap-3 relative shrink-0">
-             {!isIntegratedShell && (
-               <>
-                 <nav aria-label="สลับระบบภายใต้ EDMS Core" className="hidden xl:inline-flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border-light)] bg-[var(--bg-elevated)]">
-                   <a
-                     href="/core"
-                     className="px-2.5 h-7 inline-flex items-center rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors whitespace-nowrap"
-                   >
-                     ศูนย์กลาง EDMS
-                   </a>
-                   <span
-                     aria-current="page"
-                     className="px-2.5 h-7 inline-flex items-center rounded-md text-xs font-medium bg-[var(--primary-color)] text-[var(--primary-foreground)] whitespace-nowrap"
-                   >
-                     ระบบสารบรรณ
-                   </span>
-                   <a
-                     href="/schedule"
-                     className="px-2.5 h-7 inline-flex items-center rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)] transition-colors whitespace-nowrap"
-                   >
-                     ปฏิทินและนัดหมาย
-                   </a>
-                 </nav>
-                 <a
-                   href="/core"
-                   className="inline-flex xl:hidden items-center gap-1.5 h-8 px-2.5 rounded-md border border-[var(--border-light)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-[var(--text-primary)] text-xs font-medium transition-colors whitespace-nowrap"
-                   title="กลับศูนย์กลางระบบหลัก EDMS Core"
-                 >
-                   <span>ศูนย์กลาง EDMS</span>
-                 </a>
-                 <div className="flex bg-[var(--bg-elevated)] rounded-lg p-0.5 border border-[var(--border-light)]">
-                   <button
-                     onClick={() => setTheme('light')}
-                     className={`p-1.5 rounded-md transition-colors duration-150 ${theme === 'light' ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-light)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'}`}
-                     title="โหมดสว่าง (Light Mode)"
-                   >
-                     <Sun className="w-3.5 h-3.5" />
-                   </button>
-                   <button
-                     onClick={() => setTheme('dark')}
-                     className={`p-1.5 rounded-md transition-colors duration-150 ${theme === 'dark' ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-light)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'}`}
-                     title="โหมดมืด (Obsidian Dark)"
-                   >
-                     <Moon className="w-3.5 h-3.5" />
-                   </button>
-                   <button
-                     onClick={() => setTheme('auto')}
-                     className={`p-1.5 rounded-md transition-colors duration-150 ${theme === 'auto' ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-light)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'}`}
-                     title={`โหมดอัตโนมัติ (ปัจจุบัน: ${isSystemDark ? 'โหมดมืด' : 'โหมดสว่าง'})`}
-                   >
-                     <Monitor className="w-3.5 h-3.5" />
-                   </button>
-                 </div>
-               </>
-             )}
-             
-             <div className="relative">
-                <button 
-                  onClick={() => {
-                    const next = !isNotificationOpen;
-                    setIsNotificationOpen(next);
-                    if (next) {
-                      setDropdownFilter(unreadCount > 0 ? "unread" : "unread");
-                    }
+          <div className="subsystem-subnav-links">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              const ItemIcon = item.icon;
+              return (
+                <a
+                  key={item.id}
+                  href={`?tab=${item.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setActiveTab(item.id);
                   }}
-                  className="relative text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-2.5 hover:bg-[var(--bg-elevated)] rounded-xl transition-all duration-200 cursor-pointer"
-                  title="การแจ้งเตือน"
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`subsystem-subnav-link${isActive ? ' active' : ''}`}
                 >
-                  <Bell className="w-5 h-5" />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-1.5 right-1.5 min-w-[16px] h-[16px] px-1 bg-red-600 text-white text-[10px] font-semibold tabular-nums rounded-full border border-[var(--bg-base)] flex items-center justify-center">
-                      {unreadCount > 99 ? "99+" : unreadCount}
+                  <ItemIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined && (
+                    <span className={`subsystem-subnav-badge${item.id === 'inbox' && pendingReceiptCount > 0 ? ' is-urgent' : ''}`}>
+                      {item.badge}
                     </span>
                   )}
+                </a>
+              );
+            })}
+          </div>
+
+          <div className="subsystem-subnav-actions">
+            {!isIntegratedShell && (
+              <div className="flex bg-[var(--bg-elevated)] rounded-md p-0.5 border border-[var(--border-light)]">
+                <button
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  className={`p-1 rounded transition-colors duration-150 cursor-pointer ${theme === 'light' ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-light)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'}`}
+                  title="โหมดสว่าง (Light Mode)"
+                >
+                  <Sun className="w-3.5 h-3.5" />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  className={`p-1 rounded transition-colors duration-150 cursor-pointer ${theme === 'dark' ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-light)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'}`}
+                  title="โหมดมืด (Obsidian Dark)"
+                >
+                  <Moon className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('auto')}
+                  className={`p-1 rounded transition-colors duration-150 cursor-pointer ${theme === 'auto' ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-light)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'}`}
+                  title={`โหมดอัตโนมัติ (ปัจจุบัน: ${isSystemDark ? 'โหมดมืด' : 'โหมดสว่าง'})`}
+                >
+                  <Monitor className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !isNotificationOpen;
+                  setIsNotificationOpen(next);
+                  if (next) {
+                    setDropdownFilter("unread");
+                  }
+                }}
+                className={`subsystem-subnav-link${activeTab === 'notifications' || isNotificationOpen ? ' active' : ''}`}
+                title="การแจ้งเตือนสารบรรณ"
+                aria-expanded={isNotificationOpen}
+              >
+                <Bell className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">แจ้งเตือน</span>
+                {unreadCount > 0 && (
+                  <span className="subsystem-subnav-badge is-urgent">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </button>
 
                 {/* Notification Dropdown */}
                 {isNotificationOpen && (
@@ -1919,10 +1784,10 @@ export default function Dashboard({ onLogout, theme, setTheme, user, isSystemDar
                    </div>
                  </>
                )}
-             </div>
+              </div>
              )}
            </div>
-        </header>
+        </nav>
 
         {/* Content Area (natural scrolling in unified Schedule shell so real EJS footer shows seamlessly) */}
         <div className={isUnifiedShell ? "flex-1 flex flex-col" : "flex-1 min-h-0 flex flex-col overflow-y-auto scroll-smooth custom-scrollbar"}>

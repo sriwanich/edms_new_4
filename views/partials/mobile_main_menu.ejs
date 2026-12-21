@@ -27,6 +27,7 @@
     const _mEdmsMods = (typeof edmsModules !== 'undefined' && edmsModules) ? edmsModules : {};
     const _mSarabanOn = _mEdmsMods.sarabanInstalled !== false;
     const _mScheduleOn = _mEdmsMods.scheduleInstalled !== false;
+    const _mSurveysOn = _mEdmsMods.surveysInstalled !== false;
     const _mCustomMods = Array.isArray(_mEdmsMods.customInstalledList) ? _mEdmsMods.customInstalledList : [];
 %>
 <style>
@@ -529,35 +530,60 @@ body.mobile-drawer-open .mobile-drawer-panel {
     </div>
 
     <% if (_mSarabanOn) { %>
-    <!-- Group 1: โมดูล 1 — ระบบสารบรรณอิเล็กทรอนิกส์ -->
+    <!-- Group 1: ระบบสารบรรณอิเล็กทรอนิกส์ -->
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>โมดูล 1 · สารบรรณอิเล็กทรอนิกส์</span>
+        <span>สารบรรณอิเล็กทรอนิกส์</span>
         <i class="bi bi-journal-text"></i>
       </div>
-      <a href="/m_edms" class="m-menu-item <%= _active === 'edms' ? 'active-menu' : '' %>">
-        <span class="m-menu-icon indigo"><i class="bi bi-journal-text"></i></span>
-        <span class="m-menu-text">เปิดระบบสารบรรณ (ภาพรวม)</span>
+      <a href="/m_edms" class="m-menu-item <%= _active === 'edms' ? 'active-menu' : '' %>" data-saraban-tab="overview">
+        <span class="m-menu-icon blue"><i class="bi bi-speedometer2"></i></span>
+        <span class="m-menu-text">ภาพรวมระบบสารบรรณ</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
-      <a href="/m_edms?tab=inbox" class="m-menu-item">
-        <span class="m-menu-icon blue"><i class="bi bi-inbox-fill"></i></span>
+      <a href="/m_edms?tab=inbox" class="m-menu-item" data-saraban-tab="inbox">
+        <span class="m-menu-icon teal"><i class="bi bi-inbox-fill"></i></span>
         <span class="m-menu-text">ทะเบียนหนังสือรับ</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
-      <a href="/m_edms?tab=outbox" class="m-menu-item">
-        <span class="m-menu-icon teal"><i class="bi bi-send-fill"></i></span>
+      <a href="/m_edms?tab=outbox" class="m-menu-item" data-saraban-tab="outbox">
+        <span class="m-menu-icon green"><i class="bi bi-send-fill"></i></span>
         <span class="m-menu-text">ทะเบียนหนังสือส่ง</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
-      <a href="/m_edms?tab=admin_docs" class="m-menu-item">
+      <a href="/m_edms?tab=admin_docs" class="m-menu-item" data-saraban-tab="admin_docs">
         <span class="m-menu-icon amber"><i class="bi bi-file-earmark-ruled"></i></span>
-        <span class="m-menu-text">งานธุรการ (คำสั่ง / ประกาศ)</span>
+        <span class="m-menu-text">ระบบงานธุรการ</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
-      <a href="/m_edms?tab=folders" class="m-menu-item">
+      <a href="/m_edms?tab=favorites" class="m-menu-item" data-saraban-tab="favorites">
+        <span class="m-menu-icon rose"><i class="bi bi-pin-angle-fill"></i></span>
+        <span class="m-menu-text">เอกสารสำคัญปักหมุด</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_edms?tab=folders" class="m-menu-item" data-saraban-tab="folders">
         <span class="m-menu-icon purple"><i class="bi bi-folder2-open"></i></span>
         <span class="m-menu-text">แฟ้มเอกสารดิจิทัล</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_edms?tab=workflow_sla" class="m-menu-item" data-saraban-tab="workflow_sla">
+        <span class="m-menu-icon indigo"><i class="bi bi-diagram-3-fill"></i></span>
+        <span class="m-menu-text">ผังการเดินเอกสาร &amp; SLA</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_edms?tab=recycle_bin" class="m-menu-item" data-saraban-tab="recycle_bin">
+        <span class="m-menu-icon amber"><i class="bi bi-trash3"></i></span>
+        <span class="m-menu-text">คลังกู้คืนเอกสาร</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_edms?tab=notifications" class="m-menu-item" data-saraban-tab="notifications">
+        <span class="m-menu-icon rose"><i class="bi bi-bell-fill"></i></span>
+        <span class="m-menu-text">ศูนย์การแจ้งเตือน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_edms?tab=settings" class="m-menu-item" data-saraban-tab="settings">
+        <span class="m-menu-icon indigo"><i class="bi bi-gear-fill"></i></span>
+        <span class="m-menu-text">ตั้งค่าโมดูลสารบรรณ</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
     </div>
@@ -575,7 +601,7 @@ body.mobile-drawer-open .mobile-drawer-panel {
     <% if (_mHasScheduleGroup) { %>
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>โมดูล 2 · ปฏิทินและนัดหมาย</span>
+        <span>ปฏิทินและนัดหมาย</span>
         <i class="bi bi-calendar3"></i>
       </div>
       <% if (_canPage('page_home')) { %>
@@ -697,11 +723,46 @@ body.mobile-drawer-open .mobile-drawer-panel {
     </div>
     <% } %>
 
-    <% if (_mCustomMods.length > 0) { %>
-    <!-- Group 3B: โมดูลเสริม (.zip) -->
+    <% if (_mSurveysOn) { %>
+    <!-- Group 3A: แบบสำรวจ & ประเมินผล -->
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>โมดูลเสริม (.zip)</span>
+        <span>แบบสำรวจ &amp; ประเมินผล</span>
+        <i class="bi bi-clipboard2-check"></i>
+      </div>
+      <a href="/m_surveys" class="m-menu-item <%= _active === 'surveys' ? 'active-menu' : '' %>" data-survey-cat="all">
+        <span class="m-menu-icon blue"><i class="bi bi-clipboard2-check"></i></span>
+        <span class="m-menu-text">แบบสำรวจทั้งหมด</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_surveys?action=create" class="m-menu-item" data-survey-action="create">
+        <span class="m-menu-icon green"><i class="bi bi-plus-circle"></i></span>
+        <span class="m-menu-text">สร้างแบบสำรวจใหม่</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_surveys?cat=rsvp_acknowledgment" class="m-menu-item" data-survey-cat="rsvp_acknowledgment">
+        <span class="m-menu-icon teal"><i class="bi bi-check2-square"></i></span>
+        <span class="m-menu-text">แบบตอบรับ &amp; ยืนยัน</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_surveys?cat=satisfaction" class="m-menu-item" data-survey-cat="satisfaction">
+        <span class="m-menu-icon indigo"><i class="bi bi-bar-chart-line"></i></span>
+        <span class="m-menu-text">ความพึงพอใจ (ก.พ.ร.)</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+      <a href="/m_surveys?cat=disaster_readiness" class="m-menu-item" data-survey-cat="disaster_readiness">
+        <span class="m-menu-icon amber"><i class="bi bi-shield-exclamation"></i></span>
+        <span class="m-menu-text">ความพร้อมรับมือภัย</span>
+        <i class="bi bi-chevron-right m-menu-arrow"></i>
+      </a>
+    </div>
+    <% } %>
+
+    <% if (_mCustomMods.length > 0) { %>
+    <!-- Group 3B: ระบบเพิ่มเติม -->
+    <div class="m-menu-group">
+      <div class="m-menu-group-title">
+        <span>ระบบเพิ่มเติม</span>
         <i class="bi bi-puzzle"></i>
       </div>
       <% _mCustomMods.forEach(function(mod) { %>
@@ -892,7 +953,7 @@ body.mobile-drawer-open .mobile-drawer-panel {
     <!-- Public / Guest Menu -->
     <div class="m-menu-group">
       <div class="m-menu-group-title">
-        <span>EDMS Core &amp; โมดูลสาธารณะ</span>
+        <span>EDMS Core &amp; บริการสาธารณะ</span>
         <i class="bi bi-grid-1x2-fill"></i>
       </div>
       <a href="/m_core" class="m-menu-item <%= _active === 'core' ? 'active-menu' : '' %>">
@@ -903,7 +964,7 @@ body.mobile-drawer-open .mobile-drawer-panel {
       <% if (_mScheduleOn) { %>
       <a href="/m_schedule" class="m-menu-item <%= _active === 'home' ? 'active-menu' : '' %>">
         <span class="m-menu-icon blue"><i class="bi bi-calendar-week"></i></span>
-        <span class="m-menu-text">โมดูล: ปฏิทินนัดหมาย</span>
+        <span class="m-menu-text">ปฏิทินและนัดหมาย</span>
         <i class="bi bi-chevron-right m-menu-arrow"></i>
       </a>
       <a href="/calendar" class="m-menu-item <%= _active === 'calendar' ? 'active-menu' : '' %>">
@@ -1242,6 +1303,59 @@ body.mobile-drawer-open .mobile-drawer-panel {
       if (modal) modal.style.display = 'flex';
     }
   };
+  // Sync Saraban active tab & switch instantly when already on /edms or /m_edms
+  function isOnSarabanRoute() {
+    var p = window.location.pathname || '';
+    return p === '/edms' || p === '/m_edms';
+  }
+  function syncDrawerSarabanActive(tabId) {
+    if (!isOnSarabanRoute()) return;
+    var cur = tabId || (new URLSearchParams(window.location.search).get('tab') || 'overview');
+    document.querySelectorAll('.m-menu-item[data-saraban-tab]').forEach(function(el) {
+      el.classList.toggle('active-menu', el.getAttribute('data-saraban-tab') === cur);
+    });
+  }
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('.m-menu-item[data-saraban-tab]') : null;
+    if (!link || !isOnSarabanRoute()) return;
+    var tab = link.getAttribute('data-saraban-tab');
+    if (!tab) return;
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent('saraban:setTab', { detail: { tab: tab } }));
+    syncDrawerSarabanActive(tab);
+    if (typeof window.closeMobileDrawer === 'function') window.closeMobileDrawer();
+  });
+  window.addEventListener('saraban:tabChange', function(e) {
+    syncDrawerSarabanActive(e && e.detail && e.detail.tab);
+  });
+  syncDrawerSarabanActive();
+
+  function isOnSurveysRoute() {
+    var p = window.location.pathname || '';
+    return p === '/surveys' || p === '/m_surveys';
+  }
+  function syncDrawerSurveysActive(catId) {
+    if (!isOnSurveysRoute()) return;
+    var cur = catId || (new URLSearchParams(window.location.search).get('cat') || 'all');
+    document.querySelectorAll('.m-menu-item[data-survey-cat]').forEach(function(el) {
+      el.classList.toggle('active-menu', el.getAttribute('data-survey-cat') === cur);
+    });
+  }
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('.m-menu-item[data-survey-cat], .m-menu-item[data-survey-action]') : null;
+    if (!link || !isOnSurveysRoute()) return;
+    var cat = link.getAttribute('data-survey-cat');
+    var action = link.getAttribute('data-survey-action');
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent('surveys:navigate', { detail: { cat: cat || undefined, action: action || undefined } }));
+    if (cat) syncDrawerSurveysActive(cat);
+    if (typeof window.closeMobileDrawer === 'function') window.closeMobileDrawer();
+  });
+  window.addEventListener('surveys:catChange', function(e) {
+    syncDrawerSurveysActive(e && e.detail && e.detail.cat);
+  });
+  syncDrawerSurveysActive();
+
   updateInstallButtonsVisibility();
 })();
 </script>

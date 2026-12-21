@@ -79,6 +79,36 @@
     border-style: solid;
     border-color: var(--vc-border, #eaeaea);
   }
+  /* Keep unified module .subsystem-subnav strip identical to Schedule module */
+  #saraban-root .subsystem-subnav {
+    border-bottom: 1px solid var(--vc-border);
+  }
+  #saraban-root .subsystem-subnav-label {
+    border-right: 1px solid var(--vc-border-strong);
+  }
+  #saraban-root .subsystem-subnav-link {
+    border: 1px solid transparent;
+  }
+  #saraban-root .subsystem-subnav-link:hover {
+    border-color: var(--vc-border);
+  }
+  #saraban-root .subsystem-subnav-link.active {
+    border-color: var(--vc-border-strong);
+  }
+  #saraban-root .subsystem-subnav-badge {
+    border: 1px solid var(--vc-border);
+  }
+  #saraban-root .subsystem-subnav-link.active .subsystem-subnav-badge {
+    border-color: var(--vc-border-strong);
+  }
+  #saraban-root .subsystem-subnav-badge.is-urgent {
+    border-color: #dc2626;
+  }
+  @media (max-width: 768px) {
+    #saraban-root .subsystem-subnav-label {
+      border-right: none;
+    }
+  }
   /* Elevate Saraban modal backdrops above Schedule sticky header (z: 200) and toolbar (z: 150) */
   body.edms-page #saraban-root :is(.fixed.inset-0.z-50, .fixed.inset-0.z-\[60\], .fixed.inset-0.z-\[100\], .fixed.inset-0.z-\[110\], .fixed.inset-0.z-\[150\]) {
     z-index: 300 !important;
@@ -115,7 +145,7 @@
 </head>
 <body class="edms-page">
 <%- include('partials/dashboard_header', {
-  pageTitle: 'ระบบย่อย: ระบบสารบรรณอิเล็กทรอนิกส์',
+  pageTitle: 'ระบบสารบรรณอิเล็กทรอนิกส์',
   pageIcon: 'bi-journal-text',
   activeNav: 'edms',
   activeSubsystem: 'saraban'

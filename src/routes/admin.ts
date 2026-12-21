@@ -57,7 +57,7 @@ import {
   LEAVE_TYPE_OPTIONS,
   TRAVEL_TYPE_OPTIONS,
 } from '../utils/dutyStatus.ts';
-import { ChangeType, EventItem, LegalDocumentSection, LegalDocumentType, PermissionKey, RolePermissionsMap, UserRole } from '../types.ts';
+import { AuditLogEntry, ChangeType, EventItem, LegalDocumentSection, LegalDocumentType, PermissionKey, RolePermissionsMap, UserRole } from '../types.ts';
 import { buildGoogleCalendarTemplateUrl, getLineConfigStatus } from '../services/lineService.ts';
 import {
   syncEventToGoogleCalendar,
@@ -6819,8 +6819,52 @@ function renderAuditPage(req: Request, res: Response, template: 'audit' | 'm_aud
   const q = rawQ.trim().toLowerCase();
   const actionFilter = String(req.query.action || '').trim();
 
-  const allLogs = data.audit_logs || [];
-  const filteredLogs = allLogs.filter((log) => {
+  const rawAuditLogs = data.audit_logs || [];
+  const allLogs: AuditLogEntry[] = [...rawAuditLogs];
+
+  // Merge historical Saraban activity logs into system audit trail
+  try {
+    const sarabanDbPath = path.join(process.cwd(), 'uploads', 'db_store.json');
+    if (fs.existsSync(sarabanDbPath)) {
+      const sRaw = fs.readFileSync(sarabanDbPath, 'utf8');
+      const sData = JSON.parse(sRaw);
+      if (Array.isArray(sData.system_logs)) {
+        sData.system_logs.forEach((sl: any) => {
+          const detail = sl.details || sl.detail || '';
+          const createdAt = sl.timestamp
+            ? formatDateTimeSQL(new Date(sl.timestamp))
+            : formatDateTimeSQL(getBangkokNow());
+          allLogs.push({
+            id: Number(sl.id) || Date.now(),
+            username: sl.username || 'saraban',
+            actor_name: sl.username || 'งานสารบรรณ',
+            action: sl.action || 'SARABAN_ACTION',
+            target_type: 'saraban',
+            target_id: null,
+            detail: sl.ipAddress ? `${detail} [IP: ${sl.ipAddress}]` : detail,
+            created_at: createdAt,
+          });
+        });
+      }
+    }
+  } catch (_) {}
+
+  // Deduplicate and sort descending by created_at
+  const seenKey = new Set<string>();
+  const unifiedLogs = allLogs.filter(l => {
+    const k = `${l.action}_${l.username}_${l.detail}_${l.created_at}`;
+    if (seenKey.has(k)) return false;
+    seenKey.add(k);
+    return true;
+  });
+  unifiedLogs.sort((a, b) => {
+    const tA = new Date(a.created_at || 0).getTime();
+    const tB = new Date(b.created_at || 0).getTime();
+    if (tB !== tA) return tB - tA;
+    return (Number(b.id) || 0) - (Number(a.id) || 0);
+  });
+
+  const filteredLogs = unifiedLogs.filter((log) => {
     if (actionFilter && log.action !== actionFilter) return false;
     if (q) {
       return (
@@ -6843,8 +6887,8 @@ function renderAuditPage(req: Request, res: Response, template: 'audit' | 'm_aud
   const startItem = filteredTotal > 0 ? offset + 1 : 0;
   const endItem = Math.min(offset + perPage, filteredTotal);
 
-  const actionTypes = Array.from(new Set(allLogs.map((l) => l.action)));
-  const hasClearableLogs = allLogs.some((l) => l.action !== 'CLEAR_AUDIT_LOGS');
+  const actionTypes = Array.from(new Set(unifiedLogs.map((l) => l.action)));
+  const hasClearableLogs = unifiedLogs.some((l) => l.action !== 'CLEAR_AUDIT_LOGS');
   const lastAuditClear = data.last_audit_clear || null;
   const clearNotice = req.query.cleared === '1'
     ? {
@@ -6904,6 +6948,20 @@ router.post(['/audit/clear', '/m_audit/clear'], requirePermission('clear_audit_l
   const username = user?.username || req.session.username || 'system';
   const actorName = user ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : username;
   const result = await store.clearAuditLogsImmediate(username, actorName || username);
+
+  // Also clear Saraban activity logs from db_store.json
+  try {
+    const sarabanDbPath = path.join(process.cwd(), 'uploads', 'db_store.json');
+    if (fs.existsSync(sarabanDbPath)) {
+      const sRaw = fs.readFileSync(sarabanDbPath, 'utf8');
+      const sData = JSON.parse(sRaw);
+      if (Array.isArray(sData.system_logs) && sData.system_logs.length > 0) {
+        sData.system_logs = [];
+        fs.writeFileSync(sarabanDbPath, JSON.stringify(sData), 'utf8');
+      }
+    }
+  } catch (_) {}
+
   const isMob = req.body.viewport === 'mobile' || req.headers.referer?.includes('m_audit');
   const params = new URLSearchParams({
     cleared: '1',

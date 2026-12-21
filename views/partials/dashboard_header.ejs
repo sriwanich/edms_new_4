@@ -42,10 +42,12 @@
   const _manageHref = _isMob ? '/m_manage' : '/manage';
   const _oldEventsHref = _isMob ? '/m_old_events' : '/old_events';
   const _edmsHref = _isMob ? '/m_edms' : '/edms';
+  const _surveysHref = _isMob ? '/m_surveys' : '/surveys';
 
   const _edmsModsHdr = (typeof edmsModules !== 'undefined' && edmsModules) ? edmsModules : {};
   const _sarabanInstalled = _edmsModsHdr.sarabanInstalled !== false;
   const _scheduleInstalled = _edmsModsHdr.scheduleInstalled !== false;
+  const _surveysInstalled = _edmsModsHdr.surveysInstalled !== false;
   const _customModulesHdr = Array.isArray(_edmsModsHdr.customInstalledList) ? _edmsModsHdr.customInstalledList : [];
   const _modulesHref = _isMob ? '/m_modules' : '/modules';
 
@@ -62,9 +64,13 @@
     ? activeSubsystem
     : (_activeNav === 'edms'
       ? 'saraban'
-      : (_scheduleSubsystemPages.includes(_activeNav) ? 'schedule' : 'core'));
+      : (_activeNav === 'surveys'
+        ? 'surveys'
+        : (_scheduleSubsystemPages.includes(_activeNav) ? 'schedule' : 'core')));
   const _isCoreAdminActive = _coreAdminMenuPages.includes(_activeNav);
   const _isScheduleActive = _activeSubsystem === 'schedule';
+  const _isSarabanActive = _activeSubsystem === 'saraban';
+  const _isSurveysActive = _activeSubsystem === 'surveys';
 
   const _profileAction = (typeof profileAction !== 'undefined' && profileAction) ? profileAction : '';
   const _showTodayStatus = typeof showTodayStatus !== 'undefined' && showTodayStatus;
@@ -171,13 +177,13 @@
             <% if (_sarabanInstalled) { %>
             <a href="<%= _edmsHref %>" class="header-user-menu-item <%= _activeNav === 'edms' ? 'active' : '' %>" role="menuitem">
               <i class="bi bi-journal-text" aria-hidden="true"></i>
-              <span>โมดูล: สารบรรณ</span>
+              <span>ระบบสารบรรณ</span>
             </a>
             <% } %>
             <% if (_scheduleInstalled && _canPage('page_home') && _activeNav !== 'home') { %>
               <a href="<%= _homeHref %>" class="header-user-menu-item" role="menuitem">
                 <i class="bi bi-calendar-week" aria-hidden="true"></i>
-                <span>โมดูล: ปฏิทินนัดหมาย</span>
+                <span>ปฏิทินและนัดหมาย</span>
               </a>
             <% } %>
             <% if (_scheduleInstalled && _can('view_dashboard') && _activeNav !== 'dashboard') { %>
@@ -207,7 +213,7 @@
             <% _customModulesHdr.forEach(function(mod) { %>
               <a href="<%= _isMob ? (mod.mobileEntryUrl || mod.entryUrl) : mod.entryUrl %>" class="header-user-menu-item" role="menuitem">
                 <i class="bi <%= mod.icon || 'bi-puzzle' %>" aria-hidden="true"></i>
-                <span>โมดูล: <%= mod.shortName || mod.name %></span>
+                <span><%= mod.shortName || mod.name %></span>
               </a>
             <% }); %>
             <% if (_isAdmin && _activeNav !== 'modules') { %>
@@ -310,10 +316,9 @@
         <span>ศูนย์กลาง EDMS</span>
       </a>
       <% if (_sarabanInstalled) { %>
-      <a href="<%= _edmsHref %>" class="toolbar-pill-btn <%= _activeNav === 'edms' ? 'active' : '' %>" title="โมดูล: ระบบสารบรรณอิเล็กทรอนิกส์">
+      <a href="<%= _edmsHref %>" class="toolbar-pill-btn <%= (_activeNav === 'edms' || _isSarabanActive) ? 'active' : '' %>" title="ระบบสารบรรณอิเล็กทรอนิกส์">
         <span class="toolbar-pill-icon"><i class="bi bi-journal-text"></i></span>
         <span>ระบบสารบรรณ</span>
-        <span class="toolbar-sub-chip">โมดูล</span>
       </a>
       <% } %>
       <%
@@ -326,126 +331,34 @@
           );
       %>
       <% if (_hasScheduleMenu) { %>
-      <div class="dropdown" style="display: inline-block;">
-        <button class="toolbar-pill-btn dropdown-toggle <%= _isScheduleActive ? 'active' : '' %>" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="โมดูล: ปฏิทินและนัดหมาย">
-          <span class="toolbar-pill-icon"><i class="bi bi-calendar3"></i></span>
-          <span>ปฏิทินและนัดหมาย</span>
-          <span class="toolbar-sub-chip">โมดูล</span>
-        </button>
-        <div class="dropdown-menu dropdown-menu-themed main-menu-dropdown">
-          <div class="main-menu-grid">
-            <div class="main-menu-cat">
-              <div class="main-menu-cat-head"><i class="bi bi-calendar-week"></i> <span>ตาราง &amp; การจัดการวาระงาน</span></div>
-              <% if (_canPage('page_home')) { %>
-              <a class="main-menu-item <%= _activeNav === 'home' ? 'active' : '' %>" href="<%= _homeHref %>">
-                <span class="main-menu-ic blue"><i class="bi bi-calendar-week"></i></span>
-                <span class="main-menu-label">ตารางวาระงานปัจจุบัน</span>
-              </a>
-              <% } %>
-              <% if (_can('view_dashboard')) { %>
-              <a class="main-menu-item <%= _activeNav === 'dashboard' ? 'active' : '' %>" href="<%= _dashHref %>">
-                <span class="main-menu-ic teal"><i class="bi bi-speedometer2"></i></span>
-                <span class="main-menu-label">แดชบอร์ดวาระงาน</span>
-              </a>
-              <% } %>
-              <% if (_can('view_manage_events')) { %>
-              <a class="main-menu-item <%= _activeNav === 'manage' ? 'active' : '' %>" href="<%= _manageHref %>">
-                <span class="main-menu-ic green"><i class="bi bi-calendar-plus"></i></span>
-                <span class="main-menu-label">จัดการวาระงาน</span>
-              </a>
-              <% } %>
-              <% if (_can('view_old_events')) { %>
-              <a class="main-menu-item <%= _activeNav === 'old_events' ? 'active' : '' %>" href="<%= _oldEventsHref %>">
-                <span class="main-menu-ic amber"><i class="bi bi-clock-history"></i></span>
-                <span class="main-menu-label">วาระงานที่ผ่านมา</span>
-              </a>
-              <% } %>
-              <% if (_canPage('page_duty_status')) { %>
-              <a class="main-menu-item <%= _activeNav === 'duty_status' ? 'active' : '' %>" href="/duty-status">
-                <span class="main-menu-ic green"><i class="bi bi-calendar2-check"></i></span>
-                <span class="main-menu-label">สถานะปฏิบัติราชการ</span>
-              </a>
-              <% } %>
-            </div>
-            <div class="main-menu-cat">
-              <div class="main-menu-cat-head"><i class="bi bi-display"></i> <span>มุมมอง รายงาน &amp; ข้อมูลวาระ</span></div>
-              <% if (_canPage('page_calendar')) { %>
-              <a class="main-menu-item <%= _activeNav === 'calendar' ? 'active' : '' %>" href="/calendar">
-                <span class="main-menu-ic teal"><i class="bi bi-calendar3"></i></span>
-                <span class="main-menu-label">มุมมองปฏิทินรายเดือน</span>
-              </a>
-              <% } %>
-              <% if (_canPage('page_cards')) { %>
-              <a class="main-menu-item <%= _activeNav === 'cards' ? 'active' : '' %>" href="/cards">
-                <span class="main-menu-ic purple"><i class="bi bi-grid-3x3-gap"></i></span>
-                <span class="main-menu-label">มุมมองการ์ดภารกิจ</span>
-              </a>
-              <% } %>
-              <% if (_canPage('page_shows')) { %>
-              <a class="main-menu-item <%= _activeNav === 'shows' ? 'active' : '' %>" href="<%= _liveBoardHref %>">
-                <span class="main-menu-ic indigo"><i class="bi bi-tv"></i></span>
-                <span class="main-menu-label">หน้าจอแสดงผล (Live Board)</span>
-              </a>
-              <% } %>
-              <% if (_canViewStdReport) { %>
-              <a class="main-menu-item <%= _activeNav === 'report' ? 'active' : '' %>" href="/report">
-                <span class="main-menu-ic indigo"><i class="bi bi-printer-fill"></i></span>
-                <span class="main-menu-label">พิมพ์วาระงาน (A4)</span>
-              </a>
-              <% } %>
-              <% if (_canViewCompactReport) { %>
-              <a class="main-menu-item <%= _activeNav === 'report' ? 'active' : '' %>" href="/report?format=compact">
-                <span class="main-menu-ic teal"><i class="bi bi-table"></i></span>
-                <span class="main-menu-label">พิมพ์วาระงาน (ย่อ 7 วัน)</span>
-              </a>
-              <% } %>
-              <% if (_canPage('page_chairman')) { %>
-              <a class="main-menu-item <%= _activeNav === 'chairman' ? 'active' : '' %>" href="/chairman">
-                <span class="main-menu-ic teal"><i class="bi bi-person-square"></i></span>
-                <span class="main-menu-label">รายชื่อประธาน</span>
-              </a>
-              <% } %>
-              <% if (_canPage('page_dress')) { %>
-              <a class="main-menu-item <%= _activeNav === 'dress' ? 'active' : '' %>" href="/dress">
-                <span class="main-menu-ic amber"><i class="bi bi-person-lines-fill"></i></span>
-                <span class="main-menu-label">การแต่งกาย</span>
-              </a>
-              <% } %>
-              <% if (_canPage('page_ceremonial_teams')) { %>
-              <a class="main-menu-item <%= _activeNav === 'ceremonial_teams' ? 'active' : '' %>" href="/ceremonial-teams">
-                <span class="main-menu-ic purple"><i class="bi bi-award-fill"></i></span>
-                <span class="main-menu-label">ชุดเวรพิธีการ</span>
-              </a>
-              <% } %>
-              <% if (_canPage('page_categories')) { %>
-              <a class="main-menu-item <%= _activeNav === 'categories' ? 'active' : '' %>" href="/categories">
-                <span class="main-menu-ic rose"><i class="bi bi-tags"></i></span>
-                <span class="main-menu-label">ประเภทภารกิจ</span>
-              </a>
-              <% } %>
-            </div>
-          </div>
-        </div>
-      </div>
+      <a href="<%= _homeHref %>" class="toolbar-pill-btn <%= _isScheduleActive ? 'active' : '' %>" title="ปฏิทินและนัดหมาย">
+        <span class="toolbar-pill-icon"><i class="bi bi-calendar3"></i></span>
+        <span>ปฏิทินและนัดหมาย</span>
+      </a>
       <% } %>
-      <% if (_customModulesHdr.length === 1) { %>
-        <% const _singleMod = _customModulesHdr[0]; %>
-        <a href="<%= _isMob ? (_singleMod.mobileEntryUrl || _singleMod.entryUrl) : _singleMod.entryUrl %>" class="toolbar-pill-btn <%= _activeNav === 'module_' + _singleMod.id ? 'active' : '' %>" title="โมดูลเสริม: <%= _singleMod.name %>">
-          <span class="toolbar-pill-icon"><i class="bi <%= _singleMod.icon || 'bi-puzzle' %>"></i></span>
-          <span><%= _singleMod.shortName || _singleMod.name %></span>
-          <span class="toolbar-sub-chip">.zip</span>
-        </a>
-      <% } else if (_customModulesHdr.length > 1) { %>
+      <% if (_surveysInstalled) { %>
+      <a href="<%= _surveysHref %>" class="toolbar-pill-btn <%= (_activeNav === 'surveys' || _isSurveysActive) ? 'active' : '' %>" title="ระบบแบบสำรวจและประเมินผล">
+        <span class="toolbar-pill-icon"><i class="bi bi-clipboard2-check"></i></span>
+        <span>แบบสำรวจ</span>
+      </a>
+      <% } %>
+      <% if (_customModulesHdr.length > 0 && _customModulesHdr.length <= 3) { %>
+        <% _customModulesHdr.forEach(function(mod) { %>
+          <a href="<%= _isMob ? (mod.mobileEntryUrl || mod.entryUrl) : mod.entryUrl %>" class="toolbar-pill-btn <%= _activeNav === 'module_' + mod.id ? 'active' : '' %>" title="<%= mod.name %>">
+            <span class="toolbar-pill-icon"><i class="bi <%= mod.icon || 'bi-puzzle' %>"></i></span>
+            <span><%= mod.shortName || mod.name %></span>
+          </a>
+        <% }); %>
+      <% } else if (_customModulesHdr.length > 3) { %>
         <div class="dropdown" style="display: inline-block;">
-          <button class="toolbar-pill-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="โมดูลเสริมที่ติดตั้ง (.zip)">
+          <button class="toolbar-pill-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="ระบบเพิ่มเติมที่ติดตั้ง">
             <span class="toolbar-pill-icon"><i class="bi bi-puzzle"></i></span>
-            <span>โมดูลเสริม</span>
-            <span class="toolbar-sub-chip"><%= _customModulesHdr.length %></span>
+            <span>ระบบเพิ่มเติม</span>
           </button>
           <div class="dropdown-menu dropdown-menu-themed main-menu-dropdown is-single-col">
             <div class="main-menu-grid">
               <div class="main-menu-cat">
-                <div class="main-menu-cat-head"><i class="bi bi-puzzle"></i> <span>โมดูลเสริมที่ติดตั้ง (.zip)</span></div>
+                <div class="main-menu-cat-head"><i class="bi bi-puzzle"></i> <span>ระบบเพิ่มเติมที่ติดตั้ง</span></div>
                 <% _customModulesHdr.forEach(function(mod) { %>
                 <a class="main-menu-item" href="<%= _isMob ? (mod.mobileEntryUrl || mod.entryUrl) : mod.entryUrl %>">
                   <span class="main-menu-ic teal"><i class="bi <%= mod.icon || 'bi-puzzle' %>"></i></span>
@@ -465,9 +378,9 @@
       %>
       <% if (_visibleCoreCatCount > 0) { %>
       <div class="dropdown" style="display: inline-block;">
-        <button class="toolbar-pill-btn dropdown-toggle <%= _isCoreAdminActive ? 'active' : '' %>" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="บริการแกนหลักและผู้ดูแลระบบ EDMS Core">
+        <button class="toolbar-pill-btn dropdown-toggle <%= _isCoreAdminActive ? 'active' : '' %>" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="จัดการระบบ">
           <span class="toolbar-pill-icon"><i class="bi bi-sliders"></i></span>
-          <span>จัดการระบบกลาง (Core)</span>
+          <span>จัดการระบบ</span>
         </button>
         <div class="dropdown-menu dropdown-menu-themed main-menu-dropdown<%= _visibleCoreCatCount <= 1 ? ' is-single-col' : '' %>">
           <div class="main-menu-grid">
@@ -594,7 +507,7 @@
       </a>
       <% if (_scheduleInstalled) { %>
       <a href="<%= _homeHref %>" class="toolbar-pill-btn <%= _activeNav === 'home' ? 'active' : '' %>">
-        <span class="toolbar-pill-icon"><i class="bi bi-calendar-week"></i></span> ปฏิทินนัดหมาย <span class="toolbar-sub-chip">โมดูล</span>
+        <span class="toolbar-pill-icon"><i class="bi bi-calendar-week"></i></span> ปฏิทินนัดหมาย
       </a>
       <a href="/calendar" class="toolbar-pill-btn <%= _activeNav === 'calendar' ? 'active' : '' %>">
         <span class="toolbar-pill-icon"><i class="bi bi-calendar3"></i></span> มุมมองปฏิทิน
@@ -608,7 +521,7 @@
       <% } %>
       <% _customModulesHdr.filter((m) => !m.requiresAuth).forEach(function(mod) { %>
       <a href="<%= _isMob ? (mod.mobileEntryUrl || mod.entryUrl) : mod.entryUrl %>" class="toolbar-pill-btn">
-        <span class="toolbar-pill-icon"><i class="bi <%= mod.icon || 'bi-puzzle' %>"></i></span> <%= mod.shortName || mod.name %> <span class="toolbar-sub-chip">.zip</span>
+        <span class="toolbar-pill-icon"><i class="bi <%= mod.icon || 'bi-puzzle' %>"></i></span> <%= mod.shortName || mod.name %>
       </a>
       <% }); %>
       <a href="/manual" class="toolbar-pill-btn <%= _activeNav === 'manual' ? 'active' : '' %>">
@@ -683,10 +596,10 @@
   <% } %>
 </nav>
 <% if (_scheduleInstalled && _isStaffNav && _isScheduleActive) { %>
-<div class="subsystem-subnav" aria-label="เมนูย่อยโมดูลปฏิทินและนัดหมาย">
+<div class="subsystem-subnav" aria-label="เมนูย่อยปฏิทินและนัดหมาย">
   <div class="subsystem-subnav-label">
     <i class="bi bi-diagram-2-fill" aria-hidden="true"></i>
-    <span>โมดูล · ปฏิทินและนัดหมาย</span>
+    <span>ปฏิทินและนัดหมาย</span>
   </div>
   <div class="subsystem-subnav-links">
     <% if (_canPage('page_home')) { %>
@@ -723,11 +636,79 @@
 (function() {
   var toolbar = document.getElementById('appToolbar');
   var toggle = document.getElementById('toolbarMobileToggle');
-  if (!toolbar || !toggle) return;
-  toggle.addEventListener('click', function() {
-    var isOpen = toolbar.classList.toggle('is-nav-open');
-    toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  if (toolbar && toggle) {
+    toggle.addEventListener('click', function() {
+      var isOpen = toolbar.classList.toggle('is-nav-open');
+      toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+  }
+  function isOnSarabanPage() {
+    var p = window.location.pathname || '';
+    return p === '/edms' || p === '/m_edms';
+  }
+  function syncSarabanMenuActive(tabId) {
+    var cur = tabId || (new URLSearchParams(window.location.search).get('tab') || 'overview');
+    if (!isOnSarabanPage()) return;
+    document.querySelectorAll('.main-menu-item[data-saraban-tab]').forEach(function(el) {
+      el.classList.toggle('active', el.getAttribute('data-saraban-tab') === cur);
+    });
+  }
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('.main-menu-item[data-saraban-tab]') : null;
+    if (!link || !isOnSarabanPage()) return;
+    var tab = link.getAttribute('data-saraban-tab');
+    if (!tab) return;
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent('saraban:setTab', { detail: { tab: tab } }));
+    syncSarabanMenuActive(tab);
+    var ddToggle = link.closest('.dropdown') && link.closest('.dropdown').querySelector('[data-bs-toggle="dropdown"]');
+    if (ddToggle && window.bootstrap && window.bootstrap.Dropdown) {
+      var inst = window.bootstrap.Dropdown.getInstance(ddToggle);
+      if (inst) inst.hide();
+    }
+    if (toolbar && toolbar.classList.contains('is-nav-open')) {
+      toolbar.classList.remove('is-nav-open');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    }
   });
+  window.addEventListener('saraban:tabChange', function(e) {
+    syncSarabanMenuActive(e && e.detail && e.detail.tab);
+  });
+  syncSarabanMenuActive();
+
+  function isOnSurveysPage() {
+    var p = window.location.pathname || '';
+    return p === '/surveys' || p === '/m_surveys';
+  }
+  function syncSurveysMenuActive(catId) {
+    if (!isOnSurveysPage()) return;
+    var cur = catId || (new URLSearchParams(window.location.search).get('cat') || 'all');
+    document.querySelectorAll('.main-menu-item[data-survey-cat]').forEach(function(el) {
+      el.classList.toggle('active', el.getAttribute('data-survey-cat') === cur);
+    });
+  }
+  document.addEventListener('click', function(e) {
+    var link = e.target && e.target.closest ? e.target.closest('.main-menu-item[data-survey-cat], .main-menu-item[data-survey-action]') : null;
+    if (!link || !isOnSurveysPage()) return;
+    var cat = link.getAttribute('data-survey-cat');
+    var action = link.getAttribute('data-survey-action');
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent('surveys:navigate', { detail: { cat: cat || undefined, action: action || undefined } }));
+    if (cat) syncSurveysMenuActive(cat);
+    var ddToggle = link.closest('.dropdown') && link.closest('.dropdown').querySelector('[data-bs-toggle="dropdown"]');
+    if (ddToggle && window.bootstrap && window.bootstrap.Dropdown) {
+      var inst = window.bootstrap.Dropdown.getInstance(ddToggle);
+      if (inst) inst.hide();
+    }
+    if (toolbar && toolbar.classList.contains('is-nav-open')) {
+      toolbar.classList.remove('is-nav-open');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    }
+  });
+  window.addEventListener('surveys:catChange', function(e) {
+    syncSurveysMenuActive(e && e.detail && e.detail.cat);
+  });
+  syncSurveysMenuActive();
 })();
 </script>
 <% } %>

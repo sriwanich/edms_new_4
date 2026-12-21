@@ -102,6 +102,8 @@ const RESERVED_MODULE_IDS = new Set([
   'saraban',
   'saraban-system',
   'schedule',
+  'surveys',
+  'm_surveys',
   'desktop',
   'mobile',
   'dashboard',
@@ -226,8 +228,41 @@ function createBuiltinCatalogDefaults(): EdmsModuleRecord[] {
       runtimeStatus: 'active',
       runtimeError: null,
     },
+    {
+      id: 'surveys',
+      name: 'ระบบแบบสำรวจและประเมินผล',
+      shortName: 'แบบสำรวจ',
+      version: '1.0.0',
+      description: 'สร้างแบบสำรวจ แบบตอบรับ & ยืนยันการรับทราบ แบบประเมินความพึงพอใจ (ก.พ.ร.) พร้อมวิเคราะห์ผลและลิงก์แชร์สาธารณะ',
+      author: 'EDMS Core',
+      icon: 'bi-clipboard2-check',
+      category: 'แบบสำรวจและประเมินผล',
+      sourceType: 'builtin',
+      installed: true,
+      removable: true,
+      entryUrl: '/surveys',
+      mobileEntryUrl: '/m_surveys',
+      apiPrefix: '/saraban/api/surveys',
+      uiEntry: null,
+      backendEntry: null,
+      requiresAuth: true,
+      quickLinks: [
+        { label: 'แบบสำรวจทั้งหมด', path: '/surveys', icon: 'bi-clipboard2-check' },
+        { label: 'สร้างแบบสำรวจใหม่', path: '/surveys?action=create', icon: 'bi-plus-circle' },
+        { label: 'แบบตอบรับ & ยืนยัน', path: '/surveys?cat=rsvp_acknowledgment', icon: 'bi-check2-square' },
+        { label: 'ความพึงพอใจ (ก.พ.ร.)', path: '/surveys?cat=satisfaction', icon: 'bi-bar-chart-line' },
+      ],
+      packageSha256: null,
+      installedAt: nowSql,
+      installedBy: 'system',
+      updatedAt: nowSql,
+      runtimeStatus: 'active',
+      runtimeError: null,
+    },
   ];
 }
+
+const BUILTIN_MODULE_IDS = new Set(['saraban', 'schedule', 'surveys']);
 
 const moduleRegistry = new Map<string, EdmsModuleRecord>();
 const activeZipSlots = new Map<string, ActiveZipModuleSlot>();
@@ -522,7 +557,7 @@ function validateAndParseManifest(raw: unknown, expectedId?: string): EdmsModule
     description: String(m.description || '').trim().slice(0, 500),
     author: String(m.author || 'EDMS Module').trim().slice(0, 120) || 'EDMS Module',
     icon: sanitizeIconClass(m.icon, 'bi-box-seam'),
-    category: String(m.category || 'โมดูลเสริม (.zip)').trim().slice(0, 80) || 'โมดูลเสริม (.zip)',
+    category: String(m.category || 'ระบบเพิ่มเติม (.zip)').trim().slice(0, 80) || 'ระบบเพิ่มเติม (.zip)',
     uiEntry,
     backendEntry,
     requiresAuth,
@@ -724,11 +759,15 @@ export function getModuleRecord(moduleId: string): EdmsModuleRecord | null {
 }
 
 export function listAllModules(): EdmsModuleRecord[] {
+  const builtinOrder: Record<string, number> = { saraban: 0, schedule: 1, surveys: 2 };
   const list = Array.from(moduleRegistry.values()).map((rec) => ({ ...rec }));
   return list.sort((a, b) => {
     if (a.sourceType !== b.sourceType) return a.sourceType === 'builtin' ? -1 : 1;
-    if (a.id === 'saraban') return -1;
-    if (b.id === 'saraban') return 1;
+    if (a.sourceType === 'builtin') {
+      const oa = builtinOrder[a.id] ?? 99;
+      const ob = builtinOrder[b.id] ?? 99;
+      if (oa !== ob) return oa - ob;
+    }
     return a.name.localeCompare(b.name, 'th');
   });
 }
@@ -738,7 +777,7 @@ export function listInstalledModules(): EdmsModuleRecord[] {
 }
 
 export async function installBuiltinModule(moduleId: string, actor = 'admin'): Promise<EdmsModuleRecord> {
-  if (moduleId !== 'saraban' && moduleId !== 'schedule') {
+  if (!BUILTIN_MODULE_IDS.has(moduleId)) {
     throw new Error('ระบุรหัสโมดูลมาตรฐานไม่ถูกต้อง');
   }
   const existing = moduleRegistry.get(moduleId);
@@ -760,7 +799,7 @@ export async function installBuiltinModule(moduleId: string, actor = 'admin'): P
 }
 
 export async function uninstallBuiltinModule(moduleId: string, actor = 'admin'): Promise<EdmsModuleRecord> {
-  if (moduleId !== 'saraban' && moduleId !== 'schedule') {
+  if (!BUILTIN_MODULE_IDS.has(moduleId)) {
     throw new Error('ระบุรหัสโมดูลมาตรฐานไม่ถูกต้อง');
   }
   const existing = moduleRegistry.get(moduleId);
@@ -987,7 +1026,7 @@ export async function uninstallModule(moduleId: string, actor = 'admin'): Promis
   if (!cleanId) {
     throw new Error('กรุณาระบุรหัสโมดูล');
   }
-  if (cleanId === 'saraban' || cleanId === 'schedule') {
+  if (BUILTIN_MODULE_IDS.has(cleanId)) {
     const rec = await uninstallBuiltinModule(cleanId, actor);
     return { record: rec, deletedFiles: false };
   }

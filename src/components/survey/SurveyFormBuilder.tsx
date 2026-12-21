@@ -47,7 +47,8 @@ import {
   BookOpen,
   ShieldAlert,
   Shuffle,
-  Lock
+  Lock,
+  Database
 } from 'lucide-react';
 import { 
   Survey, 
@@ -62,6 +63,7 @@ import { SurveyLogicModal } from './SurveyLogicModal';
 import { SurveyLogicFlowMap } from './SurveyLogicFlowMap';
 import { SurveyThemeCustomizer } from './SurveyThemeCustomizer';
 import { SurveyRespondentPortal } from './SurveyRespondentPortal';
+import { SurveyQuestionBankView } from './SurveyQuestionBankView';
 import { getReadableRuleDescription, normalizeRule } from '../../utils/surveyLogicEngine';
 import { getResolvedSurveyLogoUrl, getSystemBrandingInfo } from '../../utils/surveyLogoHelper';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -179,9 +181,34 @@ export const SurveyFormBuilder: React.FC<SurveyFormBuilderProps> = ({
     }
   };
 
-  const handleSaveQuestionToBank = (q: SurveyQuestion) => {
-    setSavedToBankToast(`บันทึกข้อคำถาม "${q.title.slice(0, 30)}..." เข้าคลังคำถามมาตรฐานเรียบร้อย`);
-    setTimeout(() => setSavedToBankToast(null), 3000);
+  const handleSaveQuestionToBank = async (q: SurveyQuestion) => {
+    try {
+      const res = await fetch('/api/surveys/question-bank', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: q.title,
+          description: q.description || '',
+          category: q.correctAnswer ? 'exam' : (survey.category === 'rsvp_acknowledgment' ? 'rsvp' : survey.category === 'satisfaction' ? 'satisfaction' : 'general'),
+          type: q.type,
+          required: q.required !== false,
+          options: q.options || [],
+          matrixRows: q.matrixRows || [],
+          matrixCols: q.matrixCols || [],
+          ratingMax: q.ratingMax || q.maxScore || 5,
+          maxScore: q.maxScore,
+          minScore: q.minScore,
+          correctAnswer: q.correctAnswer,
+          points: q.points,
+          explanation: q.explanation,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setSavedToBankToast(`บันทึก "${q.title.slice(0, 30)}..." เข้าคลังข้อคำถาม MySQL เรียบร้อยแล้ว`);
+    } catch {
+      setSavedToBankToast('บันทึกเข้าคลังข้อคำถามไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
+    }
+    setTimeout(() => setSavedToBankToast(null), 3500);
   };
 
   // Logic rules counter
@@ -611,6 +638,14 @@ export const SurveyFormBuilder: React.FC<SurveyFormBuilderProps> = ({
             <p className="text-[10px] text-[var(--text-muted)]">
               คลิกเพื่อเพิ่มคำถามลงในแบบสำรวจ
             </p>
+            <button
+              type="button"
+              onClick={() => setShowQuestionBankModal(true)}
+              className="mt-2 w-full py-2 px-3 rounded-[8px] bg-[var(--vc-primary-bg)] hover:bg-[var(--vc-primary-hover)] text-[var(--vc-primary-text)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Database className="w-3.5 h-3.5 shrink-0" />
+              <span>ดึงจากคลังข้อคำถามกลาง</span>
+            </button>
           </div>
 
           <div className="space-y-4">
@@ -714,10 +749,7 @@ export const SurveyFormBuilder: React.FC<SurveyFormBuilderProps> = ({
           {activePanelTab === 'questions' && (
             <div className="max-w-3xl mx-auto space-y-4 pb-20">
               {/* Survey Header Banner Card */}
-              <div 
-                className="p-6 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-light)] space-y-3 relative overflow-hidden"
-                style={{ borderTopWidth: '4px', borderTopColor: survey.settings.themeColor || '#2563eb' }}
-              >
+              <div className="p-6 rounded-[12px] bg-[var(--vc-surface)] border border-[var(--vc-border)] space-y-3 relative overflow-hidden">
                 <div className="flex items-center gap-3">
                   {getResolvedSurveyLogoUrl(survey.settings.headerLogoType, survey.settings.customLogoUrl) && (
                     <img 
@@ -808,21 +840,21 @@ export const SurveyFormBuilder: React.FC<SurveyFormBuilderProps> = ({
                         </button>
                         <button
                           onClick={() => handleSaveQuestionToBank(q)}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-purple-600"
+                          className="p-1.5 rounded-lg text-[var(--vc-text-muted)] hover:text-[var(--vc-text)] hover:bg-[var(--vc-surface-hover)] transition-colors"
                           title="บันทึกข้อคำถามนี้เข้าคลังมาตรฐาน (Save to Question Bank)"
                         >
                           <BookOpen className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDuplicateQuestion(q)}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-blue-500"
+                          className="p-1.5 rounded-lg text-[var(--vc-text-muted)] hover:text-[var(--vc-text)] hover:bg-[var(--vc-surface-hover)] transition-colors"
                           title="คัดลอกคำถามข้อนี้"
                         >
                           <Copy className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteQuestion(q.id)}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-500"
+                          className="p-1.5 rounded-lg text-[var(--vc-text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                           title="ลบคำถามข้อนี้"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1432,6 +1464,107 @@ export const SurveyFormBuilder: React.FC<SurveyFormBuilderProps> = ({
                     />
                     <span>อนุญาตให้ผู้ตอบดูผลสรุปคะแนนภาพรวมหลังจากส่งแบบสำรวจ</span>
                   </label>
+
+                  {/* Password Protection */}
+                  <div className="p-3 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-secondary)] space-y-2.5">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-[var(--text-primary)] font-semibold">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(survey.settings.isPasswordProtected)}
+                        onChange={(e) => setSurvey(prev => ({ ...prev, settings: { ...prev.settings, isPasswordProtected: e.target.checked } }))}
+                        className="rounded accent-[var(--primary-color)] focus:ring-0 cursor-pointer"
+                      />
+                      <Lock className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                      <span>ล็อกด้วยรหัสผ่านเข้าทำแบบสำรวจ (Access Passcode)</span>
+                    </label>
+                    {survey.settings.isPasswordProtected && (
+                      <input
+                        type="password"
+                        value={survey.settings.password || ''}
+                        onChange={(e) => setSurvey(prev => ({ ...prev, settings: { ...prev.settings, password: e.target.value } }))}
+                        placeholder="กำหนดรหัสผ่านที่ผู้ตอบต้องกรอกก่อนเข้าใช้งาน"
+                        className="w-full h-[34px] px-3 rounded-[7px] bg-[var(--bg-card)] border border-[var(--border-medium)] text-xs text-[var(--text-primary)] outline-none"
+                      />
+                    )}
+                  </div>
+
+                  {/* Whitelist Access Control */}
+                  <div className="p-3 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-secondary)] space-y-2.5">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-[var(--text-primary)] font-semibold">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(survey.settings.whitelistEnabled)}
+                        onChange={(e) => setSurvey(prev => ({ ...prev, settings: { ...prev.settings, whitelistEnabled: e.target.checked } }))}
+                        className="rounded accent-[var(--primary-color)] focus:ring-0 cursor-pointer"
+                      />
+                      <Shield className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                      <span>จำกัดรายชื่อผู้มีสิทธิ์ตอบ (Whitelist Emails / Codes)</span>
+                    </label>
+                    {survey.settings.whitelistEnabled && (
+                      <div className="space-y-1.5">
+                        <textarea
+                          rows={3}
+                          value={Array.isArray(survey.settings.whitelistEntries) ? survey.settings.whitelistEntries.join('\n') : (survey.settings.whitelistEntries || '')}
+                          onChange={(e) =>
+                            setSurvey(prev => ({
+                              ...prev,
+                              settings: {
+                                ...prev.settings,
+                                whitelistEntries: e.target.value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean),
+                              },
+                            }))
+                          }
+                          placeholder={"ระบุอีเมลหรือรหัสพนักงาน 1 บรรทัดต่อ 1 รายการ\nเช่น user01@rayong.go.th\nDDPM-1001"}
+                          className="w-full px-3 py-2 rounded-[7px] bg-[var(--bg-card)] border border-[var(--border-medium)] text-xs font-mono text-[var(--text-primary)] outline-none"
+                        />
+                        <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums block">
+                          รายชื่อที่อนุญาตทั้งหมด {Array.isArray(survey.settings.whitelistEntries) ? survey.settings.whitelistEntries.length : 0} รายการ (ตรวจสอบที่ฝั่งเซิร์ฟเวอร์)
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Schedule Window (Start / End) */}
+                  <div className="p-3 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-secondary)] space-y-2">
+                    <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
+                      <span>กำหนดช่วงเวลาเปิด-ปิดรับคำตอบ (Schedule Window)</span>
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-[var(--text-muted)] block">วัน-เวลาเปิดรับ</span>
+                        <input
+                          type="datetime-local"
+                          value={survey.settings.startDate ? String(survey.settings.startDate).slice(0, 16) : ''}
+                          onChange={(e) => setSurvey(prev => ({ ...prev, settings: { ...prev.settings, startDate: e.target.value || undefined } }))}
+                          className="w-full h-[32px] px-2.5 rounded-[7px] bg-[var(--bg-card)] border border-[var(--border-medium)] text-xs font-mono text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[10px] text-[var(--text-muted)] block">วัน-เวลาปิดรับ</span>
+                        <input
+                          type="datetime-local"
+                          value={survey.settings.endDate ? String(survey.settings.endDate).slice(0, 16) : ''}
+                          onChange={(e) => setSurvey(prev => ({ ...prev, settings: { ...prev.settings, endDate: e.target.value || undefined } }))}
+                          className="w-full h-[32px] px-2.5 rounded-[7px] bg-[var(--bg-card)] border border-[var(--border-medium)] text-xs font-mono text-[var(--text-primary)] outline-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Practice / Self-Learning Mode */}
+                  <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-[var(--border-light)] bg-[var(--bg-secondary)] cursor-pointer text-xs text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(survey.settings.enablePracticeMode)}
+                      onChange={(e) => setSurvey(prev => ({ ...prev, settings: { ...prev.settings, enablePracticeMode: e.target.checked } }))}
+                      className="mt-0.5 rounded accent-[var(--primary-color)] focus:ring-0 cursor-pointer"
+                    />
+                    <div>
+                      <span className="font-semibold text-[var(--text-primary)] block">เปิดโหมดฝึกทำข้อสอบ / เรียนรู้ด้วยตนเอง (Practice Mode)</span>
+                      <span className="text-[11px] text-[var(--text-muted)]">แสดงเฉลยและคำอธิบายทันทีที่ผู้ตอบเลือกคำตอบ โดยไม่บันทึกกระทบคะแนนสอบจริง</span>
+                    </div>
+                  </label>
                 </div>
               </div>
 
@@ -1973,6 +2106,33 @@ export const SurveyFormBuilder: React.FC<SurveyFormBuilderProps> = ({
                 survey={survey}
                 onClose={() => setShowPreviewModal(false)}
                 isReadonlyPreview={true}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Question Bank Picker Modal */}
+      {showQuestionBankModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-4xl max-h-[88vh] bg-[var(--vc-surface)] border border-[var(--vc-border-strong)] rounded-[12px] overflow-hidden flex flex-col">
+            <div className="px-5 py-4 border-b border-[var(--vc-border)] flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="text-sm font-semibold text-[var(--vc-text)]">ดึงข้อคำถามจากคลังกลาง (Question Bank)</h3>
+                <p className="text-xs text-[var(--vc-text-muted)] mt-0.5">เลือกข้อคำถามหรือข้อสอบมาตรฐานเพื่อนำเข้าสู่แบบสำรวจนี้</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQuestionBankModal(false)}
+                className="p-1.5 rounded-[6px] text-[var(--vc-text-muted)] hover:text-[var(--vc-text)] hover:bg-[var(--vc-surface-subtle)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto flex-1 bg-[var(--vc-bg)]">
+              <SurveyQuestionBankView
+                mode="picker"
+                onImportSelected={(qs) => handleImportFromBank(qs)}
+                onClosePicker={() => setShowQuestionBankModal(false)}
               />
             </div>
           </div>

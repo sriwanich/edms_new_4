@@ -38,7 +38,8 @@ import {
   ArrowUpDown,
   Layers,
   ShieldAlert,
-  Shield
+  Shield,
+  Lock
 } from 'lucide-react';
 import { Survey, SurveyResponse, SurveyQuestion } from '../../types/survey';
 import { evaluateQuestionState, getReadableRuleDescription } from '../../utils/surveyLogicEngine';
@@ -97,6 +98,45 @@ export const SurveyRespondentPortal: React.FC<SurveyRespondentPortalProps> = ({
   // Countdown timer for Exam Mode
   const timeLimitMinutes = survey.settings?.isExamMode ? (survey.settings?.timeLimitMinutes || 0) : 0;
   const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(timeLimitMinutes * 60);
+
+  // SurveyKing Access Control Gate (Password / Whitelist) & Practice Mode
+  const requiresPasswordGate = Boolean(survey.settings?.isPasswordProtected && (survey.settings?.hasPassword || survey.settings?.password));
+  const requiresWhitelistGate = Boolean(survey.settings?.whitelistEnabled && ((survey.settings?.whitelistCount || 0) > 0 || (Array.isArray(survey.settings?.whitelistEntries) && survey.settings.whitelistEntries.length > 0)));
+  const [isAccessVerified, setIsAccessVerified] = useState<boolean>(!(requiresPasswordGate || requiresWhitelistGate));
+  const [accessPassword, setAccessPassword] = useState<string>('');
+  const [whitelistIdentity, setWhitelistIdentity] = useState<string>('');
+  const [accessError, setAccessError] = useState<string | null>(null);
+  const [isVerifyingAccess, setIsVerifyingAccess] = useState<boolean>(false);
+  const [isPracticeMode, setIsPracticeMode] = useState<boolean>(false);
+
+  const handleVerifyAccess = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAccessError(null);
+    setIsVerifyingAccess(true);
+    try {
+      const res = await fetch(`/api/surveys/${survey.id}/verify-access`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          password: accessPassword.trim(),
+          whitelistIdentity: whitelistIdentity.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.allowed) {
+        setIsAccessVerified(true);
+        if (whitelistIdentity.trim() && !contactInfo.email && whitelistIdentity.includes('@')) {
+          setContactInfo(prev => ({ ...prev, email: whitelistIdentity.trim() }));
+        }
+      } else {
+        setAccessError(data.message || 'ข้อมูลยืนยันสิทธิ์ไม่ถูกต้อง');
+      }
+    } catch {
+      setAccessError('ไม่สามารถเชื่อมต่อเพื่อตรวจสอบสิทธิ์ได้ กรุณาลองใหม่อีกครั้ง');
+    } finally {
+      setIsVerifyingAccess(false);
+    }
+  };
 
   // Signature canvas
   const signatureCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -454,7 +494,11 @@ export const SurveyRespondentPortal: React.FC<SurveyRespondentPortalProps> = ({
     }
 
     try {
-      if (onSubmit) {
+      if (isPracticeMode) {
+        // Practice / Self-Learning mode: show graded result & explanations without affecting official scores
+        setIsSubmitted(true);
+        setShowAnswersReview(true);
+      } else if (onSubmit) {
         const success = await onSubmit({
           surveyId: survey.id,
           surveyTitle: survey.title,
@@ -463,7 +507,7 @@ export const SurveyRespondentPortal: React.FC<SurveyRespondentPortalProps> = ({
           respondentDepartment: derivedDept || undefined,
           respondentPosition: derivedPosition || undefined,
           respondentPhone: contactInfo.phone || undefined,
-          respondentEmail: contactInfo.email || undefined,
+          respondentEmail: contactInfo.email || (whitelistIdentity.includes('@') ? whitelistIdentity.trim() : undefined),
           timeSpentSeconds: timeSpent,
           score: survey.settings?.isExamMode ? earnedScore : undefined,
           maxScore: survey.settings?.isExamMode ? maxTotalScore : undefined,
@@ -472,7 +516,9 @@ export const SurveyRespondentPortal: React.FC<SurveyRespondentPortalProps> = ({
           isDisqualified: isDisqualified ? true : undefined,
           disqualificationReason: isDisqualified ? disqualificationReason : undefined,
           reviewStatus: survey.settings?.requireApprovalWorkflow ? 'pending' : undefined,
-        });
+          ...(requiresPasswordGate ? { accessPassword: accessPassword.trim() } : {}),
+          ...(requiresWhitelistGate ? { whitelistIdentity: whitelistIdentity.trim() } : {}),
+        } as any);
 
         if (success) {
           setIsSubmitted(true);
@@ -565,36 +611,150 @@ export const SurveyRespondentPortal: React.FC<SurveyRespondentPortalProps> = ({
     }
   };
 
-  // Quota Reached Check
+  // Quota & Schedule Window Checks
   const isQuotaReached = Boolean(
     survey.settings?.maxResponses &&
     survey.settings.maxResponses > 0 &&
     (survey.responseCount || 0) >= survey.settings.maxResponses
   );
+  // Schedule Window Check
+  const nowTimestamp = Date.now();
+  const isBeforeStart = Boolean(survey.settings?.startDate && new Date(survey.settings.startDate).getTime() > nowTimestamp);
+  const isAfterEnd = Boolean(survey.settings?.endDate && new Date(survey.settings.endDate).getTime() < nowTimestamp);
+  const isClosedManually = survey.settings?.isOpen === false || survey.status === 'paused' || survey.status === 'closed';
 
-  if (isQuotaReached && !isSubmitted) {
+  if ((isQuotaReached || isBeforeStart || isAfterEnd || isClosedManually) && !isSubmitted && !isPracticeMode) {
+    const blockedTitle = isBeforeStart
+      ? 'ยังไม่ถึงกำหนดเปิดรับคำตอบ'
+      : isQuotaReached
+      ? 'ได้รับคำตอบครบตามโควตาแล้ว'
+      : 'แบบสำรวจปิดรับคำตอบแล้ว';
+    const blockedMessage = isBeforeStart
+      ? `แบบสำรวจนี้จะเปิดให้ตอบในวันที่ ${new Date(survey.settings.startDate!).toLocaleString('th-TH')}`
+      : isAfterEnd
+      ? `สิ้นสุดระยะเวลาเปิดรับคำตอบเมื่อวันที่ ${new Date(survey.settings.endDate!).toLocaleString('th-TH')}`
+      : isQuotaReached
+      ? (survey.settings.quotaReachedMessage || `แบบสำรวจนี้ได้รับคำตอบครบตามโควตาที่กำหนดไว้แล้ว (${survey.settings.maxResponses} รายการ)`)
+      : 'ผู้ดูแลระบบได้ปิดรับคำตอบสำหรับแบบสำรวจนี้ชั่วคราว';
     return (
-      <div 
+      <div
         className={`min-h-screen py-12 px-4 flex flex-col items-center justify-center ${getFontFamilyClass(themeConfig.fontFamily)}`}
         style={{ backgroundColor: themeConfig.bgColor }}
       >
-        <div className="max-w-md w-full p-8 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-light)] text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-amber-500/10 text-amber-500 mx-auto flex items-center justify-center">
-            <PauseCircle className="w-8 h-8" />
+        <div className="max-w-md w-full p-8 rounded-[12px] bg-[var(--vc-surface)] border border-[var(--vc-border)] text-center space-y-4">
+          <div className="w-12 h-12 rounded-[10px] bg-[var(--vc-surface-subtle)] border border-[var(--vc-border)] text-[var(--vc-text-secondary)] mx-auto flex items-center justify-center">
+            <PauseCircle className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">แบบสำรวจปิดรับคำตอบแล้ว</h2>
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            {survey.settings.quotaReachedMessage || `แบบสำรวจนี้ได้รับคำตอบครบตามโควตาที่กำหนดไว้แล้ว (${survey.settings.maxResponses} รายการ)`}
-          </p>
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="px-5 py-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-light)] hover:bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
-            >
-              กลับสู่หน้ารายการ
-            </button>
-          )}
+          <h2 className="text-lg font-semibold tracking-tight text-[var(--vc-text)]">{blockedTitle}</h2>
+          <p className="text-xs text-[var(--vc-text-muted)] leading-relaxed">{blockedMessage}</p>
+          <div className="flex items-center justify-center gap-2 pt-2">
+            {survey.settings?.enablePracticeMode && survey.settings?.isExamMode && (
+              <button
+                type="button"
+                onClick={() => setIsPracticeMode(true)}
+                className="px-4 py-2 rounded-[8px] bg-[var(--vc-primary-bg)] hover:bg-[var(--vc-primary-hover)] text-[var(--vc-primary-text)] text-xs font-medium cursor-pointer"
+              >
+                ฝึกทำข้อสอบ (Practice Mode)
+              </button>
+            )}
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="px-4 py-2 rounded-[8px] bg-[var(--vc-surface)] border border-[var(--vc-border-strong)] hover:bg-[var(--vc-surface-hover)] text-xs font-medium text-[var(--vc-text)] cursor-pointer"
+              >
+                กลับสู่หน้ารายการ
+              </button>
+            )}
+          </div>
         </div>
+      </div>
+    );
+  }
+
+  // Access Control Gate (Password / Whitelist)
+  if (!isAccessVerified && !isSubmitted && (requiresPasswordGate || requiresWhitelistGate)) {
+    return (
+      <div
+        className={`min-h-screen py-12 px-4 flex flex-col items-center justify-center ${getFontFamilyClass(themeConfig.fontFamily)}`}
+        style={{ backgroundColor: themeConfig.bgColor }}
+      >
+        <form
+          onSubmit={handleVerifyAccess}
+          className="max-w-md w-full p-7 rounded-[12px] bg-[var(--vc-surface)] border border-[var(--vc-border)] text-left space-y-5"
+        >
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--vc-text-muted)]">
+              <Lock className="w-3.5 h-3.5" />
+              <span>จำกัดสิทธิ์การเข้าถึง</span>
+            </span>
+            <h2 className="text-lg font-semibold tracking-tight text-[var(--vc-text)] leading-snug">
+              {survey.title}
+            </h2>
+            <p className="text-xs text-[var(--vc-text-muted)]">
+              กรุณายืนยันตัวตนหรือกรอกรหัสผ่านที่ได้รับจากหน่วยงานเพื่อเข้าทำแบบสำรวจ
+            </p>
+          </div>
+
+          <div className="space-y-3.5">
+            {requiresWhitelistGate && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[var(--vc-text)] block">
+                  อีเมล หรือ รหัสผู้มีสิทธิ์ (Whitelist)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={whitelistIdentity}
+                  onChange={(e) => setWhitelistIdentity(e.target.value)}
+                  placeholder="เช่น user@rayong.go.th หรือ DDPM-1001"
+                  className="w-full h-[38px] px-3 rounded-[8px] bg-[var(--vc-bg)] border border-[var(--vc-border-strong)] text-xs text-[var(--vc-text)] outline-none"
+                />
+              </div>
+            )}
+
+            {requiresPasswordGate && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[var(--vc-text)] block">
+                  รหัสผ่านเข้าทำแบบสำรวจ
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={accessPassword}
+                  onChange={(e) => setAccessPassword(e.target.value)}
+                  placeholder="กรอกรหัสผ่าน..."
+                  className="w-full h-[38px] px-3 rounded-[8px] bg-[var(--vc-bg)] border border-[var(--vc-border-strong)] text-xs text-[var(--vc-text)] outline-none"
+                />
+              </div>
+            )}
+          </div>
+
+          {accessError && (
+            <div className="px-3 py-2 rounded-[8px] bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs">
+              {accessError}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2 pt-1">
+            {onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="px-3.5 py-2 rounded-[8px] bg-[var(--vc-surface)] border border-[var(--vc-border-strong)] text-xs font-medium text-[var(--vc-text)] cursor-pointer"
+              >
+                ย้อนกลับ
+              </button>
+            ) : <span />}
+            <button
+              type="submit"
+              disabled={isVerifyingAccess}
+              className="px-5 py-2 rounded-[8px] bg-[var(--vc-primary-bg)] hover:bg-[var(--vc-primary-hover)] text-[var(--vc-primary-text)] text-xs font-medium disabled:opacity-50 cursor-pointer"
+            >
+              {isVerifyingAccess ? 'กำลังตรวจสอบ...' : 'ยืนยันเข้าทำแบบสำรวจ'}
+            </button>
+          </div>
+        </form>
       </div>
     );
   }
@@ -633,150 +793,117 @@ export const SurveyRespondentPortal: React.FC<SurveyRespondentPortalProps> = ({
               </p>
             </div>
 
-            {/* Receipt Ticket Container */}
+            {/* Receipt Ticket Container — Crisp Vercel / Obsidian Monochrome */}
             {isRsvpOrAck ? (
-              <div 
+              <div
                 id="rsvp-receipt-ticket"
-                className="mt-8 p-6 sm:p-8 border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 text-white shadow-2xl space-y-6 text-left relative overflow-hidden"
-                style={{ borderRadius: '20px' }}
+                className="mt-8 p-6 sm:p-7 rounded-[12px] border border-[var(--vc-border-strong)] bg-[var(--vc-surface-subtle)] text-[var(--vc-text)] space-y-5 text-left relative overflow-hidden"
               >
-
                 {/* Ticket Header */}
-                <div className="flex items-center justify-between border-b border-white/10 pb-5">
+                <div className="flex items-center justify-between border-b border-[var(--vc-border)] pb-4 gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
-                      <FileCheck className="w-6 h-6" />
+                    <div className="w-10 h-10 rounded-[8px] bg-[var(--vc-surface)] border border-[var(--vc-border)] flex items-center justify-center text-[var(--vc-text)] shrink-0">
+                      <FileCheck className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-black text-indigo-300 uppercase tracking-widest block">
-                        E-RSVP OFFICIAL TICKET
+                      <span className="text-[11px] font-medium text-[var(--vc-text-muted)] block">
+                        E-RSVP Official Ticket
                       </span>
-                      <span className="text-sm font-extrabold text-white">
+                      <span className="text-sm font-semibold text-[var(--vc-text)]">
                         สำนักงาน ปภ. จังหวัดระยอง
                       </span>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="px-3 py-1 rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 text-xs font-mono font-bold">
+                    <span className="px-2.5 py-1 rounded-[6px] bg-[var(--vc-surface)] text-[var(--vc-text)] border border-[var(--vc-border-strong)] text-xs font-mono tabular-nums font-medium">
                       {refCode}
                     </span>
                   </div>
                 </div>
 
-                {/* Simulated Ticket Notch Left & Right */}
-                <div className="relative my-2">
-                  <div className="absolute -left-[33px] top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[var(--bg-canvas)] border-r border-slate-200 dark:border-slate-800" style={{ backgroundColor: themeConfig.bgColor }} />
-                  <div className="absolute -right-[33px] top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[var(--bg-canvas)] border-l border-slate-200 dark:border-slate-800" style={{ backgroundColor: themeConfig.bgColor }} />
-                  <div className="border-t-2 border-dashed border-white/10 mx-1" />
-                </div>
-
                 {/* Details list */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   <div className="space-y-1 sm:col-span-2">
-                    <span className="text-indigo-300 font-bold text-[10px] uppercase tracking-wider block">ชื่องาน / กิจกรรม / การตอบรับ:</span>
-                    <p className="font-extrabold text-sm text-white leading-relaxed">
+                    <span className="text-[var(--vc-text-muted)] text-[11px] block">ชื่องาน / กิจกรรม / การตอบรับ</span>
+                    <p className="font-semibold text-sm text-[var(--vc-text)] leading-relaxed">
                       {survey.settings.rsvpEventTitle || survey.title}
                     </p>
                   </div>
 
                   {survey.settings.rsvpEventDate && (
                     <div className="space-y-1">
-                      <span className="text-indigo-300 font-bold text-[10px] uppercase tracking-wider flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-indigo-400" />
-                        <span>วันและเวลาจัดงาน:</span>
+                      <span className="text-[var(--vc-text-muted)] text-[11px] flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>วันและเวลาจัดงาน</span>
                       </span>
-                      <p className="font-semibold text-slate-200">{survey.settings.rsvpEventDate}</p>
+                      <p className="font-medium text-[var(--vc-text)]">{survey.settings.rsvpEventDate}</p>
                     </div>
                   )}
 
                   {survey.settings.rsvpEventLocation && (
                     <div className="space-y-1">
-                      <span className="text-indigo-300 font-bold text-[10px] uppercase tracking-wider flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-rose-400" />
-                        <span>สถานที่จัดงาน:</span>
+                      <span className="text-[var(--vc-text-muted)] text-[11px] flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5" />
+                        <span>สถานที่จัดงาน</span>
                       </span>
-                      <p className="font-semibold text-slate-200">{survey.settings.rsvpEventLocation}</p>
+                      <p className="font-medium text-[var(--vc-text)]">{survey.settings.rsvpEventLocation}</p>
                     </div>
                   )}
 
                   <div className="space-y-1">
-                    <span className="text-indigo-300 font-bold text-[10px] uppercase tracking-wider flex items-center gap-1.5">
-                      <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>ผู้ส่งข้อมูลการตอบรับ:</span>
+                    <span className="text-[var(--vc-text-muted)] text-[11px] flex items-center gap-1.5">
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>ผู้ส่งข้อมูลการตอบรับ</span>
                     </span>
-                    <p className="font-extrabold text-sm text-emerald-400">
+                    <p className="font-semibold text-sm text-[var(--vc-text)]">
                       {contactInfo.name || 'เจ้าหน้าที่ / ผู้ปฏิบัติงาน'}
                     </p>
                     {contactInfo.position && (
-                      <p className="text-[10px] text-slate-400 font-medium -mt-1 ml-5">
+                      <p className="text-[11px] text-[var(--vc-text-muted)]">
                         ตำแหน่ง: {contactInfo.position}
                       </p>
                     )}
 
-                    {/* Show Representative Details if applicable */}
+                    {/* Representative Details if applicable */}
                     {representativeInfo.name && answers[survey.questions.find(q => q.type === 'rsvp_status')?.id || '']?.includes('ผู้แทน') && (
-                      <div className="mt-2 pl-4 border-l-2 border-indigo-500/50 bg-indigo-500/5 py-1.5 space-y-1">
-                        <span className="text-indigo-300 font-bold text-[9px] uppercase tracking-wider block">ผู้แทนที่ได้รับมอบหมาย:</span>
-                        <p className="font-bold text-xs text-white">
+                      <div className="mt-2 p-2.5 rounded-[8px] border border-[var(--vc-border)] bg-[var(--vc-surface)] space-y-0.5">
+                        <span className="text-[var(--vc-text-muted)] text-[10px] block">ผู้แทนที่ได้รับมอบหมาย</span>
+                        <p className="font-semibold text-xs text-[var(--vc-text)]">
                           {representativeInfo.name}
                         </p>
                         {representativeInfo.position && (
-                          <p className="text-[10px] text-slate-400 font-medium">
-                            ตำแหน่ง: {representativeInfo.position}
-                          </p>
+                          <p className="text-[11px] text-[var(--vc-text-muted)]">ตำแหน่ง: {representativeInfo.position}</p>
                         )}
                         {representativeInfo.phone && (
-                          <p className="text-[10px] text-slate-500 font-mono">
-                            โทร: {representativeInfo.phone}
-                          </p>
+                          <p className="text-[11px] text-[var(--vc-text-muted)] font-mono tabular-nums">โทร: {representativeInfo.phone}</p>
                         )}
                       </div>
                     )}
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-indigo-300 font-bold text-[10px] uppercase tracking-wider flex items-center gap-1.5">
-                      <Building className="w-3.5 h-3.5 text-amber-400" />
-                      <span>หน่วยงาน / สังกัด:</span>
+                    <span className="text-[var(--vc-text-muted)] text-[11px] flex items-center gap-1.5">
+                      <Building className="w-3.5 h-3.5" />
+                      <span>หน่วยงาน / สังกัด</span>
                     </span>
-                    <p className="font-semibold text-slate-200">
+                    <p className="font-medium text-[var(--vc-text)]">
                       {contactInfo.dept || 'หน่วยงานภาคีเครือข่าย ปภ.'}
                     </p>
                   </div>
                 </div>
 
-                {/* Simulated Ticket Notch Left & Right */}
-                <div className="relative my-2">
-                  <div className="absolute -left-[33px] top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[var(--bg-canvas)] border-r border-slate-200 dark:border-slate-800" style={{ backgroundColor: themeConfig.bgColor }} />
-                  <div className="absolute -right-[33px] top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[var(--bg-canvas)] border-l border-slate-200 dark:border-slate-800" style={{ backgroundColor: themeConfig.bgColor }} />
-                  <div className="border-t-2 border-dashed border-white/10 mx-1" />
-                </div>
-
                 {/* Barcode & Printable Options */}
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                  <div className="flex items-center gap-4">
-                    <div className="p-2 rounded-xl bg-white text-slate-900 shrink-0 shadow-md">
-                      <QrCode className="w-14 h-14" />
+                <div className="pt-4 border-t border-dashed border-[var(--vc-border-strong)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="p-2 rounded-[8px] bg-white text-black border border-[var(--vc-border)] shrink-0">
+                      <QrCode className="w-12 h-12" />
                     </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-0.5 h-4 w-28 bg-white/5 px-1 py-0.5 rounded opacity-75">
-                        <span className="w-[1px] h-full bg-slate-300"></span>
-                        <span className="w-[3px] h-full bg-slate-300"></span>
-                        <span className="w-[1px] h-full bg-slate-300"></span>
-                        <span className="w-[2px] h-full bg-slate-300"></span>
-                        <span className="w-[4px] h-full bg-slate-300"></span>
-                        <span className="w-[1px] h-full bg-slate-300"></span>
-                        <span className="w-[2px] h-full bg-slate-300"></span>
-                        <span className="w-[1px] h-full bg-slate-300"></span>
-                        <span className="w-[3px] h-full bg-slate-300"></span>
-                        <span className="w-[2px] h-full bg-slate-300"></span>
-                        <span className="w-[1.5px] h-full bg-slate-300"></span>
-                      </div>
-                      <span className="text-[10px] font-mono text-slate-400 block uppercase">
+                    <div className="space-y-0.5">
+                      <span className="text-[11px] font-mono tabular-nums text-[var(--vc-text)] font-medium block">
                         REF: {survey.id.slice(0, 8).toUpperCase()}
                       </span>
-                      <span className="text-[10px] text-slate-500 block">
-                        ลงทะเบียนสำเร็จ: {new Date().toLocaleTimeString('th-TH')} น.
+                      <span className="text-[11px] text-[var(--vc-text-muted)] font-mono tabular-nums block">
+                        ลงทะเบียนสำเร็จ {new Date().toLocaleTimeString('th-TH')} น.
                       </span>
                     </div>
                   </div>
@@ -784,7 +911,7 @@ export const SurveyRespondentPortal: React.FC<SurveyRespondentPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg hover:shadow-indigo-500/20 active:scale-95 transition-all cursor-pointer shrink-0"
+                    className="px-4 py-2.5 rounded-[8px] bg-[var(--vc-primary-bg)] hover:bg-[var(--vc-primary-hover)] text-[var(--vc-primary-text)] font-medium text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
                   >
                     <Printer className="w-4 h-4" />
                     <span>พิมพ์หรือบันทึกบัตร PDF</span>
@@ -793,19 +920,17 @@ export const SurveyRespondentPortal: React.FC<SurveyRespondentPortalProps> = ({
               </div>
             ) : (
               /* Digital Submission Receipt for Standard Surveys */
-              <div 
-                className="mt-8 p-6 rounded-[10px] border border-[var(--border-light)] text-left space-y-4 relative overflow-hidden"
-                style={{ 
-                  backgroundColor: 'var(--bg-secondary)',
-                  borderTop: `4px solid ${primaryColor}`
-                }}
+              <div
+                className="mt-8 p-6 rounded-[12px] border border-[var(--vc-border)] bg-[var(--vc-surface-subtle)] text-left space-y-4"
               >
-                <div className="flex items-center justify-between border-b border-[var(--border-light)] pb-3">
+                <div className="flex items-center justify-between border-b border-[var(--vc-border)] pb-3">
                   <div className="flex items-center gap-2">
-                    <FileText className="w-5 h-5" style={{ color: primaryColor }} />
-                    <span className="text-xs font-semibold text-[var(--text-secondary)]">ใบเสร็จส่งข้อมูลอิเล็กทรอนิกส์</span>
+                    <FileText className="w-4 h-4 text-[var(--vc-text-secondary)]" />
+                    <span className="text-xs font-semibold text-[var(--vc-text)]">
+                      {isPracticeMode ? 'สรุปผลการฝึกทำข้อสอบ (Practice Mode)' : 'ใบเสร็จส่งข้อมูลอิเล็กทรอนิกส์'}
+                    </span>
                   </div>
-                  <span className="text-[10px] font-mono tabular-nums bg-[var(--bg-card)] border border-[var(--border-light)] text-[var(--text-muted)] px-2 py-0.5 rounded-md font-semibold">
+                  <span className="text-[10px] font-mono tabular-nums bg-[var(--vc-surface)] border border-[var(--vc-border)] text-[var(--vc-text-muted)] px-2 py-0.5 rounded-[6px] font-medium">
                     {survey.id.slice(0, 8).toUpperCase()}
                   </span>
                 </div>

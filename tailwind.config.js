@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',
-  important: '#saraban-root',
+  important: ':is(#saraban-root, #surveys-root)',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",

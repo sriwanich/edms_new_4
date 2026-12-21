@@ -218,15 +218,15 @@ export const SurveyResponseDetailModal: React.FC<SurveyResponseDetailModalProps>
     return { avgPercent, avgOutOf5, levelLabel, levelColor };
   }, [survey.questions, response.answers]);
 
-  // Helper to interpret Likert score 1-5
+  // Helper to interpret Likert score 1-5 (crisp Vercel scale)
   const getLikertLabel = (score: number) => {
     switch (score) {
-      case 5: return { text: 'มากที่สุด (5)', color: 'bg-emerald-500 text-white', bar: 'w-full bg-emerald-500' };
-      case 4: return { text: 'มาก (4)', color: 'bg-teal-500 text-white', bar: 'w-4/5 bg-teal-500' };
-      case 3: return { text: 'ปานกลาง (3)', color: 'bg-amber-500 text-white', bar: 'w-3/5 bg-amber-500' };
-      case 2: return { text: 'น้อย (2)', color: 'bg-orange-500 text-white', bar: 'w-2/5 bg-orange-500' };
-      case 1: return { text: 'น้อยที่สุด (1)', color: 'bg-rose-500 text-white', bar: 'w-1/5 bg-rose-500' };
-      default: return { text: `${score} คะแนน`, color: 'bg-slate-500 text-white', bar: 'w-1/2 bg-slate-500' };
+      case 5: return { text: 'มากที่สุด (5)', color: 'bg-[var(--vc-primary-bg)] text-[var(--vc-primary-text)] border border-transparent', bar: 'w-full bg-[var(--vc-primary-bg)]' };
+      case 4: return { text: 'มาก (4)', color: 'bg-[var(--vc-surface-subtle)] text-[var(--vc-text)] border border-[var(--vc-border-strong)]', bar: 'w-4/5 bg-zinc-600 dark:bg-zinc-300' };
+      case 3: return { text: 'ปานกลาง (3)', color: 'bg-[var(--vc-surface-subtle)] text-[var(--vc-text-secondary)] border border-[var(--vc-border)]', bar: 'w-3/5 bg-zinc-400' };
+      case 2: return { text: 'น้อย (2)', color: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25', bar: 'w-2/5 bg-amber-500' };
+      case 1: return { text: 'น้อยที่สุด (1)', color: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25', bar: 'w-1/5 bg-rose-500' };
+      default: return { text: `${score} คะแนน`, color: 'bg-[var(--vc-surface-subtle)] text-[var(--vc-text-secondary)] border border-[var(--vc-border)]', bar: 'w-1/2 bg-zinc-400' };
     }
   };
 

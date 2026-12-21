@@ -7815,6 +7815,106 @@
   },
   "audit_logs": [
     {
+      "id": 14,
+      "username": "sriwanich",
+      "actor_name": "ณัฐพันธุ์ ศรีวนิช",
+      "action": "LOGIN_SUCCESS",
+      "target_type": "auth",
+      "target_id": "5",
+      "detail": "เข้าสู่ระบบสำเร็จ (admin)",
+      "created_at": "2026-12-21 19:31:09"
+    },
+    {
+      "id": 13,
+      "username": "sandy",
+      "actor_name": "สิราวรรณ มั่นฟัก",
+      "action": "LOGOUT",
+      "target_type": "auth",
+      "target_id": "7",
+      "detail": "ออกจากระบบ",
+      "created_at": "2026-12-21 19:30:49"
+    },
+    {
+      "id": 12,
+      "username": "sandy",
+      "actor_name": "สิราวรรณ มั่นฟัก",
+      "action": "LOGIN_SUCCESS",
+      "target_type": "auth",
+      "target_id": "7",
+      "detail": "เข้าสู่ระบบสำเร็จ (user)",
+      "created_at": "2026-12-21 19:07:03"
+    },
+    {
+      "id": 11,
+      "username": "sriwanich",
+      "actor_name": "ณัฐพันธุ์ ศรีวนิช",
+      "action": "LOGOUT",
+      "target_type": "auth",
+      "target_id": "5",
+      "detail": "ออกจากระบบ",
+      "created_at": "2026-12-21 19:06:55"
+    },
+    {
+      "id": 10,
+      "username": "sriwanich",
+      "actor_name": "ณัฐพันธุ์ ศรีวนิช",
+      "action": "LOGIN_SUCCESS",
+      "target_type": "auth",
+      "target_id": "5",
+      "detail": "เข้าสู่ระบบสำเร็จ (admin)",
+      "created_at": "2026-12-21 19:06:34"
+    },
+    {
+      "id": 9,
+      "username": "sriwanich",
+      "actor_name": "sriwanich",
+      "action": "LOGIN_FAILED",
+      "target_type": "auth",
+      "target_id": null,
+      "detail": "ความพยายามเข้าสู่ระบบไม่สำเร็จ (sriwanich) · IP: 134.236.18.24",
+      "created_at": "2026-12-21 19:06:26"
+    },
+    {
+      "id": 8,
+      "username": "sandy",
+      "actor_name": "สิราวรรณ มั่นฟัก",
+      "action": "LOGOUT",
+      "target_type": "auth",
+      "target_id": "7",
+      "detail": "ออกจากระบบ",
+      "created_at": "2026-12-21 19:06:13"
+    },
+    {
+      "id": 7,
+      "username": "sandy",
+      "actor_name": "สิราวรรณ มั่นฟัก",
+      "action": "LOGIN_SUCCESS",
+      "target_type": "auth",
+      "target_id": "7",
+      "detail": "เข้าสู่ระบบสำเร็จ (user)",
+      "created_at": "2026-12-21 17:40:18"
+    },
+    {
+      "id": 6,
+      "username": "sriwanich",
+      "actor_name": "ณัฐพันธุ์ ศรีวนิช",
+      "action": "LOGOUT",
+      "target_type": "auth",
+      "target_id": "5",
+      "detail": "ออกจากระบบ",
+      "created_at": "2026-12-21 17:40:05"
+    },
+    {
+      "id": 5,
+      "username": "sriwanich",
+      "actor_name": "ณัฐพันธุ์ ศรีวนิช",
+      "action": "LOGIN_SUCCESS",
+      "target_type": "auth",
+      "target_id": "5",
+      "detail": "เข้าสู่ระบบสำเร็จ (admin)",
+      "created_at": "2026-12-21 17:17:34"
+    },
+    {
       "id": 4,
       "username": "sriwanich",
       "actor_name": "ณัฐพันธุ์ ศรีวนิช",
@@ -19178,8 +19278,8 @@
     "google_oauth_app_mode": "production",
     "google_auto_renew_enabled": true,
     "google_token_issued_at": "2026-12-10T12:38:04.220Z",
-    "google_token_last_refreshed_at": "2026-12-21T09:45:45.449Z",
-    "google_token_renew_count": 284,
+    "google_token_last_refreshed_at": "2026-12-21T12:57:07.708Z",
+    "google_token_renew_count": 304,
     "mysql_host": "",
     "mysql_port": "3306",
     "mysql_database": "",
@@ -19218,7 +19318,7 @@
     "social_login_google_client_id": "94441885067-9rjjfgc4hc1hvfur6rkge2d7ef9bp13c.apps.googleusercontent.com",
     "social_login_google_client_secret_enc": "enc:oauth:v1:4eaaf2c8c8664a7423954087:406ca9c210bc78c2ff3b9e8632ff52b4:1a128abc546bc31f8c813755eea42f73e76388eb1d8c040f7bfd65f18984e979e3caf0",
     "social_login_auto_register": false,
-    "updated_at": "2026-12-21 16:45:45",
+    "updated_at": "2026-12-21 19:57:07",
     "social_login_callback_url": ""
   },
   "fail2ban_state": {
@@ -23262,132 +23362,6 @@
       },
       "expiresAt": 1797876142126
     },
-    "ef1b4351b8d7715c946991756495025c95346fca40d6f62a78608e8c9cebb8ac": {
-      "data": {
-        "user_id": 1,
-        "username": "sriwanich",
-        "role": "admin",
-        "logged_in": true,
-        "login_at": 1797757523958,
-        "last_active_at": 1797766436095,
-        "visibility_state": "visible",
-        "ip": "134.236.49.26",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
-        "current_page": "/manual",
-        "current_page_label": "/manual",
-        "current_page_icon": "bi-compass-fill",
-        "current_action": "กำลังใช้งานระบบ",
-        "page_entered_at": 1797766401968,
-        "recent_pages": [
-          {
-            "path": "/manual",
-            "label": "/manual",
-            "action": "กำลังใช้งานระบบ",
-            "icon": "bi-compass-fill",
-            "at": 1797766401968
-          },
-          {
-            "path": "/desktop",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797766400066
-          },
-          {
-            "path": "/manual",
-            "label": "/manual",
-            "action": "กำลังใช้งานระบบ",
-            "icon": "bi-compass-fill",
-            "at": 1797766397621
-          },
-          {
-            "path": "/add_changelog",
-            "label": "Changelog",
-            "action": "ดูหรือบันทึกประวัติการอัปเดตระบบ",
-            "icon": "bi-git",
-            "at": 1797766386959
-          },
-          {
-            "path": "/desktop",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797766378155
-          },
-          {
-            "path": "/changelogs",
-            "label": "Changelog",
-            "action": "ดูหรือบันทึกประวัติการอัปเดตระบบ",
-            "icon": "bi-git",
-            "at": 1797766376368
-          }
-        ]
-      },
-      "expiresAt": 1797852836129
-    },
-    "8d4ec4ae2f0b1b543db8ac7c697e3600d4d3499220ff7b2972eb004258c5fed4": {
-      "data": {
-        "user_id": 1,
-        "username": "sriwanich",
-        "role": "admin",
-        "logged_in": true,
-        "login_at": 1797762207160,
-        "last_active_at": 1797769064925,
-        "visibility_state": "visible",
-        "ip": "134.236.49.26",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
-        "current_page": "/desktop",
-        "current_page_label": "หน้าแรก / ตารางงาน",
-        "current_page_icon": "bi-house-door-fill",
-        "current_action": "ดูตารางวาระงานประจำวัน",
-        "page_entered_at": 1797768989697,
-        "recent_pages": [
-          {
-            "path": "/desktop",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797768989697
-          },
-          {
-            "path": "/",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797768988630
-          },
-          {
-            "path": "/desktop",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797768420597
-          },
-          {
-            "path": "/",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797768419542
-          },
-          {
-            "path": "/desktop",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797768369925
-          },
-          {
-            "path": "/",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797768368863
-          }
-        ]
-      },
-      "expiresAt": 1797855389899
-    },
     "aa303f54855708d36d38c45f529b0c5d08fe498d8a03bc0d27655856b082441f": {
       "data": {
         "user_id": 1,
@@ -23450,97 +23424,6 @@
         ]
       },
       "expiresAt": 1797858122743
-    },
-    "fe2c5a6921d94ec5aa180e5a0616a1ec98f057f6333f00a7261f10e5262b4c77": {
-      "data": {
-        "user_id": 6,
-        "username": "sandy",
-        "role": "user",
-        "logged_in": true,
-        "login_at": 1797766535184,
-        "last_active_at": 1797766535254,
-        "visibility_state": "visible",
-        "ip": "134.236.49.26",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
-        "current_page": "/dashboard",
-        "current_page_label": "แดชบอร์ดระบบ",
-        "current_page_icon": "bi-speedometer2",
-        "current_action": "ดูภาพรวมและสถิติวาระงาน",
-        "page_entered_at": 1797766535254,
-        "recent_pages": [
-          {
-            "path": "/dashboard",
-            "label": "แดชบอร์ดระบบ",
-            "action": "ดูภาพรวมและสถิติวาระงาน",
-            "icon": "bi-speedometer2",
-            "at": 1797766535254
-          }
-        ]
-      },
-      "expiresAt": 1797852935324
-    },
-    "9fcff7d3bce7c8de922c53a650e673bf3ad80270b387c7a4776966b4fd596b48": {
-      "data": {
-        "user_id": 1,
-        "username": "sriwanich",
-        "role": "admin",
-        "logged_in": true,
-        "login_at": 1797766599650,
-        "last_active_at": 1797768771696,
-        "visibility_state": "visible",
-        "ip": "134.236.49.26",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
-        "current_page": "/duplicate-files",
-        "current_page_label": "ตรวจสอบไฟล์ซ้ำ",
-        "current_page_icon": "bi-files",
-        "current_action": "สแกนและจัดการไฟล์ซ้ำบนเซิร์ฟเวอร์",
-        "page_entered_at": 1797768755871,
-        "recent_pages": [
-          {
-            "path": "/duplicate-files",
-            "label": "ตรวจสอบไฟล์ซ้ำ",
-            "action": "สแกนและจัดการไฟล์ซ้ำบนเซิร์ฟเวอร์",
-            "icon": "bi-files",
-            "at": 1797768755871
-          },
-          {
-            "path": "/audit",
-            "label": "ประวัติระบบ (Audit)",
-            "action": "ตรวจสอบบันทึกประวัติกิจกรรมระบบ",
-            "icon": "bi-journal-check",
-            "at": 1797768753462
-          },
-          {
-            "path": "/api-management",
-            "label": "จัดการวาระงาน",
-            "action": "ตรวจสอบและบริหารจัดการนัดหมาย",
-            "icon": "bi-calendar-plus-fill",
-            "at": 1797768749866
-          },
-          {
-            "path": "/integrations",
-            "label": "การเชื่อมต่อภายนอก",
-            "action": "ตั้งค่า LINE OA, Flex & Google Calendar",
-            "icon": "bi-broadcast-pin",
-            "at": 1797768745263
-          },
-          {
-            "path": "/desktop",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797767341189
-          },
-          {
-            "path": "/chairman",
-            "label": "รายชื่อประธาน",
-            "action": "จัดการตัวเลือกรายชื่อประธาน",
-            "icon": "bi-person-square",
-            "at": 1797767318981
-          }
-        ]
-      },
-      "expiresAt": 1797855506744
     },
     "e33cda28a8a1006a9290ea0c140eefe5a4ab2f55a4d1c5906dff68d8215ac3d5": {
       "data": {
@@ -23997,69 +23880,6 @@
       },
       "expiresAt": 1797909561149
     },
-    "bf95b0a77d893f092af77ce055c3d75be048d12035167b937c7b966e33863f06": {
-      "data": {
-        "user_id": 5,
-        "username": "sriwanich",
-        "role": "admin",
-        "logged_in": true,
-        "login_at": 1797828450028,
-        "last_active_at": 1797831524178,
-        "visibility_state": "hidden",
-        "ip": "134.236.18.24",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
-        "current_page": "/desktop",
-        "current_page_label": "หน้าแรก / ตารางงาน",
-        "current_page_icon": "bi-house-door-fill",
-        "current_action": "ดูตารางวาระงานประจำวัน",
-        "page_entered_at": 1797831359969,
-        "recent_pages": [
-          {
-            "path": "/desktop",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797831359969
-          },
-          {
-            "path": "/",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797831359033
-          },
-          {
-            "path": "/desktop",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797831147581
-          },
-          {
-            "path": "/",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797831146559
-          },
-          {
-            "path": "/desktop",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797830376187
-          },
-          {
-            "path": "/mobile",
-            "label": "หน้าแรก / ตารางงาน",
-            "action": "ดูตารางวาระงานประจำวัน",
-            "icon": "bi-house-door-fill",
-            "at": 1797830368778
-          }
-        ]
-      },
-      "expiresAt": 1797918070285
-    },
     "d04ce7deae974c92eb5878226bfdc5503fad512848a450c146530af0ff7ed243": {
       "data": {
         "user_id": 5,
@@ -24136,61 +23956,433 @@
         "role": "admin",
         "logged_in": true,
         "login_at": 1797845123052,
-        "last_active_at": 1797846174538,
+        "last_active_at": 1797851919139,
         "visibility_state": "hidden",
-        "ip": "2001:44c8:6564:74d2:6d52:1ef0:5548:96d5",
+        "ip": "134.236.18.24",
         "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1",
-        "current_page": "/m_modules",
-        "current_page_label": "/m_modules",
-        "current_page_icon": "bi-compass-fill",
-        "current_action": "กำลังใช้งานระบบ",
-        "page_entered_at": 1797846042196,
+        "current_page": "/m_core",
+        "current_page_label": "ศูนย์กลางระบบ EDMS (Core)",
+        "current_page_icon": "bi-grid-1x2-fill",
+        "current_action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+        "page_entered_at": 1797851877430,
         "recent_pages": [
-          {
-            "path": "/m_modules",
-            "label": "/m_modules",
-            "action": "กำลังใช้งานระบบ",
-            "icon": "bi-compass-fill",
-            "at": 1797846042196
-          },
           {
             "path": "/m_core",
             "label": "ศูนย์กลางระบบ EDMS (Core)",
             "action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
             "icon": "bi-grid-1x2-fill",
-            "at": 1797846023587
+            "at": 1797851877430
           },
           {
             "path": "/",
             "label": "หน้าแรก / ตารางงาน",
             "action": "ดูตารางวาระงานประจำวัน",
             "icon": "bi-house-door-fill",
-            "at": 1797846022361
-          },
-          {
-            "path": "/m_modules",
-            "label": "/m_modules",
-            "action": "กำลังใช้งานระบบ",
-            "icon": "bi-compass-fill",
-            "at": 1797845812433
+            "at": 1797851876388
           },
           {
             "path": "/m_core",
             "label": "ศูนย์กลางระบบ EDMS (Core)",
             "action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
             "icon": "bi-grid-1x2-fill",
-            "at": 1797845353209
+            "at": 1797850271864
           },
           {
-            "path": "/m_system_settings",
-            "label": "ตั้งค่าระบบ",
-            "action": "ปรับแต่งการตั้งค่าและบริการเชื่อมต่อ",
-            "icon": "bi-gear-fill",
-            "at": 1797845340411
+            "path": "/m_edms",
+            "label": "ระบบย่อย: ระบบสารบรรณ",
+            "action": "ใช้งานระบบย่อยสารบรรณอิเล็กทรอนิกส์",
+            "icon": "bi-journal-text",
+            "at": 1797847536780
+          },
+          {
+            "path": "/m_modules",
+            "label": "/m_modules",
+            "action": "กำลังใช้งานระบบ",
+            "icon": "bi-compass-fill",
+            "at": 1797846443202
+          },
+          {
+            "path": "/m_core",
+            "label": "ศูนย์กลางระบบ EDMS (Core)",
+            "action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+            "icon": "bi-grid-1x2-fill",
+            "at": 1797846435104
           }
         ]
       },
-      "expiresAt": 1797932442216
+      "expiresAt": 1797938278822
+    },
+    "bf95b0a77d893f092af77ce055c3d75be048d12035167b937c7b966e33863f06": {
+      "data": {
+        "user_id": 5,
+        "username": "sriwanich",
+        "role": "admin",
+        "logged_in": true,
+        "login_at": 1797828450028,
+        "last_active_at": 1797831524178,
+        "visibility_state": "hidden",
+        "ip": "134.236.18.24",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "current_page": "/desktop",
+        "current_page_label": "หน้าแรก / ตารางงาน",
+        "current_page_icon": "bi-house-door-fill",
+        "current_action": "ดูตารางวาระงานประจำวัน",
+        "page_entered_at": 1797831359969,
+        "recent_pages": [
+          {
+            "path": "/desktop",
+            "label": "หน้าแรก / ตารางงาน",
+            "action": "ดูตารางวาระงานประจำวัน",
+            "icon": "bi-house-door-fill",
+            "at": 1797831359969
+          },
+          {
+            "path": "/",
+            "label": "หน้าแรก / ตารางงาน",
+            "action": "ดูตารางวาระงานประจำวัน",
+            "icon": "bi-house-door-fill",
+            "at": 1797831359033
+          },
+          {
+            "path": "/desktop",
+            "label": "หน้าแรก / ตารางงาน",
+            "action": "ดูตารางวาระงานประจำวัน",
+            "icon": "bi-house-door-fill",
+            "at": 1797831147581
+          },
+          {
+            "path": "/",
+            "label": "หน้าแรก / ตารางงาน",
+            "action": "ดูตารางวาระงานประจำวัน",
+            "icon": "bi-house-door-fill",
+            "at": 1797831146559
+          },
+          {
+            "path": "/desktop",
+            "label": "หน้าแรก / ตารางงาน",
+            "action": "ดูตารางวาระงานประจำวัน",
+            "icon": "bi-house-door-fill",
+            "at": 1797830376187
+          },
+          {
+            "path": "/mobile",
+            "label": "หน้าแรก / ตารางงาน",
+            "action": "ดูตารางวาระงานประจำวัน",
+            "icon": "bi-house-door-fill",
+            "at": 1797830368778
+          }
+        ]
+      },
+      "expiresAt": 1797918070285
+    },
+    "5c3e11ee3b2c96e4b5a01f76103e0adf928cdc4a3731a4cb0a92d619c7fd2e98": {
+      "data": {
+        "redirect_after_login": "/edms"
+      },
+      "expiresAt": 1797935065492
+    },
+    "3162a23cab3f510a76a6f4b0096a8711dab60642485f497d138dbecfa756f868": {
+      "data": {
+        "redirect_after_login": "/m_edms"
+      },
+      "expiresAt": 1797935065512
+    },
+    "4e435fc0762e15a047ff7a836f822b019c7144b59bc64d3d81472437f204594d": {
+      "data": {
+        "user_id": 5,
+        "username": "sriwanich",
+        "role": "admin",
+        "logged_in": true,
+        "login_at": 1797848254069,
+        "last_active_at": 1797848712602,
+        "visibility_state": "visible",
+        "ip": "134.236.18.24",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "current_page": "/edms",
+        "current_page_label": "ระบบย่อย: ระบบสารบรรณ",
+        "current_page_icon": "bi-journal-text",
+        "current_action": "ใช้งานระบบย่อยสารบรรณอิเล็กทรอนิกส์",
+        "page_entered_at": 1797848712602,
+        "recent_pages": [
+          {
+            "path": "/edms",
+            "label": "ระบบย่อย: ระบบสารบรรณ",
+            "action": "ใช้งานระบบย่อยสารบรรณอิเล็กทรอนิกส์",
+            "icon": "bi-journal-text",
+            "at": 1797848712602
+          },
+          {
+            "path": "/core",
+            "label": "ศูนย์กลางระบบ EDMS (Core)",
+            "action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+            "icon": "bi-grid-1x2-fill",
+            "at": 1797848686402
+          },
+          {
+            "path": "/",
+            "label": "หน้าแรก / ตารางงาน",
+            "action": "ดูตารางวาระงานประจำวัน",
+            "icon": "bi-house-door-fill",
+            "at": 1797848685292
+          },
+          {
+            "path": "/core",
+            "label": "ศูนย์กลางระบบ EDMS (Core)",
+            "action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+            "icon": "bi-grid-1x2-fill",
+            "at": 1797848548213
+          },
+          {
+            "path": "/dashboard",
+            "label": "แดชบอร์ดระบบ",
+            "action": "ดูภาพรวมและสถิติวาระงาน",
+            "icon": "bi-speedometer2",
+            "at": 1797848545589
+          },
+          {
+            "path": "/trash",
+            "label": "/trash",
+            "action": "กำลังใช้งานระบบ",
+            "icon": "bi-compass-fill",
+            "at": 1797848533129
+          }
+        ]
+      },
+      "expiresAt": 1797935126233
+    },
+    "2e0dd011c6de3f8899633669908e2f0cef3633f86c1bb83ccd4a5d4fa546bafe": {
+      "data": {
+        "redirect_after_login": "/surveys"
+      },
+      "expiresAt": 1797936663934
+    },
+    "9b478c4e800eab6daef9bfe52201bf1b1f946ce1f3b481caf50e2ea15c3f981d": {
+      "data": {
+        "redirect_after_login": "/m_surveys"
+      },
+      "expiresAt": 1797936663957
+    },
+    "0a5e63b8264a47287ff2ff0459d852b83e2bcb9fe02a442265729389d8c727d2": {
+      "data": {
+        "redirect_after_login": "/surveys"
+      },
+      "expiresAt": 1797936722426
+    },
+    "410efcfce212ee688f6f6ceba67710a13b40ae38be04255d278fc598f10873b2": {
+      "data": {
+        "redirect_after_login": "/m_surveys"
+      },
+      "expiresAt": 1797936722446
+    },
+    "604eadd50879a07f96b5ac9ae219b97c815a779c9191f277375382d5abaeca28": {
+      "data": {
+        "redirect_after_login": "/edms?tab=surveys"
+      },
+      "expiresAt": 1797936722510
+    },
+    "68b4e372677f16c6e70bc980a7880b5d50f0d82eb0315bd3fbf71333276e9319": {
+      "data": {
+        "redirect_after_login": "/m_edms?tab=surveys"
+      },
+      "expiresAt": 1797936722530
+    },
+    "09a15d80c1af4b53494992e96c215171bb56b9cae925b3823b7a2d5122e1ff52": {
+      "data": {
+        "redirect_after_login": "/surveys"
+      },
+      "expiresAt": 1797937918375
+    },
+    "d91ed481015c8063f94820f71bdcd05107aee7fb6271cc84fd04dbec7d855ecf": {
+      "data": {
+        "redirect_after_login": "/m_surveys"
+      },
+      "expiresAt": 1797937918398
+    },
+    "7161e4cda92d05e6e34835cc744afdf2a4aeb78114c24f623e8c357efdf96f61": {
+      "data": {
+        "redirect_after_login": "/surveys"
+      },
+      "expiresAt": 1797938700210
+    },
+    "fe03662b2f73ccf9b501585b33b0c311605a46f7572fde6b064635f3f578f156": {
+      "data": {
+        "redirect_after_login": "/m_surveys"
+      },
+      "expiresAt": 1797938700245
+    },
+    "e905452aeebe23ea39e75833785d8ffa64858598c8d4d8ae4ef7963efaa6f23b": {
+      "data": {
+        "redirect_after_login": "/surveys"
+      },
+      "expiresAt": 1797938879263
+    },
+    "f649246430b551c0c3149fa0de6144c5fb228d6d0ec0f111357aca64449f726c": {
+      "data": {
+        "redirect_after_login": "/m_surveys"
+      },
+      "expiresAt": 1797938879290
+    },
+    "d3970bb4980fed510a8825f0c508aa724109e97f731098aeccfaf2ebf130ad86": {
+      "data": {
+        "redirect_after_login": "/surveys"
+      },
+      "expiresAt": 1797939224178
+    },
+    "503d246b4e315ee76605995f4514ad377d661863fb73f1005014d3700407d71e": {
+      "data": {
+        "redirect_after_login": "/m_surveys"
+      },
+      "expiresAt": 1797939224201
+    },
+    "51774988a8e94d6b6d190477f349f4d5f77b3c44020bc003fcbb3c172c2d7385": {
+      "data": {
+        "redirect_after_login": "/edms"
+      },
+      "expiresAt": 1797939224223
+    },
+    "a9445c543724cc6aa3b634716c32cef2325c619c34fee782adc250e5c855de12": {
+      "data": {
+        "redirect_after_login": "/surveys"
+      },
+      "expiresAt": 1797939925133
+    },
+    "cdd3c7d2d435e9aab0e0af8867303e523e61f8a41719053ec864e36c9f80fc6b": {
+      "data": {
+        "redirect_after_login": "/m_surveys"
+      },
+      "expiresAt": 1797939925157
+    },
+    "fd1a5f5a1cc375dc639d36bb4dd06f471d15b2bdcd2a8b30cb83a54cf4c78ff3": {
+      "data": {
+        "redirect_after_login": "/edms"
+      },
+      "expiresAt": 1797939925178
+    },
+    "c7f6efb40a539865c8e2586396bfc544ee0a67a249f581fcbdbdecfd5ec1f9d8": {
+      "data": {
+        "user_id": 7,
+        "username": "sandy",
+        "role": "user",
+        "logged_in": true,
+        "login_at": 1797849618066,
+        "last_active_at": 1797853212034,
+        "visibility_state": "visible",
+        "ip": "134.236.18.24",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "current_page": "/core",
+        "current_page_label": "ศูนย์กลางระบบ EDMS (Core)",
+        "current_page_icon": "bi-grid-1x2-fill",
+        "current_action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+        "page_entered_at": 1797853062957,
+        "recent_pages": [
+          {
+            "path": "/core",
+            "label": "ศูนย์กลางระบบ EDMS (Core)",
+            "action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+            "icon": "bi-grid-1x2-fill",
+            "at": 1797853062957
+          },
+          {
+            "path": "/surveys",
+            "label": "/surveys",
+            "action": "กำลังใช้งานระบบ",
+            "icon": "bi-compass-fill",
+            "at": 1797852861301
+          },
+          {
+            "path": "/core",
+            "label": "ศูนย์กลางระบบ EDMS (Core)",
+            "action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+            "icon": "bi-grid-1x2-fill",
+            "at": 1797852857085
+          },
+          {
+            "path": "/",
+            "label": "หน้าแรก / ตารางงาน",
+            "action": "ดูตารางวาระงานประจำวัน",
+            "icon": "bi-house-door-fill",
+            "at": 1797852856160
+          },
+          {
+            "path": "/dashboard",
+            "label": "แดชบอร์ดระบบ",
+            "action": "ดูภาพรวมและสถิติวาระงาน",
+            "icon": "bi-speedometer2",
+            "at": 1797852657016
+          },
+          {
+            "path": "/edms",
+            "label": "ระบบย่อย: ระบบสารบรรณ",
+            "action": "ใช้งานระบบย่อยสารบรรณอิเล็กทรอนิกส์",
+            "icon": "bi-journal-text",
+            "at": 1797852647164
+          }
+        ]
+      },
+      "expiresAt": 1797939476989
+    },
+    "45a302d2915a3f45f358b14941425a3db2f12b18836eff6e71784eb2a75b48cb": {
+      "data": {
+        "user_id": 5,
+        "username": "sriwanich",
+        "role": "admin",
+        "logged_in": true,
+        "login_at": 1797856269674,
+        "last_active_at": 1797856898141,
+        "visibility_state": "visible",
+        "ip": "134.236.18.24",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "current_page": "/core",
+        "current_page_label": "ศูนย์กลางระบบ EDMS (Core)",
+        "current_page_icon": "bi-grid-1x2-fill",
+        "current_action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+        "page_entered_at": 1797856898141,
+        "recent_pages": [
+          {
+            "path": "/core",
+            "label": "ศูนย์กลางระบบ EDMS (Core)",
+            "action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+            "icon": "bi-grid-1x2-fill",
+            "at": 1797856898141
+          },
+          {
+            "path": "/edms",
+            "label": "ระบบย่อย: ระบบสารบรรณ",
+            "action": "ใช้งานระบบย่อยสารบรรณอิเล็กทรอนิกส์",
+            "icon": "bi-journal-text",
+            "at": 1797856895676
+          },
+          {
+            "path": "/schedule",
+            "label": "หน้าแรก / ตารางงาน",
+            "action": "ดูตารางวาระงานประจำวัน",
+            "icon": "bi-house-door-fill",
+            "at": 1797856884124
+          },
+          {
+            "path": "/core",
+            "label": "ศูนย์กลางระบบ EDMS (Core)",
+            "action": "ดูภาพรวมและเข้าสู่ระบบย่อยของแพลตฟอร์ม EDMS",
+            "icon": "bi-grid-1x2-fill",
+            "at": 1797856827821
+          },
+          {
+            "path": "/edms",
+            "label": "ระบบย่อย: ระบบสารบรรณ",
+            "action": "ใช้งานระบบย่อยสารบรรณอิเล็กทรอนิกส์",
+            "icon": "bi-journal-text",
+            "at": 1797856808265
+          },
+          {
+            "path": "/audit",
+            "label": "ประวัติระบบ (Audit)",
+            "action": "ตรวจสอบบันทึกประวัติกิจกรรมระบบ",
+            "icon": "bi-journal-check",
+            "at": 1797856792890
+          }
+        ]
+      },
+      "expiresAt": 1797943298337
     }
   },
   "cache_consent_records": [

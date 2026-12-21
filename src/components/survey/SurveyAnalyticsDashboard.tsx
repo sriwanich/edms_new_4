@@ -64,7 +64,7 @@ interface SurveyAnalyticsDashboardProps {
   onDeleteResponse?: (responseId: string) => void;
 }
 
-const COLORS = ['#2563eb', '#059669', '#ea580c', '#dc2626', '#7c3aed', '#0891b2', '#ca8a04', '#475569'];
+const COLORS = ['#18181b', '#52525b', '#71717a', '#a1a1aa', '#3f3f46', '#d4d4d8', '#27272a', '#0a0a0a'];
 
 export const getSafeAnswers = (raw: any): Record<string, any> => {
   if (!raw) return {};
@@ -131,31 +131,35 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
 
     setIsBatchUpdating(true);
     try {
-      for (const r of cleanPending) {
-        await fetch(`/api/surveys/${survey.id}/responses/${r.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            reviewStatus: 'approved',
-            reviewerNote: 'อนุมัติอัตโนมัติ (ผ่านเกณฑ์ความโปร่งใส ไม่พบประวัติการสลับหน้าจอ)',
-            reviewedBy: 'ผู้ดูแลระบบ (Survey Admin)'
-          })
-        });
-      }
+      const res = await fetch(`/api/surveys/${survey.id}/responses/batch-approve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reviewerNote: 'อนุมัติอัตโนมัติ (ผ่านเกณฑ์ความโปร่งใส ไม่พบประวัติการสลับหน้าจอ)',
+          reviewedBy: 'ผู้ดูแลระบบ (Survey Admin)'
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const reviewedAt = data.reviewedAt || new Date().toISOString();
+      const reviewedBy = data.reviewedBy || 'ผู้ดูแลระบบ (Survey Admin)';
+      const reviewerNote = data.reviewerNote || 'อนุมัติอัตโนมัติ (ผ่านเกณฑ์ความโปร่งใส ไม่พบประวัติการสลับหน้าจอ)';
       setResponseList(prev => prev.map(r => {
-        if (!r.isDisqualified && (!r.screenSwitchCount || r.screenSwitchCount === 0)) {
+        if (!r.isDisqualified && (!r.screenSwitchCount || r.screenSwitchCount === 0) && r.reviewStatus !== 'approved') {
           return {
             ...r,
             reviewStatus: 'approved',
-            reviewerNote: 'อนุมัติอัตโนมัติ (ผ่านเกณฑ์ความโปร่งใส ไม่พบประวัติการสลับหน้าจอ)',
-            reviewedBy: 'ผู้ดูแลระบบ (Survey Admin)',
-            reviewedAt: new Date().toISOString()
+            reviewerNote,
+            reviewedBy,
+            reviewedAt
           };
         }
         return r;
       }));
+      setAnalyticsNotice({ type: 'success', text: `อนุมัติผลแบบกลุ่มเรียบร้อยแล้ว ${data.affectedRows || cleanPending.length} รายการ` });
     } catch (err) {
       console.error('Batch approve failed:', err);
+      setAnalyticsNotice({ type: 'error', text: 'ไม่สามารถอนุมัติแบบกลุ่มลงฐานข้อมูลได้ กรุณาลองใหม่อีกครั้ง' });
     } finally {
       setIsBatchUpdating(false);
     }
@@ -216,7 +220,7 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
 
   // Exam metrics (if isExamMode)
   const examStats = useMemo(() => {
-    if (!survey.settings?.isExamMode || responses.length === 0) return null;
+    if (!survey.settings?.isExamMode || responseList.length === 0) return null;
     let totalScoreSum = 0;
     let passCount = 0;
     const passingScore = survey.settings.passingScore || 70;
@@ -227,7 +231,7 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
     });
     if (maxPossibleScore === 0) maxPossibleScore = 100;
 
-    responses.forEach(r => {
+    responseList.forEach(r => {
       const safeAns = getSafeAnswers(r.answers);
       let rScore = 0;
       survey.questions.forEach(q => {
@@ -244,10 +248,10 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
       if (pct >= passingScore) passCount++;
     });
 
-    const avgExamScore = Math.round(totalScoreSum / responses.length);
-    const passRate = Math.round((passCount / responses.length) * 100);
-    return { avgExamScore, passRate, passCount, total: responses.length };
-  }, [survey.settings, survey.questions, responses]);
+    const avgExamScore = Math.round(totalScoreSum / responseList.length);
+    const passRate = Math.round((passCount / responseList.length) * 100);
+    return { avgExamScore, passRate, passCount, total: responseList.length };
+  }, [survey.settings, survey.questions, responseList]);
 
   // Calculate personal score for any response
   const computeResponseScore = (r: SurveyResponse) => {
@@ -298,8 +302,9 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
     let totalScoreCount = 0;
 
     responseList.forEach(r => {
+      const safeAns = getSafeAnswers(r.answers);
       survey.questions.forEach(q => {
-        const ans = r.answers[q.id];
+        const ans = safeAns[q.id];
         if (ans !== undefined && ans !== null) {
           if (q.type === 'rating_stars' && typeof ans === 'number') {
             totalScoreSum += (ans / (q.maxScore || 5)) * 100;
@@ -349,9 +354,10 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
       list = list.filter(r => !r.respondentName || r.respondentName.trim() === '');
     } else if (filterType === 'has_feedback') {
       list = list.filter(r => {
+        const safeAns = getSafeAnswers(r.answers);
         return survey.questions.some(q => {
           if (q.type === 'text_short' || q.type === 'text_long') {
-            const txt = r.answers[q.id];
+            const txt = safeAns[q.id];
             return typeof txt === 'string' && txt.trim() !== '';
           }
           return false;
@@ -365,7 +371,7 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
       list = list.filter(r => {
         const nameMatch = (r.respondentName || '').toLowerCase().includes(kw);
         const deptMatch = (r.respondentDepartment || '').toLowerCase().includes(kw);
-        const ansMatch = JSON.stringify(r.answers).toLowerCase().includes(kw);
+        const ansMatch = JSON.stringify(getSafeAnswers(r.answers)).toLowerCase().includes(kw);
         return nameMatch || deptMatch || ansMatch;
       });
     }
@@ -387,7 +393,7 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
     });
 
     return list;
-  }, [responses, searchKeyword, filterType, sortBy, survey.questions]);
+  }, [responseList, auditFilter, searchKeyword, filterType, sortBy, survey.questions]);
 
   const isRsvpForm = survey.settings?.isRsvpForm || survey.category === 'rsvp_acknowledgment';
 
@@ -398,12 +404,13 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
 
   // Export to Excel with clean formatted Thai columns
   const handleExportExcel = () => {
-    if (responses.length === 0) {
+    if (responseList.length === 0) {
       setAnalyticsNotice({ type: 'info', text: 'ยังไม่มีข้อมูลคำตอบสำหรับการส่งออก' });
       return;
     }
 
-    const exportRows = responses.map((r, idx) => {
+    const exportRows = responseList.map((r, idx) => {
+      const safeAns = getSafeAnswers(r.answers);
       const scoreObj = computeResponseScore(r);
       const rowData: Record<string, any> = {
         'ลำดับ': idx + 1,
@@ -414,14 +421,18 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
         'หน่วยงาน/สังกัด': r.respondentDepartment || 'ประชาชน / ทั่วไป',
         'เวลาที่ใช้ (วินาที)': r.timeSpentSeconds || '-',
         'คะแนนประเมินรวม (%)': scoreObj ? `${scoreObj.avgPercent}%` : '-',
-        'คะแนนเฉลี่ย (เต็ม 5)': scoreObj ? scoreObj.avgScoreOutOf5 : '-'
+        'คะแนนเฉลี่ย (เต็ม 5)': scoreObj ? scoreObj.avgScoreOutOf5 : '-',
+        'สถานะตรวจทาน': r.reviewStatus === 'approved' ? 'อนุมัติแล้ว' : r.reviewStatus === 'rejected' ? 'ไม่อนุมัติ' : 'รอตรวจทาน',
+        'หมายเหตุผู้ตรวจทาน': r.reviewerNote || '-',
+        'สลับหน้าจอ (ครั้ง)': r.screenSwitchCount || 0,
+        'ถูกตัดสิทธิ์': r.isDisqualified ? 'ใช่' : 'ไม่ใช่'
       };
 
       survey.questions.forEach((q, qIdx) => {
         if (q.type === 'section_header') return;
 
-        const ans = r.answers[q.id];
-        const otherAns = r.answers[`${q.id}_other_text`];
+        const ans = safeAns[q.id];
+        const otherAns = safeAns[`${q.id}_other_text`];
 
         if (q.type === 'matrix_rating' && q.matrixRows) {
           q.matrixRows.forEach((mRow, mIdx) => {
@@ -500,7 +511,7 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
               ? 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400'
               : analyticsNotice.type === 'success'
               ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-              : 'bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400'
+              : 'bg-[var(--vc-surface)] border-[var(--vc-border-strong)] text-[var(--vc-text)]'
           }`}
         >
           <span>{analyticsNotice.text}</span>
@@ -552,47 +563,35 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
         </div>
       </div>
 
-      {/* KPI Overview Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="p-4 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-light)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-muted)]">ผู้ตอบทั้งหมด</span>
-            <Users className="w-4 h-4 text-[var(--text-secondary)]" />
-          </div>
-          <div className="text-2xl font-mono tabular-nums font-bold text-[var(--text-primary)] mt-2">
-            {totalResponses} <span className="text-xs font-sans font-normal text-[var(--text-muted)]">ชุด</span>
+      {/* Unified Hairline KPI Overview Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-[var(--vc-surface)] border border-[var(--vc-border)] rounded-[12px] overflow-hidden">
+        <div className="p-4 sm:p-5 border-b lg:border-b-0 border-r border-[var(--vc-border)]">
+          <span className="text-xs font-medium text-[var(--vc-text-muted)] block">ผู้ตอบทั้งหมด</span>
+          <div className="text-2xl font-mono tabular-nums font-semibold text-[var(--vc-text)] mt-1.5 leading-tight">
+            {totalResponses.toLocaleString('th-TH')} <span className="text-xs font-sans font-normal text-[var(--vc-text-muted)]">ชุด</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-light)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-muted)]">คะแนนความพึงพอใจ (CSAT)</span>
-            <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-          </div>
-          <div className="text-2xl font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400 mt-2">
+        <div className="p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-[var(--vc-border)]">
+          <span className="text-xs font-medium text-[var(--vc-text-muted)] block">ความพึงพอใจเฉลี่ย (CSAT)</span>
+          <div className="text-2xl font-mono tabular-nums font-semibold text-[var(--vc-text)] mt-1.5 leading-tight">
             {avgSatisfactionScore}%
           </div>
         </div>
 
-        <div className="p-4 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-light)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-muted)]">เวลาเฉลี่ยในการตอบ</span>
-            <Clock className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div className="text-2xl font-mono tabular-nums font-bold text-[var(--text-primary)] mt-2">
+        <div className="p-4 sm:p-5 border-r border-[var(--vc-border)]">
+          <span className="text-xs font-medium text-[var(--vc-text-muted)] block">เวลาเฉลี่ยในการตอบ</span>
+          <div className="text-2xl font-mono tabular-nums font-semibold text-[var(--vc-text)] mt-1.5 leading-tight">
             {Math.floor(avgTimeSeconds / 60)}:{(avgTimeSeconds % 60).toString().padStart(2, '0')}{' '}
-            <span className="text-xs font-sans font-normal text-[var(--text-muted)]">นาที</span>
+            <span className="text-xs font-sans font-normal text-[var(--vc-text-muted)]">นาที</span>
           </div>
         </div>
 
-        <div className="p-4 rounded-[10px] bg-[var(--bg-card)] border border-[var(--border-light)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--text-muted)]">จำนวนข้อคำถาม</span>
-            <CheckCircle2 className="w-4 h-4 text-[var(--text-secondary)]" />
-          </div>
-          <div className="text-2xl font-mono tabular-nums font-bold text-[var(--text-primary)] mt-2">
-            {survey.questions.filter(q => q.type !== 'section_header').length}{' '}
-            <span className="text-xs font-sans font-normal text-[var(--text-muted)]">ข้อ</span>
+        <div className="p-4 sm:p-5">
+          <span className="text-xs font-medium text-[var(--vc-text-muted)] block">จำนวนข้อคำถาม</span>
+          <div className="text-2xl font-mono tabular-nums font-semibold text-[var(--vc-text)] mt-1.5 leading-tight">
+            {survey.questions.filter(q => q.type !== 'section_header').length.toLocaleString('th-TH')}{' '}
+            <span className="text-xs font-sans font-normal text-[var(--vc-text-muted)]">ข้อ</span>
           </div>
         </div>
       </div>
@@ -720,8 +719,8 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
                 q.options?.forEach(opt => { countMap[opt.text] = 0; });
 
                 let answeredUsers = 0;
-                responses.forEach(r => {
-                  const ans = r.answers[q.id];
+                responseList.forEach(r => {
+                  const ans = getSafeAnswers(r.answers)[q.id];
                   if (ans !== undefined && ans !== null && ans !== '') {
                     answeredUsers++;
                     if (Array.isArray(ans)) {
@@ -804,8 +803,8 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
                   const dist: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
                   const scoresList: number[] = [];
 
-                  responses.forEach(r => {
-                    const rowVal = (r.answers[q.id] || {})[row.id];
+                  responseList.forEach(r => {
+                    const rowVal = (getSafeAnswers(r.answers)[q.id] || {})[row.id];
                     if (typeof rowVal === 'number' && rowVal >= 1 && rowVal <= 5) {
                       scoreSum += rowVal;
                       count++;
@@ -916,8 +915,8 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
                 let totalScore = 0;
                 let count = 0;
 
-                responses.forEach(r => {
-                  const val = r.answers[q.id];
+                responseList.forEach(r => {
+                  const val = getSafeAnswers(r.answers)[q.id];
                   if (typeof val === 'number') {
                     totalScore += val;
                     count++;
@@ -966,8 +965,8 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
               if (q.type === 'slider_score') {
                 let scoreSum = 0;
                 let count = 0;
-                responses.forEach(r => {
-                  const val = r.answers[q.id];
+                responseList.forEach(r => {
+                  const val = getSafeAnswers(r.answers)[q.id];
                   if (typeof val === 'number') {
                     scoreSum += val;
                     count++;
@@ -1007,9 +1006,9 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
               // 5. Text Responses list
               if (q.type === 'text_short' || q.type === 'text_long') {
                 const searchKw = (textSearchKeywords[q.id] || '').toLowerCase();
-                const textAnswers = responses
+                const textAnswers = responseList
                   .map(r => ({
-                    text: r.answers[q.id],
+                    text: getSafeAnswers(r.answers)[q.id],
                     respondent: r.respondentName || 'ไม่ระบุตัวตน (นิรนาม)',
                     department: r.respondentDepartment || 'ประชาชน / ทั่วไป',
                     submittedAt: r.submittedAt
@@ -1075,8 +1074,8 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
                 const scoreDist: Record<number, number> = {};
                 for (let i = 0; i <= 10; i++) scoreDist[i] = 0;
 
-                responses.forEach(r => {
-                  const val = r.answers[q.id];
+                responseList.forEach(r => {
+                  const val = getSafeAnswers(r.answers)[q.id];
                   if (typeof val === 'number') {
                     totalNpsCount++;
                     scoreDist[val] = (scoreDist[val] || 0) + 1;
@@ -1134,8 +1133,8 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
                   rankSumMap[item.text] = { totalRank: 0, count: 0 };
                 });
 
-                responses.forEach(r => {
-                  const val = r.answers[q.id];
+                responseList.forEach(r => {
+                  const val = getSafeAnswers(r.answers)[q.id];
                   if (Array.isArray(val)) {
                     val.forEach((itemText: string, idx: number) => {
                       if (!rankSumMap[itemText]) rankSumMap[itemText] = { totalRank: 0, count: 0 };
@@ -1280,16 +1279,16 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[var(--border-light)] bg-[var(--bg-secondary)] text-[var(--text-muted)] font-semibold">
-                    <th className="p-4 w-12 text-center">#</th>
-                    <th className="p-4">ผู้ตอบ / หน่วยงาน</th>
-                    {isRsvpForm && <th className="p-4">การตอบรับ (RSVP)</th>}
-                    <th className="p-4">คะแนนประเมินรวม</th>
-                    <th className="p-4">ความโปร่งใส (Proctoring)</th>
-                    <th className="p-4">สถานะการตรวจทาน</th>
-                    <th className="p-4">วันที่และเวลาที่ส่ง</th>
-                    <th className="p-4">เวลาที่ใช้</th>
-                    <th className="p-4 text-right">การจัดการ</th>
+                  <tr className="border-b border-[var(--vc-border)] bg-[var(--vc-surface-subtle)] text-[var(--vc-text-muted)] font-medium">
+                    <th className="p-3.5 w-12 text-center align-middle">#</th>
+                    <th className="p-3.5 text-center align-middle">ผู้ตอบ / หน่วยงาน</th>
+                    {isRsvpForm && <th className="p-3.5 text-center align-middle">การตอบรับ</th>}
+                    <th className="p-3.5 text-center align-middle">คะแนนเฉลี่ย</th>
+                    <th className="p-3.5 text-center align-middle">ความโปร่งใส</th>
+                    <th className="p-3.5 text-center align-middle">สถานะตรวจทาน</th>
+                    <th className="p-3.5 text-center align-middle">วันที่ส่ง</th>
+                    <th className="p-3.5 text-center align-middle">เวลาที่ใช้</th>
+                    <th className="p-3.5 text-center align-middle">การจัดการ</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-light)]">
@@ -1342,17 +1341,21 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
                               </div>
                             </td>
                             {isRsvpForm && (
-                              <td className="p-4 whitespace-nowrap">
-                                <span className={`px-2.5 py-1 rounded-md text-[10px] font-semibold border ${
-                                  rsvpStatus.includes('ตนเอง') || rsvpStatus.includes('เข้าร่วม') && !rsvpStatus.includes('ไม่สะดวก')
-                                    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
-                                    : rsvpStatus.includes('ผู้แทน')
-                                    ? 'bg-blue-500/10 text-blue-600 border-blue-500/20'
-                                    : rsvpStatus !== '-' 
-                                    ? 'bg-rose-500/10 text-rose-600 border-rose-500/20'
-                                    : 'bg-[var(--bg-secondary)] text-[var(--text-muted)] border-[var(--border-light)]'
-                                }`}>
-                                  {rsvpStatus}
+                              <td className="p-4 text-center whitespace-nowrap">
+                                <span className="inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-[var(--vc-text-secondary)]">
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                      rsvpStatus.includes('ตนเอง') || (rsvpStatus.includes('เข้าร่วม') && !rsvpStatus.includes('ไม่สะดวก'))
+                                        ? 'bg-emerald-500'
+                                        : rsvpStatus.includes('ผู้แทน')
+                                        ? 'bg-zinc-500'
+                                        : rsvpStatus !== '-'
+                                        ? 'bg-rose-500'
+                                        : 'bg-zinc-300'
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                  <span>{rsvpStatus}</span>
                                 </span>
                               </td>
                             )}
@@ -1918,15 +1921,15 @@ export const SurveyAnalyticsDashboard: React.FC<SurveyAnalyticsDashboardProps> =
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[var(--border-light)] bg-[var(--bg-secondary)] text-[var(--text-muted)] font-semibold">
-                    <th className="p-4 w-12 text-center">#</th>
-                    <th className="p-4">ผู้ตอบ / ผู้เข้าสอบ</th>
-                    <th className="p-4">คะแนนประเมิน</th>
-                    <th className="p-4">สถิติความโปร่งใส (Proctoring)</th>
-                    <th className="p-4">สถานะการตรวจทาน</th>
-                    <th className="p-4">บันทึกของผู้ตรวจทาน</th>
-                    <th className="p-4">เวลาส่ง</th>
-                    <th className="p-4 text-right">ดำเนินการ</th>
+                  <tr className="border-b border-[var(--vc-border)] bg-[var(--vc-surface-subtle)] text-[var(--vc-text-muted)] font-medium">
+                    <th className="p-3.5 w-12 text-center align-middle">#</th>
+                    <th className="p-3.5 text-center align-middle">ผู้ตอบ / ผู้เข้าสอบ</th>
+                    <th className="p-3.5 text-center align-middle">คะแนนประเมิน</th>
+                    <th className="p-3.5 text-center align-middle">สถิติความโปร่งใส</th>
+                    <th className="p-3.5 text-center align-middle">สถานะตรวจทาน</th>
+                    <th className="p-3.5 text-center align-middle">บันทึกผู้ตรวจทาน</th>
+                    <th className="p-3.5 text-center align-middle">เวลาส่ง</th>
+                    <th className="p-3.5 text-center align-middle">ดำเนินการ</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-light)]">

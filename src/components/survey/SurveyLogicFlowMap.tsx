@@ -172,30 +172,30 @@ export const SurveyLogicFlowMap: React.FC<SurveyLogicFlowMapProps> = ({
                   {/* Logic Rules Detail Card */}
                   {hasRules && (
                     <div className="mt-4 pt-3 border-t border-[var(--border-light)] space-y-2">
-                      <span className="text-[10px] font-semibold text-[var(--text-muted)] uppercase tracking-wider block">
-                        เงื่อนไขที่ทำงานกับข้อนี้ ({rules.length} กฎ):
+                      <span className="text-[11px] font-medium text-[var(--text-muted)] block">
+                        เงื่อนไขที่ทำงานกับข้อนี้ ({rules.length} กฎ)
                       </span>
 
                       <div className="space-y-1.5">
                         {rules.map((rule, rIdx) => (
                           <div
                             key={rule.id || rIdx}
-                            className="p-2.5 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-light)] text-xs flex items-start justify-between gap-2"
+                            className="p-2.5 rounded-[8px] bg-[var(--bg-secondary)] border border-[var(--border-light)] text-xs flex items-start justify-between gap-2"
                           >
                             <div className="flex items-start gap-2">
-                              {rule.action === 'show' && <Eye className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />}
-                              {rule.action === 'hide' && <EyeOff className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />}
-                              {rule.action === 'jump_to_question' && <FastForward className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />}
-                              {rule.action === 'jump_to_end' && <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />}
-                              {rule.action === 'require' && <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />}
+                              {rule.action === 'show' && <Eye className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0 mt-0.5" />}
+                              {rule.action === 'hide' && <EyeOff className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mt-0.5" />}
+                              {rule.action === 'jump_to_question' && <FastForward className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0 mt-0.5" />}
+                              {rule.action === 'jump_to_end' && <CheckCircle2 className="w-3.5 h-3.5 text-[var(--text-primary)] shrink-0 mt-0.5" />}
+                              {rule.action === 'require' && <AlertCircle className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0 mt-0.5" />}
 
                               <span className="text-[var(--text-secondary)] leading-relaxed font-medium">
                                 {getReadableRuleDescription(rule, questions)}
                               </span>
                             </div>
 
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium bg-[var(--bg-card)] border border-[var(--border-light)] text-[var(--text-secondary)] shrink-0">
-                              {rule.conditionMatch === 'all' ? 'AND (ทุกข้อ)' : 'OR (ข้อใดข้อหนึ่ง)'}
+                            <span className="px-2 py-0.5 rounded-[6px] text-[10px] font-mono font-medium bg-[var(--bg-card)] border border-[var(--border-light)] text-[var(--text-secondary)] shrink-0">
+                              {rule.conditionMatch === 'all' ? 'AND' : 'OR'}
                             </span>
                           </div>
                         ))}

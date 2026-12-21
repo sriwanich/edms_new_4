@@ -8,13 +8,14 @@ import { clearAuthToken, saveAuthToken } from './utils/authFetch';
 
 // Structurally optimize initial bundle by lazy loading top-level views on demand
 const Dashboard = lazyWithRetry(() => import('./components/Dashboard'));
+const SurveysModuleShell = lazyWithRetry(() => import('./components/SurveysModuleShell'));
 const PublicSurveyViewer = lazyWithRetry(() => 
   import('./components/views/PublicSurveyViewer').then(m => ({ default: m.PublicSurveyViewer }))
 );
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
 
-const getInitialSsoBootstrap = (): { authenticated?: boolean; unifiedShell?: boolean; user?: any } | null => {
+const getInitialSsoBootstrap = (): { authenticated?: boolean; unifiedShell?: boolean; moduleMode?: string; user?: any } | null => {
   if (typeof window === 'undefined') return null;
   const boot = (window as any).__SARABAN_SSO_BOOTSTRAP__;
   if (boot && boot.authenticated && boot.user && boot.user.username) {
@@ -25,9 +26,15 @@ const getInitialSsoBootstrap = (): { authenticated?: boolean; unifiedShell?: boo
 
 export default function App() {
   const initialBootstrap = getInitialSsoBootstrap();
+  const isSurveysModule =
+    typeof document !== 'undefined' &&
+    (Boolean(document.getElementById('surveys-root')) ||
+      document.getElementById('surveys-root')?.dataset?.moduleMode === 'surveys' ||
+      initialBootstrap?.moduleMode === 'surveys');
   const isUnifiedShell =
     typeof document !== 'undefined' &&
-    (document.getElementById('saraban-root')?.dataset?.unifiedShell === '1' ||
+    (isSurveysModule ||
+      document.getElementById('saraban-root')?.dataset?.unifiedShell === '1' ||
       Boolean(initialBootstrap?.unifiedShell));
 
   const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(initialBootstrap));
@@ -408,7 +415,11 @@ export default function App() {
         <ConfirmProvider>
           {flashBanner}
           <Suspense fallback={<LoadingIndicator fullScreen={!isUnifiedShell} message="กำลังเตรียมหน้าจอการทำงานหลัก..." />}>
-            <Dashboard onLogout={handleLogout} theme={theme} setTheme={handleSetTheme} user={user} isSystemDark={isSystemDark} isUnifiedShell={isUnifiedShell} />
+            {isSurveysModule ? (
+              <SurveysModuleShell user={user} />
+            ) : (
+              <Dashboard onLogout={handleLogout} theme={theme} setTheme={handleSetTheme} user={user} isSystemDark={isSystemDark} isUnifiedShell={isUnifiedShell} />
+            )}
           </Suspense>
         </ConfirmProvider>
       </ErrorBoundary>

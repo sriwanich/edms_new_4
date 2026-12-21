@@ -11,8 +11,9 @@ import {
   requireAuth,
 } from '../middleware/auth.ts';
 import { getActiveLoggedInUsersCount } from '../middleware/session.ts';
-import { getSarabanCoreSummary, getSarabanDbStatus, initSarabanSubApp } from '../saraban/server.ts';
+import { getSarabanCoreSummary, getSarabanDbStatus, getSurveysCoreSummary, initSarabanSubApp } from '../saraban/server.ts';
 import { isModuleInstalled, listAllModules, listInstalledModules } from '../services/edmsModuleManager.ts';
+import { getOrCreateUpdateCsrfToken } from '../smartUpdate/security.ts';
 import { formatThaiShortDate, formatTimeHM, formatYMD, getBangkokNow } from '../utils/thai.ts';
 
 interface ViteManifestEntry {
@@ -91,8 +92,21 @@ export const isSarabanPublicApi = (subPath: string, method: string): boolean => 
     return true;
   }
   if (m === 'GET' && p.startsWith('/api/public/')) return true;
-  if (m === 'GET' && /^\/api\/surveys\/[^/]+$/.test(p) && p !== '/api/surveys/stats') return true;
-  if (m === 'POST' && /^\/api\/surveys\/[^/]+\/(view|responses)$/.test(p)) return true;
+  if (
+    m === 'GET' &&
+    /^\/api\/surveys\/[^/]+$/.test(p) &&
+    p !== '/api/surveys/stats' &&
+    p !== '/api/surveys/question-bank'
+  ) {
+    return true;
+  }
+  if (
+    m === 'POST' &&
+    !p.startsWith('/api/surveys/question-bank') &&
+    /^\/api\/surveys\/[^/]+\/(view|responses|verify-access)$/.test(p)
+  ) {
+    return true;
+  }
   return false;
 };
 
@@ -186,7 +200,7 @@ export async function createEdmsRouter({
     }
   };
 
-  const buildSsoBootstrap = (req: Request, res: Response, unifiedShell: boolean) => {
+  const buildSsoBootstrap = (req: Request, res: Response, unifiedShell: boolean, moduleMode?: 'saraban' | 'surveys') => {
     const ssoUser = buildScheduleSsoPayload(res.locals.currentUser || null);
     if (!ssoUser) return null;
     const sid = req.sessionId || '';
@@ -195,6 +209,7 @@ export async function createEdmsRouter({
     return {
       authenticated: true,
       unifiedShell,
+      ...(moduleMode ? { moduleMode } : {}),
       ssoSource: 'schedule',
       user: ssoUser,
       sid,
@@ -314,6 +329,7 @@ export async function createEdmsRouter({
 
     const sarabanInstalled = isModuleInstalled('saraban');
     const scheduleInstalled = isModuleInstalled('schedule');
+    const surveysInstalled = isModuleInstalled('surveys');
     const installedModulesList = listInstalledModules();
     const allModulesList = listAllModules();
 
@@ -331,6 +347,20 @@ export async function createEdmsRouter({
           folderCount: 0,
           mode: getSarabanDbStatus().mode,
           recentDocs: [],
+        };
+
+    const surveysSummary = (currentUser && surveysInstalled)
+      ? await getSurveysCoreSummary()
+      : {
+          totalSurveys: 0,
+          publishedSurveys: 0,
+          draftSurveys: 0,
+          totalResponses: 0,
+          totalViews: 0,
+          completionRate: 0,
+          rsvpCount: 0,
+          satisfactionCount: 0,
+          mode: getSarabanDbStatus().mode,
         };
 
     const scheduleMysql = store.getMysqlStatus();
@@ -355,6 +385,7 @@ export async function createEdmsRouter({
       todayIso: today,
       sarabanInstalled,
       scheduleInstalled,
+      surveysInstalled,
       installedModules: installedModulesList,
       allModulesCount: allModulesList.length,
       coreStats: {
@@ -368,6 +399,7 @@ export async function createEdmsRouter({
         ssoEnabled: true,
       },
       sarabanSummary,
+      surveysSummary,
       scheduleSummary: {
         todayEventsCount: scheduleInstalled ? todayEventsCount : 0,
         upcomingEventsCount: scheduleInstalled ? upcomingEventsCount : 0,
@@ -389,7 +421,14 @@ export async function createEdmsRouter({
     const pairedPath = expectedDevice === 'desktop' ? '/m_edms' : '/edms';
     if (redirectIfWrongDevice(req, res, expectedDevice, pairedPath)) return;
 
-    const bootstrapPayload = buildSsoBootstrap(req, res, true);
+    // Seamless redirect for legacy bookmarks pointing to /edms?tab=surveys
+    if (String(req.query?.tab || '').toLowerCase() === 'surveys') {
+      const target = expectedDevice === 'mobile' ? '/m_surveys' : '/surveys';
+      res.redirect(302, appendDeviceQuery(req, target));
+      return;
+    }
+
+    const bootstrapPayload = buildSsoBootstrap(req, res, true, 'saraban');
     const sarabanAssets = getManifestAssets();
 
     res.render('edms', {
@@ -402,6 +441,47 @@ export async function createEdmsRouter({
 
   router.get(['/edms', '/saraban-system'], requireAuth, renderUnifiedEdms('desktop'));
   router.get('/m_edms', requireAuth, renderUnifiedEdms('mobile'));
+
+  // Unified Shell hosting the standalone Surveys & Evaluation Module (desktop: /surveys | mobile: /m_surveys)
+  const renderSurveysModule = (expectedDevice: 'desktop' | 'mobile') => (req: Request, res: Response): void => {
+    const startMs = Date.now();
+    const pairedPath = expectedDevice === 'desktop' ? '/m_surveys' : '/surveys';
+    if (redirectIfWrongDevice(req, res, expectedDevice, pairedPath)) return;
+
+    if (!isModuleInstalled('surveys')) {
+      const isAdmin = res.locals.currentUser?.role === 'admin';
+      res.status(404).render('module_uninstalled', {
+        isMobile: expectedDevice === 'mobile',
+        moduleId: 'surveys',
+        moduleName: 'ระบบแบบสำรวจและประเมินผล',
+        moduleDescription: 'โมดูลแบบสำรวจและประเมินผลถูกถอดการติดตั้งออกจากระบบ EDMS Core ชั่วคราว (ข้อมูลเดิมในฐานข้อมูลยังอยู่ครบถ้วน)',
+        canReinstall: isAdmin,
+        csrfToken: isAdmin ? getOrCreateUpdateCsrfToken(req) : '',
+      });
+      return;
+    }
+
+    const bootstrapPayload = buildSsoBootstrap(req, res, true, 'surveys');
+    const sarabanAssets = getManifestAssets();
+
+    res.render('surveys', {
+      isMobile: expectedDevice === 'mobile',
+      sarabanAssets,
+      sarabanBootstrapJson: serializeInlineJson(bootstrapPayload),
+      generationTime: ((Date.now() - startMs) / 1000).toFixed(3),
+    });
+  };
+
+  router.get('/surveys', requireAuth, renderSurveysModule('desktop'));
+  router.get('/m_surveys', requireAuth, renderSurveysModule('mobile'));
+
+  // Public survey viewer friendly shortcut (for QR codes & shared links)
+  router.get('/public/survey/:id', (req: Request, res: Response) => {
+    const id = encodeURIComponent(String(req.params.id || ''));
+    const qsIdx = req.originalUrl.indexOf('?');
+    const qs = qsIdx >= 0 ? req.originalUrl.slice(qsIdx) : '';
+    res.redirect(302, `/saraban/public/survey/${id}${qs}`);
+  });
 
   // Standalone static & public viewer routes under /saraban/*
   const buildWorkspaceRedirectUrl = (req: Request): string => {

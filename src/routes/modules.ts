@@ -225,6 +225,10 @@ router.get('/modules/:moduleId', (req: Request, res: Response) => {
     res.redirect(302, appendDeviceQuery(req, mobile ? '/m_schedule' : '/schedule'));
     return;
   }
+  if (modId === 'surveys') {
+    res.redirect(302, appendDeviceQuery(req, mobile ? '/m_surveys' : '/surveys'));
+    return;
+  }
 
   const rec = getModuleRecord(modId);
   if (!rec || !rec.installed) {

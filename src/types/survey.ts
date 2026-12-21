@@ -173,10 +173,55 @@ export interface SurveySettings {
   startDate?: string;
   endDate?: string;
   maxResponses?: number;
+  quotaReachedMessage?: string;
   password?: string;
   isPasswordProtected?: boolean;
+  hasPassword?: boolean;
+  whitelistEnabled?: boolean;
+  whitelistEntries?: string[];
+  whitelistCount?: number;
+  enablePracticeMode?: boolean;
+  responseLimitPerUser?: number;
+  allowEditAfterSubmit?: boolean;
+  isOpen?: boolean;
   estimatedMinutes?: number;
+  limitOneResponsePerDevice?: boolean;
+  showSummaryToRespondents?: boolean;
+  enablePaging?: boolean;
+  questionsPerPage?: number;
+  projectType?: 'survey' | 'exam' | '360_eval' | 'inspection' | string;
+  isExamMode?: boolean;
+  timeLimitMinutes?: number;
+  passingScore?: number;
+  showAnswerExplanation?: boolean;
+  enableAntiCheating?: boolean;
+  maxAllowedSwitches?: number;
+  enableCertificate?: boolean;
+  certificateTitle?: string;
   [key: string]: any;
+}
+
+export interface QuestionBankItem {
+  id: string;
+  title: string;
+  description?: string;
+  category: string;
+  tags?: string[];
+  type: SurveyQuestionType;
+  required?: boolean;
+  options?: SurveyOption[];
+  matrixRows?: SurveyMatrixRow[];
+  matrixCols?: SurveyMatrixCol[];
+  ratingMax?: number;
+  maxScore?: number;
+  minScore?: number;
+  correctAnswer?: string | string[];
+  points?: number;
+  explanation?: string;
+  usageCount?: number;
+  createdBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Survey {
@@ -212,6 +257,14 @@ export interface SurveyResponse {
   timeSpentSeconds?: number;
   totalScore?: number;
   answers?: Record<string, any>;
+  reviewStatus?: 'pending' | 'approved' | 'rejected' | string;
+  reviewerNote?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  screenSwitchCount?: number;
+  isDisqualified?: boolean;
+  disqualificationReason?: string;
+  isPractice?: boolean;
   submittedAt?: string;
   createdAt?: string;
   [key: string]: any;

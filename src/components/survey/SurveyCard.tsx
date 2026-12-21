@@ -1,20 +1,15 @@
 import React from 'react';
-import { 
-  BarChart3, 
-  Share2, 
-  Edit3, 
-  Copy, 
-  Trash2, 
-  Eye, 
-  Clock, 
-  CheckCircle2, 
-  PauseCircle, 
-  FileText, 
-  Sparkles,
-  Link as LinkIcon,
-  Calendar,
-  Layers,
-  ArrowRight
+import {
+  BarChart3,
+  Share2,
+  Edit3,
+  Copy,
+  Trash2,
+  FileText,
+  ArrowUpRight,
+  PauseCircle,
+  PlayCircle,
+  Archive,
 } from 'lucide-react';
 import { Survey } from '../../types/survey';
 import { formatThaiDateShort } from '../../types';
@@ -31,6 +26,15 @@ interface SurveyCardProps {
   canEdit?: boolean;
 }
 
+const CATEGORY_LABELS: Record<string, string> = {
+  rsvp_acknowledgment: 'แบบตอบรับ',
+  satisfaction: 'ความพึงพอใจ (ก.พ.ร.)',
+  disaster_readiness: 'ความพร้อมรับมือภัย',
+  training: 'ฝึกอบรม / ฝึกซ้อม',
+  assessment: 'การประเมินผล',
+  public_feedback: 'รับฟังความคิดเห็น',
+};
+
 export const SurveyCard: React.FC<SurveyCardProps> = ({
   survey,
   onEdit,
@@ -42,177 +46,186 @@ export const SurveyCard: React.FC<SurveyCardProps> = ({
   onStatusChange,
   canEdit = true,
 }) => {
-  const isPublished = survey.settings.status === 'published';
-  const isPaused = survey.settings.status === 'paused';
-  const isDraft = survey.settings.status === 'draft';
+  const status = survey.settings?.status || 'draft';
+  const isPublished = status === 'published';
+  const isPaused = status === 'paused';
+  const isArchived = status === 'archived';
 
-  const getCategoryBadge = (category: string) => {
-    switch (category) {
-      case 'satisfaction':
-        return { bg: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20', label: 'ความพึงพอใจ' };
-      case 'disaster_readiness':
-        return { bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20', label: 'ความพร้อมรับมือภัย' };
-      case 'training':
-        return { bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20', label: 'การฝึกซ้อม/อบรม' };
-      case 'assessment':
-        return { bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20', label: 'การประเมินผล' };
-      case 'public_feedback':
-        return { bg: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20', label: 'รับฟังความคิดเห็น' };
-      default:
-        return { bg: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20', label: 'ทั่วไป' };
-    }
-  };
+  const statusMeta = isPublished
+    ? { label: 'เปิดรับคำตอบ', dotClass: 'bg-emerald-500', textClass: 'text-[var(--vc-text-secondary)]' }
+    : isPaused
+    ? { label: 'พักรับคำตอบ', dotClass: 'bg-amber-500', textClass: 'text-[var(--vc-text-secondary)]' }
+    : isArchived
+    ? { label: 'จัดเก็บแล้ว', dotClass: 'bg-zinc-400', textClass: 'text-[var(--vc-text-muted)]' }
+    : { label: 'แบบร่าง', dotClass: 'bg-zinc-400', textClass: 'text-[var(--vc-text-muted)]' };
 
-  const catBadge = getCategoryBadge(survey.category);
+  const catLabel = survey.categoryLabel || CATEGORY_LABELS[survey.category] || 'ทั่วไป';
+  const questionCount = (survey.questions || []).filter((q) => q.type !== 'section_header').length;
+  const viewCount = Number(survey.viewCount || 0);
+  const responseCount = Number(survey.responseCount || 0);
+  const completionRate = viewCount > 0 ? Math.min(100, Math.round((responseCount / viewCount) * 100)) : 0;
 
   return (
-    <div 
-      className="group relative bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] border border-[var(--border-light)] hover:border-[var(--border-medium)] rounded-[10px] p-5 transition-colors duration-150 flex flex-col justify-between"
-      style={{ borderTopWidth: '3px', borderTopColor: survey.settings.themeColor || '#2563eb' }}
-    >
-      <div className="space-y-3.5">
-        {/* Header Badges */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${catBadge.bg}`}>
-              {catBadge.label}
-            </span>
-            {survey.settings.linkedDocNumber && (
-              <span className="px-2 py-0.5 rounded-md text-[10px] font-medium font-mono tabular-nums bg-[var(--bg-secondary)] text-[var(--text-secondary)] border border-[var(--border-light)] flex items-center gap-1">
-                <FileText className="w-3 h-3 text-[var(--text-muted)]" />
-                <span>{survey.settings.linkedDocNumber}</span>
-              </span>
+    <article className="group bg-[var(--vc-surface)] border border-[var(--vc-border)] hover:border-[var(--vc-border-strong)] rounded-[12px] overflow-hidden flex flex-col transition-colors duration-150">
+      {/* Card Header */}
+      <div className="p-5 flex-1 flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2 text-[11px] font-medium">
+          <div className="flex items-center gap-1.5 text-[var(--vc-text-muted)] min-w-0">
+            <span className="truncate">{catLabel}</span>
+            {survey.settings?.linkedDocNumber && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 font-mono tabular-nums text-[var(--vc-text-secondary)] truncate">
+                  <FileText className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{survey.settings.linkedDocNumber}</span>
+                </span>
+              </>
             )}
           </div>
 
-          {/* Status Dropdown / Badge */}
-          <div className="flex items-center gap-1.5">
-            {isPublished && (
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                กำลังเปิดรับคำตอบ
-              </span>
-            )}
-            {isPaused && (
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                <PauseCircle className="w-3 h-3" />
-                หยุดรับคำตอบชั่วคราว
-              </span>
-            )}
-            {isDraft && (
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[var(--bg-secondary)] text-[var(--text-secondary)] border border-[var(--border-light)]">
-                ร่างแบบสำรวจ
-              </span>
-            )}
-          </div>
+          <span className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${statusMeta.textClass}`}>
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusMeta.dotClass}`} aria-hidden="true" />
+            <span>{statusMeta.label}</span>
+          </span>
         </div>
 
-        {/* Title & Description */}
-        <div>
-          <h3 
+        <div className="space-y-1.5">
+          <h3
             onClick={() => onPreview(survey)}
-            className="text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--primary-color)] transition-colors cursor-pointer line-clamp-2"
+            className="text-[15px] font-semibold tracking-tight leading-snug text-[var(--vc-text)] hover:underline cursor-pointer line-clamp-2"
           >
             {survey.title}
           </h3>
-          <p className="text-xs text-[var(--text-secondary)] line-clamp-2 mt-1.5 leading-relaxed">
+          <p className="text-xs text-[var(--vc-text-muted)] leading-relaxed line-clamp-2">
             {survey.description || 'ไม่มีคำอธิบายเพิ่มเติม'}
           </p>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-3 gap-2 py-2 px-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-light)] text-center">
-          <div>
-            <span className="text-[10px] text-[var(--text-muted)] block font-medium">คำถาม</span>
-            <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-[var(--text-primary)]">
-              {survey.questions?.length || 0} ข้อ
-            </span>
-          </div>
-          <div>
-            <span className="text-[10px] text-[var(--text-muted)] block font-medium">เข้าชม</span>
-            <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-[var(--text-primary)]">
-              {survey.viewCount || 0}
-            </span>
-          </div>
-          <div>
-            <span className="text-[10px] text-[var(--text-muted)] block font-medium">ตอบแล้ว</span>
-            <span className="text-xs sm:text-sm font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
-              {survey.responseCount || 0} ชุด
-            </span>
-          </div>
-        </div>
-
-        {/* Metadata footer */}
-        <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] pt-1">
-          <span className="truncate max-w-[140px]">{survey.department || 'สำนักงาน ปภ. จังหวัดระยอง'}</span>
-          <span className="flex items-center gap-1 shrink-0">
-            <Calendar className="w-3 h-3" />
+        <div className="mt-auto pt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--vc-text-muted)]">
+          <span className="truncate">{survey.department || 'สำนักงาน ปภ. จังหวัดระยอง'}</span>
+          <span className="font-mono tabular-nums whitespace-nowrap shrink-0">
             {formatThaiDateShort(survey.createdAt)}
           </span>
         </div>
       </div>
 
-      {/* Action Buttons Toolbar */}
-      <div className="mt-4 pt-3.5 border-t border-[var(--border-light)] flex items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1">
+      {/* Hairline Metrics Strip */}
+      <div className="grid grid-cols-3 border-t border-[var(--vc-border)] bg-[var(--vc-surface-subtle)]">
+        <div className="py-2.5 px-2 border-r border-[var(--vc-border)] flex flex-col items-center justify-center text-center">
+          <span className="text-sm font-semibold font-mono tabular-nums text-[var(--vc-text)] leading-tight">
+            {questionCount.toLocaleString('th-TH')}
+          </span>
+          <span className="text-[11px] text-[var(--vc-text-muted)] mt-0.5">คำถาม</span>
+        </div>
+        <div className="py-2.5 px-2 border-r border-[var(--vc-border)] flex flex-col items-center justify-center text-center">
+          <span className="text-sm font-semibold font-mono tabular-nums text-[var(--vc-text)] leading-tight">
+            {responseCount.toLocaleString('th-TH')}
+          </span>
+          <span className="text-[11px] text-[var(--vc-text-muted)] mt-0.5">ผู้ตอบ</span>
+        </div>
+        <div className="py-2.5 px-2 flex flex-col items-center justify-center text-center">
+          <span className="text-sm font-semibold font-mono tabular-nums text-[var(--vc-text)] leading-tight">
+            {completionRate}%
+          </span>
+          <span className="text-[11px] text-[var(--vc-text-muted)] mt-0.5">
+            ตอบกลับ ({viewCount.toLocaleString('th-TH')})
+          </span>
+        </div>
+      </div>
+
+      {/* Card Footer Toolbar */}
+      <div className="px-3 py-2.5 border-t border-[var(--vc-border)] bg-[var(--vc-surface)] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-0.5">
           {canEdit && (
             <button
+              type="button"
               onClick={() => onEdit(survey)}
-              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
-              title="แก้ไขแบบสำรวจ (Form Builder)"
+              className="p-1.5 rounded-[6px] text-[var(--vc-text-muted)] hover:text-[var(--vc-text)] hover:bg-[var(--vc-surface-hover)] transition-colors cursor-pointer"
+              title="แก้ไขแบบสำรวจ"
+              aria-label="แก้ไขแบบสำรวจ"
             >
-              <Edit3 className="w-4 h-4" />
+              <Edit3 className="w-3.5 h-3.5" />
             </button>
           )}
-
           <button
+            type="button"
             onClick={() => onAnalytics(survey)}
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors relative cursor-pointer"
-            title="ดูสถิติและรายงานผล (Analytics & Responses)"
+            className="p-1.5 rounded-[6px] text-[var(--vc-text-muted)] hover:text-[var(--vc-text)] hover:bg-[var(--vc-surface-hover)] transition-colors cursor-pointer"
+            title="ดูสถิติและรายงานผล"
+            aria-label="ดูสถิติและรายงานผล"
           >
-            <BarChart3 className="w-4 h-4" />
-            {(survey.responseCount || 0) > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            )}
+            <BarChart3 className="w-3.5 h-3.5" />
           </button>
-
           <button
+            type="button"
             onClick={() => onShare(survey)}
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
+            className="p-1.5 rounded-[6px] text-[var(--vc-text-muted)] hover:text-[var(--vc-text)] hover:bg-[var(--vc-surface-hover)] transition-colors cursor-pointer"
             title="แชร์ลิงก์และ QR Code"
+            aria-label="แชร์ลิงก์และ QR Code"
           >
-            <Share2 className="w-4 h-4" />
+            <Share2 className="w-3.5 h-3.5" />
           </button>
-
           {canEdit && (
             <button
-              onClick={() => onDuplicate(survey)}
-              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
-              title="คัดลอกแบบสำรวจ (Duplicate)"
+              type="button"
+              onClick={() =>
+                onStatusChange(
+                  survey,
+                  isPublished ? 'paused' : isArchived ? 'draft' : 'published'
+                )
+              }
+              className="p-1.5 rounded-[6px] text-[var(--vc-text-muted)] hover:text-[var(--vc-text)] hover:bg-[var(--vc-surface-hover)] transition-colors cursor-pointer"
+              title={
+                isPublished
+                  ? 'พักรับคำตอบชั่วคราว'
+                  : isArchived
+                  ? 'นำกลับเป็นแบบร่าง'
+                  : 'เปิดเผยแพร่รับคำตอบ'
+              }
+              aria-label={isPublished ? 'พักรับคำตอบ' : 'เปิดเผยแพร่'}
             >
-              <Copy className="w-4 h-4" />
+              {isPublished ? (
+                <PauseCircle className="w-3.5 h-3.5" />
+              ) : isArchived ? (
+                <Archive className="w-3.5 h-3.5" />
+              ) : (
+                <PlayCircle className="w-3.5 h-3.5" />
+              )}
             </button>
           )}
-
           {canEdit && (
             <button
-              onClick={() => onDelete(survey)}
-              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
-              title="ลบแบบสำรวจ"
+              type="button"
+              onClick={() => onDuplicate(survey)}
+              className="p-1.5 rounded-[6px] text-[var(--vc-text-muted)] hover:text-[var(--vc-text)] hover:bg-[var(--vc-surface-hover)] transition-colors cursor-pointer"
+              title="คัดลอกแบบสำรวจ"
+              aria-label="คัดลอกแบบสำรวจ"
             >
-              <Trash2 className="w-4 h-4" />
+              <Copy className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => onDelete(survey)}
+              className="p-1.5 rounded-[6px] text-[var(--vc-text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              title="ลบแบบสำรวจ"
+              aria-label="ลบแบบสำรวจ"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
 
         <button
+          type="button"
           onClick={() => onPreview(survey)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--primary-color)] hover:opacity-90 text-[var(--primary-foreground)] text-xs font-medium transition-opacity cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[7px] bg-[var(--vc-primary-bg)] hover:bg-[var(--vc-primary-hover)] text-[var(--vc-primary-text)] text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
         >
-          <span>ตอบแบบสำรวจ</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          <span>เปิดตอบ</span>
+          <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>
-    </div>
+    </article>
   );
 };
